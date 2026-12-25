@@ -35,7 +35,7 @@ func leave_prologue() -> void:
 
 func comfort() -> void:
 	ActorSprite.soft = not Core.opts.eco; Engine.max_fps = 30 if Core.opts.eco else 60; var was: String = Db.point; Db.speak(Core.opts.lang)
-	if hud and was != Db.point: hud.notes = []; hud.ban[3] = 99.0 # said in the other language
+	if hud and was != Db.point: hud.notes = []; hud.bans = []; hud.ban[3] = 99.0 # said in the other language
 	if OS.has_feature("mobile"): DisplayServer.screen_set_keep_on(Core.opts.awake)
 
 func buzz(ms: int) -> void:
