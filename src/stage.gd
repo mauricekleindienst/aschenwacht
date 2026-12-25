@@ -84,7 +84,8 @@ func bar(life: Callable, c: Color, w: float) -> Node2D:
 	var b := Node2D.new(); b.material = Spark.unshaded; b.z_index = 5
 	b.draw.connect(func():
 		var v: float = life.call()
-		if v > 0 and v < 0.999 or v > 0 and w > 36: b.draw_rect(Rect2(-w / 2, -50, w, 5), Color(0, 0, 0, 0.8)); b.draw_rect(Rect2(-w / 2 + 1, -49, (w - 2) * clampf(v, 0, 1), 3), c))
+		var was: float = b.get_meta("v", v); was = maxf(v, was - b.get_process_delta_time() * 0.7); b.set_meta("v", was)
+		if v > 0 and v < 0.999 or v > 0 and w > 36: b.draw_rect(Rect2(-w / 2, -50, w, 5), Color(0, 0, 0, 0.8)); b.draw_rect(Rect2(-w / 2 + 1, -49, (w - 2) * clampf(was, 0, 1), 3), Color(1, 0.9, 0.7, 0.8)); b.draw_rect(Rect2(-w / 2 + 1, -49, (w - 2) * clampf(v, 0, 1), 3), c))
 	return b
 
 func light(c: Color, e: float, sc: float) -> PointLight2D:
@@ -100,7 +101,9 @@ func place_foes(from := 0) -> void:
 		var a := ActorSprite.new(); a.set_body(d.id); a.dir = 7; a.set_meta("foe", d)
 		a.pos = (Vector2(3.2, -3.5) if d.boss else SPOTS[f % 5]) + Vector2(0, -goal)
 		if d.elite != "": a.scale = Vector2(1.28, 1.28); a.add_child(crest(d))
-		if d.boss: a.scale = Vector2.ONE * float(B.get("bs", 1.35))
+		if d.boss: # comes down from above
+			a.scale = Vector2.ONE * float(B.get("bs", 1.35)); a.lift = 260; a.hang = 0.3
+			a.landed = func(): shake = 18; hold = 0.06; Snd.play("quake"); spark("ring", a.position, 0.7, Color("ffcf9a"), 4.5); spark("smoke", a.position, 0.9, Color("c8b8a0"), 2.6); spray(a.position, Color("d8c0a0"), 18, 2.0)
 		a.play("spawn" if from > 0 and a.ref.has("spawn") else "stance"); a.t = randf() * 0.3; a.animate(0); ents.add_child(a); foes.append(a)
 		var life_bar := bar(func(): return -1.0 if d.boss else d.hp / d.max, Color("e0301c") if d.elite == "" else Color("ff9a2a"), 34); a.add_child(life_bar); a.move_child(life_bar, 0)
 
@@ -132,8 +135,19 @@ func clear_foes() -> void:
 	for a in foes: if is_instance_valid(a) and not a.has_meta("dead"): spark("motes", a.position, 0.6, Color("c69bff"), 1.6); a.queue_free()
 	foes = []
 
-## Shows one thing the core just decided.
+## A blow shows when the weapon arrives, and what follows waits for it.
+const LAG := 0.2
+var late: Array = [] # [when, event]
 func show_event(e: Dictionary) -> void:
+	var blow: bool = e.k in ["hit", "react", "hurt", "fall"]; var end: float = late[-1][0] if late else 0.0
+	if blow and late.all(func(q): return q[1].k != "wave"): late.append([maxf(tm + LAG, end), e])
+	elif late and (blow or e.k in ["wave", "party", "join", "adds", "flee", "rise"]): late.append([end + (0.22 if e.k == "wave" else 0.0), e])
+	else: show_now(e)
+
+func later(s: float, f: Callable) -> void:
+	var tw := create_tween(); tw.tween_interval(s); tw.tween_callback(f)
+
+func show_now(e: Dictionary) -> void:
 	match e.k:
 		"wave": goal += 5.0; clear_foes(); scenery(); line_up(); place_foes()
 		"party", "join": line_up()
@@ -144,11 +158,12 @@ func show_event(e: Dictionary) -> void:
 		"hit":
 			var a := foe_at(e.i)
 			if a == null: return
-			a.flash = 0.08
+			a.flash = 0.08; if e.v > 0: a.knock(Vector2(0.9, -0.45), (0.35 if a.get_meta("foe").boss else 1.0) * (1.7 if e.crit else 0.8))
 			if e.v > 0: hit_fx(a, e)
 			if e.v > 0 and top.get_child_count() < 34: number(a.position + Vector2(randf_range(-18, 18), -56 * a.scale.y), Core.short(e.v), Color("ffd84a") if e.crit else Core.EL[e.el], e.crit)
 			if e.dead:
-				a.set_meta("dead", true); a.tint = Color.WHITE; for n in a.get_children(): if n is Node2D: n.hide()
+				a.set_meta("dead", true); a.set_meta("slide", Vector2(0.3, -2.6) * (1.6 if e.crit else 0.8) * (0.3 if a.get_meta("foe").boss else 1.0)); a.hop(230.0 if e.crit else 140.0)
+				a.tint = Color.WHITE; for n in a.get_children(): if n is Node2D: n.hide()
 				a.play("critdie" if e.crit and a.ref.has("critdie") else "die", 1.2, true); voice(a, "die"); spark("smoke", a.position - Vector2(0, 8), 1.1, Color("d8c8b8"), a.scale.x); spoils(a)
 			elif a.anim == "stance" and a.ref.has("hit") and not a.get_meta("foe").boss: a.play("hit", 1.4, true)
 		"react":
@@ -156,7 +171,7 @@ func show_event(e: Dictionary) -> void:
 			if a:
 				spark("ring", a.position, 0.45, Core.EL[e.el], 3.0); spark("flare", a.position - Vector2(0, 22), 0.35, Core.EL[e.el], 2.0); spray(a.position - Vector2(0, 22), Core.EL[e.el], 14, 1.5); shake = maxf(shake, 5); hold = maxf(hold, 0.05)
 				if tm - react_t > 0.5: react_t = tm; number(a.position - Vector2(0, 84), e.n, Color("fff0c0"), true)
-		"hurt": if heroes.has(e.h): heroes[e.h].flash = 0.07; if randf() < 0.5: number(heroes[e.h].position - Vector2(randf_range(-10, 10), 58), Core.short(e.v), Color("ff7a6a"), false)
+		"hurt": if heroes.has(e.h): heroes[e.h].flash = 0.07; heroes[e.h].knock(Vector2(-0.9, 0.45), 0.6); if randf() < 0.5: number(heroes[e.h].position - Vector2(randf_range(-10, 10), 58), Core.short(e.v), Color("ff7a6a"), false)
 		"heal": if heroes.has(e.h): number(heroes[e.h].position - Vector2(0, 62), "+" + Core.short(e.v), Color("8affa0"), false); spark("motes", heroes[e.h].position - Vector2(0, 10), 0.6, Color("8affa0"), 0.9)
 		"rise": if heroes.has(e.h): heroes[e.h].play("stance"); spark("ring", heroes[e.h].position, 0.6, Color("ffe27a"), 2.0); Snd.play("heal")
 		"fall": if heroes.has(e.h): heroes[e.h].play("die", 1.0, true); Snd.play("male_die" if e.h in [0, 2] else "male_hit", -3)
@@ -168,10 +183,10 @@ func show_event(e: Dictionary) -> void:
 		"break":
 			for s in ground.get_children(): if s is Spark and s.mode == "warn": s.queue_free()
 			var a := foe_at(0)
-			if a: number(a.position - Vector2(0, 110), "Unterbrochen!", Color("9fe4ff"), true); spark("ring", a.position, 0.5, Color("7fd4ff"), 3.0); Snd.play("timestop", -4)
+			if a: number(a.position - Vector2(0, 60), "Unterbrochen!", Color("9fe4ff"), true); spark("ring", a.position, 0.5, Color("7fd4ff"), 3.0); Snd.play("timestop", -4)
 		"move":
 			shake = 14; Snd.play({slam = "quake", breath = "burn", adds = "warcry", freeze = "freeze", drain = "timestop", bury = "quake"}[e.m]); var a := foe_at(0)
-			if a: a.play("swing", 1.0, true)
+			if a: a.play("swing", 1.0, true); a.knock(Vector2(-0.9, 0.45), 1.6)
 			if e.m == "breath": for m in Core.party: if heroes.has(m): fx("blast", heroes[m].position, 0.7)
 			elif e.m == "drain":
 				for h in heroes: spark("motes", heroes[h].position - Vector2(0, 20), 0.9, Color("9affb0"), 1.4)
@@ -180,7 +195,8 @@ func show_event(e: Dictionary) -> void:
 			elif e.m != "adds": spark("ring", ActorSprite.iso(Vector2(3, 0 - goal)), 0.5, Color("ff8a4a") if e.m == "slam" else Color("7fd4ff"), 3.4)
 		"guard": if heroes.has(e.h): spark("ring", heroes[e.h].position, 0.9, Color("ffe2b0"), 1.8); Snd.play("shield")
 		"rank": if heroes.has(e.h): number(heroes[e.h].position - Vector2(0, 92), Db.t("%s Rang %d") % [Db.t(Core.SKILLS[e.h][e.j][0]), Core.skill_rank(e.h, e.j)], Color("9fe4ff"), true)
-		"level": if heroes.has(e.h): spark("ring", heroes[e.h].position, 0.7, Color("ffd24a"), 1.8); pillar(heroes[e.h].position, Color("ffd24a")); number(heroes[e.h].position - Vector2(0, 74), Db.t("Stufe %d") % Core.lvl[e.h], Color("ffe27a"), true)
+		"clear": if e.boss: for i in Core.party.size(): for j in 3: later(0.5 + i * 0.12 + j * 0.5, func(): if i < Core.party.size() and heroes.has(Core.party[i]): heroes[Core.party[i]].hop(170))
+		"level": if heroes.has(e.h): heroes[e.h].hop(150); spark("ring", heroes[e.h].position, 0.7, Color("ffd24a"), 1.8); pillar(heroes[e.h].position, Color("ffd24a")); number(heroes[e.h].position - Vector2(0, 74), Db.t("Stufe %d") % Core.lvl[e.h], Color("ffe27a"), true)
 		"flee":
 			if e.i < foes.size() and is_instance_valid(foes[e.i]): var a: ActorSprite = foes[e.i]; number(a.position - Vector2(0, 60), "Entwischt!", Color("d8c8b8"), true); spark("smoke", a.position, 0.8, Color("d8c8b8"), 1.4); a.set_meta("dead", true); a.queue_free()
 		"loot": drop(e.it)
@@ -240,9 +256,11 @@ func act(h: int, anim: String, i: int) -> void:
 	var t := foe_at(i)
 	if t == null: return
 	a.dir = ActorSprite.facing(t.pos - a.pos); var c: Color = Core.EL[Core.HEROES[h].el]; var from := a.position - Vector2(0, 30); var at := t.position - Vector2(0, 22); var foot := t.position
+	if h == 0 or h == 2: lunge(a, t); later(0.1, func(): Snd.play("melee_attack", -7 if h == 0 else -10))
+	else: later(0.05, func(): loose(h, from, at, foot, c))
+
+func loose(h: int, from: Vector2, at: Vector2, foot: Vector2, c: Color) -> void:
 	match h:
-		0: lunge(a, t); Snd.play("melee_attack", -7)
-		2: lunge(a, t); Snd.play("melee_attack", -10)
 		1: shot("fireball", from, at, func(): spark("ring", foot, 0.25, c, 0.8)); streak(from, at, c); Snd.play("fireball", -12)
 		3: shot("arrows", from, at, func(): pass); streak(from, at, c); Snd.play("shoot", -9)
 		4: shot("icicle", from, at, func(): spark("ring", foot, 0.25, c, 0.7)); streak(from, at, c)
@@ -253,13 +271,21 @@ func streak(p: Vector2, q: Vector2, c: Color) -> void:
 
 func lunge(a: ActorSprite, t: ActorSprite) -> void: # fighters step up to their foe for the blow
 	a.set_meta("step", (t.pos - a.pos).limit_length(maxf(0, t.pos.distance_to(a.pos) - 1.1))); a.set_meta("step_t", 0.5)
-	var s := Spark.make("slash", t.position - Vector2(0, 22) + (a.position - t.position).limit_length(14), 0.24, Color("ffe6c0")); s.pts = [Vector2((t.position - a.position).angle() + randf_range(-0.4, 0.4), 0)]; s.r = 1.0; top.add_child(s)
+	later(0.11, func(): if is_instance_valid(a) and is_instance_valid(t): cut(a, t))
+
+func cut(a: ActorSprite, t: ActorSprite) -> void:
+	var s := Spark.make("slash", t.position - Vector2(0, 22) + (a.position - t.position).limit_length(14), 0.26, Color("ffe6c0")); s.pts = [Vector2((t.position - a.position).angle() + randf_range(-0.4, 0.4), [-1, 1][randi() % 2])]; s.r = 1.0; top.add_child(s)
 
 func skill(e: Dictionary) -> void:
 	var a: ActorSprite = heroes.get(e.h)
 	if a == null: return
 	var K: Array = Core.SKILLS[e.h][e.j]; var c: Color = Core.EL[Core.HEROES[e.h].el]; var el: String = Core.HEROES[e.h].el
 	act(e.h, "", e.i); spark("ring", a.position, 0.35, c, 0.9); spark("flare", a.position - Vector2(0, 34), 0.3, c, 1.3); number(a.position - Vector2(0, 76), K[0], c.lightened(0.3), false)
+	if K[3] in ["one", "wide"] and e.h == 0: a.hop(190); a.set_meta("echo", 0.45)
+	else: a.sq_v -= 3.0; a.hop(70)
+	later(0.12, func(): if is_instance_valid(a): burst(e, a, K, c, el))
+
+func burst(e: Dictionary, a: ActorSprite, K: Array, c: Color, el: String) -> void:
 	var up: Array = range(foes.size()).filter(func(i): return foe_at(i) != null)
 	match K[3]:
 		"all", "freeze":
@@ -379,6 +405,7 @@ func clear_act() -> void:
 	cast = []; hearth = []; scene = -1
 
 func end_act() -> void: # back to the fight
+	late = []
 	clear_act(); force = -1; last_biome = -1; goal = way; scenery(); line_up()
 	for h in heroes: heroes[h].show(); heroes[h].pos = heroes[h].get_meta("place") + Vector2(0, -way)
 	for a in foes: if is_instance_valid(a): a.queue_free()
@@ -435,6 +462,7 @@ func _process(dt: float) -> void:
 	if scene >= 0: play_act(dt)
 	if mark_node.get_parent() == null: mark_node.draw.connect(draw_mark); mark_node.material = Spark.make("text", Vector2.ZERO, 1, Color.WHITE).material; ground.add_child(mark_node); mark_node.z_index = 1
 	mark_node.queue_redraw()
+	while late and late[0][0] <= tm: show_now(late.pop_front()[1])
 	if air: air.position = (Vector2(360, 280) - position) / zoom
 	fade = maxf(0, fade - dt * 1.6); shake = maxf(0, shake - dt * 30)
 	var run := goal - way > 0.02
@@ -455,6 +483,11 @@ func _process(dt: float) -> void:
 		if run and a.anim != "run": a.play("run", 1.3); a.dir = 3
 		elif not run and (a.anim == "run" or a.anim != "stance" and a.done()): a.play("stance")
 		a.animate(dt); a.get_child(1).queue_redraw()
+		var ec: float = a.get_meta("echo", 0.0)
+		if ec > 0:
+			a.set_meta("echo", ec - dt)
+			if int(ec / 0.05) != int((ec - dt) / 0.05) and not Core.opts.eco:
+				var g := a.echo(Color(Core.EL[Core.HEROES[h].el], 0.4)); top.add_child(g); var tw := g.create_tween(); tw.tween_property(g, "modulate:a", 0.0, 0.25); tw.tween_callback(g.queue_free)
 	for a in foes:
 		if not is_instance_valid(a) or a.has_meta("dead"): continue
 		var d: Dictionary = a.get_meta("foe")
@@ -469,7 +502,7 @@ func _process(dt: float) -> void:
 		a.get_child(0).queue_redraw()
 	for a in ents.get_children():
 		if a is ActorSprite and a.has_meta("dead"):
-			a.animate(dt)
+			var sl: Vector2 = a.get_meta("slide", Vector2.ZERO); a.pos += sl * dt; a.set_meta("slide", sl * exp(-5 * dt)); a.animate(dt)
 			if a.pos.y > -way + 6: a.queue_free()
 	for a in extra.duplicate(): a.animate(dt); if a.progress() >= 1: extra.erase(a); a.queue_free()
 	scale = Vector2(zoom, zoom)

@@ -34,7 +34,7 @@ func leave_prologue() -> void:
 	Core.heard[1] = true; hud.over = {}; stage.end_act(); tell(Core.STORY[1]); Core.save()
 
 func comfort() -> void:
-	Engine.max_fps = 30 if Core.opts.eco else 60; var was: String = Db.point; Db.speak(Core.opts.lang)
+	ActorSprite.soft = not Core.opts.eco; Engine.max_fps = 30 if Core.opts.eco else 60; var was: String = Db.point; Db.speak(Core.opts.lang)
 	if hud and was != Db.point: hud.notes = []; hud.ban[3] = 99.0 # said in the other language
 	if OS.has_feature("mobile"): DisplayServer.screen_set_keep_on(Core.opts.awake)
 
@@ -43,7 +43,7 @@ func buzz(ms: int) -> void:
 
 ## After a save was brought in or everything was deleted.
 func hush() -> void: # forgets what was still to be shown
-	Core.events = []; queue = []; pause = 0; later = []; hud.bans = []
+	Core.events = []; queue = []; pause = 0; stage.late = []; later = []; hud.bans = []
 
 func restart() -> void:
 	hush(); hud.over = {}; hud.sel = 0; stage.goal = stage.way; stage.clear_foes(); stage.last_biome = -1; stage.scenery(); stage.line_up(); stage.place_foes(); comfort(); Core.save()

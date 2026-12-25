@@ -14,7 +14,7 @@ func _ready() -> void:
 	if A.state != "new" and not "title" in A.show and A.monkey != "1": game.enter()
 func prepare(st: int) -> void:
 	Core.record = st; Core.best = st; Core.stage = st; Core.heard = {1: true, 11: true, 21: true, 31: true, 41: true, 51: true, 61: true, 71: true}; Core.goals = Core.GOALS.filter(func(g): return g[0] < st - 5).size()
-	for k in ["fight", "level", "goal", "edda", "tactic", "order", "talent", "forge", "focus", "trips", "gate", "hall", "master"]: Core.seen[k] = 1
+	for k in ["fight", "level", "goal", "edda", "tactic", "order", "talent", "forge", "focus", "trips", "gate", "hall", "open", "master"]: Core.seen[k] = 1
 	Core.party = [0, 1, 2, 4] if st > 21 else [0, 1, 2]
 	for h in 6: Core.lvl[h] = maxi(1, int(st * 0.95) + 2); Core.spend(h)
 	for i in 60: Core.take(Core.make(2.5))
@@ -74,9 +74,12 @@ func _process(dt: float) -> void:
 				"title": if n == 0: pass
 				"intro": game.hud.guide.begin_prologue(); game.hud.guide.scene = n - 1; game.hud.guide.scene_t = 4.0; game.stage.picture(n)
 				"path": H.over = {k = "path"}; H.guide.first = maxi(0, Core.goals - 2)
+				"open": H.tab = "group"; H.page = 1; H.sel = 1; Core.seen.erase("open"); Core.grudge = 2; Core.stage = 60; Core.begin(); Core.walk = 0; Core.windup = 1.0; Core.chill(Core.foes[0], 1.0)
+				"order8": H.over = {k = "order", h = 1, j = 2}
 				"explain3": H.tab = "trips"; H.road = 3; H.over = {k = "explain", p = "trips3"}
 				"explain": H.over = {k = "explain", p = "group1"}
 				"elite": Core.foes[0].flee = 0.0; Core.crown(Core.foes[mini(1, Core.foes.size() - 1)]); game.stage.clear_foes(); game.stage.place_foes(); Core.aim(mini(1, Core.foes.size() - 1))
+				"slay": for f in Core.foes: f.hp = 1.0
 				"bearer": var g: Dictionary = Core.foe("goblin_runner", 2.6, 0.0, 9.0, false); g.flee = 12.0; Core.foes[-1] = g; game.stage.clear_foes(); game.stage.place_foes()
 				"trip": H.over = {k = "trip", h = 3}
 				"story": game.tell(Core.STORY[41])

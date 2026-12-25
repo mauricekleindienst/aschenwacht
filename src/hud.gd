@@ -193,7 +193,8 @@ func draw_top() -> void:
 	if Core.foes.size() and Core.foes[0].boss:
 		var b: Dictionary = Core.foes[0]
 		label(Vector2(cx, y + 76), B.bn, 24, Color("ffb08a"), Db.font_title, 1); Ui.meter(self, Rect2(cx - 190, y + 88, 380, 18), b.hp / b.max, Color("d01c10"))
-		if Core.windup >= 0: label(Vector2(cx, y + 144), "%s!" % Db.t(Core.MOVES[Core.biome()][0]), 28, Color("ff6a4a").lerp(Color.WHITE, 0.4 + 0.4 * sin(t * 18)), Db.font_title, 1)
+		if b.open > 0 and b.hp > 0: Ui.meter(self, Rect2(cx - 80, y + 124, 160, 10), b.open / 5.0, Color("ffd24a")); label(Vector2(cx, y + 158), "Steht offen!", 24, GOLD, Db.font_title, 1)
+		elif Core.windup >= 0: label(Vector2(cx, y + 144), "%s!" % Db.t(Core.MOVES[Core.biome()][0]), 28, Color("ff6a4a").lerp(Color.WHITE, 0.4 + 0.4 * sin(t * 18)), Db.font_title, 1)
 	else:
 		label(Vector2(cx, y + 70), B.n, 21, DIM, Db.font_text, 1)
 		for i in 3: draw_circle(Vector2(cx - 18 + i * 18, y + 88), 5, GOLD if i < Core.wave else Color(1, 1, 1, 0.2))
@@ -558,9 +559,9 @@ func card_gate() -> void:
 	button(Rect2(r.position.x + 26, r.end.y - 98, 260, 70), "Bleiben", true, func(): over = {}); button(Rect2(r.end.x - 286, r.end.y - 98, 260, 70), "Hindurch", true, func(): over = {}; game.gate())
 
 func card_order() -> void:
-	var K: Array = Core.SKILLS[over.h][over.j]; var r := card(90 + 8 * 74, Db.t("Wann soll %s „%s“ einsetzen?") % [Core.HEROES[over.h].n, Db.t(K[0])])
-	for i in 8:
-		var o: int = [0, 1, 2, 4, 5, 3, 7, 6][i]; var q := Rect2(r.position.x + 22, r.position.y + 76 + i * 74, r.size.x - 44, 68); var on: bool = Core.orders[over.h][over.j] == o; box(q, 0.95 if on else 0.6)
+	var K: Array = Core.SKILLS[over.h][over.j]; var r := card(90 + 9 * 74, Db.t("Wann soll %s „%s“ einsetzen?") % [Core.HEROES[over.h].n, Db.t(K[0])])
+	for i in 9:
+		var o: int = [0, 1, 2, 4, 5, 3, 7, 8, 6][i]; var q := Rect2(r.position.x + 22, r.position.y + 76 + i * 74, r.size.x - 44, 68); var on: bool = Core.orders[over.h][over.j] == o; box(q, 0.95 if on else 0.6)
 		label(q.position + Vector2(18, 30), Core.ORDERS[o], 23, Color("fff0d0"), Db.font_title); label(q.position + Vector2(18, 56), Core.ORDER_TEXT[o], 20, INK, Db.font_text, 0, q.size.x - 30)
 		if on: label(Vector2(q.end.x - 16, q.position.y + 30), "gewählt", 18, GOOD, Db.font_text, 2)
 		area(q, func(): Core.orders[over.h][over.j] = o; Core.save(); over = {})

@@ -20,8 +20,8 @@ const SKILLS := [
 	[["Fächerschuss", "Fünf Pfeile mit je 70%.", 6.0, "many", 0.7, 5, 0, "jagd_n"], ["Giftpfeil", "100%, dazu 8 s Gift.", 8.0, "poison", 1.0, 0, 0, "jagd"], ["Gezielter Schuss", "350%, immer kritisch.", 10.0, "aim", 3.5, 0, 0, "jagd_k"]],
 	[["Frostnova", "70% auf alle, friert 1,6 s ein. Unterbricht Wächter.", 9.0, "freeze", 0.7, 0, 7, "nova"], ["Eislanze", "200%, 2,5-fach gegen Gefrorene.", 6.0, "one", 2.0, 0, 0, "lance"], ["Blizzard", "220% auf alle, verlangsamt.", 16.0, "all", 2.2, 0, 1, "frost_n"]],
 	[["Kettenblitz", "Vier Sprünge mit je 100%, schockt.", 5.0, "many", 1.0, 4, 0, "chain"], ["Sturmsegen", "5 s lang 35% schnellere Angriffe für alle.", 15.0, "haste", 0.35, 5, 0, "cry"], ["Gewitter", "Acht Blitze mit je 110%.", 16.0, "many", 1.1, 8, 1, "storm"]]]
-const ORDERS := ["Sofort", "Ab 3 Gegnern", "Gruppe in Not", "Nur Wächter", "Ziel geschwächt", "Ziel unter 35%", "Nie", "Wächter holt aus"]
-const ORDER_TEXT := ["Sobald sie bereit ist", "Wenn mindestens drei Gegner stehen", "Wenn jemand unter die Hälfte fällt oder gefallen ist", "Nur im Kampf gegen Wächter", "Wenn das Ziel brennt, friert, vergiftet oder geschockt ist", "Wenn das Ziel fast besiegt ist", "Fähigkeit bleibt aus", "Kurz bevor ein Wächter zuschlägt, sonst nur ohne Wächter"]
+const ORDERS := ["Sofort", "Ab 3 Gegnern", "Gruppe in Not", "Nur Wächter", "Ziel geschwächt", "Ziel unter 35%", "Nie", "Wächter holt aus", "Wächter steht offen"]
+const ORDER_TEXT := ["Sobald sie bereit ist", "Wenn mindestens drei Gegner stehen", "Wenn jemand unter die Hälfte fällt oder gefallen ist", "Nur im Kampf gegen Wächter", "Wenn das Ziel brennt, friert, vergiftet oder geschockt ist", "Wenn das Ziel fast besiegt ist", "Fähigkeit bleibt aus", "Kurz bevor ein Wächter zuschlägt, sonst nur ohne Wächter", "Nach einer Unterbrechung, dann treffen Fähigkeiten doppelt; sonst sofort"]
 ## Two elements that meet on one foe: name, extra damage, hits everyone
 const REACT := {"eis+feuer": ["Dampf", 0.9, true], "blitz+feuer": ["Überladung", 1.0, true], "blitz+eis": ["Leitung", 1.4, false], "eis+stahl": ["Splittern", 1.8, false], "feuer+holz": ["Brandpfeil", 0.8, true], "blitz+stahl": ["Entladung", 1.3, false]}
 const BIOMES := [
@@ -323,7 +323,7 @@ func hurt(i: int, v: float, m, el: String, skill := false, sure := false) -> voi
 	if m != null:
 		if f.elite == "panzer" and not skill: v *= 0.4
 		v *= (1 + 0.03 * f.lore) * ((1.5 if fights(2, 1) else 1.3) if bless > 0 else 1.0) * rng.randf_range(0.92, 1.08)
-		if f.boss: v *= lesson() * (1.5 if f.open > 0 else 1.0) # an interrupted guardian stands open
+		if f.boss: v *= lesson() * ((2.0 if skill else 1.5) if f.open > 0 else 1.0) # an interrupted guardian stands open
 		if f.boss and legend(m.h, "giant"): v *= 1.6
 		crit = sure or rng.randf() < m.st.crit
 		if crit: v *= m.st.critd
@@ -399,8 +399,12 @@ func may(o: int, target: Dictionary) -> bool:
 		3: return target.boss
 		4: return marked(target) != ""
 		5: return target.hp < target.max * 0.35
+		8: return not foes[0].boss or foes[0].open > 0 or not breaker()
 		7: return windup >= 0 if foes[0].boss else in_need() or alive() >= 3
 	return false
+
+func breaker() -> bool: # whether somebody could interrupt a guardian at all
+	return team.any(func(m): return m.up and m.h == 4 and orders[4][0] != 6)
 
 func cast(m: Dictionary, j: int) -> void:
 	var K: Array = SKILLS[m.h][j]; var f := front(); var pw := skill_power(m.h, j) * (1 + relic(6)); var a: float = m.st.atk * K[4] * pw; var el: String = HEROES[m.h].el; var T: int = talent[m.h][3]; var M: int = m.st.mas
@@ -885,7 +889,7 @@ func sound(d: Dictionary) -> bool:
 		return true
 	for h in 6:
 		if not num.call(d.lvl[h], 1, 1e6) or not num.call(d.xp[h], 0, 1e300): return false
-		for part in [["talent", 4, 1e6], ["orders", 3, 7]]:
+		for part in [["talent", 4, 1e6], ["orders", 3, 8]]:
 			if not d[part[0]][h] is Array or d[part[0]][h].size() != part[1]: return false
 			for v in d[part[0]][h]: if not num.call(v, 0, part[2]): return false
 		if not d.worn[h] is Array or d.worn[h].size() != 3: return false

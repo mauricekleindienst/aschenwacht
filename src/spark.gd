@@ -69,11 +69,12 @@ func _draw() -> void:
 			for q in [[Vector2(26, 0), 3.4], [Vector2(0, 20), 3.0], [Vector2(12, 11), 2.0], [Vector2(12, -11), 2.0]]:
 				var n: Vector2 = q[0].orthogonal().normalized() * q[1]; draw_colored_polygon([q[0] * s, n * s, -q[0] * s, -n * s], Color(col.lerp(Color.WHITE, 0.6), a))
 			draw_circle(Vector2.ZERO, 8 * s, Color(col, a * 0.5))
-		"slash": # the path of a blade
-			var p := PackedVector2Array(); var w := PackedVector2Array()
-			for i in 13:
-				var a: float = pts[0].x + (i / 12.0 - 0.5) * 2.5; var d := Vector2.from_angle(a) * Vector2(1, 0.72); var wide := sin(PI * i / 12.0) * 11 * (1 - k); p.append(d * 30 * r); w.append(d * (30 - wide) * r)
-			w.reverse(); p.append_array(w); if k < 0.85: draw_colored_polygon(p, Color(col.lerp(Color.WHITE, 0.55), (1 - k) * 0.9))
+		"slash": # the blade draws its path, bright at the edge and thin at the tail
+			var head := 1 - pow(1 - minf(1, k * 1.9), 2); var tail := clampf(k * 1.7 - 0.55, 0, 1); var p := PackedVector2Array(); var w := PackedVector2Array(); var cp := PackedColorArray(); var cw := PackedColorArray(); var turn := signf(pts[0].y) if pts[0].y != 0 else 1.0
+			for i in 15:
+				var q := lerpf(tail, head, i / 14.0); var a: float = pts[0].x + turn * (q - 0.5) * 3.2; var d := Vector2.from_angle(a) * Vector2(1, 0.72); var f := i / 14.0; var c := Color(col.lerp(Color.WHITE, 0.7 * f), f * f * 0.85 * (1 - k * k))
+				p.append(d * 33 * r); w.append(d * (33 - 11 * sin(PI * minf(0.98, 0.15 + f * 0.8))) * r); cp.append(c); cw.append(Color(c, c.a * 0.15))
+			if head - tail > 0.05: for i in 14: draw_polygon([p[i], p[i + 1], w[i + 1], w[i]], [cp[i], cp[i + 1], cw[i + 1], cw[i]])
 		"streak": # follows the shot, thin at its tail
 			var q := pts[0].lerp(pts[1], minf(1, k * 2.1)); var p := pts[0].lerp(pts[1], clampf(k * 2.1 - 0.55, 0, 0.96)); var n := (pts[1] - pts[0]).orthogonal().normalized() * 2.6 * (1 - k)
 			if q.distance_to(p) > 2: draw_polygon([p, q + n, q - n], [Color(col, 0), Color(col.lerp(Color.WHITE, 0.4), 0.7 * (1 - k)), Color(col.lerp(Color.WHITE, 0.4), 0.7 * (1 - k))])

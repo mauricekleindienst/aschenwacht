@@ -146,6 +146,6 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec(); var c := Core.catch_up(20 * 3600); print("REGELN 8 h weg: +%s Gold, %d Ebenen, %d Stufen, %d ms" % [Core.short(c.gold), c.stages, c.levels, Time.get_ticks_msec() - t0]); ok(c.sec == 8 * 3600 and c.gold > 0 and Core.events.is_empty(), "Zeit ohne dich")
 	# do orders matter?
 	for st in ([] if "quick=1" in OS.get_cmdline_user_args() else [20, 30, 50]):
-		var base := needed(st, func(): pass); var never := needed(st, func(): for h in 6: Core.orders[h] = [6, 6, 6]); var now := needed(st, func(): for h in 6: Core.orders[h] = [0, 0, 0]); var clever := needed(st, func(): Core.orders[0] = [0, 7, 0]; Core.orders[1] = [0, 0, 0]; Core.orders[4] = [7, 0, 0])
+		var base := needed(st, func(): pass); var never := needed(st, func(): for h in 6: Core.orders[h] = [6, 6, 6]); var now := needed(st, func(): for h in 6: Core.orders[h] = [0, 0, 0]); var clever := needed(st, func(): Core.orders[0] = [0, 7, 8]; Core.orders[1] = [0, 8, 8]; Core.orders[4] = [7, 8, 8])
 		print("REGELN Waechter %d, noetige Stufe: nie %d, alles sofort %d, voreingestellt %d, mit Taktik %d" % [st, never, now, base, clever]); ok(clever <= now and clever < never, "Taktik lohnt nicht")
 	print("REGELN ok" if bad == 0 else "REGELN %d Fehler" % bad); get_tree().quit(bad)
