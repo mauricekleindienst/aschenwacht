@@ -80,6 +80,38 @@ func _draw() -> void:
 			if q.distance_to(p) > 2: draw_polygon([p, q + n, q - n], [Color(col, 0), Color(col.lerp(Color.WHITE, 0.4), 0.7 * (1 - k)), Color(col.lerp(Color.WHITE, 0.4), 0.7 * (1 - k))])
 		"smoke": # ash that rises from the fallen
 			for i in 9: var a := i * 2.1 + position.x; draw_circle(Vector2(cos(a) * 16 * r * (0.5 + k) + sin(k * 5 + i) * 4, sin(a) * 7 * r - k * (26 + 7 * i)), (3.4 - 0.2 * i) * (1 - k) + 0.4, Color(col, (1 - k) * 0.7))
+		"comet": # falls out of the sky, tail first thin then wide
+			var q := pts[0].lerp(pts[1], k * k); var b := pts[0].lerp(pts[1], maxf(0, k * k - 0.45)); var n := (pts[1] - pts[0]).orthogonal().normalized() * 9 * r
+			draw_polygon([b, q + n, q - n], [Color(col, 0), Color(col, 0.75), Color(col, 0.75)]); draw_polygon([b.lerp(q, 0.4), q + n * 0.45, q - n * 0.45], [Color(1, 1, 1, 0), Color(1, 1, 0.8, 0.9), Color(1, 1, 0.8, 0.9)])
+			draw_circle(q, 9 * r, Color(col, 0.9)); draw_circle(q, 5 * r, Color(1, 1, 0.85))
+		"scorch", "frost": # what stays on the ground for a while
+			var e := minf(1, k * 9); var f := 1 - k; disc(r * e, Color(col, 0.22 * f)); disc(r * e * 0.6, Color(col, 0.2 * f))
+			for i in 9:
+				var w := i * TAU / 9 + position.x * 0.37; var p := PackedVector2Array([Vector2.ZERO])
+				for j in 3: p.append(ActorSprite.iso(Vector2.from_angle(w + sin(position.y + i * 3.1 + j * 2.0) * 0.3) * r * e * (0.4 + 0.3 * j) * (0.75 + 0.25 * sin(i * 5.0))))
+				draw_polyline(p, Color(col.lerp(Color.WHITE, 0.4 * f), 0.75 * f), 1.6, true)
+		"beam": # light from above, like a blade
+			var w := 13 * r * sin(PI * minf(0.97, 0.12 + k * 0.88)); var top := Vector2(0, -330); var a := 1 - k * k
+			draw_polygon([top + Vector2(-w * 0.4, 0), top + Vector2(w * 0.4, 0), Vector2(w, -8), Vector2(0, 5), Vector2(-w, -8)], [Color(col, 0), Color(col, 0), Color(col, 0.6 * a), Color(col, 0.8 * a), Color(col, 0.6 * a)])
+			draw_polygon([top, Vector2(w * 0.35, -6), Vector2(0, 2), Vector2(-w * 0.35, -6)], [Color(1, 1, 1, 0), Color(1, 1, 1, 0.9 * a), Color(1, 1, 1, a), Color(1, 1, 1, 0.9 * a)])
+		"swirl": # wind around somebody
+			for i in 3:
+				var p := PackedVector2Array(); var c := PackedColorArray()
+				for j in 16: var f := j / 15.0; var w := k * 11 + i * TAU / 3 - f * 2.4; p.append(Vector2(cos(w) * 24 * r * (1 - f * 0.25), sin(w) * 11 * r - k * 40 - i * 13 + 14)); c.append(Color(col, (1 - f) * (1 - k) * 0.9))
+				draw_polyline_colors(p, c, 2.6, true)
+		"dome": # a shell of light
+			var g := minf(1, k * 6); var a := minf(1, (1 - k) * 3); var p := PackedVector2Array()
+			for i in 25: var w := PI + PI * i / 24; p.append(Vector2(cos(w) * 30, sin(w) * 62 + 6) * r * g)
+			var u := p.duplicate(); for i in 13: var w := PI * i / 12; u.append(Vector2(cos(w) * 30, sin(w) * 11 + 6) * r * g)
+			draw_colored_polygon(u.slice(0, 25) + u.slice(26, 37), Color(col, 0.13 * a)); p.append_array(u.slice(26, 38)); p.append(p[0]); draw_polyline(p, Color(col.lerp(Color.WHITE, 0.3), 0.6 * a), 1.8, true)
+			var x := fmod(age * 0.9, 1.0) * 2 - 1; draw_line(Vector2(x * 24, -sqrt(1 - x * x) * 56 + 6) * r * g, Vector2(x * 27, 8 + sqrt(1 - x * x) * 7) * r * g, Color(1, 1, 1, 0.35 * a), 3.0, true)
+		"cloud": # hangs over the ground and drifts apart
+			for i in 9: var w := i * 2.4 + position.x; var q := Vector2(cos(w) * 30, sin(w) * 12) * r * (0.35 + 0.65 * k) * (0.5 + 0.06 * i) + Vector2(sin(age * 1.7 + i) * 4, -10 - k * 16); draw_circle(q, (9 + 3 * sin(i * 1.7)) * r * (0.7 + 0.5 * k), Color(col, 0.17 * minf(1, k * 6) * (1 - k)))
+		"rays": # a crown of light behind somebody
+			for i in 10: var d := Vector2.from_angle(i * TAU / 10 + age * 0.5); var n := d.orthogonal() * 3.2; var l := (34 + 10 * (i % 2)) * r * minf(1, k * 5); draw_polygon([n, d * l, -n], [Color(col, 0.5 * (1 - k)), Color(col, 0), Color(col, 0.5 * (1 - k))])
+		"flakes": # driven snow
+			for i in 34:
+				var f := fmod(i * 0.618 + age * (0.9 + 0.3 * sin(i)), 1.0); var w := i * 2.4 + age * 5; var q := Vector2(cos(w) * 92 * (0.25 + 0.75 * fmod(i * 0.37, 1.0)), sin(w) * 38 * (0.25 + 0.75 * fmod(i * 0.37, 1.0)) - 80 * (1 - f)) * r; var v := Vector2(-sin(w) * 9, cos(w) * 4 + 5); draw_line(q, q - v, Color(col, minf(1, minf(k * 6, (1 - k) * 4)) * sin(PI * f) * 0.9), 2.0)
 		"text":
 			var fs := 26 if big else 18
 			var sc := 1.0 + (0.7 if big else 0.5) * maxf(0, 1 - age * 7)

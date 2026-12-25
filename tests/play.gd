@@ -15,7 +15,7 @@ func _ready() -> void:
 func prepare(st: int) -> void:
 	Core.record = st; Core.best = st; Core.stage = st; Core.heard = {1: true, 11: true, 21: true, 31: true, 41: true, 51: true, 61: true, 71: true}; Core.goals = Core.GOALS.filter(func(g): return g[0] < st - 5).size()
 	for k in ["fight", "level", "goal", "edda", "tactic", "order", "talent", "forge", "focus", "trips", "gate", "hall", "open", "master"]: Core.seen[k] = 1
-	Core.party = [0, 1, 2, 4] if st > 21 else [0, 1, 2]
+	Core.party = Array(A.party.split(",")).map(func(x): return int(x)) if A.has("party") else [0, 1, 2, 4] if st > 21 else [0, 1, 2]
 	for h in 6: Core.lvl[h] = maxi(1, int(st * 0.95) + 2); Core.spend(h)
 	for i in 60: Core.take(Core.make(2.5))
 	for i in 22: Core.bag.append(Core.make(5.0))
@@ -50,6 +50,10 @@ func _process(dt: float) -> void:
 		if H.over and H.over.k in ["title", "intro"]: tap(H.hot[0][0].get_center())
 		elif H.over: tap(H.hot[-1][0].get_center() if H.over.k in ["story", "gift"] or H.hot.size() < 3 else H.hot[2][0].get_center())
 		elif H.guide.shown: tap(H.hot[0][0].get_center())
+	if A.has("skill") and t > 1.5 and int(t / 1.6) != int((t - dt) / 1.6): # one skill after the other: skill=12,42,52
+		var L := (A.skill as String).split(","); var w := L[int(t / 1.6) % L.size()]; for f in Core.foes: f.max = 1e15; f.hp = 1e15
+		for m in Core.team: m.sk = [99.0, 99.0, 99.0]; m.hp = m.max
+		for m in Core.team: if m.h == int(w[0]): Core.cast(m, int(w[1]))
 	if t >= next:
 		next += float(A.every); var S := (A.show as String).split(",", false)
 		if S.size() and not (S[n % S.size()] == "title"):
@@ -79,6 +83,7 @@ func _process(dt: float) -> void:
 				"explain3": H.tab = "trips"; H.road = 3; H.over = {k = "explain", p = "trips3"}
 				"explain": H.over = {k = "explain", p = "group1"}
 				"elite": Core.foes[0].flee = 0.0; Core.crown(Core.foes[mini(1, Core.foes.size() - 1)]); game.stage.clear_foes(); game.stage.place_foes(); Core.aim(mini(1, Core.foes.size() - 1))
+				"cast": for f in Core.foes: f.max = 1e15; f.hp = 1e15
 				"slay": for f in Core.foes: f.hp = 1.0
 				"bearer": var g: Dictionary = Core.foe("goblin_runner", 2.6, 0.0, 9.0, false); g.flee = 12.0; Core.foes[-1] = g; game.stage.clear_foes(); game.stage.place_foes()
 				"trip": H.over = {k = "trip", h = 3}

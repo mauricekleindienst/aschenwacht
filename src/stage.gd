@@ -232,11 +232,11 @@ func spoils(a: ActorSprite) -> void:
 		spark("ring", a.position, 0.9, Color("ffe2a0"), 5.0); pillar(a.position, Color("ffb45a"))
 
 ## Real flames: a few soft lights that rise and cool.
-func flame(at: Vector2, sc: float) -> CPUParticles2D:
+func flame(at: Vector2, sc: float, hot: Color = B.torch) -> CPUParticles2D:
 	var p := CPUParticles2D.new(); p.texture = light_tex; p.material = Spark.additive; p.position = at; p.amount = 9 if Core.opts.eco else 20; p.lifetime = 0.75; p.preprocess = 1.0; p.local_coords = true
 	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE; p.emission_sphere_radius = 5 * sc; p.direction = Vector2(0, -1); p.spread = 12; p.gravity = Vector2(0, -30) * sc; p.initial_velocity_min = 16 * sc; p.initial_velocity_max = 36 * sc
 	p.scale_amount_min = 0.065 * sc; p.scale_amount_max = 0.11 * sc; var c := Curve.new(); c.add_point(Vector2(0, 0.6)); c.add_point(Vector2(0.25, 1)); c.add_point(Vector2(1, 0.1)); p.scale_amount_curve = c
-	var hot: Color = B.torch; var g := Gradient.new(); g.offsets = PackedFloat32Array([0, 0.35, 0.75, 1]); g.colors = PackedColorArray([Color(hot.lerp(Color.WHITE, 0.55), 0.75), Color(hot, 0.7), Color(hot.darkened(0.45), 0.4), Color(0, 0, 0, 0)]); p.color_ramp = g
+	var g := Gradient.new(); g.offsets = PackedFloat32Array([0, 0.35, 0.75, 1]); g.colors = PackedColorArray([Color(hot.lerp(Color.WHITE, 0.55), 0.75), Color(hot, 0.7), Color(hot.darkened(0.45), 0.4), Color(0, 0, 0, 0)]); p.color_ramp = g
 	return p
 
 func a_tint(d: Dictionary) -> Color:
@@ -285,27 +285,82 @@ func skill(e: Dictionary) -> void:
 	else: a.sq_v -= 3.0; a.hop(70)
 	later(0.12, func(): if is_instance_valid(a): burst(e, a, K, c, el))
 
+var mood := Color.WHITE # the light of a great skill
+var mood_t := 0.0
+func darken(c: Color, t: float) -> void:
+	mood = c; mood_t = t
+
 func burst(e: Dictionary, a: ActorSprite, K: Array, c: Color, el: String) -> void:
 	var up: Array = range(foes.size()).filter(func(i): return foe_at(i) != null)
-	match K[3]:
-		"all", "freeze":
+	var t := foe_at(e.i); var mid := Vector2.ZERO; for i in up: mid += foes[i].position / up.size()
+	var few: bool = Core.opts.eco or top.get_child_count() > 70 # keeps it light when much is going on
+	match "%d%d" % [e.h, e.j]:
+		"00": # Spalter: one wide cut and a crack in the ground
+			if t:
+				fx("cleave", t.position, 1.2); fx("quake", t.position, 0.9); spark("scorch", t.position, 1.3, Color("ffb87a"), 1.5); shake = maxf(shake, 6)
+				var s := Spark.make("slash", t.position - Vector2(0, 20), 0.32, Color("ffd9a0")); s.pts = [Vector2(-0.4, 1)]; s.r = 2.0; top.add_child(s)
+			Snd.play("quake", -8)
+		"01": worn(a, "dome", 1.8, Color("ffe2b0"), 1.0); spark("ring", a.position, 0.8, Color("ffe2b0"), 1.8); Snd.play("shield")
+		"02": # Richtspruch: a sword of light comes down on one
+			if t: spark("beam", t.position, 0.45, Color("ffdf9a"), 1.5); spark("ring", t.position, 0.5, Color("ffdf9a"), 2.4); spark("scorch", t.position, 1.6, Color("ffc070"), 1.3); spray(t.position, Color("ffe2b0"), 14, 1.6); shake = maxf(shake, 8); hold = maxf(hold, 0.05)
+			Snd.play("melee_attack", -2); Snd.play("quake", -8)
+		"10":
+			for i in up: var p: Vector2 = foes[i].position; fx("blast", p, 0.8); spark("scorch", p, 1.2, c, 0.8); spray(p - Vector2(0, 14), c, 7, 1.2)
+			shake = maxf(shake, 5); Snd.play("burn", -2)
+		"11": # Entzünden: a pillar of fire
+			if t:
+				var f := flame(t.position, 2.3, Color("ff7a28")); f.one_shot = true; f.explosiveness = 0.4; f.amount = 20; f.preprocess = 0; f.initial_velocity_max *= 2.6; top.add_child(f); f.finished.connect(f.queue_free)
+				spark("scorch", t.position, 1.6, c, 1.1); spark("ring", t.position, 0.4, c, 1.8); shake = maxf(shake, 4)
+			Snd.play("fireball", -2)
+		"12": # Flammenregen
+			darken(Color(1.0, 0.45, 0.28), 1.5); Snd.play("burn")
+			for i in up: comet(foes[i].position, 0.09, 1.2, c)
+			for i in (3 if few else 8): var at := mid + ActorSprite.iso(Vector2(randf_range(-2.6, 2.6), randf_range(-2.2, 2.2))); later(0.12 + i * 0.09, func(): comet(at, 0.26, randf_range(0.6, 1.0), c))
+		"20": for m in Core.team: if m.up and heroes.has(m.h) and m.hp / m.max == Core.team[Core.weakest()].hp / Core.team[Core.weakest()].max: spark("beam", heroes[m.h].position, 0.6, Color("9affa8"), 1.1); spark("motes", heroes[m.h].position - Vector2(0, 8), 0.9, Color("b8ffb0"), 1.2); break
+		"21": for h in heroes: worn(heroes[h], "rays", 1.1, c, 1.0); spark("ring", heroes[h].position, 0.7, c, 1.5)
+		"22":
+			darken(Color(1.15, 1.05, 0.75), 1.0)
+			for h in heroes: spark("beam", heroes[h].position, 0.9, c, 1.5); worn(heroes[h], "rays", 1.3, c, 1.3); spark("motes", heroes[h].position, 1.0, c, 1.4)
+		"30":
+			for i in up: shot("arrows", a.position - Vector2(0, 30), foes[i].position - Vector2(0, 20), func(): pass); streak(a.position - Vector2(0, 30), foes[i].position - Vector2(0, 20), c)
+			Snd.play("shoot", -4)
+		"31": if t: spark("cloud", t.position, 2.6, Color("7ae04a"), 1.3); spark("ring", t.position, 0.4, Color("8adf4a"), 1.8); Snd.play("arrow_wall", -2)
+		"32": # Gezielter Schuss: goes right through
+			if t:
+				var from := a.position - Vector2(0, 30); var to := t.position - Vector2(0, 24); var far := to + (to - from).normalized() * 130
+				for k in 3: streak(from, far, c.lerp(Color.WHITE, 0.3 * k))
+				spark("flare", to, 0.35, Color("f4ffc0"), 2.6); spray(to, c, 14, 1.8); shake = maxf(shake, 6); hold = maxf(hold, 0.06)
+			Snd.play("arrow_wall")
+		"40": # Frostnova: runs out from her over the ground
+			spark("ring", a.position, 0.6, c, 5.0); spark("frost", a.position, 1.2, c, 1.6); Snd.play("freeze", -2)
+			for i in up: var p: Vector2 = foes[i].position; fx("freeze", p, 1.3); spark("frost", p, 1.8, c, 1.1); spray(p - Vector2(0, 14), Color("dff4ff"), 7, 1.0)
+		"41": if t: shot("icicle", a.position - Vector2(0, 34), t.position - Vector2(0, 24), func(): pass); spark("flare", t.position - Vector2(0, 24), 0.4, c, 2.2); spark("frost", t.position, 1.4, c, 1.0); spray(t.position - Vector2(0, 22), Color("dff4ff"), 16, 1.5); shake = maxf(shake, 4); Snd.play("freeze", -2)
+		"42": # Blizzard
+			darken(Color(0.6, 0.85, 1.35), 1.9); Snd.play("freeze"); spark("flakes", mid + Vector2(0, 14), 1.9, Color("dff2ff"), 1.4); spark("frost", mid, 2.6, c, 2.9)
+			for i in up: fx("icicle", foes[i].position, 1.0); spark("ring", foes[i].position, 0.45, c, 1.3)
+			for i in (2 if few else 6): var at := mid + ActorSprite.iso(Vector2(randf_range(-2.2, 2.2), randf_range(-2, 2))); later(0.2 + i * 0.17, func(): fx("freeze", at, randf_range(0.8, 1.3)); spray(at, Color("dff4ff"), 5, 0.8))
+		"50": # Kettenblitz: from one to the next
+			var from := a.position - Vector2(0, 30); var n := 0
 			for i in up:
-				var p: Vector2 = foes[i].position
-				if el == "feuer": fx("blast", p, 0.8); spark("ring", p, 0.35, c, 1.6); spray(p - Vector2(0, 14), c, 7, 1.2)
-				else: fx("icicle", p, 1.0); spark("ring", p, 0.45, c, 1.5); spray(p - Vector2(0, 14), Color("dff4ff"), 7, 1.0)
-			shake = maxf(shake, 5); Snd.play("burn" if el == "feuer" else "freeze", -2)
-		"wide": if foe_at(e.i): fx("cleave", foes[e.i].position, 1.2); shake = maxf(shake, 4); Snd.play("quake", -8)
-		"many":
-			for i in up:
-				if e.h == 5: fx("thunderstrike", foes[i].position, 0.9) if e.j == 2 else bolt(a.position - Vector2(0, 30), foes[i].position - Vector2(0, 20), c)
-				else: shot("arrows", a.position - Vector2(0, 30), foes[i].position - Vector2(0, 20), func(): pass); streak(a.position - Vector2(0, 30), foes[i].position - Vector2(0, 20), c)
-			Snd.play("thunder" if e.h == 5 else "shoot", -4)
-		"one", "aim", "poison":
-			if foe_at(e.i): spark("ring", foes[e.i].position, 0.4, Color("8adf4a") if K[3] == "poison" else c, 2.0); shake = maxf(shake, 4)
-			Snd.play({stahl = "melee_attack", feuer = "fireball", eis = "freeze"}.get(el, "arrow_wall"), -2)
-		"wall": spark("ring", a.position, 0.8, Color("ffe2b0"), 1.8); Snd.play("shield")
-		"bless", "haste": for h in heroes: spark("ring", heroes[h].position, 0.7, c, 1.5); if h == e.h: Snd.play("warcry" if K[3] == "haste" else "heal", -5)
-		"heal", "revive": Snd.play("heal", -4)
+				var to: Vector2 = foes[i].position - Vector2(0, 20); var p := from; later(n * 0.05, func(): bolt(p, to, c); bolt(p, to, Color.WHITE); spark("flare", to, 0.25, c, 1.3)); from = to; n += 1
+			Snd.play("thunder", -4)
+		"51": for h in heroes: worn(heroes[h], "swirl", 1.2, c, 1.1); spark("ring", heroes[h].position, 0.7, c, 1.4); if h == e.h: Snd.play("warcry", -5)
+		"52": # Gewitter
+			darken(Color(0.42, 0.42, 0.85), 1.7); Snd.play("thunder")
+			for i in up: strike_down(foes[i].position, c)
+			for i in (2 if few else 6): var at := mid + ActorSprite.iso(Vector2(randf_range(-2.6, 2.6), randf_range(-2.2, 2.2))); later(0.14 + i * 0.15, func(): strike_down(at, c))
+	if K[3] in ["heal", "revive", "bless"]: Snd.play("heal", -4)
+
+func worn(a: ActorSprite, m: String, life: float, c: Color, r: float) -> void: # light that goes along with somebody
+	var s := Spark.make(m, Vector2(0, -30) if m == "rays" else Vector2.ZERO, life, c); s.r = r; s.show_behind_parent = m == "rays"; a.add_child(s)
+
+func comet(at: Vector2, t: float, sc: float, c: Color) -> void:
+	var s := Spark.make("comet", Vector2.ZERO, t + 0.06, c); s.pts = [at + Vector2(-90, -300), at]; s.r = sc; top.add_child(s)
+	later(t + 0.05, func(): fx("blast", at, 0.75 * sc); spark("scorch", at, 1.8, c, 0.9 * sc); spark("ring", at, 0.35, c, 1.7 * sc); spray(at, c, 8, 1.3); shake = maxf(shake, 5 * sc))
+
+func strike_down(at: Vector2, c: Color) -> void:
+	fx("thunderstrike", at, 0.9); spark("ring", at, 0.3, c, 1.4); spark("scorch", at, 0.9, c, 0.7); spark("flare", at - Vector2(0, 6), 0.25, Color.WHITE, 1.6); shake = maxf(shake, 5)
+	mood = Color(1.5, 1.5, 1.9); get_tree().create_timer(0.05).timeout.connect(func(): mood = Color(0.42, 0.42, 0.85)) # the flash
 
 func foe_strikes(e: Dictionary) -> void:
 	var a := foe_at(e.i)
@@ -326,7 +381,7 @@ func drop(it: Dictionary) -> void:
 
 # --- small effects -----------------------------------------------------------------------------
 func fx(n: String, at: Vector2, sc: float) -> void:
-	var a := ActorSprite.new(); a.set_body("fx_" + n); a.material = Spark.unshaded; a.scale = Vector2(sc, sc); a.dir = 3
+	var a := ActorSprite.new(); a.set_body("fx_" + n); a.material = Spark.unshaded; a.scale = Vector2(sc, sc); a.dir = 3; a.tint = {blast = Color(2.0, 0.75, 0.25, 0.55), freeze = Color(0.5, 1.0, 1.9)}.get(n, Color.WHITE) # the art comes in other colours
 	a.pos = ActorSprite.uniso(at); a.play("power"); a.rate = a.ref["power"].ms / 1000.0 / 0.4; ents.add_child(a); a.animate(0); extra.append(a)
 
 func shot(n: String, from: Vector2, to: Vector2, then: Callable) -> void:
@@ -340,7 +395,7 @@ func bolt(p: Vector2, q: Vector2, c: Color) -> void:
 	top.add_child(l); var tw := l.create_tween(); tw.tween_property(l, "modulate:a", 0.0, 0.25); tw.tween_callback(l.queue_free)
 
 func spark(m: String, at: Vector2, life: float, c: Color, r := 1.0) -> void:
-	var s := Spark.make(m, at, life, c); s.r = r; (ground if m == "ring" else top).add_child(s)
+	var s := Spark.make(m, at, life, c); s.r = r; (ground if m in ["ring", "scorch", "frost"] else top).add_child(s)
 
 func number(at: Vector2, tx: String, c: Color, big: bool) -> void:
 	if not Core.opts.numbers and tx[0] in "+0123456789": return
@@ -462,6 +517,8 @@ func _process(dt: float) -> void:
 	if scene >= 0: play_act(dt)
 	if mark_node.get_parent() == null: mark_node.draw.connect(draw_mark); mark_node.material = Spark.make("text", Vector2.ZERO, 1, Color.WHITE).material; ground.add_child(mark_node); mark_node.z_index = 1
 	mark_node.queue_redraw()
+	if mood_t > 0 and scene < 0: # great skills colour the whole scene
+		mood_t -= dt; var k := clampf(mood_t * 3, 0, 1); amb.color = B.amb * Color.WHITE.lerp(mood, k); amb.color.a = 1
 	while late and late[0][0] <= tm: show_now(late.pop_front()[1])
 	if air: air.position = (Vector2(360, 280) - position) / zoom
 	fade = maxf(0, fade - dt * 1.6); shake = maxf(0, shake - dt * 30)
