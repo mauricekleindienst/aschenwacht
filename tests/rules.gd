@@ -1,0 +1,79 @@
+extends Node
+## Rules, save, time away, and whether tactics decide fights.
+var bad := 0
+func ok(c: bool, n: String) -> void:
+	if not c: bad += 1; print("FEHLER: ", n)
+func near(a: String, b: String) -> String: # where two texts part
+	for i in a.length(): if i >= b.length() or a[i] != b[i]: return a.substr(maxi(0, i - 60), 90) + "\n" + b.substr(maxi(0, i - 60), 90)
+	return "Laenge"
+func setup(st: int, l: int, party := [0, 1, 2, 4]) -> void:
+	Core.reset_all(); Core.quiet = true; Core.record = st; Core.best = st; Core.stage = st; Core.party = party.duplicate(); Core.lvl = [l, l, l, l, l, l]; Core.begin(); Core.walk = 0
+## Lowest level at which most of nine fights against the guardian are won.
+func needed(st: int, change: Callable) -> int:
+	for l in range(6, 140, 2):
+		var won := 0
+		for i in 9:
+			setup(st, l); Core.rng.seed = i; for h in 6: for s in 3: Core.worn[h][s] = {s = s, h = h, il = st - 5, r = 1, up = 0, af = {}, leg = "", n = "", id = 0}
+			change.call(); Core.begin()
+			for t in 1500:
+				Core.tick()
+				if Core.stage != st: won += int(Core.stage > st); break
+		if won >= 5: return l
+	return 999
+func _ready() -> void:
+	Core.persist = false; Core.rng.seed = 3; seed(3)
+	setup(5, 3, [0]); var hp: float = Core.foes[0].hp; for i in 40: Core.tick()
+	ok(Core.foes[0].hp < hp or Core.wave > 0, "Bran kaempft"); ok(Core.team[0].hp < Core.team[0].max, "Gegner schlagen zurueck")
+	# orders
+	setup(5, 30); var f: Dictionary = Core.foes[0]
+	ok(Core.may(0, f) and Core.may(1, f) and not Core.may(3, f) and not Core.may(4, f) and not Core.may(6, f), "Befehle"); f.burn = 3.0; ok(Core.may(4, f), "geschwaecht"); f.hp = f.max * 0.2; ok(Core.may(5, f), "unter 35"); Core.team[1].hp = 1.0; ok(Core.may(2, f), "in Not")
+	Core.orders[0] = [6, 6, 6]; Core.team[0].sk = [0.0, 0.0, 0.0]; Core.tick(); ok(Core.team[0].sk[0] <= 0, "Nie heisst nie")
+	# reactions and interrupts
+	setup(24, 30); Core.foes[0].hp = 1e9; Core.foes[0].max = 1e9; Core.foes[0].froz = 2.0; Core.tasks = [{k = "react", n = 5, have = 0}]; Core.hurt(0, 1.0, Core.team[0], "stahl", true); ok(Core.tasks[0].have == 1 and Core.foes[0].froz == 0, "Splittern")
+	setup(20, 30); Core.windup = 1.0; Core.chill(Core.foes[0], 1.6); ok(Core.windup < 0, "Unterbrechen")
+	setup(20, 1); for i in 3000: Core.tick(); if Core.stage < 20: break
+	ok(Core.stage == 19 and not Core.opts.push and Core.retry > 0, "Niederlage wirft zurueck"); Core.retry = 0.05; Core.tick(); ok(Core.opts.push, "neuer Versuch")
+	# omens: each one changes what it says and nothing before stage 31
+	ok(Core.omen(30) == "" and Core.omen(31) == Core.omen(40) and Core.omen(31) != Core.omen(41), "Omen je Region"); var all := {}
+	for i in 6: all[Core.omen(31 + i * 10)] = true
+	ok(all.size() == 6, "alle Omen kommen vor")
+	var dealt := func(o: String, el: String, sk: bool) -> float:
+		for st in range(31, 91, 10): if Core.omen(st) == o: setup(st, 40)
+		Core.rng.seed = 5; var x: Dictionary = Core.foes[0]; x.hp = 1e12; Core.hurt(0, 1e6, Core.team[0], el, sk, true); return (1e12 - x.hp) / Core.team[0].st.critd
+	var plain: float = dealt.call("gold", "holz", true)
+	ok(absf(dealt.call("haut", "holz", false) / plain - 0.5) < 0.01 and absf(dealt.call("haut", "holz", true) / plain - 1) < 0.01, "Dicke Haut"); ok(absf(dealt.call("glut", "feuer", true) / plain - 0.5) < 0.01 and absf(dealt.call("glut", "eis", true) / plain - 1) < 0.01, "Glutfest"); ok(absf(dealt.call("frost", "eis", true) / plain - 0.5) < 0.01, "Tauwetter"); ok(absf(dealt.call("sturm", "holz", true) / plain - 0.85) < 0.01, "Sturm")
+	# things
+	setup(30, 30); var seen := {}
+	for i in 4000:
+		var it := Core.make(1.0); seen[it.r] = seen.get(it.r, 0) + 1
+		if it.af.size() != it.r or (it.leg != "") != (it.r == 4): ok(false, "Gegenstand %s" % it); break
+	print("REGELN Beute von 4000: ", seen); ok(seen.size() == 5 and seen[4] < seen[3] and seen[3] < seen[2], "Seltenheit")
+	var a := {s = 0, h = 0, il = 10, r = 0, up = 0, af = {}, leg = "", n = "A", id = 1}; var b := a.duplicate(true); b.il = 20; b.n = "B"
+	Core.worn[0][0] = null; Core.bag = []; Core.shards = 0; Core.take(a); ok(Core.worn[0][0] == a, "legt an"); Core.take(b); ok(Core.worn[0][0] == b and Core.shards == 1, "tauscht und zerlegt")
+	Core.opts.auto = false; Core.opts.scrap = 0
+	for i in 50: Core.take(Core.make(1.0))
+	ok(Core.bag.size() == Core.BAG, "Tasche laeuft nicht ueber")
+	Core.gold = 1e9; Core.shards = 999; var v := Core.main(b); ok(Core.upgrade(b) and Core.main(b) > v, "Schmieden"); Core.gold = 0; ok(not Core.upgrade(b), "ohne Gold")
+	var c1: Dictionary = Core.bag[0]; var sh := Core.shards; ok(Core.salvage(c1) and not Core.salvage(c1) and not Core.wear(c1, maxi(0, c1.h)) and Core.shards > sh, "nichts doppelt")
+	Core.opts.auto = true; Core.opts.scrap = 1
+	# party, talents, journeys, tasks, gate
+	setup(35, 12); ok(Core.toggle_party(3) != "", "Gruppe voll"); Core.toggle_party(4); ok(Core.toggle_party(3) == "" and 3 in Core.party, "Wechsel"); Core.lead(3); ok(Core.party[0] == 3 and Core.team[0].h == 3, "nach vorn")
+	Core.spend(0); ok(Core.points(0) == 0 and not Core.learn_talent(0, 0), "Talente")
+	ok(not Core.send_off(0, 0) and Core.send_off(4, 0) and not Core.send_off(4, 1), "Reise"); ok(Core.toggle_party(4) != "", "unterwegs"); ok(Core.come_home(Core.trips[0]).is_empty(), "noch nicht da"); Core.trips[0].start -= 1801; var g := Core.gold; var tr: Dictionary = Core.trips[0]; ok(Core.come_home(tr).gold > 0 and Core.come_home(tr).is_empty() and Core.gold > g and Core.trips.is_empty(), "Heimkehr")
+	Core.tasks[0].have = Core.tasks[0].n; ok(Core.claim(0) and Core.tasks.size() == 3 and not Core.claim(2), "Auftrag")
+	Core.best = 60; Core.worn[0][0] = b; b.il = 60; var r := Core.reward(); Core.gate(); ok(Core.ash == r and r > 0 and Core.stage == 1 and Core.lvl[0] == 1 and Core.worn[0][0].il < 10 and Core.record == 35, "Aschetor"); ok(Core.buy_boon("kraft") and Core.stats(0).atk > 0, "Gabe")
+	# save and load
+	setup(33, 21); Core.persist = true; for i in 9: Core.bag.append(Core.make(4.0)); Core.trips = [{h = 5, k = 2, start = 1000.5}]; Core.heard = {1: true, 11: true}; Core.gold = 12.25; Core.worn[2][1] = Core.make(9.0); Core.opts.music = 0.4
+	var keys: Array = Core.KEYS; var was: Array = keys.map(func(k): return JSON.stringify(Core.get(k), "", true)); Core.save(); Core.reset_all(); ok(Core.load_save() >= 0, "laden")
+	for i in keys.size(): if JSON.stringify(Core.get(keys[i]), "", true) != was[i]: ok(false, "Speichern: %s\n%s\n%s" % [keys[i], near(was[i], JSON.stringify(Core.get(keys[i]), "", true)), ""])
+	ok(Core.heard.has(11), "Geschichte gemerkt")
+	for junk in ["{kaputt", "[]", "", "{\"v\":1}"]: var F := FileAccess.open(Core.SAVE, FileAccess.WRITE); F.store_string(junk); F.close(); ok(Core.load_save() == -1, "kaputter Spielstand")
+	DirAccess.remove_absolute(Core.SAVE); Core.persist = false
+	# eight hours in one go must resemble the measured pace, not exceed it wildly
+	setup(30, 30); for i in 30: Core.take(Core.make(1.0))
+	var t0 := Time.get_ticks_msec(); var c := Core.catch_up(20 * 3600); print("REGELN 8 h weg: +%s Gold, %d Ebenen, %d Stufen, %d ms" % [Core.short(c.gold), c.stages, c.levels, Time.get_ticks_msec() - t0]); ok(c.sec == 8 * 3600 and c.gold > 0 and Core.events.is_empty(), "Zeit ohne dich")
+	# do orders matter?
+	for st in ([] if "quick=1" in OS.get_cmdline_user_args() else [20, 30, 50]):
+		var base := needed(st, func(): pass); var never := needed(st, func(): for h in 6: Core.orders[h] = [6, 6, 6]); var now := needed(st, func(): for h in 6: Core.orders[h] = [0, 0, 0]); var clever := needed(st, func(): Core.orders[0] = [0, 7, 0]; Core.orders[1] = [0, 0, 0]; Core.orders[4] = [7, 0, 0])
+		print("REGELN Waechter %d, noetige Stufe: nie %d, alles sofort %d, voreingestellt %d, mit Taktik %d" % [st, never, now, base, clever]); ok(clever <= now and clever < never, "Taktik lohnt nicht")
+	print("REGELN ok" if bad == 0 else "REGELN %d Fehler" % bad); get_tree().quit(bad)
