@@ -6,6 +6,29 @@ var _tex := {}
 var font_title: Font
 var font_text: Font
 
+
+# --- language: the game is written in German, data/en.json holds the English text for each line
+var words := {}
+var en := {}
+var point := "," # decimal mark
+var missing := {} # only filled while testing
+var testing := false
+
+func speak(lang: String) -> void:
+	if lang == "": lang = "de" if OS.get_locale_language() == "de" else "en"
+	if en.is_empty(): en = JSON.parse_string(FileAccess.get_file_as_string("res://data/en.json"))
+	words = en if lang == "en" else {}; point = "." if lang == "en" else ","
+
+func t(s: String) -> String:
+	if words.is_empty(): return s
+	if words.has(s): return words[s]
+	if testing: missing[s] = true
+	return s
+
+func item_name(it: Dictionary) -> String:
+	if it.leg == "": return t(it.n)
+	var tail: String = Core.LEGEND[it.leg][0]; return t(it.n.trim_suffix(" " + tail)) + " " + t(tail)
+
 func _ready() -> void:
 	anims = JSON.parse_string(FileAccess.get_file_as_string("res://data/anims.json"))
 	tiles = JSON.parse_string(FileAccess.get_file_as_string("res://data/tiles.json"))

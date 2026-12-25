@@ -29,3 +29,10 @@ Neue Version veröffentlichen: `tools/release.sh` (Anleitung in der Datei). Test
 - Figuren, Porträts, Animationen, Kacheln, Effekte, Geräusche: FLARE (Free/Libre Action Roleplaying Engine), CC-BY-SA 3.0
 - Symbole: J. W. Bjerk (eleazzaar), CC-BY 3.0 · Rahmen: Lamoot, CC-BY 3.0 · Schriften: Cinzel, Alegreya Sans (OFL)
 - Musik: eigene Komposition, Klänge aus FluidR3 GM von Frank Wen (MIT)
+
+## Prüfen und veröffentlichen
+
+- Jeder Push auf `main` startet die Prüfung (`.github/workflows/test.yml`): Texte, Regeln, Spielstand, Updater, Spieltempo, zufällige Berührungen, APK-Bau.
+- Ein Release startet man von Hand: Actions > Release > Run workflow. Einmalig nötig sind die Secrets `ANDROID_KEY_BASE64`, `ANDROID_KEY_USER` und `ANDROID_KEY_PASS`.
+- Neue Texte stehen auf Deutsch im Code; die englische Zeile kommt in `tools/en.txt`, danach `python3 tools/build_text.py`.
+- [Weg zu 1.0](docs/ROADMAP.md) · [Datenschutz](docs/PRIVACY.md)

@@ -54,6 +54,17 @@ const BOONS := {kraft = ["Glutkern", "+20% Schaden", 2, 1.32, 999], herz = ["Her
 const TRIPS := [["Streifzug", 1800, "Etwas Gold"], ["Erkundung", 7200, "Gold und ein Fund"], ["Weite Reise", 28800, "Viel Gold, seltene Funde"]]
 const TASKS := {kill = ["Besiege %d Gegner", 120], boss = ["Besiege %d Wächter", 1], react = ["Löse %d Reaktionen aus", 40], skill = ["Setze %d Fähigkeiten ein", 100], up = ["Schmiede %d-mal", 5], salvage = ["Zerlege %d Stücke", 8], brk = ["Unterbrich Wächter %d-mal", 3], heal = ["Heile %d-mal", 25]}
 const BAG := 30
+## Achievements: name, what to do, what is counted, five goals.
+const FEATS := [["Grabräuber", "Gegner besiegt", "kill", [100, 1000, 10000, 100000, 1000000]], ["Wächterfall", "Wächter besiegt", "boss", [1, 10, 50, 250, 1000]], ["Tiefgänger", "Tiefste Ebene", "record", [10, 30, 60, 100, 200]],
+	["Alchemist", "Reaktionen ausgelöst", "react", [50, 500, 5000, 50000, 500000]], ["Störenfried", "Wächter unterbrochen", "brk", [1, 10, 50, 250, 1000]], ["Meister der Künste", "Fähigkeiten eingesetzt", "skill", [100, 1000, 10000, 100000, 1000000]],
+	["Schmiedefeuer", "Stücke geschmiedet", "up", [5, 50, 250, 1000, 5000]], ["Altmetall", "Stücke zerlegt", "salvage", [10, 100, 1000, 10000, 100000]], ["Legendensucher", "Legendäres gefunden", "legend", [1, 5, 20, 60, 200]],
+	["Weltenbummler", "Reisen beendet", "trip", [1, 5, 20, 60, 200]], ["Pflichtbewusst", "Aufträge erfüllt", "task", [3, 15, 50, 150, 500]], ["Aus der Asche", "Durch das Tor gegangen", "gate", [1, 3, 8, 20, 50]]]
+## The bestiary: kind (first word of the animation name), name, picture. Every rank gives 3% more damage against the kind.
+const BEASTS := [["skeleton", "Skelette", "skeleton"], ["antlion", "Käfer", "antlion"], ["goblin", "Goblins", "goblin"], ["zombie", "Untote", "zombie"], ["wyvern", "Flugechsen", "wyvern"], ["minotaur", "Minotauren", "minotaur"]]
+const KIND := {fire = "antlion", ice = "antlion", hobgoblin = "goblin"}
+const RANKS := [50, 500, 5000, 50000, 500000]
+## Seven gifts in a row. A missed day takes nothing away.
+const GIFTS := [["shards", 10], ["shards", 20], ["item", 2], ["shards", 40], ["shards", 60], ["item", 3], ["item", 4]]
 ## From stage 31 on every ten stages stand under a sign that changes the rules.
 const OMENS := {haut = ["Dicke Haut", "Normale Angriffe richten nur halben Schaden an. Fähigkeiten zählen."], glut = ["Glutfest", "Feuer richtet nur halben Schaden an."],
 	raserei = ["Raserei", "Gegner greifen 35% schneller an, haben aber 20% weniger Leben."], sturm = ["Elementarsturm", "Reaktionen sind doppelt so stark, alles andere 15% schwächer."],
@@ -79,8 +90,12 @@ var boons := {}
 var trips: Array = [] # {h, k, start}
 var tasks: Array = [] # {k, n, have}
 var tasks_done := 0
+var tally := {} # everything ever done, kept through every new beginning
+var feats := {} # achievement -> goals already rewarded
+var daily := {day = 0, n = 0}
+var broken := "" # why a save could not be read
 var heard := {}
-var opts := {sfx = 0.8, music = 0.7, auto = true, scrap = 1, push = true, tut = 0, upd = true}
+var opts := {sfx = 0.8, music = 0.7, auto = true, scrap = 1, push = true, tut = 0, upd = true, shake = true, numbers = true, buzz = true, eco = false, awake = false, fast = false, lang = ""}
 var persist := true
 var tune := {hp = 1.155, atk = 1.13, boss = 20.0}
 var quiet := false # nobody is watching: collect no events
@@ -104,7 +119,7 @@ func _ready() -> void:
 
 func reset_all() -> void:
 	gold = 0; shards = 0; ash = 0; stage = 1; best = 1; record = 1; runs = 0; party = [0]; lvl = [1, 1, 1, 1, 1, 1]; xp = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-	bag = []; boons = {}; trips = []; tasks = []; tasks_done = 0; heard = {}; opts.push = true; opts.tut = 0; rate = 0; retry = 0
+	bag = []; boons = {}; trips = []; tasks = []; tasks_done = 0; tally = {}; feats = {}; daily = {day = 0, n = 0}; heard = {}; opts.push = true; opts.tut = 0; rate = 0; retry = 0
 	talent = range(6).map(func(_h): return [0, 0, 0, 0]); worn = range(6).map(func(_h): return [null, null, null])
 	orders = SKILLS.map(func(s): return s.map(func(k): return k[6]))
 	fill_tasks(); begin()
@@ -166,7 +181,7 @@ static func short(v: float) -> String:
 	var i := int(floor(log(v) / log(1000) + 1e-9)); var m := v / pow(1000, i)
 	var suf: Array = ["", "K", " Mio", " Mrd", " Bio", " Brd", " Trio", " Trd"]
 	var t: String = suf[i] if i < 8 else " " + char(97 + (i - 8) / 26) + char(97 + (i - 8) % 26)
-	return (("%.2f" if m < 10 else ("%.1f" if m < 100 else "%.0f")) % m).replace(".", ",") + t
+	return (("%.2f" if m < 10 else ("%.1f" if m < 100 else "%.0f")) % m).replace(".", Db.point) + (Db.t(t) if i > 1 and i < 8 else t)
 
 # --- setting up --------------------------------------------------------------------------------
 func say(e: Dictionary) -> void:
@@ -194,7 +209,7 @@ func new_wave() -> void:
 
 func foe(id: String, hp: float, atk: float, spd: float, boss: bool) -> Dictionary:
 	var o := omen(); var v := foe_hp(stage) * hp * (0.8 if o == "raserei" else (1.25 if o == "gold" else 1.0)); if o == "raserei": spd /= 1.35
-	return {id = id, hp = v, max = v, atk = foe_atk(stage) * atk, spd = spd, cd = rng.randf_range(0.5, 1.0) * spd, boss = boss, burn = 0.0, burn_v = 0.0, tox = 0.0, tox_v = 0.0, froz = 0.0, slow = 0.0, shock = 0.0}
+	return {id = id, lore = rank(kind(id)), hp = v, max = v, atk = foe_atk(stage) * atk, spd = spd, cd = rng.randf_range(0.5, 1.0) * spd, boss = boss, burn = 0.0, burn_v = 0.0, tox = 0.0, tox_v = 0.0, froz = 0.0, slow = 0.0, shock = 0.0}
 
 func front() -> int:
 	for i in foes.size(): if foes[i].hp > 0: return i
@@ -220,7 +235,7 @@ func hurt(i: int, v: float, m, el: String, skill := false, sure := false) -> voi
 	if o == "haut" and m != null and not skill or o == "glut" and el == "feuer" or o == "frost" and el == "eis": v *= 0.5
 	if o == "sturm" and m != null: v *= 0.85
 	if m != null:
-		v *= (1.3 if bless > 0 else 1.0) * rng.randf_range(0.92, 1.08)
+		v *= (1 + 0.03 * f.lore) * (1.3 if bless > 0 else 1.0) * rng.randf_range(0.92, 1.08)
 		if f.boss and legend(m.h, "giant"): v *= 1.6
 		crit = sure or rng.randf() < m.st.crit
 		if crit: v *= m.st.critd
@@ -242,7 +257,7 @@ func hurt(i: int, v: float, m, el: String, skill := false, sure := false) -> voi
 	if f.hp <= 0: slain(f, m)
 
 func slain(f: Dictionary, m) -> void:
-	count("kill"); var x := foe_xp(stage) * (14 if f.boss else 1); var g := foe_gold(stage) * (16 if f.boss else 1) * (2 if omen() == "gold" else 1); var bonus := 0.0; var luck := 1.0
+	count("kill"); did("beast_" + kind(f.id)); var x := foe_xp(stage) * (14 if f.boss else 1); var g := foe_gold(stage) * (16 if f.boss else 1) * (2 if omen() == "gold" else 1); var bonus := 0.0; var luck := 1.0
 	for q in team:
 		bonus += aff(q.h, "gold"); if legend(q.h, "greed"): luck = 2.0
 	g *= 1 + bonus; gold += g; rate += g / 60.0
@@ -428,6 +443,7 @@ func sort_party() -> void: # Bran leads unless the player decides otherwise
 	party.sort_custom(func(a, b): return int(HEROES[a].back) < int(HEROES[b].back))
 
 func wiped() -> void:
+	did("wipe")
 	say({k = "wipe", boss = stage % 10 == 0}); stage = maxi(1, stage - 1); if stage % 10 == 0: stage -= 1
 	opts.push = false; retry = 90.0; begin()
 
@@ -436,12 +452,12 @@ func away(h: int) -> bool:
 	return trips.any(func(t): return t.h == h)
 
 func toggle_party(h: int) -> String:
-	if not known(h): return "%s ist noch nicht dabei." % HEROES[h].n
+	if not known(h): return Db.t("%s ist noch nicht dabei.") % HEROES[h].n
 	if h in party:
 		if party.size() == 1: return "Einer muss kämpfen."
 		party.erase(h)
 	else:
-		if away(h): return "%s ist unterwegs." % HEROES[h].n
+		if away(h): return Db.t("%s ist unterwegs.") % HEROES[h].n
 		if party.size() >= 4: return "Die Gruppe ist voll. Nimm erst jemanden heraus."
 		party.append(h)
 	begin(); say({k = "party"}); return ""
@@ -491,6 +507,7 @@ func drop(luck: float) -> void:
 	var it := make(luck); say({k = "loot", it = it}); take(it)
 
 func take(it: Dictionary) -> void:
+	if it.r == 4: did("legend")
 	var h := wearer(it)
 	if opts.auto and h >= 0: put_on(it, h)
 	elif it.r < opts.scrap and h < 0: scrap_it(it)
@@ -548,7 +565,7 @@ func trip_left(t: Dictionary) -> float:
 	return maxf(0, TRIPS[t.k][1] - (Time.get_unix_time_from_system() - t.start))
 func come_home(t: Dictionary) -> Dictionary: # {gold, items}
 	if not t in trips or trip_left(t) > 0: return {}
-	var g: float = foe_gold(maxi(1, record - 3)) * [150, 700, 3200][t.k]; gold += g; trips.erase(t); var got: Array = []
+	var g: float = foe_gold(maxi(1, record - 3)) * [150, 700, 3200][t.k]; gold += g; did("trip"); trips.erase(t); var got: Array = []
 	for i in [0, 1, 3][t.k]: var it := make([1, 2, 3][t.k], record); got.append(it); take(it)
 	learn(t.h, foe_xp(record) * [40, 160, 600][t.k]); save()
 	return {gold = g, items = got}
@@ -562,13 +579,44 @@ func fill_tasks() -> void:
 		if record < 6: ks.erase("heal")
 		var k: String = ks[rng.randi() % ks.size()]
 		tasks.append({k = k, n = int(TASKS[k][1] * (1 + 0.1 * mini(tasks_done, 30))), have = 0})
+func did(k: String, n := 1) -> void:
+	tally[k] = int(tally.get(k, 0)) + n
+func done(k: String) -> int:
+	return record if k == "record" else int(tally.get(k, 0))
+func kind(id: String) -> String:
+	var k := id.get_slice("_", 0); return KIND.get(k, k)
+func rank(k: String) -> int:
+	var n := done("beast_" + k); var r := 0
+	while r < 5 and n >= RANKS[r]: r += 1
+	return r
+
+func feat_ready(i: int) -> bool:
+	var g: int = feats.get(FEATS[i][2], 0); return g < 5 and done(FEATS[i][2]) >= FEATS[i][3][g]
+func feat_gift(i: int) -> Array: # shards, ash
+	var g: int = mini(4, feats.get(FEATS[i][2], 0)); return [[10, 25, 60, 150, 400][g], [0, 1, 3, 8, 20][g]]
+func claim_feat(i: int) -> bool:
+	if not feat_ready(i): return false
+	var r := feat_gift(i); shards += r[0]; ash += r[1]; feats[FEATS[i][2]] = int(feats.get(FEATS[i][2], 0)) + 1; save(); return true
+
+func today() -> int: # days by the clock of the player
+	return int((Time.get_unix_time_from_system() + Time.get_time_zone_from_system().bias * 60) / 86400)
+func gift_ready() -> bool: # a clock set back brings nothing
+	return record >= 5 and today() > daily.day
+func take_gift():
+	if not gift_ready(): return null
+	var g: Array = GIFTS[daily.n % 7]; daily = {day = today(), n = daily.n + 1}
+	if g[0] == "shards": shards += g[1] + record / 4; save(); return g[1] + record / 4
+	var it := make(1.0, maxi(stage, best)); while it.r != g[1]: it = make(30.0 if g[1] > 2 else 3.0, maxi(stage, best))
+	take(it); save(); return it
+
 func count(k: String) -> void:
+	did(k)
 	for t in tasks: if t.k == k and t.have < t.n: t.have += 1
 func task_reward() -> Array: # gold, shards
 	return [foe_gold(best) * 60, 6 + record / 8]
 func claim(i: int) -> bool:
 	if tasks[i].have < tasks[i].n: return false
-	var r := task_reward(); gold += r[0]; shards += r[1]; tasks_done += 1; tasks.remove_at(i); fill_tasks(); save(); return true
+	var r := task_reward(); gold += r[0]; shards += r[1]; tasks_done += 1; did("task"); tasks.remove_at(i); fill_tasks(); save(); return true
 
 # --- the gate of ash ---------------------------------------------------------------------------
 func buy_boon(k: String) -> bool:
@@ -577,7 +625,7 @@ func buy_boon(k: String) -> bool:
 
 ## Levels, talents, gold and depth burn away. What is worn stays, but only as strong as the new beginning.
 func gate() -> void:
-	ash += reward(); runs += 1; gold = 0; lvl = [1, 1, 1, 1, 1, 1]; xp = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]; talent = range(6).map(func(_h): return [0, 0, 0, 0])
+	did("gate"); ash += reward(); runs += 1; gold = 0; lvl = [1, 1, 1, 1, 1, 1]; xp = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]; talent = range(6).map(func(_h): return [0, 0, 0, 0])
 	stage = 1 + 5 * boon("pfad"); best = stage; opts.push = true; retry = 0
 	for h in 6: lvl[h] = maxi(1, stage / 2)
 	for h in 6: for it in worn[h]: if it != null: it.il = mini(it.il, stage + 4 + it.r * 3)
@@ -601,14 +649,72 @@ func catch_up(sec: float) -> Dictionary:
 	quiet = false; events = []
 	return {sec = sec, gold = gold - g, stages = stage - s, levels = lvl[party[0]] - l, items = bag.size() - b}
 
-const KEYS := ["gold", "shards", "ash", "stage", "best", "record", "runs", "party", "lvl", "xp", "talent", "orders", "worn", "bag", "boons", "trips", "tasks", "tasks_done", "opts", "retry"]
-func save() -> void:
-	if not persist: return
+const KEYS := ["gold", "shards", "ash", "stage", "best", "record", "runs", "party", "lvl", "xp", "talent", "orders", "worn", "bag", "boons", "trips", "tasks", "tasks_done", "opts", "retry", "tally", "feats", "daily"]
+func pack() -> Dictionary:
 	var d := {v = 1, time = Time.get_unix_time_from_system(), heard = heard.keys()}
 	for k in KEYS: d[k] = get(k)
+	return d
+
+## Written beside the old file first, and the last good one stays as a second copy.
+func save() -> void:
+	if not persist: return
 	var f := FileAccess.open(SAVE + ".tmp", FileAccess.WRITE)
 	if f == null: return
-	f.store_string(JSON.stringify(d, "", false, true)); f.close(); DirAccess.rename_absolute(SAVE + ".tmp", SAVE)
+	var ok := f.store_string(JSON.stringify(pack(), "", false, true)); f.close()
+	if not ok: return # the disk is full: keep what is there
+	if FileAccess.file_exists(SAVE): DirAccess.rename_absolute(SAVE, SAVE + ".bak")
+	DirAccess.rename_absolute(SAVE + ".tmp", SAVE)
+
+## The save as text the player can keep or carry to another device.
+func to_code() -> String:
+	var raw := JSON.stringify(pack(), "", false, true).to_utf8_buffer(); var z := raw.compress(FileAccess.COMPRESSION_GZIP)
+	return "AW1:%s:%s" % [raw.get_string_from_utf8().md5_text().left(8), Marshalls.raw_to_base64(z)]
+func from_code(tx: String) -> Dictionary:
+	var p := tx.strip_edges().split(":")
+	if p.size() != 3 or p[0] != "AW1" or p[2].length() > 400000: return {}
+	var z := Marshalls.base64_to_raw(p[2]); if z.size() < 20 or z[0] != 0x1f or z[1] != 0x8b: return {}
+	var raw := z.decompress_dynamic(4000000, FileAccess.COMPRESSION_GZIP).get_string_from_utf8()
+	if raw.md5_text().left(8) != p[1]: return {}
+	return read(raw)
+
+func read(tx: String) -> Dictionary: # {} unless the text is a save that this version understands
+	var j := JSON.new()
+	if j.parse(tx) != OK or not j.data is Dictionary: return {}
+	return j.data if sound(j.data) else {}
+
+## Every value must have the shape the game relies on; a damaged or tampered save is refused as a whole.
+func sound(d: Dictionary) -> bool:
+	for k in ["gold", "shards", "ash", "stage", "best", "record", "runs", "tasks_done", "retry", "time"]: if not d.get(k) is float or is_nan(d[k]) or is_inf(d[k]) or d[k] < (-10.0 if k == "retry" else 0.0) or k in ["stage", "best", "record"] and d[k] > 1e5: return false
+	for k in ["party", "lvl", "xp", "talent", "orders", "worn", "bag", "trips", "tasks", "heard"]: if not d.get(k) is Array: return false
+	for k in ["boons", "opts"]: if not d.get(k) is Dictionary: return false
+	for k in ["tally", "feats", "daily"]: if d.has(k) and not d[k] is Dictionary: return false
+	var num := func(v, lo: float, hi: float) -> bool: return v is float and v >= lo and v <= hi
+	if d.stage < 1 or d.best < d.stage and d.best < 1 or d.party.is_empty() or d.party.size() > 4: return false
+	for h in d.party: if not num.call(h, 0, 5) or d.party.count(h) > 1: return false
+	for k in ["lvl", "xp", "talent", "orders", "worn"]: if d[k].size() != 6: return false
+	var item := func(it) -> bool:
+		if not it is Dictionary: return false
+		if not (num.call(it.get("s"), 0, 2) and num.call(it.get("r"), 0, 4) and num.call(it.get("il"), 0, 1e6) and num.call(it.get("up"), 0, 10) and num.call(it.get("h"), -1, 5) and (it.s == 2 or it.h >= 0)): return false
+		if not (it.get("af") is Dictionary and it.get("leg") is String and it.get("n") is String and (it.leg == "" or LEGEND.has(it.leg))): return false
+		for a in it.af: if not AFFIX.has(a) or not num.call(it.af[a], 0, 5): return false
+		return true
+	for h in 6:
+		if not num.call(d.lvl[h], 1, 1e6) or not num.call(d.xp[h], 0, 1e300): return false
+		for part in [["talent", 4, 1e6], ["orders", 3, 7]]:
+			if not d[part[0]][h] is Array or d[part[0]][h].size() != part[1]: return false
+			for v in d[part[0]][h]: if not num.call(v, 0, part[2]): return false
+		if not d.worn[h] is Array or d.worn[h].size() != 3: return false
+		for it in d.worn[h]: if it != null and not item.call(it): return false
+	for it in d.bag: if not item.call(it): return false
+	for t in d.trips: if not (t is Dictionary and num.call(t.get("h"), 0, 5) and num.call(t.get("k"), 0, 2) and t.get("start") is float): return false
+	for t in d.tasks: if not (t is Dictionary and TASKS.has(t.get("k")) and num.call(t.get("n"), 1, 1e9) and num.call(t.get("have"), 0, 1e9)): return false
+	for k in d.boons: if not BOONS.has(k) or not num.call(d.boons[k], 0, 1e6): return false
+	for k in d.get("tally", {}): if not num.call(d.tally[k], 0, 1e18): return false
+	for k in d.get("feats", {}): if not num.call(d.feats[k], 0, 5): return false
+	for k in ["day", "n"]: if d.has("daily") and not num.call(d.daily.get(k), 0, 1e9): return false
+	for k in d.heard: if not k is float: return false
+	for k in d.opts: if opts.has(k) and not (d.opts[k] is String if opts[k] is String else (d.opts[k] is bool or d.opts[k] is float)): return false
+	return true
 
 ## JSON knows only floats: whole numbers become ints again, except where fractions belong.
 func whole(v, keep := false):
@@ -622,16 +728,24 @@ func whole(v, keep := false):
 
 ## Returns the seconds since the last save, or -1 without a usable save.
 func load_save() -> float:
-	if not FileAccess.file_exists(SAVE): return -1
-	var j := JSON.new()
-	if j.parse(FileAccess.get_file_as_string(SAVE)) != OK or not j.data is Dictionary or not j.data.has("worn"): return -1
-	var d: Dictionary = j.data
+	broken = ""
+	for p in [SAVE, SAVE + ".bak"]:
+		if not FileAccess.file_exists(p): continue
+		var d := read(FileAccess.get_file_as_string(p))
+		if d: return apply(d)
+		broken = "Der Spielstand war beschädigt. Die letzte Sicherung wurde geladen." if p == SAVE else "Der Spielstand war beschädigt."
+		DirAccess.copy_absolute(p, SAVE + ".kaputt") # kept in case it can still be saved by hand
+	return -1
+
+func apply(d: Dictionary) -> float:
+	tally = {}; feats = {}; daily = {day = 0, n = 0}
 	for k in KEYS:
 		if not d.has(k) or k in ["gold", "opts", "xp", "retry"]: continue
 		set(k, whole(d[k]))
 	gold = d.gold; xp = d.xp; retry = d.retry
-	for k in d.opts: opts[k] = whole(d.opts[k], k in ["sfx", "music"])
+	for k in d.opts: if opts.has(k): opts[k] = whole(d.opts[k], k in ["sfx", "music"])
 	heard = {}
 	for k in d.heard: heard[int(k)] = true
+	if not d.has("tally"): tally = {task = tasks_done, gate = runs} # saves from before 0.5
 	fill_tasks(); begin()
 	return maxf(0, Time.get_unix_time_from_system() - d.time)

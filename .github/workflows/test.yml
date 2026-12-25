@@ -1,0 +1,30 @@
+name: Prüfen
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/godot
+      - run: python3 tools/build_text.py --check
+      - name: Regeln und Spielstand
+        run: GFX=--headless LIMIT=400 tools/run.sh rules
+      - name: Updater
+        run: tools/test_update.sh
+      - name: Spieltempo
+        run: GFX=--headless LIMIT=200 tools/run.sh balance hours=4 seed=1
+      - name: Oberfläche, zufällige Berührungen auf Englisch
+        run: GFX="--rendering-driver opengl3 --audio-driver Dummy --resolution 270x480 --fixed-fps 10" LIMIT=400 xvfb-run -a -s "-screen 0 720x1280x24" tools/run.sh play state=late lang=en monkey=1 time=90 every=999
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/godot
+        with: { android: 'true' }
+      - name: APK mit einem Wegwerfschlüssel bauen
+        run: ANDROID_KEY=/tmp/debug.keystore ANDROID_KEY_USER=androiddebugkey ANDROID_KEY_PASS=android tools/release.sh --build-only

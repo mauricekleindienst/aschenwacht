@@ -137,7 +137,7 @@ func show_event(e: Dictionary) -> void:
 			if a: a.play("swing", 1.0, true)
 			if e.m == "breath": for m in Core.party: if heroes.has(m): fx("blast", heroes[m].position, 0.7)
 			elif e.m != "adds": spark("ring", ActorSprite.iso(Vector2(3, 0 - goal)), 0.5, Color("ff8a4a") if e.m == "slam" else Color("7fd4ff"), 3.4)
-		"level": if heroes.has(e.h): spark("ring", heroes[e.h].position, 0.7, Color("ffd24a"), 1.8); number(heroes[e.h].position - Vector2(0, 74), "Stufe %d" % Core.lvl[e.h], Color("ffe27a"), true)
+		"level": if heroes.has(e.h): spark("ring", heroes[e.h].position, 0.7, Color("ffd24a"), 1.8); number(heroes[e.h].position - Vector2(0, 74), Db.t("Stufe %d") % Core.lvl[e.h], Color("ffe27a"), true)
 		"loot": drop(e.it)
 
 func foe_at(i: int) -> ActorSprite:
@@ -204,7 +204,7 @@ func foe_strikes(e: Dictionary) -> void:
 func drop(it: Dictionary) -> void:
 	var c: Color = Core.RARITY[it.r][1]; var at := ActorSprite.iso(Vector2(randf_range(2, 4.6), -goal - randf_range(2.2, 3.8)))
 	var g := glow(at, Color(c, 0.5), 0.2 + it.r * 0.07); top.add_child(g)
-	number(at - Vector2(0, 22), it.n, c, it.r >= 3); Snd.play("flying_loot" if it.r < 3 else "level_up", -6)
+	number(at - Vector2(0, 22), Db.item_name(it), c, it.r >= 3); Snd.play("flying_loot" if it.r < 3 else "level_up", -6)
 	var tw := g.create_tween(); tw.tween_interval(0.7); tw.tween_property(g, "position", ActorSprite.iso(Vector2(3, 0.5 - goal)), 0.45).set_trans(Tween.TRANS_QUAD); tw.tween_callback(g.queue_free)
 
 # --- small effects -----------------------------------------------------------------------------
@@ -226,8 +226,9 @@ func spark(m: String, at: Vector2, life: float, c: Color, r := 1.0) -> void:
 	var s := Spark.make(m, at, life, c); s.r = r; (ground if m == "ring" else top).add_child(s)
 
 func number(at: Vector2, tx: String, c: Color, big: bool) -> void:
+	if not Core.opts.numbers and tx[0] in "+0123456789": return
 	lane = (lane + 1) % 4; at += Vector2([0, 9, -9, 4][lane], -11 * lane) # keeps numbers of one moment apart
-	var s := Spark.make("text", at, 0.8, c); s.text = tx; s.big = big; top.add_child(s)
+	var s := Spark.make("text", at, 0.8, c); s.text = tx if tx[0] in "+0123456789" else Db.t(tx); s.big = big; top.add_child(s)
 
 func tile(id: int, x: float, y: float, to: Node2D) -> Sprite2D:
 	var a: Array = Db.tiles[B.t][str(id)]; var s := Sprite2D.new()
@@ -290,7 +291,7 @@ func _process(dt: float) -> void:
 			if a.pos.y > -way + 6: a.queue_free()
 	for a in extra.duplicate(): a.animate(dt); if a.progress() >= 1: extra.erase(a); a.queue_free()
 	scale = Vector2(zoom, zoom)
-	position = center - ActorSprite.iso(Vector2(3.3, -1.7 - way)) * zoom + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake
+	position = center - ActorSprite.iso(Vector2(3.3, -1.7 - way)) * zoom + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake * float(Core.opts.shake)
 
 func step_of(a: ActorSprite, dt: float) -> Vector2:
 	var t: float = a.get_meta("step_t", 0.0) - dt; a.set_meta("step_t", t)

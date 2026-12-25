@@ -17,6 +17,7 @@ func _ready() -> void:
 		was = Core.opts.push
 		if t >= next:
 			next = t + look
+			if Core.read(JSON.stringify(Core.pack(), "", false, true)).is_empty(): print("FEHLER Spielstand nicht lesbar nach %.0f s: " % t, Core.pack()); get_tree().quit(1); return
 			for h in 6: Core.spend(h)
 			Core.forge_all()
 			for i in 3: if i < Core.tasks.size(): Core.claim(i)

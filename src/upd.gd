@@ -33,6 +33,7 @@ func newer(a: String, b: String) -> bool:
 	return false
 
 func check() -> void:
+	if OS.has_feature("store"): state = "latest"; return # shops update their games themselves
 	if state in ["check", "load"]: return
 	state = "check"; ask(api + repo + "/releases/latest", "", answer)
 
@@ -73,4 +74,4 @@ func install() -> void:
 	if OS.shell_open(ProjectSettings.globalize_path(FILE)) != OK: failed("Android hat die Installation nicht geöffnet.")
 
 func line() -> String:
-	return {"": "Version %s" % here, "check": "Suche ...", "new": "Version %s ist da" % info.get("version", ""), "load": "Lade %d%%" % int(progress() * 100), "ready": "Bereit zum Installieren", "latest": "Version %s ist aktuell" % here, "none": "Noch kein Release veröffentlicht", "fail": why}[state]
+	return {"": Db.t("Version %s") % here, "check": "Suche ...", "new": Db.t("Version %s ist da") % info.get("version", ""), "load": Db.t("Lade %d%%") % int(progress() * 100), "ready": "Bereit zum Installieren", "latest": Db.t("Version %s ist aktuell") % here, "none": "Noch kein Release veröffentlicht", "fail": why}[state]

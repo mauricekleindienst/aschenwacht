@@ -62,13 +62,32 @@ func _ready() -> void:
 	ok(not Core.send_off(0, 0) and Core.send_off(4, 0) and not Core.send_off(4, 1), "Reise"); ok(Core.toggle_party(4) != "", "unterwegs"); ok(Core.come_home(Core.trips[0]).is_empty(), "noch nicht da"); Core.trips[0].start -= 1801; var g := Core.gold; var tr: Dictionary = Core.trips[0]; ok(Core.come_home(tr).gold > 0 and Core.come_home(tr).is_empty() and Core.gold > g and Core.trips.is_empty(), "Heimkehr")
 	Core.tasks[0].have = Core.tasks[0].n; ok(Core.claim(0) and Core.tasks.size() == 3 and not Core.claim(2), "Auftrag")
 	Core.best = 60; Core.worn[0][0] = b; b.il = 60; var r := Core.reward(); Core.gate(); ok(Core.ash == r and r > 0 and Core.stage == 1 and Core.lvl[0] == 1 and Core.worn[0][0].il < 10 and Core.record == 35, "Aschetor"); ok(Core.buy_boon("kraft") and Core.stats(0).atk > 0, "Gabe")
+	# feats, bestiary, gifts
+	setup(35, 20); Core.tally = {kill = 99}; Core.feats = {}; ok(not Core.claim_feat(0), "zu frueh"); Core.did("kill"); var sh2 := Core.shards; ok(Core.claim_feat(0) and Core.shards == sh2 + 10 and not Core.claim_feat(0), "Erfolg nur einmal")
+	Core.tally["beast_goblin"] = 499; ok(Core.kind("hobgoblin") == "goblin" and Core.kind("fire_ant") == "antlion" and Core.rank("goblin") == 1, "Bestiarium"); for B in Core.BIOMES: for id in B.foes + [B.boss]: if not Core.BEASTS.any(func(x): return x[0] == Core.kind(id)): ok(false, "unbekannte Art " + id)
+	Core.daily = {day = 0, n = 0}; Core.bag = []; Core.opts.auto = false
+	for i in 7: Core.daily.day = 0; var gift = Core.take_gift(); if gift == null or (gift is int) != (Core.GIFTS[i][0] == "shards") or not gift is int and gift.r != Core.GIFTS[i][1]: ok(false, "Gabe %d" % i)
+	ok(Core.take_gift() == null, "eine Gabe am Tag"); Core.daily.day = Core.today() + 5; ok(not Core.gift_ready(), "Uhr zurueckgestellt"); Core.opts.auto = true
+	# the code for another device
+	Core.gold = 777.5; var code := Core.to_code(); var best_was := Core.record; Core.reset_all(); var back := Core.from_code("  " + code + "\n"); ok(not back.is_empty() and Core.apply(back) >= 0 and Core.gold == 777.5 and Core.record == best_was, "Code hin und zurueck")
+	for j in ["", "AW1:x:y", code.left(-9), code.replace("AW1", "AW2"), "AW1:00000000:" + code.get_slice(":", 2)]: ok(Core.from_code(j).is_empty(), "falscher Code")
+	for change in [["party", []], ["party", [0, 0]], ["party", [9]], ["lvl", [1]], ["gold", -5], ["gold", "viel"], ["worn", 3], ["bag", [{}]], ["boons", {gott = 5}], ["tasks", [{k = "x", n = 1, have = 0}]], ["stage", 1e9], ["orders", [[9, 9, 9], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]], ["trips", [7]], ["opts", {shake = []}]]:
+		var evil := Core.pack(); evil[change[0]] = change[1]; ok(Core.read(JSON.stringify(evil, "", false, true)).is_empty(), "faelschen: %s" % change[0])
+	print("REGELN Code: %d Zeichen" % code.length())
+	# a genuine save written by 0.3.0 keeps everything
+	var o3: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/data/save_0.3.0.json")); var d3 := Core.read(JSON.stringify(o3, "", false, true)); Core.reset_all()
+	ok(not d3.is_empty() and Core.apply(d3) >= 0 and Core.record == int(o3.record) and is_equal_approx(Core.gold, o3.gold) and Core.shards == int(o3.shards) and Core.ash == int(o3.ash) and Core.bag.size() == o3.bag.size() and Core.bag.size() > 5 and Core.lvl[0] == int(o3.lvl[0]) and Core.runs == int(o3.runs), "Spielstand aus 0.3.0")
+	ok(Core.done("gate") == int(o3.runs) and Core.gift_ready() and Core.opts.numbers == true, "0.3.0: neue Werte")
 	# save and load
 	setup(33, 21); Core.persist = true; for i in 9: Core.bag.append(Core.make(4.0)); Core.trips = [{h = 5, k = 2, start = 1000.5}]; Core.heard = {1: true, 11: true}; Core.gold = 12.25; Core.worn[2][1] = Core.make(9.0); Core.opts.music = 0.4
 	var keys: Array = Core.KEYS; var was: Array = keys.map(func(k): return JSON.stringify(Core.get(k), "", true)); Core.save(); Core.reset_all(); ok(Core.load_save() >= 0, "laden")
 	for i in keys.size(): if JSON.stringify(Core.get(keys[i]), "", true) != was[i]: ok(false, "Speichern: %s\n%s\n%s" % [keys[i], near(was[i], JSON.stringify(Core.get(keys[i]), "", true)), ""])
 	ok(Core.heard.has(11), "Geschichte gemerkt")
+	DirAccess.remove_absolute(Core.SAVE + ".bak")
 	for junk in ["{kaputt", "[]", "", "{\"v\":1}"]: var F := FileAccess.open(Core.SAVE, FileAccess.WRITE); F.store_string(junk); F.close(); ok(Core.load_save() == -1, "kaputter Spielstand")
-	DirAccess.remove_absolute(Core.SAVE); Core.persist = false
+	Core.reset_all(); Core.gold = 5; Core.save(); Core.gold = 6; Core.save(); var W := FileAccess.open(Core.SAVE, FileAccess.WRITE); W.store_string("{halb"); W.close(); ok(Core.load_save() >= 0 and Core.gold == 5 and Core.broken != "", "Sicherung greift")
+	for x in ["", ".bak", ".kaputt"]: DirAccess.remove_absolute(Core.SAVE + x)
+	Core.persist = false
 	# eight hours in one go must resemble the measured pace, not exceed it wildly
 	setup(30, 30); for i in 30: Core.take(Core.make(1.0))
 	var t0 := Time.get_ticks_msec(); var c := Core.catch_up(20 * 3600); print("REGELN 8 h weg: +%s Gold, %d Ebenen, %d Stufen, %d ms" % [Core.short(c.gold), c.stages, c.levels, Time.get_ticks_msec() - t0]); ok(c.sec == 8 * 3600 and c.gold > 0 and Core.events.is_empty(), "Zeit ohne dich")

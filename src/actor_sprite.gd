@@ -72,6 +72,13 @@ func _draw() -> void:
 		for part in ORDER[dir]:
 			if layers.get(part, "") != "": _blit(layers[part])
 
+## The current picture of a single sprite: [texture, region].
+func still() -> Array:
+	var a: Dictionary = Db.anims[layers.body].get(anim, {})
+	if a.is_empty(): return []
+	var dirs: Array = a.f[mini(frame / 8, a.f.size() - 1)]; var r: Array = dirs[dir % dirs.size()]
+	return [Db.tex(layers.body), Rect2(r[0], r[1], r[2], r[3])]
+
 func _blit(n: String) -> void:
 	var a: Dictionary = Db.anims[n].get(anim, {})
 	if a.is_empty(): return

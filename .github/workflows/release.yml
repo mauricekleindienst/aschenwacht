@@ -1,0 +1,23 @@
+# Started by hand: Actions > Release > Run workflow. Needs the secrets ANDROID_KEY_BASE64, ANDROID_KEY_USER and ANDROID_KEY_PASS.
+name: Release
+on: workflow_dispatch
+permissions: { contents: write }
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/godot
+        with: { android: 'true' }
+      - run: python3 tools/build_text.py --check && GFX=--headless LIMIT=300 tools/run.sh rules quick=1 && tools/test_update.sh
+      - name: Bauen, signieren, veröffentlichen
+        env:
+          KEY: ${{ secrets.ANDROID_KEY_BASE64 }}
+          ANDROID_KEY_USER: ${{ secrets.ANDROID_KEY_USER }}
+          ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -n "$KEY" ] || { echo "::error::Das Secret ANDROID_KEY_BASE64 fehlt"; exit 1; }
+          export ANDROID_KEY=$RUNNER_TEMP/key.keystore; echo "$KEY" | base64 -d > "$ANDROID_KEY"
+          tools/release.sh; rm -f "$ANDROID_KEY"
