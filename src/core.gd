@@ -52,6 +52,13 @@ const RINGS := ["Silberring", "Goldring", "Saphirring", "Smaragdring", "Rubinrin
 const AFFIX := {atk = ["Angriff", 0.05, 0.10], hp = ["Leben", 0.06, 0.12], crit = ["Kritische Chance", 0.02, 0.05], critd = ["Kritischer Schaden", 0.10, 0.25], haste = ["Angriffstempo", 0.04, 0.08], dr = ["Schadensminderung", 0.02, 0.05], cdr = ["Schnellere Fähigkeiten", 0.03, 0.07], gold = ["Gold", 0.05, 0.12], xp = ["Erfahrung", 0.05, 0.12]}
 const LEGEND := {echo = ["des Widerhalls", "Fähigkeiten wirken mit 20% Chance doppelt."], thorns = ["der Dornen", "Wirft 80% des erlittenen Schadens zurück."], leech = ["des Blutes", "Heilt um 6% des verursachten Schadens."], phoenix = ["des Phönix", "Steht einmal je Ebene mit halbem Leben wieder auf."],
 	giant = ["des Riesentods", "60% mehr Schaden gegen Wächter."], swift = ["der Jagd", "Jeder Sieg verkürzt alle Abklingzeiten um 0,6 s."], chill = ["des Winters", "Angriffe frieren mit 8% Chance ein."], greed = ["der Gier", "Doppelte Chance auf Beute."]}
+## Champions among the common foes: name, what makes them dangerous, colour
+const TRAITS := {panzer = ["Gepanzerter", "Normale Angriffe richten nur 40% Schaden an. Fähigkeiten durchdringen die Panzerung.", Color("b8c4d8")],
+	raserei = ["Rasender", "Schlägt mehr als doppelt so schnell zu.", Color("ff6a4a")],
+	blut = ["Blutsauger", "Heilt sich mit jedem Schlag.", Color("ff4a8a")],
+	glut = ["Glutträger", "Zerbirst beim Tod und verbrennt die Gruppe.", Color("ffa03a")],
+	ruf = ["Anführer", "Solange er lebt, schlagen die anderen 60% härter zu.", Color("ffe27a")]}
+const FLEES := 14.0 # seconds until a treasure bearer is gone
 ## Sets, found from stage 25 on: name, with two pieces, with all three
 const SETS := {glut = ["der Glutwacht", "Reaktionen richten 50% mehr Schaden an.", "Jede Reaktion verkürzt die eigenen Abklingzeiten um 1 s."],
 	eid = ["des Eides", "20% mehr Leben, 8% weniger Schaden.", "Fällt jemand unter 30% Leben, schützt ein Schildwall alle 4 s lang. Einmal je Welle."],
@@ -84,8 +91,12 @@ const RANKS := [50, 500, 5000, 50000, 500000]
 ## The way of the watch: floor reached, name, what it opens, reward
 const GOALS := [[2, "Der erste Schritt", "Die Toten sind zu schlagen", ["shards", 5]], [3, "Edda schließt sich an", "Feuer trifft alle Gegner", ["item", 1]], [5, "Der Weg wird weiter", "Reisen, Aufträge und tägliche Gaben", ["shards", 10]], [6, "Tobin schließt sich an", "Heilung für die Gruppe", ["item", 2]],
 	[11, "Morvath ist gefallen", "Bruthöhlen und Runa", ["item", 2]], [15, "Feste Schritte", "Dritte Fähigkeiten ab Stufe 15", ["shards", 25]], [21, "Vyrkath ist gefallen", "Pestgewölbe und Yrsa", ["item", 3]], [25, "Alte Schmiedekunst", "Sets in der Beute", ["shards", 40]], [30, "Das Aschetor", "Neubeginn mit bleibender Kraft", ["ash", 3]],
-	[31, "Gorrak ist gefallen", "Glutminen, Omen und Tamsin", ["item", 3]], [41, "Zharuun ist gefallen", "Die Frostgruft", ["shards", 80]], [51, "Ossarius ist gefallen", "Hinauf in die Aschefelder", ["item", 4]], [61, "Malgrin ist gefallen", "Der Weg zum Schneepass", ["ash", 15]], [71, "Hrungar ist gefallen", "Neue Gräber, neue Tiefe", ["item", 4]],
+	[31, "Gorrak ist gefallen", "Glutminen, Omen und Tamsin", ["item", 3]], [41, "Zharuun ist gefallen", "Frostgruft und Halle der Wächter", ["shards", 80]], [51, "Ossarius ist gefallen", "Hinauf in die Aschefelder", ["item", 4]], [61, "Malgrin ist gefallen", "Der Weg zum Schneepass", ["ash", 15]], [71, "Hrungar ist gefallen", "Neue Gräber, neue Tiefe", ["item", 4]],
 	[85, "Kein Zurück", "Tiefer als jede Wacht zuvor", ["ash", 30]], [100, "Hundert Ebenen", "Ein Name für die Chronik", ["item", 4]], [125, "Glutträger", "Die Dunkelheit weicht", ["ash", 80]], [150, "Flammenhüter", "Die Toten kennen euren Namen", ["ash", 150]], [200, "Das ewige Feuer", "Es brennt wieder", ["ash", 400]], [250, "Jenseits der Karte", "Niemand war je hier", ["ash", 900]], [300, "Die Wacht endet nie", "Und beginnt immer neu", ["ash", 2000]]]
+## The hall: every beaten guardian can be challenged again, each rank ten floors deeper. A win strengthens his relic for ever.
+const RELICS := [["Grabklinge", "Angriff", 0.03], ["Säurepanzer", "Leben", 0.03], ["Beutesack", "Gold", 0.06], ["Feuerherz", "Reaktionen", 0.05], ["Totenkrone", "Kritischer Schaden", 0.05], ["Seelenglas", "Erfahrung", 0.04], ["Gipfelhorn", "Fähigkeiten", 0.03]]
+const HALL_AT := 41
+const SEALS := 3 # new ones a day; twice as many can be saved up
 ## Seven gifts in a row. A missed day takes nothing away.
 const GIFTS := [["shards", 10], ["shards", 20], ["item", 2], ["shards", 40], ["shards", 60], ["item", 3], ["item", 4]]
 ## From stage 31 on every ten stages stand under a sign that changes the rules.
@@ -120,6 +131,9 @@ var daily := {day = 0, n = 0}
 var grudge := 0 # fights lost against the guardian ahead
 var pity := [0, 0] # finds since the last epic, since the last legendary
 var goals := 0 # rewards of the way already taken
+var relics: Array = [0, 0, 0, 0, 0, 0, 0] # ranks won in the hall
+var seals := {day = 0, n = 0}
+var duel := {} # {b, n, back} while a guardian of the hall is challenged
 var seen := {} # explanations already given
 var broken := "" # why a save could not be read
 var heard := {}
@@ -136,6 +150,7 @@ var walk := 0.0
 var fight := 0.0
 var bless := 0.0
 var haste := 0.0
+var focus := -1 # the foe the player pointed at
 var guarded := false # the oath has already saved this wave
 var windup := -1.0 # seconds until the guardian strikes, below zero = calm
 var next_move := 5.0
@@ -147,6 +162,7 @@ func _ready() -> void:
 	rng.randomize(); reset_all()
 
 func reset_all() -> void:
+	duel = {}; relics = [0, 0, 0, 0, 0, 0, 0]; seals = {day = 0, n = 0}
 	gold = 0; shards = 0; ash = 0; stage = 1; best = 1; record = 1; runs = 0; party = [0]; lvl = [1, 1, 1, 1, 1, 1]; xp = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 	bag = []; boons = {}; trips = []; tasks = []; tasks_done = 0; tally = {}; feats = {}; daily = {day = 0, n = 0}; heard = {}; opts.push = true; seen = {}; goals = 0; grudge = 0; pity = [0, 0]; rate = 0; retry = 0; master = [-1, -1, -1, -1, -1, -1]
 	talent = range(6).map(func(_h): return [0, 0, 0, 0]); worn = range(6).map(func(_h): return [null, null, null])
@@ -168,8 +184,9 @@ func xp_need(l: int) -> float:
 	return 26 * pow(1.145, l - 1) + 8 * l
 func omen(n := -1) -> String:
 	if n < 0: n = stage
-	return "" if n < 31 else OMENS.keys()[((n - 1) / 10 * 5 + runs) % OMENS.size()]
+	return "" if n < 31 or duel else OMENS.keys()[((n - 1) / 10 * 5 + runs) % OMENS.size()]
 func biome(n := -1) -> int:
+	if n < 0 and duel: return duel.b
 	return (((stage if n < 0 else n) - 1) / 10) % BIOMES.size()
 func reward() -> int: # ash for walking through the gate now
 	return int(pow(best / 10.0, 2.15)) if best >= 30 else 0
@@ -202,9 +219,9 @@ func choose_mastery(h: int, i: int) -> bool:
 func stats(h: int) -> Dictionary:
 	var H: Dictionary = HEROES[h]; var T: Array = talent[h]; var g: float = (1 + 0.1 * (lvl[h] - 1)) * pow(1.028, lvl[h] - 1); var ring: float = main(worn[h][2])
 	var S := {}; for k in SETS: S[k] = suit(h, k)
-	return {set = S, mas = mastery(h), atk = H.atk * g * main(worn[h][0]) * ring * (1 + aff(h, "atk") + 0.06 * T[0]) * pow(1.2, boon("kraft")),
-		hp = H.hp * g * main(worn[h][1]) * ring * (1.2 if S.eid > 1 else 1.0) * (1 + aff(h, "hp") + 0.06 * T[1]) * pow(1.2, boon("herz")),
-		crit = minf(0.75, 0.05 + (0.08 if S.nacht > 1 else 0.0) + aff(h, "crit") + 0.015 * T[2]), critd = 1.6 + aff(h, "critd") + (0.15 * T[3] if h == 3 else 0.0), spd = H.spd / (1 + aff(h, "haste")),
+	return {set = S, mas = mastery(h), atk = H.atk * g * main(worn[h][0]) * ring * (1 + aff(h, "atk") + 0.06 * T[0]) * pow(1.2, boon("kraft")) * (1 + relic(0)),
+		hp = H.hp * g * main(worn[h][1]) * ring * (1.2 if S.eid > 1 else 1.0) * (1 + aff(h, "hp") + 0.06 * T[1]) * pow(1.2, boon("herz")) * (1 + relic(1)),
+		crit = minf(0.75, 0.05 + (0.08 if S.nacht > 1 else 0.0) + aff(h, "crit") + 0.015 * T[2]), critd = 1.6 + relic(4) + aff(h, "critd") + (0.15 * T[3] if h == 3 else 0.0), spd = H.spd / (1 + aff(h, "haste")),
 		dr = minf(0.6, aff(h, "dr") + (0.08 if S.eid > 1 else 0.0) + (0.2 if h == 0 else 0.0)), cdr = 1 / (1 + aff(h, "cdr") + (0.12 if S.stille > 1 else 0.0) + (0.05 * T[3] if h == 5 else 0.0))}
 
 func strength(h: int) -> float:
@@ -223,11 +240,11 @@ func skill_power(h: int, j: int) -> float:
 	return 1 + 0.08 * (skill_rank(h, j) - 1)
 ## What a lost fight against a guardian teaches: 8% more damage against it each time, up to 40%.
 func lesson() -> float:
-	return 1 + 0.08 * mini(grudge, 5) if stage % 10 == 0 else 1.0
+	return 1 + 0.08 * mini(grudge, 5) if stage % 10 == 0 and not duel else 1.0
 func foe_xp(n: int) -> float:
-	return 4.0 * pow(1.105, n - 1) * (1 + 0.2 * boon("xp"))
+	return 4.0 * pow(1.105, n - 1) * (1 + 0.2 * boon("xp")) * (1 + relic(5))
 func foe_gold(n: int) -> float:
-	return 3.0 * pow(1.13, n - 1) * pow(1.25, boon("gold"))
+	return 3.0 * pow(1.13, n - 1) * pow(1.25, boon("gold")) * (1 + relic(2))
 
 static func short(v: float) -> String:
 	if v < 1000: return str(int(v))
@@ -253,18 +270,34 @@ func refresh() -> void: # something about the heroes changed in the middle of a 
 		var s := stats(m.h); m.hp = m.hp / m.max * s.hp; m.max = s.hp; m.st = s
 
 func new_wave() -> void:
-	foes = []; fight = 0; guarded = false; windup = -1; next_move = 5.0; walk = 1.3
+	foes = []; focus = -1; fight = 0; guarded = false; windup = -1; next_move = 5.0; walk = 1.3
 	var B: Dictionary = BIOMES[biome()]
-	if stage % 10 == 0: foes.append(foe(B.boss, tune.boss, 2.0, 2.0, true))
+	if stage % 10 == 0:
+		foes.append(foe(B.boss, tune.boss, 2.0, 2.0, true))
+		if duel and duel.n >= 3: # from the third rank on he brings something of his own
+			var f: Dictionary = foes[0]; f.elite = ["panzer", "raserei", "blut"][(duel.b + duel.n) % 3]
+			if f.elite == "raserei": f.spd /= 2.2; f.atk *= 0.65
 	else:
 		for i in mini(3 + (stage + wave) % 3, 1 + stage): foes.append(foe(B.foes[(i * i + wave + stage) % 3], rng.randf_range(0.85, 1.15), 1.0, 1.9, false))
+		var x := rng.randf()
+		if stage >= 5 and x < 0.03: # somebody with a full sack, in a hurry
+			var g := foe("goblin_runner", 2.6, 0.0, 9.0, false); g.flee = FLEES; foes[-1] = g; say({k = "bearer"})
+		elif stage >= 7 and x < 0.17: crown(foes[rng.randi() % foes.size()])
 	say({k = "wave"})
 
 func foe(id: String, hp: float, atk: float, spd: float, boss: bool) -> Dictionary:
 	var o := omen(); var v := foe_hp(stage) * hp * (0.8 if o == "raserei" else (1.25 if o == "gold" else 1.0)); if o == "raserei": spd /= 1.35
-	return {id = id, lore = rank(kind(id)), hp = v, max = v, atk = foe_atk(stage) * atk, spd = spd, cd = rng.randf_range(0.5, 1.0) * spd, boss = boss, burn = 0.0, burn_v = 0.0, tox = 0.0, tox_v = 0.0, froz = 0.0, slow = 0.0, shock = 0.0, open = 0.0}
+	return {id = id, lore = rank(kind(id)), hp = v, max = v, atk = foe_atk(stage) * atk, spd = spd, cd = rng.randf_range(0.5, 1.0) * spd, boss = boss, burn = 0.0, burn_v = 0.0, tox = 0.0, tox_v = 0.0, froz = 0.0, slow = 0.0, shock = 0.0, open = 0.0, elite = "", flee = 0.0, gone = false}
+
+func crown(f: Dictionary) -> void: # makes a champion of a common foe
+	f.elite = TRAITS.keys()[rng.randi() % TRAITS.size()]; f.max *= 3.2; f.hp = f.max; f.atk *= 1.35
+	if f.elite == "raserei": f.spd /= 2.2
+	say({k = "champion", t = f.elite})
+func aim(i: int) -> void: # again on the same one: let them choose for themselves
+	focus = -1 if i == focus or i < 0 or i >= foes.size() or foes[i].hp <= 0 else i
 
 func front() -> int:
+	if focus >= 0 and focus < foes.size() and foes[focus].hp > 0: return focus
 	for i in foes.size(): if foes[i].hp > 0: return i
 	return -1
 func alive() -> int:
@@ -288,6 +321,7 @@ func hurt(i: int, v: float, m, el: String, skill := false, sure := false) -> voi
 	if o == "haut" and m != null and not skill or o == "glut" and el == "feuer" or o == "frost" and el == "eis": v *= 0.5
 	if o == "sturm" and m != null: v *= 0.85
 	if m != null:
+		if f.elite == "panzer" and not skill: v *= 0.4
 		v *= (1 + 0.03 * f.lore) * ((1.5 if fights(2, 1) else 1.3) if bless > 0 else 1.0) * rng.randf_range(0.92, 1.08)
 		if f.boss: v *= lesson() * (1.5 if f.open > 0 else 1.0) # an interrupted guardian stands open
 		if f.boss and legend(m.h, "giant"): v *= 1.6
@@ -303,7 +337,7 @@ func hurt(i: int, v: float, m, el: String, skill := false, sure := false) -> voi
 					elif on == "feuer": f.burn = 0
 					elif on == "blitz": f.shock = 0
 					if m.st.set.glut > 2: for j in 3: m.sk[j] -= 1.0
-					for j in foes.size(): if j == i or r[2]: hurt(j, m.st.atk * r[1] * (1.5 if m.st.set.glut > 1 else 1.0) * (2.0 if o == "sturm" else 1.0), null, el)
+					for j in foes.size(): if j == i or r[2]: hurt(j, m.st.atk * r[1] * (1.5 if m.st.set.glut > 1 else 1.0) * (2.0 if o == "sturm" else 1.0) * (1 + relic(3)), null, el)
 	if f.shock > 0: v *= 1.35 if fights(5, 1) else 1.2
 	if f.froz > 0 and fights(4, 0): v *= 1.25
 	if f.hp <= 0: return
@@ -312,10 +346,11 @@ func hurt(i: int, v: float, m, el: String, skill := false, sure := false) -> voi
 	if crit and m.st.set.nacht > 2:
 		for j in foes.size(): if j != i and foes[j].hp > 0: hurt(j, v * 0.5, null, el); break
 	if m != null and legend(m.h, "leech"): mend(m, v * 0.06, false)
-	if f.hp <= 0 and not f.get("gone", false): slain(f, m)
+	if f.hp <= 0 and not f.gone: slain(f, m)
 
 func slain(f: Dictionary, m) -> void:
 	f.gone = true
+	if duel: count("kill"); return # the hall pays with its relics
 	if f.burn > 0 and fights(1, 0):
 		for q in foes: if q.hp > 0: q.burn = 5.0; q.burn_v = maxf(q.burn_v, f.burn_v)
 	count("kill"); did("beast_" + kind(f.id)); var x := foe_xp(stage) * (14 if f.boss else 1); var g := foe_gold(stage) * (16 if f.boss else 1) * (2 if omen() == "gold" else 1); var bonus := 0.0; var luck := 1.0
@@ -324,6 +359,10 @@ func slain(f: Dictionary, m) -> void:
 	g *= 1 + bonus; gold += g; rate += g / 60.0
 	for h in 6: if known(h): learn(h, x * (1.0 if h in party else 0.6) * (1 + aff(h, "xp")))
 	if m != null and legend(m.h, "swift"): for j in 3: m.sk[j] -= 0.6
+	if f.elite == "glut": for q in team: wound(q, f.atk * 1.6, -1)
+	if f.elite != "":
+		count("elite"); gold += foe_gold(stage) * 4; shards += 1 + stage / 25; drop(2.0); for h in 6: if known(h): learn(h, foe_xp(stage) * 2.5 * (1.0 if h in party else 0.6))
+	if f.flee > 0: count("bearer"); gold += foe_gold(stage) * 25; shards += 4 + stage / 12; drop(4.0)
 	if f.boss:
 		count("boss"); shards += 3 + stage / 10
 		for j in 2 + int(rng.randf() < 0.5): drop(2.5)
@@ -364,7 +403,7 @@ func may(o: int, target: Dictionary) -> bool:
 	return false
 
 func cast(m: Dictionary, j: int) -> void:
-	var K: Array = SKILLS[m.h][j]; var f := front(); var pw := skill_power(m.h, j); var a: float = m.st.atk * K[4] * pw; var el: String = HEROES[m.h].el; var T: int = talent[m.h][3]; var M: int = m.st.mas
+	var K: Array = SKILLS[m.h][j]; var f := front(); var pw := skill_power(m.h, j) * (1 + relic(6)); var a: float = m.st.atk * K[4] * pw; var el: String = HEROES[m.h].el; var T: int = talent[m.h][3]; var M: int = m.st.mas
 	if m.st.set.stille > 2: m.calm = true
 	m.sk[j] = K[2] * m.st.cdr; count("skill"); say({k = "skill", h = m.h, j = j, i = f})
 	match K[3]:
@@ -433,6 +472,10 @@ func tick() -> void:
 		f.slow -= TICK; f.shock -= TICK; f.open -= TICK
 		if f.burn > 0: f.burn -= TICK; f.hp -= f.burn_v * TICK
 		if f.tox > 0: f.tox -= TICK; f.hp -= f.tox_v * TICK
+		if f.flee > 0:
+			f.flee -= TICK
+			if f.flee <= 0 and f.hp > 0: f.hp = 0.0; f.gone = true; say({k = "flee", i = i})
+			if f.gone: continue
 		if f.hp <= 0: say({k = "hit", i = i, v = 0.0, crit = false, el = "feuer", dead = true}); slain(f, null); continue
 		if f.froz > 0: f.froz -= TICK; continue
 		f.cd -= TICK * (0.6 if f.slow > 0 else 1.0)
@@ -471,9 +514,10 @@ func pick_target() -> int:
 
 func strike(i: int) -> void:
 	var t := pick_target()
-	if t < 0: return
+	if t < 0 or foes[i].flee > 0: return
+	if foes[i].elite == "blut": foes[i].hp = minf(foes[i].max, foes[i].hp + foes[i].max * (0.01 if foes[i].boss else 0.05))
 	var rage := 1 + maxf(0, fight - 45) * 0.04 # nobody can hold out for ever
-	say({k = "foe", i = i, h = team[t].h}); wound(team[t], foes[i].atk * rage * rng.randf_range(0.85, 1.15), i)
+	say({k = "foe", i = i, h = team[t].h}); wound(team[t], foes[i].atk * rage * (1.6 if foes.any(func(q): return q.hp > 0 and q.elite == "ruf" and q != foes[i]) else 1.0) * rng.randf_range(0.85, 1.15), i)
 
 func guardian() -> void:
 	var b: Dictionary = foes[0]
@@ -493,7 +537,7 @@ func guardian() -> void:
 				for i in 2: foes.append(foe(BIOMES[biome()].foes[i], 1.0, 1.0, 1.9, false))
 				say({k = "adds"})
 		"freeze":
-			for m in team: wound(m, b.atk * 1.1 * rage, 0)
+			for m in team: wound(m, b.atk * 1.5 * rage, 0)
 			var t := rng.randi() % team.size(); team[t].froz = 3.0; say({k = "froz", h = team[t].h})
 		"drain": # what he takes from the party makes him whole again: interrupt him
 			for m in team: wound(m, b.atk * 0.95 * rage, 0)
@@ -502,7 +546,27 @@ func guardian() -> void:
 			for i in team.size(): if i > 0 or team.size() == 1: wound(team[i], b.atk * 1.8 * rage, 0)
 			var t := team.size() - 1; team[t].froz = 2.0; say({k = "froz", h = team[t].h})
 
+# --- the hall of the guardians -----------------------------------------------------------------
+func relic(b: int) -> float:
+	return relics[b] * RELICS[b][2]
+func beaten(b: int) -> bool:
+	return record > 10 * (b + 1)
+func duel_floor(b: int, n: int) -> int:
+	return 10 * (b + 1 + n)
+func seals_left() -> int:
+	var d := today(); if d > seals.day: seals = {day = d, n = mini(SEALS * 2, int(seals.n) + SEALS)}
+	return seals.n
+func challenge(b: int) -> bool:
+	if duel or record < HALL_AT or not beaten(b) or seals_left() < 1: return false
+	duel = {b = b, n = int(relics[b]) + 1, back = stage}; stage = duel_floor(b, duel.n); begin(); return true
+func leave_hall(won: bool) -> void: # only a win costs a seal
+	if not duel: return
+	var b: int = duel.b; stage = duel.back; duel = {}
+	if won: relics[b] += 1; seals.n = maxi(0, seals_left() - 1); shards += 6 + 2 * relics[b]; did("duel")
+	begin(); if won: save()
+
 func cleared() -> void:
+	if duel: say({k = "clear", boss = true, clean = false, duel = duel.b}); leave_hall(true); return
 	wave += 1
 	for m in team: if m.up: m.hp = minf(m.max, m.hp + m.max * 0.12)
 	if stage % 10 != 0 and wave < 3: new_wave(); return
@@ -527,6 +591,7 @@ func sort_party() -> void: # Bran leads unless the player decides otherwise
 	party.sort_custom(func(a, b): return int(HEROES[a].back) < int(HEROES[b].back))
 
 func wiped() -> void:
+	if duel: say({k = "wipe", boss = true, n = 0, duel = duel.b}); leave_hall(false); return
 	did("wipe")
 	if stage % 10 == 0: grudge += 1
 	say({k = "wipe", boss = stage % 10 == 0, n = mini(grudge, 5)}); stage = maxi(1, stage - 1); if stage % 10 == 0: stage -= 1
@@ -563,7 +628,7 @@ func spend(h: int) -> void: # sensible for everybody: special first, then streng
 
 # --- things ------------------------------------------------------------------------------------
 func make(luck: float, il := -1) -> Dictionary:
-	if il < 0: il = stage
+	if il < 0: il = duel.back if duel else stage
 	var x := rng.randf() / (luck * (1 + 0.15 * boon("gut"))); var r := 4 if x < 0.006 else (3 if x < 0.03 else (2 if x < 0.13 else (1 if x < 0.42 else 0)))
 	var s := rng.randi() % 3; var here: Array = range(6).filter(known); var h: int = here[rng.randi() % here.size()] if s < 2 else -1
 	var it := {s = s, h = h, il = il, r = r, up = 0, af = {}, leg = "", set = "", n = "", id = rng.randi()}
@@ -708,7 +773,7 @@ func claim_goals() -> int:
 	if n: save()
 	return n
 func make_rare(r: int) -> Dictionary: # a piece of a given rarity
-	var it := make(1.0, maxi(stage, best)); while it.r != r: it = make(30.0 if r > 2 else 3.0, maxi(stage, best))
+	var il := maxi(duel.back if duel else stage, best); var it := make(1.0, il); while it.r != r: it = make(30.0 if r > 2 else 3.0, il)
 	return it
 
 func today() -> int: # days by the clock of the player
@@ -737,6 +802,7 @@ func buy_boon(k: String) -> bool:
 
 ## Levels, talents, gold and depth burn away. What is worn stays, but only as strong as the new beginning.
 func gate() -> void:
+	leave_hall(false)
 	did("gate"); ash += reward(); runs += 1; gold = 0; lvl = [1, 1, 1, 1, 1, 1]; xp = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]; talent = range(6).map(func(_h): return [0, 0, 0, 0])
 	stage = 1 + 5 * boon("pfad"); best = stage; opts.push = true; retry = 0; grudge = 0
 	for h in 6: lvl[h] = maxi(1, stage / 2)
@@ -747,7 +813,7 @@ func gate() -> void:
 # --- time without the player -------------------------------------------------------------------
 ## Plays up to twenty minutes for real, then adds the rest at the measured pace.
 func catch_up(sec: float) -> Dictionary:
-	sec = minf(sec, away_limit()); var total := int(sec / TICK); var n := mini(total, 12000); quiet = true
+	leave_hall(false); sec = minf(sec, away_limit()); var total := int(sec / TICK); var n := mini(total, 12000); quiet = true
 	var g := gold; var s := stage; var l: int = lvl[party[0]]; var b := bag.size(); var half := 0.0; var xh := 0.0; var got := 0.0
 	for i in n:
 		if i == n / 2: half = gold; xh = lvl[party[0]]
@@ -761,10 +827,11 @@ func catch_up(sec: float) -> Dictionary:
 	quiet = false; events = []
 	return {sec = sec, gold = gold - g, stages = stage - s, levels = lvl[party[0]] - l, items = bag.size() - b}
 
-const KEYS := ["gold", "shards", "ash", "stage", "best", "record", "runs", "party", "lvl", "xp", "talent", "master", "orders", "worn", "bag", "boons", "trips", "tasks", "tasks_done", "opts", "retry", "tally", "feats", "daily", "goals", "seen", "grudge", "pity"]
+const KEYS := ["gold", "shards", "ash", "stage", "best", "record", "runs", "party", "lvl", "xp", "talent", "master", "orders", "worn", "bag", "boons", "trips", "tasks", "tasks_done", "opts", "retry", "tally", "feats", "daily", "goals", "seen", "grudge", "pity", "relics", "seals"]
 func pack() -> Dictionary:
 	var d := {v = 1, time = Time.get_unix_time_from_system(), heard = heard.keys()}
 	for k in KEYS: d[k] = get(k)
+	if duel: d.stage = duel.back
 	return d
 
 ## Written beside the old file first, and the last good one stays as a second copy.
@@ -802,6 +869,8 @@ func sound(d: Dictionary) -> bool:
 	var num := func(v, lo: float, hi: float) -> bool: return v is float and v >= lo and v <= hi
 	if d.has("grudge") and not num.call(d.grudge, 0, 1e6): return false
 	if d.has("pity") and not (d.pity is Array and d.pity.size() == 2 and d.pity.all(func(v): return num.call(v, 0, 1000))): return false
+	if d.has("relics") and not (d.relics is Array and d.relics.size() == 7 and d.relics.all(func(v): return num.call(v, 0, 1000))): return false
+	if d.has("seals") and not (d.seals is Dictionary and num.call(d.seals.get("day"), 0, 1e9) and num.call(d.seals.get("n"), 0, SEALS * 2)): return false
 	if d.has("goals") and not (d.goals is float and d.goals >= 0 and d.goals <= GOALS.size()): return false
 	for k in ["tally", "feats", "daily", "seen"]: if d.has(k) and not d[k] is Dictionary: return false
 	if d.stage < 1 or d.best < d.stage and d.best < 1 or d.party.is_empty() or d.party.size() > 4: return false
@@ -854,6 +923,7 @@ func load_save() -> float:
 	return -1
 
 func apply(d: Dictionary) -> float:
+	duel = {}; relics = [0, 0, 0, 0, 0, 0, 0]; seals = {day = 0, n = 0}
 	tally = {}; feats = {}; daily = {day = 0, n = 0}; seen = {}; goals = 0; grudge = 0; pity = [0, 0]
 	for k in KEYS:
 		if not d.has(k) or k in ["gold", "opts", "xp", "retry"]: continue

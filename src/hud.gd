@@ -66,7 +66,8 @@ func press(p: Vector2) -> void:
 			a[1].call()
 			if a[2]: held = a[1]; held_t = 0.38
 			return
-	if over and not over.k in ["story", "gift", "title", "intro"]: over = {}
+	if over: if not over.k in ["story", "gift", "title", "intro"]: over = {}
+	elif p.y < y0 - 60 and rise == 1: game.stage.touch(p)
 
 func area(r: Rect2, c: Callable, repeat := false) -> void:
 	hot.append([r, c, repeat])
@@ -187,7 +188,7 @@ func draw_top() -> void:
 	var gp := 5 * juice.pulse; draw_texture_rect(Db.icon(88), Rect2(14, y + 16, 34, 34).grow(gp), false); label(Vector2(54, y + 43), Core.short(gold_shown), 27 + int(gp * 0.8), GOLD.lerp(Color.WHITE, juice.pulse * 0.6))
 	draw_texture_rect(Db.icon(71), Rect2(14, y + 54, 32, 32), false); label(Vector2(54, y + 79), Core.short(Core.shards), 23, Color("cfe4ff"))
 	if Core.runs > 0 or Core.ash > 0: draw_texture_rect(Ui.t("sp_fire"), Rect2(size.x - 46, y + 18, 30, 30), false); label(Vector2(size.x - 54, y + 43), Core.short(Core.ash), 27, Color("ffb07a"), Db.font_text, 2)
-	label(Vector2(cx, y + 42), Db.t("Ebene %d") % Core.stage, 32, INK, Db.font_title, 1)
+	label(Vector2(cx, y + 42), Db.t("Ebene %d") % Core.stage if not Core.duel else Db.t("Halle, Rang %d") % Core.duel.n, 32, INK, Db.font_title, 1)
 	var B: Dictionary = Core.BIOMES[Core.biome()]
 	if Core.foes.size() and Core.foes[0].boss:
 		var b: Dictionary = Core.foes[0]
@@ -199,7 +200,8 @@ func draw_top() -> void:
 	var om := Core.omen()
 	if om: var q := Rect2(size.x - 190, y + 112, 176, 44); chip(q, Core.OMENS[om][0], false, func(): over = {k = "omen", o = om})
 	if Core.runs > 0: chip(Rect2(14, y + 112, 76, 44), "2×" if Core.opts.fast else "1×", Core.opts.fast, func(): Core.opts.fast = not Core.opts.fast)
-	if not Core.opts.push:
+	if Core.duel: chip(Rect2(size.x - 150, y + 112, 136, 44), "Aufgeben", false, func(): Core.leave_hall(false))
+	elif not Core.opts.push:
 		button(Rect2(cx - 155, y + 112, 310, 56), "Vorrücken", true, func(): Core.opts.push = true, Db.t("von selbst in %d s") % ceili(Core.retry) if Core.retry > 0 else "ihr sammelt hier Kraft")
 	for i in notes.size(): label(Vector2(size.x - 18, y0 - 74 - i * 27), notes[i][0], 20, Color(notes[i][1], minf(1, notes[i][2])), Db.font_text, 2, size.x * 0.7)
 	if ban[3] < 2.6:
@@ -208,6 +210,13 @@ func draw_top() -> void:
 		draw_polygon([Vector2(cx - wide, by - 54), Vector2(cx, by - 54), Vector2(cx + wide, by - 54), Vector2(cx + wide, by + 50), Vector2(cx, by + 50), Vector2(cx - wide, by + 50)], [Color(0, 0, 0, 0), Color(0, 0, 0, 0.75 * a), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.75 * a), Color(0, 0, 0, 0)])
 		for v in [by - 54, by + 50]: draw_polygon([Vector2(cx - wide, v), Vector2(cx, v - 1.5), Vector2(cx + wide, v), Vector2(cx, v + 1.5)], [Color(ban[2], 0), Color(ban[2], a), Color(ban[2], 0), Color(ban[2], a)])
 		draw_set_transform(Vector2(cx, by) * (1 - z), 0, Vector2(z, z)); label(Vector2(cx, by - 6), ban[0], 46, Color(ban[2], a), Db.font_title, 1, size.x - 40); draw_set_transform(Vector2.ZERO); label(Vector2(cx, by + 30), ban[1], 23, Color(INK, a), Db.font_text, 1, size.x - 40)
+	for i in Core.foes.size():
+		var f: Dictionary = Core.foes[i]; var a: ActorSprite = game.stage.foe_at(i)
+		if a and f.hp > 0 and (f.elite != "" or f.flee > 0): # the one worth pointing at
+			var q := Rect2(game.stage.seen(a.position) - Vector2(48, 92) * a.scale.x, Vector2(96, 104) * a.scale.x); mark("elite", q); area(q, func(): game.stage.touch(q.get_center()))
+			if f.flee > 0: Ui.meter(self, Rect2(cx - 110, y + 112, 220, 12), f.flee / Core.FLEES, Color("ffd24a")); label(Vector2(cx, y + 150), "Schatzträger! Lass ihn nicht entkommen.", 21, GOLD, Db.font_text, 1)
+			elif (Core.focus == i or Core.duel) and Core.windup < 0 and ban[3] >= 2.6: label(Vector2(cx, y + 180), Db.t(Core.TRAITS[f.elite][1]), 20, Core.TRAITS[f.elite][2], Db.font_text, 1, size.x - 30)
+			break
 	mark("stage", Rect2(4, y + 4, size.x - 8, y0 - y - 70)); mark("level", Rect2(cx - 130, y + 6, 260, 96))
 	var key := tab + str({group = page, trips = road}.get(tab, "")); if tab != "more": # what this screen is about
 		var c := Vector2(38, y0 - 84); draw_circle(c, 21, Color("a27b43"), true, -1, true); draw_circle(c, 19, Color("2a1f16"), true, -1, true); label(c + Vector2(0, 9), "?", 26, GOLD, Db.font_title, 1)
@@ -224,7 +233,7 @@ func draw_nav() -> void:
 		var d := false
 		match n[0]:
 			"group": d = range(6).any(func(h): return Core.known(h) and todo(h))
-			"trips": d = range(12).any(Core.feat_ready) or Core.tasks.any(func(q): return q.have >= q.n) or Core.trips.any(func(q): return Core.trip_left(q) <= 0) or (free_heroes().size() > 0 and Core.trips.size() < Core.trip_slots())
+			"trips": d = hall_open() or range(12).any(Core.feat_ready) or Core.tasks.any(func(q): return q.have >= q.n) or Core.trips.any(func(q): return Core.trip_left(q) <= 0) or (free_heroes().size() > 0 and Core.trips.size() < Core.trip_slots())
 			"ash": d = Core.BOONS.keys().any(func(k): return Core.boon(k) < Core.BOONS[k][4] and Core.ash >= Core.boon_cost(k))
 			"more": d = Upd.state in ["new", "ready"]
 		mark("nav_" + n[0], Rect2(w * i + 6, y, w - 12, 96))
@@ -358,11 +367,34 @@ func clock(s: float) -> String:
 	var m := ceili(s / 60); return (Db.t("%d Std") % (m / 60) + (Db.t(" %d Min") % (m % 60) if m % 60 else "")) if m >= 60 else Db.t("%d Min") % m
 
 func draw_trips() -> void:
-	segs(y0 + 14, ["Unterwegs", "Erfolge", "Bestiarium"], road, func(i): road = i, [1] if range(12).any(Core.feat_ready) else []); mark("road0", Rect2(18, y0 + 14, (size.x - 36) / 3, 50))
+	segs(y0 + 14, ["Unterwegs", "Erfolge", "Arten", "Halle"], road, func(i): road = i, ([1] if range(12).any(Core.feat_ready) else []) + ([3] if hall_open() else [])); mark("road0", Rect2(18, y0 + 14, (size.x - 36) / 4, 50)); mark("road3", Rect2(18 + (size.x - 36) * 0.75, y0 + 14, (size.x - 36) / 4, 50))
 	match road:
 		0: draw_out()
 		1: draw_feats()
 		2: draw_beasts()
+		3: draw_hall()
+
+func hall_open() -> bool: # a seal waits, and somebody can be challenged
+	return Core.record >= Core.HALL_AT and Core.seals_left() > 0 and range(7).any(func(b): return Core.beaten(b) and Core.duel_floor(b, Core.relics[b] + 1) <= Core.best)
+
+func draw_hall() -> void:
+	if Core.record < Core.HALL_AT:
+		label(Vector2(size.x / 2, y0 + 250), "Halle der Wächter", 34, DIM, Db.font_title, 1); para(Vector2(60, y0 + 300), size.x - 120, Db.t("Ab Ebene %d fordert ihr besiegte Wächter erneut heraus. Jeder Sieg bringt Kraft, die für immer bleibt.") % Core.HALL_AT, 23, DIM); return
+	var left := Core.seals_left(); label(Vector2(24, y0 + 98), "Jeder Sieg kostet ein Siegel und stärkt ein Relikt für immer.", 21, DIM, Db.font_text, 0, size.x - 230)
+	for i in Core.SEALS * 2: draw_circle(Vector2(size.x - 34 - i * 27, y0 + 91), 10, Color("6b5638"), true, -1, true); draw_circle(Vector2(size.x - 34 - i * 27, y0 + 91), 8, Color("e04a2a") if i < left else Color("1c1511"), true, -1, true)
+	for b in 7:
+		var R: Array = Core.RELICS[b]; var n: int = Core.relics[b]; var r := Rect2(18, y0 + 112 + 71 * b, size.x - 36, 67); var open := Core.beaten(b); var deep := Core.duel_floor(b, n + 1); box(r, 0.5 if open else 0.3)
+		if not open: label(r.get_center() + Vector2(0, 8), Db.t("Wartet auf Ebene %d") % (10 * (b + 1)), 21, DIM, Db.font_text, 1); continue
+		beast(Core.BIOMES[b].boss, r.position + Vector2(50, 63), 60)
+		label(r.position + Vector2(100, 29), Core.BIOMES[b].bn, 23, Color("fff0d0"), Db.font_title); label(r.position + Vector2(246, 29), Db.t("Rang %d, wie Ebene %d") % [n + 1, deep], 19, GOOD if deep <= Core.best else (Color("ffb07a") if deep <= Core.best + 10 else Color("ff7a5a")))
+		label(r.position + Vector2(100, 55), Db.t("%s: +%d%% %s") % [Db.t(R[0]), roundi(Core.relic(b) * 100), Db.t(R[1])], 20, GOLD if n else DIM, Db.font_text, 0, 400)
+		if b == 0: mark("hall", r)
+		if Core.duel:
+			if Core.duel.b == b: label(Vector2(r.end.x - 86, r.get_center().y + 8), "Kampf läuft", 20, GOLD, Db.font_text, 1)
+			continue
+		button(Rect2(r.end.x - 160, r.position.y + 6, 150, 55), "Fordern", left > 0, func():
+			if Core.seals_left() < 1: note("Morgen gibt es neue Siegel.")
+			elif Core.challenge(b): Snd.play("warcry"))
 
 func draw_feats() -> void:
 	label(Vector2(24, y0 + 94), "Jedes Ziel bringt Splitter, höhere Ziele auch Asche. Alles zählt über das Tor hinaus.", 21, DIM, Db.font_text, 0, size.x - 48)
@@ -388,10 +420,10 @@ func draw_beasts() -> void:
 		Ui.meter(self, Rect2(r.position.x + 108, r.position.y + 48, r.size.x - 300, 13), 1.0 if k == 5 else float(n) / Core.RANKS[k], Color("c04a2c")); label(Vector2(r.end.x - 16, r.position.y + 62), Core.short(n) + ("" if k == 5 else " / " + Core.short(Core.RANKS[k])), 20, INK, Db.font_text, 2)
 
 ## First picture of a creature, standing at a point.
-func beast(id: String, foot: Vector2) -> void:
+func beast(id: String, foot: Vector2, high := 70.0) -> void:
 	var a := ActorSprite.new(); a.set_body(id); a.dir = 6; a.play("stance"); a.animate(0); a.queue_free()
 	var f: Array = a.still(); if f.is_empty(): return
-	var k := minf(1.0, 70.0 / f[1].size.y); draw_texture_rect_region(f[0], Rect2(foot - Vector2(f[1].size.x * k / 2, f[1].size.y * k), f[1].size * k), f[1])
+	var k := minf(1.0, high / f[1].size.y); draw_texture_rect_region(f[0], Rect2(foot - Vector2(f[1].size.x * k / 2, f[1].size.y * k), f[1].size * k), f[1])
 
 func draw_out() -> void:
 	label(Vector2(24, y0 + 94), "Wer nicht kämpft, kann auf Reisen gehen und Beute mitbringen.", 21, DIM, Db.font_text, 0, size.x - 48)

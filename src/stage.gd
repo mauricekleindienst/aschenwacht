@@ -35,6 +35,7 @@ var zoom := 1.75
 var tm := 0.0
 var lane := 0
 var react_t := 0.0
+var mark_node := Node2D.new()
 var hold := 0.0 # the picture stops for a moment when a blow lands hard
 var juice: Juice # sparks above the menus
 var force := -1 # region of a picture in the prologue
@@ -98,9 +99,34 @@ func place_foes(from := 0) -> void:
 		var d: Dictionary = Core.foes[f]
 		var a := ActorSprite.new(); a.set_body(d.id); a.dir = 7; a.set_meta("foe", d)
 		a.pos = (Vector2(3.2, -3.5) if d.boss else SPOTS[f % 5]) + Vector2(0, -goal)
+		if d.elite != "": a.scale = Vector2(1.28, 1.28); a.add_child(crest(d))
 		if d.boss: a.scale = Vector2.ONE * float(B.get("bs", 1.35))
 		a.play("spawn" if from > 0 and a.ref.has("spawn") else "stance"); a.t = randf() * 0.3; a.animate(0); ents.add_child(a); foes.append(a)
-		a.add_child(bar(func(): return -1.0 if d.boss else d.hp / d.max, Color("e0301c"), 34))
+		var life_bar := bar(func(): return -1.0 if d.boss else d.hp / d.max, Color("e0301c") if d.elite == "" else Color("ff9a2a"), 34); a.add_child(life_bar); a.move_child(life_bar, 0)
+
+func crest(d: Dictionary) -> Node2D: # name and light of a champion
+	var n := Node2D.new(); n.material = Spark.make("text", Vector2.ZERO, 1, Color.WHITE).material; var c: Color = Core.TRAITS[d.elite][2]; var g := glow(Vector2(0, -4), Color(c, 0.55), 0.3); g.scale.y = 0.14; g.show_behind_parent = true; g.z_index = -1; n.add_child(g)
+	n.draw.connect(func():
+		if d.hp <= 0: g.hide(); return
+		var tx := Db.t(Core.TRAITS[d.elite][0]); var w := Db.font_title.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x; n.draw_set_transform(Vector2(-w * 0.3, -66), 0, Vector2(0.6, 0.6))
+		n.draw_string_outline(Db.font_title, Vector2.ZERO, tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(0, 0, 0, 0.85)); n.draw_string(Db.font_title, Vector2.ZERO, tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, c))
+	return n
+
+## A touch on the fight: the foe nearest to the finger becomes the target of all.
+func touch(p: Vector2) -> bool:
+	var b := -1; var near := 46.0 * zoom
+	for i in foes.size():
+		var a := foe_at(i); if a == null: continue
+		var d := (seen(a.position - Vector2(0, 20 * a.scale.y)) - p).length() / a.scale.x
+		if d < near: near = d; b = i
+	if b < 0: return false
+	Core.aim(b); Snd.play("inventory_metal", -8); spark("ring", foes[b].position, 0.35, Color("ffe27a"), 1.6); return true
+
+func draw_mark() -> void: # turning brackets under the chosen foe
+	var a := foe_at(Core.focus); if a == null or scene >= 0: return
+	for k in 4:
+		var p := PackedVector2Array(); for i in 7: p.append(a.position + ActorSprite.iso(Vector2.from_angle(tm * 1.6 + k * TAU / 4 + i * 0.13)) * (0.85 + 0.05 * sin(tm * 6)) * a.scale.x)
+		mark_node.draw_polyline(p, Color("ffe27a"), 2.6, true)
 
 func clear_foes() -> void:
 	for a in foes: if is_instance_valid(a) and not a.has_meta("dead"): spark("motes", a.position, 0.6, Color("c69bff"), 1.6); a.queue_free()
@@ -122,7 +148,8 @@ func show_event(e: Dictionary) -> void:
 			if e.v > 0: hit_fx(a, e)
 			if e.v > 0 and top.get_child_count() < 34: number(a.position + Vector2(randf_range(-18, 18), -56 * a.scale.y), Core.short(e.v), Color("ffd84a") if e.crit else Core.EL[e.el], e.crit)
 			if e.dead:
-				a.set_meta("dead", true); a.tint = Color.WHITE; a.get_child(0).hide(); a.play("critdie" if e.crit and a.ref.has("critdie") else "die", 1.2, true); voice(a, "die"); spark("smoke", a.position - Vector2(0, 8), 1.1, Color("d8c8b8"), a.scale.x); spoils(a)
+				a.set_meta("dead", true); a.tint = Color.WHITE; for n in a.get_children(): if n is Node2D: n.hide()
+				a.play("critdie" if e.crit and a.ref.has("critdie") else "die", 1.2, true); voice(a, "die"); spark("smoke", a.position - Vector2(0, 8), 1.1, Color("d8c8b8"), a.scale.x); spoils(a)
 			elif a.anim == "stance" and a.ref.has("hit") and not a.get_meta("foe").boss: a.play("hit", 1.4, true)
 		"react":
 			var a := foe_at(e.i)
@@ -154,6 +181,8 @@ func show_event(e: Dictionary) -> void:
 		"guard": if heroes.has(e.h): spark("ring", heroes[e.h].position, 0.9, Color("ffe2b0"), 1.8); Snd.play("shield")
 		"rank": if heroes.has(e.h): number(heroes[e.h].position - Vector2(0, 92), Db.t("%s Rang %d") % [Db.t(Core.SKILLS[e.h][e.j][0]), Core.skill_rank(e.h, e.j)], Color("9fe4ff"), true)
 		"level": if heroes.has(e.h): spark("ring", heroes[e.h].position, 0.7, Color("ffd24a"), 1.8); pillar(heroes[e.h].position, Color("ffd24a")); number(heroes[e.h].position - Vector2(0, 74), Db.t("Stufe %d") % Core.lvl[e.h], Color("ffe27a"), true)
+		"flee":
+			if e.i < foes.size() and is_instance_valid(foes[e.i]): var a: ActorSprite = foes[e.i]; number(a.position - Vector2(0, 60), "Entwischt!", Color("d8c8b8"), true); spark("smoke", a.position, 0.8, Color("d8c8b8"), 1.4); a.set_meta("dead", true); a.queue_free()
 		"loot": drop(e.it)
 
 ## Every blow: a flash, sparks away from the attacker, and the struck one gives way.
@@ -180,7 +209,8 @@ func seen(p: Vector2) -> Vector2: # from the world to the screen
 func spoils(a: ActorSprite) -> void:
 	if juice == null: return
 	var boss: bool = a.get_meta("foe").boss; var p := seen(a.position - Vector2(0, 16)); var y: float = juice.get_parent().inset.y
-	juice.send(p, Vector2(31, y + 33), Juice.COIN, 14 if boss else 2)
+	juice.send(p, Vector2(31, y + 33), Juice.COIN, 14 if boss or a.get_meta("foe").flee > 0 else (6 if a.get_meta("foe").elite != "" else 2))
+	if a.get_meta("foe").flee > 0 or a.get_meta("foe").elite != "": juice.burst(p, Color("ffd24a"), 26, 360); spark("ring", a.position, 0.6, Color("ffd24a"), 2.6); hold = maxf(hold, 0.12)
 	if boss:
 		juice.send(p, Vector2(30, y + 70), Juice.SHARD, 6); juice.burst(p, Color("ffb45a"), 50, 520); juice.rain(Color("ffc860"), 70); hold = 0.45; shake = 16
 		spark("ring", a.position, 0.9, Color("ffe2a0"), 5.0); pillar(a.position, Color("ffb45a"))
@@ -194,7 +224,7 @@ func flame(at: Vector2, sc: float) -> CPUParticles2D:
 	return p
 
 func a_tint(d: Dictionary) -> Color:
-	return B.get("bt", Color.WHITE) if d.boss else Color.WHITE
+	return B.get("bt", Color.WHITE) if d.boss else (Core.TRAITS[d.elite][2].lerp(Color.WHITE, 0.45) * 1.15 if d.elite != "" else (Color(1.7, 1.4, 0.5) if d.flee > 0 else Color.WHITE))
 
 func foe_at(i: int) -> ActorSprite:
 	return foes[i] if i >= 0 and i < foes.size() and is_instance_valid(foes[i]) and not foes[i].has_meta("dead") else null
@@ -403,6 +433,8 @@ func _process(dt: float) -> void:
 	tm += dt
 	if hold > 0: hold -= dt; dt *= 0.12
 	if scene >= 0: play_act(dt)
+	if mark_node.get_parent() == null: mark_node.draw.connect(draw_mark); mark_node.material = Spark.make("text", Vector2.ZERO, 1, Color.WHITE).material; ground.add_child(mark_node); mark_node.z_index = 1
+	mark_node.queue_redraw()
 	if air: air.position = (Vector2(360, 280) - position) / zoom
 	fade = maxf(0, fade - dt * 1.6); shake = maxf(0, shake - dt * 30)
 	var run := goal - way > 0.02
@@ -430,6 +462,8 @@ func _process(dt: float) -> void:
 		a.pos = a.pos.move_toward(a.get_meta("home") + step_of(a, dt), dt * 12)
 		if a.anim == "hit" and a.t > 0.18 or a.anim not in ["stance", "hit"] and a.done(): a.play("stance")
 		a.tint = Color(0.6, 0.95, 1.7) if d.froz > 0 else (Color(1.5, 0.95, 0.7) if d.burn > 0 else (Color(0.8, 1.3, 0.7) if d.tox > 0 else (Color(1.7, 1.35, 0.7) if d.open > 0 and sin(tm * 14) > 0 else a_tint(d))))
+		if d.flee > 0 and a.anim != "run" and a.anim != "hit": a.play("run", 1.2); a.dir = 3 if fmod(tm, 1.6) < 0.8 else 7
+		if d.flee > 0: a.set_meta("home", SPOTS[foes.find(a) % 5] + Vector2(sin(tm * 2.4) * 0.8, -goal))
 		if d.froz <= 0: a.animate(dt)
 		else: a.animate(0)
 		a.get_child(0).queue_redraw()

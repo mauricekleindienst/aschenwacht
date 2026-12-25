@@ -14,7 +14,7 @@ func _ready() -> void:
 	if A.state != "new" and not "title" in A.show and A.monkey != "1": game.enter()
 func prepare(st: int) -> void:
 	Core.record = st; Core.best = st; Core.stage = st; Core.heard = {1: true, 11: true, 21: true, 31: true, 41: true, 51: true, 61: true, 71: true}; Core.goals = Core.GOALS.filter(func(g): return g[0] < st - 5).size()
-	for k in ["fight", "level", "goal", "edda", "tactic", "order", "talent", "forge", "trips", "gate", "master"]: Core.seen[k] = 1
+	for k in ["fight", "level", "goal", "edda", "tactic", "order", "talent", "forge", "focus", "trips", "gate", "hall", "master"]: Core.seen[k] = 1
 	Core.party = [0, 1, 2, 4] if st > 21 else [0, 1, 2]
 	for h in 6: Core.lvl[h] = maxi(1, int(st * 0.95) + 2); Core.spend(h)
 	for i in 60: Core.take(Core.make(2.5))
@@ -31,7 +31,7 @@ func untranslated() -> Array:
 		var x: String = v
 		for c in ".()+*?[]^$|": x = x.replace(c, "\\" + c)
 		x = RegEx.create_from_string("%[0-9]*d").sub(x, "[-0-9]+", true).replace("%s", ".*").replace("%%", "%"); forms.append(RegEx.create_from_string("^" + x + "$"))
-	for x in [" (%s)$" % "|".join((Core.LEGEND.values() + Core.SETS.values()).map(func(a): return Db.en[a[0]])), "^(Attack|Health|Attack and health) ×.*$", "^\\+[0-9.]+%% (%s)$" % "|".join(Core.AFFIX.values().map(func(a): return Db.en[a[0]])), "^[A-Z][a-z]+: (Foray|Scouting|Long Journey)$", "^Collect: [0-9]+ shards(, [0-9]+ ash)?$", "^(%s)!$" % "|".join(Core.MOVES.map(func(a): return Db.en[a[0]]))]: forms.append(RegEx.create_from_string(x))
+	for x in ["^(Epic|Legendary): ", " (%s)$" % "|".join((Core.LEGEND.values() + Core.SETS.values()).map(func(a): return Db.en[a[0]])), "^(Attack|Health|Attack and health) ×.*$", "^\\+[0-9.]+%% (%s)$" % "|".join(Core.AFFIX.values().map(func(a): return Db.en[a[0]])), "^[A-Z][a-z]+: (Foray|Scouting|Long Journey)$", "^Collect: [0-9]+ shards(, [0-9]+ ash)?$", "^(%s)!$" % "|".join(Core.MOVES.map(func(a): return Db.en[a[0]]))]: forms.append(RegEx.create_from_string(x))
 	var plain := RegEx.create_from_string("[a-zäöü]{2,}"); var known := ["Bran", "Edda", "Tobin", "Runa", "Yrsa", "Tamsin", "Morvath", "Vyrkath", "Gorrak", "Zharuun", "Ossarius", "Malgrin", "Hrungar", "English", "Deutsch", "ASCHENWACHT"]
 	return Db.missing.keys().filter(func(m): return plain.search(m) and not m in Db.en.values() and not m in known and not forms.any(func(f): return f.search(m)))
 func tap(p: Vector2) -> void:
@@ -62,6 +62,8 @@ func _process(dt: float) -> void:
 				"omen": H.over = {k = "omen", o = "sturm"}
 				"update": Upd.info = {version = "0.4.0", notes = "Neu:\n- Zwei weitere Regionen\n- Schnellere Kämpfe\n- Fehler behoben", size = 9.6e7}; Upd.state = "new"; H.over = {k = "update"}
 				"gear", "tact", "tal": H.tab = "group"; H.page = ["gear", "tact", "tal"].find(w); H.sel = [1, 4, 3][H.page]
+				"hall": H.tab = "trips"; H.road = 3; Core.relics = [4, 3, 1, 1, 0, 0, 0]
+				"duel": H.tab = "trips"; H.road = 3; Core.relics = [2, 3, 1, 1, 0, 0, 0]; Core.challenge(0)
 				"feats", "beasts": H.tab = "trips"; H.road = 1 if w == "feats" else 2
 				"gift": H.over = {k = "gift"}
 				"wipe": H.over = {k = "wipe", n = 0}
@@ -72,7 +74,10 @@ func _process(dt: float) -> void:
 				"title": if n == 0: pass
 				"intro": game.hud.guide.begin_prologue(); game.hud.guide.scene = n - 1; game.hud.guide.scene_t = 4.0; game.stage.picture(n)
 				"path": H.over = {k = "path"}; H.guide.first = maxi(0, Core.goals - 2)
+				"explain3": H.tab = "trips"; H.road = 3; H.over = {k = "explain", p = "trips3"}
 				"explain": H.over = {k = "explain", p = "group1"}
+				"elite": Core.foes[0].flee = 0.0; Core.crown(Core.foes[mini(1, Core.foes.size() - 1)]); game.stage.clear_foes(); game.stage.place_foes(); Core.aim(mini(1, Core.foes.size() - 1))
+				"bearer": var g: Dictionary = Core.foe("goblin_runner", 2.6, 0.0, 9.0, false); g.flee = 12.0; Core.foes[-1] = g; game.stage.clear_foes(); game.stage.place_foes()
 				"trip": H.over = {k = "trip", h = 3}
 				"story": game.tell(Core.STORY[41])
 				"back": H.over = {k = "back", lines = game.welcome(7200).lines}

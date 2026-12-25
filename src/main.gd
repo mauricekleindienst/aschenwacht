@@ -92,10 +92,14 @@ func _process(dt: float) -> void:
 func announce(e: Dictionary) -> void:
 	match e.k:
 		"join": hud.banner(Db.t("%s schließt sich an") % Core.HEROES[e.h].n, Core.HEROES[e.h].role, Core.EL[Core.HEROES[e.h].el]); Snd.play("level_up"); hud.note(Db.t("%s wartet unter Gruppe") % Core.HEROES[e.h].n) if not e.h in Core.party else null
+		"champion": hud.note(Db.t("%s in Sicht") % Db.t(Core.TRAITS[e.t][0]), Core.TRAITS[e.t][2]); Snd.play("warcry", -10)
+		"bearer": Snd.play("inventory_coins", 2); buzz(30)
 		"goal": hud.note(Db.t("Meilenstein erreicht: %s") % Db.t(e.n), Hud.GOLD); Snd.play("level_up", -4)
 		"level": Snd.play("level_up", -12)
 		"clear":
-			if e.boss: hud.banner("Makelloser Sieg!" if e.clean else "Sieg!", "Niemand ist gefallen: doppelte Splitter." if e.clean else Db.t("%s ist gefallen") % Core.BIOMES[Core.biome(Core.stage - 1)].bn); hud.flash = 0.35; Snd.music("sieg", false); after = 7.0; buzz(60)
+			if e.has("duel"): var R: Array = Core.RELICS[e.duel]; hud.banner(Db.t("%s, Rang %d") % [Db.t(R[0]), Core.relics[e.duel]], Db.t("Für immer: +%d%% %s") % [roundi(Core.relic(e.duel) * 100), Db.t(R[1])], Color("ffcf80")); hud.flash = 0.35; Snd.music("sieg", false); after = 7.0; buzz(60)
+			elif e.boss: hud.banner("Makelloser Sieg!" if e.clean else "Sieg!", "Niemand ist gefallen: doppelte Splitter." if e.clean else Db.t("%s ist gefallen") % Core.BIOMES[Core.biome(Core.stage - 1)].bn); hud.flash = 0.35; Snd.music("sieg", false); after = 7.0; buzz(60)
+		"wipe" when e.has("duel"): buzz(120); hud.banner("Noch zu stark", "Euer Siegel behaltet ihr. Kommt stärker zurück.", Color("ff7a5a"))
 		"wipe": buzz(120); hud.banner("Zurückgeschlagen", Db.t("Ihr kennt ihn jetzt besser: +%d%% Schaden gegen den Wächter.") % (e.n * 8) if e.boss else "Schmiedet, lernt, ändert eure Taktik.", Color("ff7a5a"))
 		"wave":
 			if Core.stage % 10 == 0 and Core.wave == 0: stage.shake = 12; buzz(40); Snd.play("warcry", -2); hud.banner(Core.BIOMES[Core.biome()].bn, Db.t("„%s“") % Db.t(Core.BIOMES[Core.biome()].say), Color("ffb08a"))

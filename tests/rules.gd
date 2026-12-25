@@ -103,6 +103,34 @@ func _ready() -> void:
 		var evil := Core.pack(); evil[change[0]] = change[1]; ok(Core.read(JSON.stringify(evil, "", false, true)).is_empty(), "faelschen: %s" % change[0])
 	setup(65, 60); var older := Core.pack(); for k in ["master", "goals", "seen", "pity", "grudge"]: older.erase(k)
 	var od := Core.read(JSON.stringify(older, "", false, true)); ok(not od.is_empty() and Core.apply(od) >= 0 and Core.master == [-1, -1, -1, -1, -1, -1] and Core.seen.has("fight") and not Core.seen.has("goal") and Core.goal_ready() and Core.heard.has(61), "Spielstand vor 0.6.0")
+	# champions, treasure bearers and the chosen target
+	setup(20, 60); Core.stage = 21; var many := func(n: int) -> void:
+		Core.walk = 0; Core.new_wave(); while Core.foes.size() < n or Core.foes.any(func(f): return f.elite != "" or f.flee > 0): Core.new_wave()
+		Core.walk = 0
+	many.call(3); Core.aim(2); ok(Core.front() == 2, "Ziel gewaehlt"); Core.aim(2); ok(Core.front() == 0, "Ziel frei"); Core.aim(1); Core.foes[1].hp = 0; ok(Core.front() == 0, "totes Ziel"); Core.aim(99); Core.aim(-3); ok(Core.focus == -1, "falsches Ziel")
+	for k in Core.TRAITS: # each does what its text says
+		many.call(3); var e: Dictionary = Core.foes[1]; while e.elite != k: Core.crown(e); e.max = Core.foe_hp(21) * 3; e.hp = e.max
+		var life: Array = Core.team.map(func(q): return q.hp)
+		match k:
+			"panzer": e.hp = 1e12; Core.rng.seed = 9; Core.hurt(1, 1e6, Core.team[0], "holz"); var soft: float = 1e12 - e.hp; e.hp = 1e12; Core.rng.seed = 9; Core.hurt(1, 1e6, Core.team[0], "holz", true); ok(absf(soft / (1e12 - e.hp) - 0.4) < 0.01, "Panzerung")
+			"blut": e.hp = e.max * 0.5; Core.strike(1); ok(e.hp > e.max * 0.54, "Blutsauger")
+			"glut": Core.hurt(1, 1e15, Core.team[0], "holz"); ok(e.gone and range(life.size()).all(func(i): return Core.team[i].hp < life[i]), "Glutträger")
+			"ruf": Core.team = Core.team.slice(0, 1); Core.rng.seed = 4; Core.strike(0); var hard: float = life[0] - Core.team[0].hp; Core.foes[1].hp = 0; Core.team[0].hp = life[0]; Core.rng.seed = 4; Core.strike(0); ok(absf(hard / (life[0] - Core.team[0].hp) - 1.6) < 0.01, "Anführer")
+			"raserei": ok(e.spd < Core.foes[0].spd * 0.7, "Raserei")
+		Core.begin()
+	many.call(3); var run: Dictionary = Core.foe("goblin_runner", 2.6, 0.0, 9.0, false); run.flee = 0.3; run.hp = 1e15; Core.foes = [run, Core.foes[0]]; Core.foes[1].hp = 1e15; var g0 := Core.gold; for i in 6: Core.tick()
+	ok(run.gone and run.hp <= 0 and Core.gold == g0 and Core.front() == 1, "entwischt ohne Lohn"); run = Core.foe("goblin_runner", 1.0, 0.0, 9.0, false); run.flee = 9.0; Core.foes[0] = run; var s0 := Core.shards; Core.hurt(0, 1e18, Core.team[0], "holz"); ok(Core.gold > g0 and Core.shards >= s0 + 4, "Schatz geholt")
+	setup(6, 3); ok(range(200).all(func(_i): Core.new_wave(); return Core.foes.all(func(f): return f.elite == "")), "Elite erst ab 7")
+	# the hall of the guardians
+	setup(45, 200); Core.relics = [0, 0, 0, 0, 0, 0, 0]; Core.seals = {day = 0, n = 0}; Core.record = 40; ok(not Core.challenge(0), "Halle erst ab 41"); Core.record = 45; Core.best = 45; Core.stage = 45; Core.duel = {}; Core.begin()
+	ok(Core.seals_left() == 3 and Core.beaten(3) and not Core.beaten(4) and not Core.challenge(4), "nur besiegte Waechter"); Core.seals.n = 5; Core.seals.day -= 1; ok(Core.seals_left() == 6, "hoechstens sechs Siegel"); Core.seals.day += 9; ok(Core.seals_left() == 6, "Uhr zurueck bringt nichts"); Core.seals = {day = Core.today(), n = 2}
+	var a0: float = Core.stats(0).atk; var gold0 := Core.gold; Core.grudge = 3
+	ok(Core.challenge(0) and Core.stage == 20 and Core.biome() == 0 and Core.foes[0].boss and Core.omen() == "" and Core.lesson() == 1.0 and not Core.challenge(1), "Forderung"); ok(Core.pack().stage == 45 and Core.make(1.0).il <= 46 and Core.make(1.0).il >= 44, "Speichern im Duell")
+	for i in 3000: if Core.duel: Core.tick()
+	ok(Core.duel.is_empty() and Core.relics[0] == 1 and Core.seals.n == 1 and Core.stage == 45 and Core.best == 45 and Core.grudge == 3, "Sieg in der Halle"); ok(absf(Core.stats(0).atk / a0 - 1.03) < 1e-6 and Core.gold >= gold0, "Relikt wirkt")
+	Core.relics[1] = 30; ok(Core.challenge(1), "schwere Forderung"); ok(Core.foes[0].elite != "", "Eigenart ab Rang 3"); for i in 3000: if Core.duel: Core.tick()
+	ok(Core.duel.is_empty() and Core.relics[1] == 30 and Core.seals.n == 1 and Core.stage == 45 and Core.opts.push, "Niederlage kostet nichts"); Core.challenge(2); Core.gate(); ok(Core.duel.is_empty() and Core.relics[0] == 1 and Core.stage < 30, "Tor beendet die Forderung")
+	var hall := Core.pack(); hall = JSON.parse_string(JSON.stringify(hall, "", false, true)); ok(Core.sound(hall), "Halle im Spielstand"); hall.relics = [1.0]; ok(not Core.sound(hall), "falsche Relikte"); hall.erase("relics"); hall.erase("seals"); ok(Core.sound(hall), "alter Stand ohne Halle"); Core.apply(hall); ok(Core.relics == [0, 0, 0, 0, 0, 0, 0], "Halle leer")
 	# save and load
 	setup(33, 21); Core.persist = true; for i in 9: Core.bag.append(Core.make(4.0)); Core.trips = [{h = 5, k = 2, start = 1000.5}]; Core.heard = {1: true, 11: true}; Core.gold = 12.25; Core.worn[2][1] = Core.make(9.0); Core.opts.music = 0.4
 	var keys: Array = Core.KEYS; var was: Array = keys.map(func(k): return JSON.stringify(Core.get(k), "", true)); Core.save(); Core.reset_all(); ok(Core.load_save() >= 0, "laden")
