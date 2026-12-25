@@ -214,6 +214,33 @@ def frostgruft():  # breath that hangs in the air; the theme returns, frozen
     s.line('cor', TA[:len(TA)], 66, -3, 96, 66); s.arp('harp', C, .5, v=44, lo=47); s.pad('slow', C, 38, 54, 78); s.low('bass', C, 46, 28); s.go(8)
     s.render('frostgruft')
 
+def aschefelder():  # the sky, for the first time; A dorian in three
+    s = Song(100, 3, 19); A = 'Am G D Am C G Em Am'.split(); B = 'C D Am G Am G G Am'.split(); I = 'Am G D Am'.split()
+    a = mel('A4:1.5 B4:.5 C5:1 | B4:1 G4:2 | A4:1 D5:1 F#5:1 | E5:3 | G5:1.5 F#5:.5 E5:1 | D5:1 B4:2 | C5:.5 B4:.5 A4:.5 G4:.5 E4:1 | A4:3')
+    b = mel('C5:1 E5:1 G5:1 | F#5:2 D5:1 | E5:1.5 D5:.5 C5:1 | B4:3 | C5:1 E5:1 A5:1 | G5:1.5 F#5:.5 D5:1 | C5:.5 B4:.5 D5:1 G5:1 | E5:3')
+    six = (0, 2, 3, 4, 3, 2)
+    s.arp('harp', I, .5, six, 48, 45, 88, 44); s.pad('slow', I, 38, 52, 72); s.low('bass', I, 46, 28); s.go(4)
+    s.line('pan', a, 78, 0, 108, 74); s.arp('harp', A, .5, six, 46, 45, 88, 44); s.pad('slow', A, 38, 52, 76); s.low('bass', A, 48, 28); s.go(8)
+    s.line('violin', a, 84, 0, 98, 52); s.second('viola', a, A, 60, 84, 80); s.arp('harp', A, .5, six, 48, 45, 88, 44); s.arp('lute', A, .5, (0, 1, 2, 3, 2, 1), 44, 52, 74, 90, 1.5); s.pad('slow', A, 44, 52, 78); s.low('bass', A, 54, 28); s.go(8)
+    s.line('strings', b, 86, 0, 84, 60); s.line('cor', b, 62, 0, 104, 48); s.second('horn', b, B, 66, 90, 44); s.arp('harp', B, .5, six, 52, 45, 88, 44); s.pad('choir', B, 48, 53, 78); s.low('cello', B, 62, 36, pan=76); s.low('bass', B, 60, 28); s.go(8)
+    s.line('cor', a, 74, 0, 104, 48); s.arp('lute', A, .5, (0, 1, 2, 3, 2, 1), 50, 52, 74, 90, 1.5); s.pad('slow', A, 38, 55, 64); s.low('bass', A, 48, 28); s.drum('taiko', ((0, 1), (2, .45)), 8, 45, 48); s.go(8)
+    s.line('horn', a, 90, 0, 108, 44); s.line('strings', a, 90, 12, 82, 60); s.second('viola', a, A, 72, 84, 80); s.pad('choir', A, 64, 53, 84); s.arp('harp', A, .5, six, 54, 45, 88, 44); s.low('cello', A, 70, 36, pan=76); s.low('bass', A, 68, 28); s.drum('taiko', ((0, 1), (1.5, .5), (2, .6)), 8, 45, 62); s.hit([49], [0], 56); s.go(8)
+    s.line('strings', b, 98, 0, 88, 60); s.second('horn', b, B, 80, 106, 44); s.pad('choir', B, 72, 53, 88); s.pad('brass', B, 46, 48, 60, 72); s.arp('harp', B, .5, six, 56, 45, 88, 44); s.low('cello', B, 76, 36, pan=76); s.low('bass', B, 74, 28); s.drum('taiko', ((0, 1), (1, .4), (2, .6)), 8, 45, 66); s.hit([49], [0, 4], 62); s.go(8)
+    s.line('pan', a, 64, 12, 108, 74); s.line('cello', a, 72, -12, 108, 76); s.arp('harp', A, .5, six, 44, 45, 88, 44); s.pad('slow', A, 38, 52, 76); s.low('bass', A, 46, 28); s.go(8)
+    s.render('aschefelder')
+
+def schneepass():  # horns that answer each other across the snow; the theme climbs with the party
+    s = Song(74, seed=23); A = 'Em C G D Am Em C B'.split(); I = 'Em C Em B'.split(); T = tr(CA, 2)
+    a = mel('E5:3 B4:1 | C5:2 G4:2 | D5:1.5 E5:.5 G5:2 | F#5:4 | E5:1.5 D5:.5 C5:1 A4:1 | B4:3 G4:1 | C5:1 E5:1 G5:1 E5:1 | D#5:2 F#5:2')
+    call = mel('E4:1 B4:3 | r:4 | E4:1 G4:.5 B4:2.5 | r:4'); reply = mel('r:4 | E4:1 G4:3 | r:4 | F#4:1 B4:3')
+    s.pad('trem', I, 38, 57, 74); s.line('horn', call, 82, 0, 108, 44); s.line('horn', reply, 56, 0, 84, 98); s.low('bass', I, 46, 28); s.go(4)
+    s.line('clar', a, 74, -12, 104, 56); s.arp('celesta', A, 1, (0, 2, 4, 3), 36, 72, 78, 88, 3); s.pad('slow', A, 42, 52, 80); s.low('bass', A, 50, 28); s.go(8)
+    s.line('strings', a, 84, 0, 90, 60); s.second('viola', a, A, 62, 84, 80); s.arp('harp', A, .5, v=48, lo=47); s.pad('choir', A, 46, 53, 84); s.low('cello', A, 60, 36, pan=74); s.low('bass', A, 56, 28); s.drum('timp', ((0, 1), (3, .5)), 8, 40, 40); s.go(8)
+    s.line('horn', TA, 88, 2, 108, 44); s.pad('trem', T, 54, 57, 74); s.arp('harp', T, .5, v=52, lo=47); s.low('cello', T, 68, 36, pan=74); s.low('bass', T, 64, 28); s.drum('timp', ((0, 1), (2, .6), (3.5, .5)), 8, 43, 58); s.go(8)
+    s.line('strings', a, 100, 0, 90, 60); s.line('horn', a, 86, -12, 108, 44); s.pad('choir', A, 74, 53, 88); s.pad('brass', A, 48, 48, 60, 72); s.arp('harp', A, .25, v=50, lo=47); s.low('cello', A, 78, 36, pan=74); s.low('bass', A, 76, 28); s.drum('timp', ((0, 1), (2, .6), (3, .7)), 8, 40, 66); s.hit([49], [0, 4], 64); s.go(8)
+    s.line('clar', a, 62, 0, 104, 56); s.arp('celesta', A, 1, (0, 2, 4, 3), 34, 72, 78, 88, 3); s.pad('slow', A, 38, 52, 80); s.low('bass', A, 44, 28); s.go(8)
+    s.render('schneepass')
+
 def waechter():  # the theme again, in long notes, above a storm
     s = Song(148, seed=13); A = 'Dm Dm Bb A Dm Gm Bb A'.split(); I = 'Dm Dm Dm A'.split()
     a = mel('D5:1.5 C#5:.5 D5:1 A4:1 | F5:1.5 E5:.5 D5:2 | Bb4:1 D5:1 F5:1 G5:1 | E5:2 C#5:2 | D5:1.5 E5:.5 F5:1 D5:1 | G5:1.5 F5:.5 D5:1 Bb4:1 | F5:1 D5:1 Bb4:1 D5:1 | C#5:2 E5:2')
@@ -240,6 +267,6 @@ def sieg():  # a guardian falls
     s.line('trumpet', mel('F4:.5 Bb4:.5 D5:1 | E5:1 G5:1 | F#5:4'), 86, 0, 86, 74); s.line('horn', mel('D4:.5 F4:.5 Bb4:1 | C5:1 E5:1 | D5:4'), 88, 0, 106, 48); s.pad('strings', C, 84, 55, 92); s.pad('choir', C, 80, 55, 90); s.low('bass', C, 84, 26); s.low('tuba', C, 72, 31, 84); s.roll('timp', 2, 2, 45, 40, 100); s.n(s.inst('timp', 100, 64), 4, 1, 38, 100); s.arp('harp', C, .25, (0, 1, 2, 3, 4, 5, 6, 7), 60); s.go(4)
     s.render('sieg', 3.0, False)
 
-ALL = dict(katakomben=katakomben, bruthoehlen=bruthoehlen, pestgewoelbe=pestgewoelbe, glutminen=glutminen, frostgruft=frostgruft, waechter=waechter, sieg=sieg)
+ALL = dict(katakomben=katakomben, bruthoehlen=bruthoehlen, pestgewoelbe=pestgewoelbe, glutminen=glutminen, frostgruft=frostgruft, aschefelder=aschefelder, schneepass=schneepass, waechter=waechter, sieg=sieg)
 if __name__ == '__main__':
     with ThreadPoolExecutor(3) as ex: list(ex.map(lambda k: ALL[k](), sys.argv[1:] or ALL))

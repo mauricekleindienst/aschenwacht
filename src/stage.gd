@@ -35,6 +35,14 @@ var zoom := 1.75
 var tm := 0.0
 var lane := 0
 var react_t := 0.0
+var hold := 0.0 # the picture stops for a moment when a blow lands hard
+var juice: Juice # sparks above the menus
+var force := -1 # region of a picture in the prologue
+var scene := -1
+var cast: Array = [] # figures and fires that belong to it
+var hearth: Array = [] # light and glow of its fire
+var scene_t := 0.0
+var air: CPUParticles2D
 
 func _ready() -> void:
 	light_tex = GradientTexture2D.new(); light_tex.width = 256; light_tex.height = 256; light_tex.fill = GradientTexture2D.FILL_RADIAL
@@ -46,11 +54,12 @@ func _ready() -> void:
 	scenery(); line_up(); place_foes()
 
 func scenery() -> void:
-	if last_biome == Core.biome(): return
-	last_biome = Core.biome(); B = Core.BIOMES[last_biome]; amb.color = B.amb
+	var now := force if force >= 0 else Core.biome()
+	if last_biome == now: return
+	last_biome = now; B = Core.BIOMES[last_biome]; amb.color = B.amb
 	RenderingServer.set_default_clear_color(B.sky)
 	for y in rows: for n in rows[y]: n.queue_free()
-	rows = {}; flames = []; fade = 1.0
+	rows = {}; flames = []; fade = 1.0; weather()
 
 func line_up() -> void:
 	for h in heroes.keys(): if not h in Core.party: heroes[h].queue_free(); heroes.erase(h)
@@ -89,7 +98,7 @@ func place_foes(from := 0) -> void:
 		var d: Dictionary = Core.foes[f]
 		var a := ActorSprite.new(); a.set_body(d.id); a.dir = 7; a.set_meta("foe", d)
 		a.pos = (Vector2(3.2, -3.5) if d.boss else SPOTS[f % 5]) + Vector2(0, -goal)
-		if d.boss: a.scale = Vector2(1.35, 1.35)
+		if d.boss: a.scale = Vector2.ONE * float(B.get("bs", 1.35))
 		a.play("spawn" if from > 0 and a.ref.has("spawn") else "stance"); a.t = randf() * 0.3; a.animate(0); ents.add_child(a); foes.append(a)
 		a.add_child(bar(func(): return -1.0 if d.boss else d.hp / d.max, Color("e0301c"), 34))
 
@@ -110,14 +119,15 @@ func show_event(e: Dictionary) -> void:
 			var a := foe_at(e.i)
 			if a == null: return
 			a.flash = 0.08
+			if e.v > 0: hit_fx(a, e)
 			if e.v > 0 and top.get_child_count() < 34: number(a.position + Vector2(randf_range(-18, 18), -56 * a.scale.y), Core.short(e.v), Color("ffd84a") if e.crit else Core.EL[e.el], e.crit)
 			if e.dead:
-				a.set_meta("dead", true); a.tint = Color.WHITE; a.get_child(0).hide(); a.play("critdie" if e.crit and a.ref.has("critdie") else "die", 1.2, true); voice(a, "die"); spark("motes", a.position - Vector2(0, 14), 0.5, Color("ffd24a"), 1.0)
+				a.set_meta("dead", true); a.tint = Color.WHITE; a.get_child(0).hide(); a.play("critdie" if e.crit and a.ref.has("critdie") else "die", 1.2, true); voice(a, "die"); spark("smoke", a.position - Vector2(0, 8), 1.1, Color("d8c8b8"), a.scale.x); spoils(a)
 			elif a.anim == "stance" and a.ref.has("hit") and not a.get_meta("foe").boss: a.play("hit", 1.4, true)
 		"react":
 			var a := foe_at(e.i)
 			if a:
-				spark("ring", a.position, 0.4, Core.EL[e.el], 2.8); shake = maxf(shake, 4)
+				spark("ring", a.position, 0.45, Core.EL[e.el], 3.0); spark("flare", a.position - Vector2(0, 22), 0.35, Core.EL[e.el], 2.0); spray(a.position - Vector2(0, 22), Core.EL[e.el], 14, 1.5); shake = maxf(shake, 5); hold = maxf(hold, 0.05)
 				if tm - react_t > 0.5: react_t = tm; number(a.position - Vector2(0, 84), e.n, Color("fff0c0"), true)
 		"hurt": if heroes.has(e.h): heroes[e.h].flash = 0.07; if randf() < 0.5: number(heroes[e.h].position - Vector2(randf_range(-10, 10), 58), Core.short(e.v), Color("ff7a6a"), false)
 		"heal": if heroes.has(e.h): number(heroes[e.h].position - Vector2(0, 62), "+" + Core.short(e.v), Color("8affa0"), false); spark("motes", heroes[e.h].position - Vector2(0, 10), 0.6, Color("8affa0"), 0.9)
@@ -133,12 +143,58 @@ func show_event(e: Dictionary) -> void:
 			var a := foe_at(0)
 			if a: number(a.position - Vector2(0, 110), "Unterbrochen!", Color("9fe4ff"), true); spark("ring", a.position, 0.5, Color("7fd4ff"), 3.0); Snd.play("timestop", -4)
 		"move":
-			shake = 14; Snd.play({slam = "quake", breath = "burn", adds = "warcry", freeze = "freeze"}[e.m]); var a := foe_at(0)
+			shake = 14; Snd.play({slam = "quake", breath = "burn", adds = "warcry", freeze = "freeze", drain = "timestop", bury = "quake"}[e.m]); var a := foe_at(0)
 			if a: a.play("swing", 1.0, true)
 			if e.m == "breath": for m in Core.party: if heroes.has(m): fx("blast", heroes[m].position, 0.7)
+			elif e.m == "drain":
+				for h in heroes: spark("motes", heroes[h].position - Vector2(0, 20), 0.9, Color("9affb0"), 1.4)
+				if a: spark("ring", a.position, 0.8, Color("9affb0"), 3.0); number(a.position - Vector2(0, 110), "Er heilt sich!", Color("9affb0"), true)
+			elif e.m == "bury": for i in range(1, Core.party.size()): if heroes.has(Core.party[i]): fx("icicle", heroes[Core.party[i]].position, 1.1); spark("ring", heroes[Core.party[i]].position, 0.5, Color("bfe4ff"), 1.8)
 			elif e.m != "adds": spark("ring", ActorSprite.iso(Vector2(3, 0 - goal)), 0.5, Color("ff8a4a") if e.m == "slam" else Color("7fd4ff"), 3.4)
-		"level": if heroes.has(e.h): spark("ring", heroes[e.h].position, 0.7, Color("ffd24a"), 1.8); number(heroes[e.h].position - Vector2(0, 74), Db.t("Stufe %d") % Core.lvl[e.h], Color("ffe27a"), true)
+		"guard": if heroes.has(e.h): spark("ring", heroes[e.h].position, 0.9, Color("ffe2b0"), 1.8); Snd.play("shield")
+		"rank": if heroes.has(e.h): number(heroes[e.h].position - Vector2(0, 92), Db.t("%s Rang %d") % [Db.t(Core.SKILLS[e.h][e.j][0]), Core.skill_rank(e.h, e.j)], Color("9fe4ff"), true)
+		"level": if heroes.has(e.h): spark("ring", heroes[e.h].position, 0.7, Color("ffd24a"), 1.8); pillar(heroes[e.h].position, Color("ffd24a")); number(heroes[e.h].position - Vector2(0, 74), Db.t("Stufe %d") % Core.lvl[e.h], Color("ffe27a"), true)
 		"loot": drop(e.it)
+
+## Every blow: a flash, sparks away from the attacker, and the struck one gives way.
+func hit_fx(a: ActorSprite, e: Dictionary) -> void:
+	if top.get_child_count() > 60: return
+	var c: Color = Core.EL[e.el]; var at := a.position - Vector2(randf_range(-6, 6), 22 * a.scale.y)
+	spark("flare", at, 0.2 if not e.crit else 0.3, c, 0.7 if not e.crit else 1.6)
+	if not Core.opts.eco: spray(at, c, 12 if e.crit else 5, 1.4 if e.crit else 0.9)
+	if e.crit: shake = maxf(shake, 3); hold = maxf(hold, 0.04)
+	if not a.get_meta("foe").boss and not e.dead and a.get_meta("step_t", 0.0) <= 0: a.set_meta("step", Vector2(0.05, -0.3) * (1.6 if e.crit else 1.0)); a.set_meta("step_t", 0.22)
+
+func spray(at: Vector2, c: Color, n: int, r: float) -> void:
+	var s := Spark.make("spray", at, 0.42, c); s.r = r
+	for i in n: s.pts.append(Vector2.from_angle(randf_range(-1.9, 0.5)) * randf_range(18, 58))
+	top.add_child(s)
+
+func pillar(at: Vector2, c: Color) -> void: # light that rises around somebody
+	var g := glow(at - Vector2(0, 26), Color(c, 0.8), 0.3); g.scale = Vector2(0.22, 0.75); top.add_child(g); spark("motes", at - Vector2(0, 10), 0.8, c, 1.1)
+	var tw := g.create_tween(); tw.set_parallel(); tw.tween_property(g, "scale", Vector2(0.05, 1.3), 0.6); tw.tween_property(g, "modulate:a", 0.0, 0.6); tw.chain().tween_callback(g.queue_free)
+
+func seen(p: Vector2) -> Vector2: # from the world to the screen
+	return position + p * zoom
+
+func spoils(a: ActorSprite) -> void:
+	if juice == null: return
+	var boss: bool = a.get_meta("foe").boss; var p := seen(a.position - Vector2(0, 16)); var y: float = juice.get_parent().inset.y
+	juice.send(p, Vector2(31, y + 33), Juice.COIN, 14 if boss else 2)
+	if boss:
+		juice.send(p, Vector2(30, y + 70), Juice.SHARD, 6); juice.burst(p, Color("ffb45a"), 50, 520); juice.rain(Color("ffc860"), 70); hold = 0.45; shake = 16
+		spark("ring", a.position, 0.9, Color("ffe2a0"), 5.0); pillar(a.position, Color("ffb45a"))
+
+## Real flames: a few soft lights that rise and cool.
+func flame(at: Vector2, sc: float) -> CPUParticles2D:
+	var p := CPUParticles2D.new(); p.texture = light_tex; p.material = Spark.additive; p.position = at; p.amount = 9 if Core.opts.eco else 20; p.lifetime = 0.75; p.preprocess = 1.0; p.local_coords = true
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE; p.emission_sphere_radius = 5 * sc; p.direction = Vector2(0, -1); p.spread = 12; p.gravity = Vector2(0, -30) * sc; p.initial_velocity_min = 16 * sc; p.initial_velocity_max = 36 * sc
+	p.scale_amount_min = 0.065 * sc; p.scale_amount_max = 0.11 * sc; var c := Curve.new(); c.add_point(Vector2(0, 0.6)); c.add_point(Vector2(0.25, 1)); c.add_point(Vector2(1, 0.1)); p.scale_amount_curve = c
+	var hot: Color = B.torch; var g := Gradient.new(); g.offsets = PackedFloat32Array([0, 0.35, 0.75, 1]); g.colors = PackedColorArray([Color(hot.lerp(Color.WHITE, 0.55), 0.75), Color(hot, 0.7), Color(hot.darkened(0.45), 0.4), Color(0, 0, 0, 0)]); p.color_ramp = g
+	return p
+
+func a_tint(d: Dictionary) -> Color:
+	return B.get("bt", Color.WHITE) if d.boss else Color.WHITE
 
 func foe_at(i: int) -> ActorSprite:
 	return foes[i] if i >= 0 and i < foes.size() and is_instance_valid(foes[i]) and not foes[i].has_meta("dead") else null
@@ -157,32 +213,36 @@ func act(h: int, anim: String, i: int) -> void:
 	match h:
 		0: lunge(a, t); Snd.play("melee_attack", -7)
 		2: lunge(a, t); Snd.play("melee_attack", -10)
-		1: shot("fireball", from, at, func(): spark("motes", at, 0.3, c, 0.7)); Snd.play("fireball", -12)
-		3: shot("arrows", from, at, func(): spark("motes", at, 0.2, c, 0.5)); Snd.play("shoot", -9)
-		4: shot("icicle", from, at, func(): spark("motes", at, 0.3, c, 0.7))
-		5: bolt(from, at, c)
+		1: shot("fireball", from, at, func(): spark("ring", foot, 0.25, c, 0.8)); streak(from, at, c); Snd.play("fireball", -12)
+		3: shot("arrows", from, at, func(): pass); streak(from, at, c); Snd.play("shoot", -9)
+		4: shot("icicle", from, at, func(): spark("ring", foot, 0.25, c, 0.7)); streak(from, at, c)
+		5: bolt(from, at, c); bolt(from, at, c); spark("flare", from, 0.2, c, 0.9)
+
+func streak(p: Vector2, q: Vector2, c: Color) -> void:
+	var s := Spark.make("streak", Vector2.ZERO, 0.34, c); s.pts = [p, q]; top.add_child(s)
 
 func lunge(a: ActorSprite, t: ActorSprite) -> void: # fighters step up to their foe for the blow
 	a.set_meta("step", (t.pos - a.pos).limit_length(maxf(0, t.pos.distance_to(a.pos) - 1.1))); a.set_meta("step_t", 0.5)
+	var s := Spark.make("slash", t.position - Vector2(0, 22) + (a.position - t.position).limit_length(14), 0.24, Color("ffe6c0")); s.pts = [Vector2((t.position - a.position).angle() + randf_range(-0.4, 0.4), 0)]; s.r = 1.0; top.add_child(s)
 
 func skill(e: Dictionary) -> void:
 	var a: ActorSprite = heroes.get(e.h)
 	if a == null: return
 	var K: Array = Core.SKILLS[e.h][e.j]; var c: Color = Core.EL[Core.HEROES[e.h].el]; var el: String = Core.HEROES[e.h].el
-	act(e.h, "", e.i); number(a.position - Vector2(0, 76), K[0], c.lightened(0.3), false)
+	act(e.h, "", e.i); spark("ring", a.position, 0.35, c, 0.9); spark("flare", a.position - Vector2(0, 34), 0.3, c, 1.3); number(a.position - Vector2(0, 76), K[0], c.lightened(0.3), false)
 	var up: Array = range(foes.size()).filter(func(i): return foe_at(i) != null)
 	match K[3]:
 		"all", "freeze":
 			for i in up:
 				var p: Vector2 = foes[i].position
-				if el == "feuer": fx("blast", p, 0.8); spark("ring", p, 0.35, c, 1.6)
-				else: fx("icicle", p, 1.0); spark("ring", p, 0.45, c, 1.5)
+				if el == "feuer": fx("blast", p, 0.8); spark("ring", p, 0.35, c, 1.6); spray(p - Vector2(0, 14), c, 7, 1.2)
+				else: fx("icicle", p, 1.0); spark("ring", p, 0.45, c, 1.5); spray(p - Vector2(0, 14), Color("dff4ff"), 7, 1.0)
 			shake = maxf(shake, 5); Snd.play("burn" if el == "feuer" else "freeze", -2)
 		"wide": if foe_at(e.i): fx("cleave", foes[e.i].position, 1.2); shake = maxf(shake, 4); Snd.play("quake", -8)
 		"many":
 			for i in up:
 				if e.h == 5: fx("thunderstrike", foes[i].position, 0.9) if e.j == 2 else bolt(a.position - Vector2(0, 30), foes[i].position - Vector2(0, 20), c)
-				else: shot("arrows", a.position - Vector2(0, 30), foes[i].position - Vector2(0, 20), func(): pass)
+				else: shot("arrows", a.position - Vector2(0, 30), foes[i].position - Vector2(0, 20), func(): pass); streak(a.position - Vector2(0, 30), foes[i].position - Vector2(0, 20), c)
 			Snd.play("thunder" if e.h == 5 else "shoot", -4)
 		"one", "aim", "poison":
 			if foe_at(e.i): spark("ring", foes[e.i].position, 0.4, Color("8adf4a") if K[3] == "poison" else c, 2.0); shake = maxf(shake, 4)
@@ -205,6 +265,7 @@ func drop(it: Dictionary) -> void:
 	var c: Color = Core.RARITY[it.r][1]; var at := ActorSprite.iso(Vector2(randf_range(2, 4.6), -goal - randf_range(2.2, 3.8)))
 	var g := glow(at, Color(c, 0.5), 0.2 + it.r * 0.07); top.add_child(g)
 	number(at - Vector2(0, 22), Db.item_name(it), c, it.r >= 3); Snd.play("flying_loot" if it.r < 3 else "level_up", -6)
+	if it.r >= 3: pillar(at, c); spark("ring", at, 0.9, c, 2.4 if it.r == 4 else 1.5)
 	var tw := g.create_tween(); tw.tween_interval(0.7); tw.tween_property(g, "position", ActorSprite.iso(Vector2(3, 0.5 - goal)), 0.45).set_trans(Tween.TRANS_QUAD); tw.tween_callback(g.queue_free)
 
 # --- small effects -----------------------------------------------------------------------------
@@ -228,6 +289,8 @@ func spark(m: String, at: Vector2, life: float, c: Color, r := 1.0) -> void:
 func number(at: Vector2, tx: String, c: Color, big: bool) -> void:
 	if not Core.opts.numbers and tx[0] in "+0123456789": return
 	lane = (lane + 1) % 4; at += Vector2([0, 9, -9, 4][lane], -11 * lane) # keeps numbers of one moment apart
+	var half := Db.font_text.get_string_size(Db.t(tx), HORIZONTAL_ALIGNMENT_LEFT, -1, 26 if big else 18).x * 0.31 * 1.45 * zoom + 6; var x := seen(at).x # stays within the picture
+	at.x += (clampf(x, half, maxf(half, center.x * 2 - half)) - x) / zoom
 	var s := Spark.make("text", at, 0.8, c); s.text = tx if tx[0] in "+0123456789" else Db.t(tx); s.big = big; top.add_child(s)
 
 func tile(id: int, x: float, y: float, to: Node2D) -> Sprite2D:
@@ -237,6 +300,7 @@ func tile(id: int, x: float, y: float, to: Node2D) -> Sprite2D:
 	to.add_child(s); return s
 
 func build_row(y: int) -> void:
+	if B.t in ["grassland", "snowplains"]: open_row(y); return
 	var D: bool = B.t == "dungeon"; var R := RandomNumberGenerator.new(); R.seed = y * 7919 + last_biome
 	var one := func(a: Array): return a[R.randi() % a.size()]
 	var n: Array = []
@@ -250,12 +314,96 @@ func build_row(y: int) -> void:
 	if torch:
 		var l := light(B.torch, 1.35, 2.1); l.position = ActorSprite.iso(Vector2(0.9, y + 0.5)) - Vector2(0, 24); ents.add_child(l); n.append(l)
 		var g := glow(ActorSprite.iso(Vector2(-0.5, y + 0.5)) + Vector2(4, -50), Color(B.torch, 0.6), 0.34); top.add_child(g); n.append(g)
-		flames.append([g, l, R.randf() * 9])
+		var f := flame(ActorSprite.iso(Vector2(-0.5, y + 0.5)) + Vector2(4, -46), 0.62); top.add_child(f); n.append(f); flames.append([g, l, R.randf() * 9])
 	elif R.randf() < 0.3: n.append(tile(one.call([146, 147, 176, 178, 180] if D else [132, 133, 134, 135, 156, 158]), one.call([0, 0, 7, 8]), y, ents))
 	rows[y] = n
 
+## A picture without a fight: 0 the camp of the title, 1 to 5 the prologue.
+func picture(n: int) -> void:
+	clear_act(); scene = n; scene_t = 0; force = [5, 5, 5, 5, 0, 0][n]; if last_biome != force: last_biome = -1
+	scenery(); fade = 1.0; amb.color = B.amb * [Color.WHITE, Color.WHITE, Color(0.42, 0.5, 0.95), Color(0.5, 0.6, 0.95), Color.WHITE, Color(1.0, 0.6, 0.6)][n]; amb.color.a = 1
+	for h in heroes: heroes[h].hide()
+	for a in foes: if is_instance_valid(a): a.hide()
+	var add := func(a: ActorSprite, x: float, y: float, d: int, anim: String, go := Vector2.ZERO) -> ActorSprite:
+		a.pos = Vector2(x, y - way); a.dir = d; a.play(anim); a.t = randf() * 0.4; a.animate(0); a.set_meta("go", go); ents.add_child(a); cast.append(a); return a
+	var man := func(h: int) -> ActorSprite: var a := make_hero(h); a.get_child(1).hide(); return a
+	var foe := func(id: String) -> ActorSprite: var a := ActorSprite.new(); a.set_body(id); return a
+	if n < 3: # around the fire
+		var who: Array = range(6).filter(Core.known) if n == 0 else [0, 2, 0, 2, 0]
+		for i in who.size():
+			var v := Vector2.from_angle(PI * 0.75 + TAU * (i + 0.5) / maxi(3, who.size())) * 1.75; add.call(man.call(who[i]), 3.2 + v.x, -1.8 + v.y, ActorSprite.facing(-v), "stance")
+		var at := ActorSprite.iso(Vector2(3.2, -1.8 - way)); var c := tile(102, 2.7, -2.3 - way, ents); cast.append(c)
+		var l := light(B.torch, 2.0, 3.0); l.position = at - Vector2(0, 16); ents.add_child(l); var g := glow(at - Vector2(0, 14), Color(B.torch, 0.8), 0.45); top.add_child(g); var f := flame(at - Vector2(0, 8), 1.5); f.z_index = 0; ents.add_child(f); cast += [l, g, f]; hearth = [l, g, f]
+	elif n == 3:
+		for i in 9:
+			var x := 0.8 + (i % 3) * 2.1 + randf() * 0.7; var y := -5.2 + (i / 3) * 2.3 + randf() * 0.7; cast.append(tile([140, 141, 142, 143][i % 4], x - 0.9, y - 0.9 - way, ents))
+			var a: ActorSprite = add.call(foe.call(["zombie", "zombie_dark"][i % 2]), x, y, 5, "spawn", Vector2(0.12, 0.42)); a.t = -0.25 * i
+	elif n == 4: add.call(man.call(0), 3.2, -1.6, 3, "run")
+	else:
+		var b: ActorSprite = add.call(foe.call("skeleton_knight_boss"), 3.2, -2.6, 7, "stance"); b.scale = Vector2(1.5, 1.5)
+		for i in 4: add.call(foe.call(["skeleton", "skeleton_archer"][i % 2]), [1.4, 5.0, 1.9, 4.4][i], [-2.2, -2.4, -4.2, -4.4][i], 7, "stance")
+		var l := light(Color("ff4a26"), 1.6, 2.6); l.position = b.position - Vector2(0, 30); ents.add_child(l); cast.append(l)
+
+func clear_act() -> void:
+	for a in cast: if is_instance_valid(a): a.queue_free()
+	cast = []; hearth = []; scene = -1
+
+func end_act() -> void: # back to the fight
+	clear_act(); force = -1; last_biome = -1; goal = way; scenery(); line_up()
+	for h in heroes: heroes[h].show(); heroes[h].pos = heroes[h].get_meta("place") + Vector2(0, -way)
+	for a in foes: if is_instance_valid(a): a.queue_free()
+	place_foes()
+
+func play_act(dt: float) -> void:
+	scene_t += dt
+	if scene == 4: goal += dt * 1.6; way = goal
+	for a in cast:
+		if not is_instance_valid(a): continue
+		if a is ActorSprite:
+			if scene == 4: a.pos = Vector2(3.2, -1.6 - way)
+			elif a.anim == "spawn" and a.done(): a.play("run", 0.55)
+			elif a.anim == "run": a.pos += a.get_meta("go") * dt
+			a.animate(maxf(0, dt) if a.t >= 0 else dt); if a.t < 0: a.hide()
+			else: a.show()
+	if hearth: # it burns, or it dies
+		var k := (1 + 0.12 * sin(tm * 9) + 0.08 * sin(tm * 23)) * (1.0 if scene != 2 else clampf(1.0 - scene_t / 2.5, 0, 1)); hearth[0].energy = 2.0 * k; hearth[1].modulate.a = 0.8 * k; hearth[2].modulate.a = minf(1, k)
+
+## Under the open sky: a clearing between trees and rocks, with fires along the way.
+func open_row(y: int) -> void:
+	var G: bool = B.t == "grassland"; var R := RandomNumberGenerator.new(); R.seed = y * 7919 + last_biome
+	var one := func(a: Array): return a[R.randi() % a.size()]
+	var n: Array = []
+	for x in range(-5, WIDE + 4):
+		var path := x >= 2 and x <= 4 and R.randf() < 0.75
+		var s := tile(one.call(range(32, 48) if path else range(16, 32)), x, y, ground); var k := clampf(1.0 - 0.17 * maxf(0, 1 - x) - 0.10 * maxf(0, x - 5), 0.16, 1.0) * (1.0 if G else 0.8); s.self_modulate = Color(k, k, k); n.append(s)
+	var fire := posmod(y, 6) == 0 and scene < 0
+	for x in [-1, -2, -4]: # the edge of the wood
+		if x == -1 and (fire or R.randf() < 0.3): continue
+		if x < -1 and R.randf() < 0.35: continue
+		var s := tile(one.call(([248, 249, 250, 251, 244, 246, 132, 133] if G else [244, 245, 246, 247, 132, 133, 134]) if x == -1 else ([248, 249, 250, 251, 252, 254] if G else [132, 133, 134, 135, 244, 247])), x, y, ents); var k: float = {-1: 0.92, -2: 0.7, -4: 0.45}[x]; s.self_modulate = Color(k, k, k); n.append(s)
+	if R.randf() < 0.6: n.append(tile(one.call([128, 129, 130, 131, 136, 116, 122] if G else [128, 129, 130, 131, 136]), WIDE + 1, y, ents)); n[-1].self_modulate = Color(0.5, 0.48, 0.55)
+	if fire:
+		n.append(tile(102, 0, y, ents)); var at := ActorSprite.iso(Vector2(0.5, y + 0.5))
+		var l := light(B.torch, 1.5, 2.3); l.position = at - Vector2(0, 18); ents.add_child(l); n.append(l)
+		var g := glow(at - Vector2(0, 14), Color(B.torch, 0.65), 0.34); top.add_child(g); n.append(g); var f := flame(at - Vector2(0, 8), 1.0); ents.add_child(f); n.append(f); flames.append([g, l, R.randf() * 9])
+	elif R.randf() < 0.4: n.append(tile(one.call([112, 113, 114, 124, 126, 140, 141, 142, 143, 103] if G else [114, 115, 120, 128, 130, 140, 142, 143, 103]), one.call([0, 0, 7]), y, ents))
+	rows[y] = n
+
+## Ash, embers or snow drifting through the picture.
+func weather() -> void:
+	var on: bool = B.m in ["aschefelder", "schneepass", "glutminen"] and not Core.opts.eco
+	if air: air.queue_free(); air = null
+	if not on: return
+	var snow: bool = B.m == "schneepass"; air = CPUParticles2D.new(); air.material = Spark.unshaded if snow else Spark.additive; air.amount = 70 if snow else 26; air.lifetime = 7.0; air.preprocess = 7.0; air.z_index = 20
+	air.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE; air.emission_rect_extents = Vector2(300, 190); air.direction = Vector2(0.5, 1) if snow else Vector2(0.6, -1); air.spread = 18; air.gravity = Vector2.ZERO
+	air.initial_velocity_min = 18; air.initial_velocity_max = 42 if snow else 30; air.scale_amount_min = 0.8; air.scale_amount_max = 2.2 if snow else 1.7; air.color = Color(0.9, 0.95, 1.0, 0.55) if snow else Color(1.0, 0.55, 0.2, 0.55)
+	add_child(air)
+
 func _process(dt: float) -> void:
 	tm += dt
+	if hold > 0: hold -= dt; dt *= 0.12
+	if scene >= 0: play_act(dt)
+	if air: air.position = (Vector2(360, 280) - position) / zoom
 	fade = maxf(0, fade - dt * 1.6); shake = maxf(0, shake - dt * 30)
 	var run := goal - way > 0.02
 	way = move_toward(way, goal, dt * maxf(4.0, (goal - way) * 2.0))
@@ -281,7 +429,7 @@ func _process(dt: float) -> void:
 		if not a.has_meta("home"): a.set_meta("home", a.pos)
 		a.pos = a.pos.move_toward(a.get_meta("home") + step_of(a, dt), dt * 12)
 		if a.anim == "hit" and a.t > 0.18 or a.anim not in ["stance", "hit"] and a.done(): a.play("stance")
-		a.tint = Color(0.6, 0.95, 1.7) if d.froz > 0 else (Color(1.5, 0.95, 0.7) if d.burn > 0 else (Color(0.8, 1.3, 0.7) if d.tox > 0 else Color.WHITE))
+		a.tint = Color(0.6, 0.95, 1.7) if d.froz > 0 else (Color(1.5, 0.95, 0.7) if d.burn > 0 else (Color(0.8, 1.3, 0.7) if d.tox > 0 else (Color(1.7, 1.35, 0.7) if d.open > 0 and sin(tm * 14) > 0 else a_tint(d))))
 		if d.froz <= 0: a.animate(dt)
 		else: a.animate(0)
 		a.get_child(0).queue_redraw()

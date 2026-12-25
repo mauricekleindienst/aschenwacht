@@ -78,6 +78,31 @@ func _ready() -> void:
 	var o3: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/data/save_0.3.0.json")); var d3 := Core.read(JSON.stringify(o3, "", false, true)); Core.reset_all()
 	ok(not d3.is_empty() and Core.apply(d3) >= 0 and Core.record == int(o3.record) and is_equal_approx(Core.gold, o3.gold) and Core.shards == int(o3.shards) and Core.ash == int(o3.ash) and Core.bag.size() == o3.bag.size() and Core.bag.size() > 5 and Core.lvl[0] == int(o3.lvl[0]) and Core.runs == int(o3.runs), "Spielstand aus 0.3.0")
 	ok(Core.done("gate") == int(o3.runs) and Core.gift_ready() and Core.opts.numbers == true, "0.3.0: neue Werte")
+	# sets, masteries, skills that grow, lessons, the end of bad luck, the way
+	setup(60, 60); Core.rng.seed = 3; var piece := func(s: int, k: String) -> Dictionary: return {s = s, h = 1 if s < 2 else -1, il = 60, r = 3, up = 0, af = {}, leg = "", set = k, n = "Probe", id = s}
+	for k in Core.SETS:
+		Core.worn[1] = [null, null, null]; for s in 3: Core.worn[1][s] = piece.call(s, k)
+		ok(Core.suit(1, k) == 3 and Core.stats(1).set[k] == 3, "Set " + k)
+	Core.worn[1] = [piece.call(0, "x1"), piece.call(1, "x1"), piece.call(2, "x1")]; var bare := Core.stats(1); Core.worn[1] = [piece.call(0, "eid"), piece.call(1, "eid"), piece.call(2, "x1")]; ok(is_equal_approx(Core.stats(1).hp, bare.hp * 1.2) and Core.stats(1).dr > bare.dr, "Eid zu zweit")
+	var fresh: Dictionary = piece.call(0, ""); fresh.il = 62; ok(Core.breaks(fresh, 1) and Core.wearer(fresh) != 1, "Set wird nicht zerrissen"); fresh.il = 90; ok(not Core.breaks(fresh, 1), "viel Besseres schon")
+	var sets := 0; for i in 1500: var it := Core.make(3.0, 40); if it.set != "": sets += 1; if it.r < 2 or it.leg != "": ok(false, "Set-Stufe")
+	ok(sets > 40 and range(300).all(func(_i): return Core.make(3.0, 20).set == ""), "Sets ab 25")
+	setup(45, 39); ok(not Core.choose_mastery(0, 1) and Core.mastery(0) == -1, "Meisterschaft zu frueh"); Core.lvl[0] = 40; ok(Core.choose_mastery(0, 1) and Core.stats(0).mas == 1 and Core.choose_mastery(0, 0), "Meisterschaft frei"); Core.lvl[0] = 5; ok(Core.mastery(0) == -1, "ruht unter 40")
+	setup(45, 60); Core.party = [3]; Core.begin(); while Core.foes.size() < 3 or Core.walk > 0: Core.new_wave(); Core.walk = 0
+	Core.master[3] = 0; Core.refresh(); Core.cast(Core.team[0], 1); ok(Core.foes.all(func(f): return f.tox > 0 or f.hp <= 0), "Seuche")
+	setup(50, 1); ok(Core.skill_rank(0, 0) == 1 and is_equal_approx(Core.skill_power(0, 0), 1), "Rang 1"); Core.lvl[0] = 25; ok(Core.skill_rank(0, 0) == 3 and Core.skill_rank(0, 2) == 1, "Rang 3")
+	setup(10, 1); Core.stage = 10; Core.begin(); Core.grudge = 0; ok(Core.lesson() == 1.0, "noch keine Lehre"); Core.wiped(); ok(Core.grudge == 1 and Core.stage == 9 and Core.lesson() == 1.0, "Lehre gemerkt"); Core.stage = 10; ok(is_equal_approx(Core.lesson(), 1.08), "Lehre wirkt"); Core.grudge = 99; ok(is_equal_approx(Core.lesson(), 1.4), "Lehre begrenzt")
+	setup(30, 30); Core.pity = [24, 5]; Core.opts.auto = false; Core.opts.scrap = 0; Core.bag = []; Core.drop(0.0001); ok(Core.bag[0].r == 3 and Core.pity == [0, 6], "sicher episch"); Core.pity = [3, 99]; Core.drop(0.0001); ok(Core.bag[1].r == 4 and Core.pity == [0, 0], "sicher legendaer"); Core.opts.auto = true; Core.opts.scrap = 1
+	Core.goals = 0; Core.record = 5; ok(Core.claim_goals() == 3 and Core.goals == 3 and Core.claim_goals() == 0, "Meilensteine einmal"); for i in range(1, Core.GOALS.size()): if Core.GOALS[i][0] <= Core.GOALS[i - 1][0] or not Core.GOALS[i][3][0] in ["shards", "ash", "item"]: ok(false, "Weg %d" % i)
+	Core.goals = 0; Core.record = 300; ok(Core.claim_goals() == Core.GOALS.size() and not Core.goal_ready(), "ganzer Weg")
+	ok(Core.MOVES.size() == Core.BIOMES.size() and Core.BIOMES.all(func(q): return ([q.boss] + q.foes).all(func(id): return Db.anims.has(id)) and Db.tiles.has(q.t) and ResourceLoader.exists("res://assets/music/%s.ogg" % q.m)), "Regionen vollstaendig")
+	for st in [60, 70]: # the new guardians do what they announce
+		setup(st, 60); Core.begin(); Core.walk = 0; var b0: Dictionary = Core.foes[0]; b0.hp = b0.max * 0.5; Core.windup = 0.05; var life: Array = Core.team.map(func(q): return q.hp); Core.guardian()
+		ok((b0.hp > b0.max * 0.55 and Core.team.all(func(q): return q.hp < life[Core.team.find(q)])) if st == 60 else (Core.team[0].hp == life[0] and Core.team[-1].froz > 0), "Schlag %d" % st)
+	for change in [["master", [5, 0, 0, 0, 0, 0]], ["master", 3], ["goals", 999], ["seen", []], ["pity", [1]], ["grudge", -4], ["bag", [{s = 2.0, h = -1.0, il = 5.0, r = 2.0, up = 0.0, af = {}, leg = "", set = "falsch", n = "x", id = 1.0}]]]:
+		var evil := Core.pack(); evil[change[0]] = change[1]; ok(Core.read(JSON.stringify(evil, "", false, true)).is_empty(), "faelschen: %s" % change[0])
+	setup(65, 60); var older := Core.pack(); for k in ["master", "goals", "seen", "pity", "grudge"]: older.erase(k)
+	var od := Core.read(JSON.stringify(older, "", false, true)); ok(not od.is_empty() and Core.apply(od) >= 0 and Core.master == [-1, -1, -1, -1, -1, -1] and Core.seen.has("fight") and not Core.seen.has("goal") and Core.goal_ready() and Core.heard.has(61), "Spielstand vor 0.6.0")
 	# save and load
 	setup(33, 21); Core.persist = true; for i in 9: Core.bag.append(Core.make(4.0)); Core.trips = [{h = 5, k = 2, start = 1000.5}]; Core.heard = {1: true, 11: true}; Core.gold = 12.25; Core.worn[2][1] = Core.make(9.0); Core.opts.music = 0.4
 	var keys: Array = Core.KEYS; var was: Array = keys.map(func(k): return JSON.stringify(Core.get(k), "", true)); Core.save(); Core.reset_all(); ok(Core.load_save() >= 0, "laden")

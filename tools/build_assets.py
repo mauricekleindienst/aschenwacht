@@ -8,8 +8,8 @@ FC, EC = 'fantasycore', 'empyrean_campaign'
 M = 'plate_helm plate_cuirass plate_gauntlets plate_greaves plate_boots greatsword mage_hood_alt1 mage_vest_alt1 mage_sleeves_alt1 mage_skirt_alt1 mage_boots_alt1 maul default_chest'.split()
 W = 'leather_hood leather_chest leather_gloves leather_pants leather_boots longbow mage_vest mage_sleeves mage_skirt mage_boots head_long greatstaff staff wand chain_cuirass chain_gloves chain_greaves chain_boots default_chest'.split()
 JOBS = [(FC, 'avatar/male/' + a, 'm_' + a) for a in M] + [(FC, 'avatar/female/' + a, 'w_' + a) for a in W]
-JOBS += [(FC, 'enemies/' + e, e) for e in 'skeleton skeleton_archer skeleton_mage skeleton_weak zombie goblin goblin_elite antlion antlion_small fire_ant ice_ant minotaur wyvern wyvern_adult'.split()]
-JOBS += [(EC, 'enemies/' + e, e) for e in 'hobgoblin zombie_dark skeleton_knight_boss skeleton_mage_high_boss wyvern_air_boss'.split()]
+JOBS += [(FC, 'enemies/' + e, e) for e in 'skeleton skeleton_archer skeleton_mage skeleton_weak zombie goblin goblin_elite antlion antlion_small fire_ant ice_ant minotaur wyvern wyvern_adult goblin_runner wyvern_water wyvern_fire'.split()]
+JOBS += [(EC, 'enemies/' + e, e) for e in 'hobgoblin zombie_dark skeleton_knight_boss skeleton_mage_high_boss wyvern_air_boss hobgoblin_archer skeleton_mage_boss'.split()]
 JOBS += [(FC, 'powers/' + p, 'fx_' + p) for p in 'arrows blast cleave fireball freeze icicle thunderstrike quake'.split()]
 def ints(v): return [int(n) for n in v.split(',')]
 def convert(mod, rel):

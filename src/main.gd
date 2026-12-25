@@ -7,39 +7,61 @@ var clock := 0.0
 var save_t := 0.0
 var left_at := 0.0
 var speed := 1.0 # only tests change this
+var queue: Array = [] # what happened and has not been shown yet
+var pause := 0.0
+var later: Array = [] # story that waits for a quiet moment
+var waiting := {} # card that follows the title
 var after := 0.0 # victory music plays on
 
 func _ready() -> void:
 	var away := Core.load_save(); var back := {}
 	if away > 60: back = welcome(away)
 	stage = Stage.new(); add_child(stage)
-	var l := CanvasLayer.new(); add_child(l); hud = Hud.new(); hud.game = self; l.add_child(hud)
-	Core.said.connect(tell); Core.found.connect(func(it): hud.note("%s: %s" % [Db.t(Core.RARITY[it.r][0]), Db.item_name(it)], Core.RARITY[it.r][1]))
-	if back: hud.over = back
-	elif not Core.heard.has(1): Core.heard[1] = true; tell(Core.STORY[1])
+	var l := CanvasLayer.new(); add_child(l); hud = Hud.new(); hud.game = self; l.add_child(hud); stage.juice = hud.juice
+	Core.said.connect(func(lines): later += lines); Core.found.connect(func(it): hud.note("%s: %s" % [Db.t(Core.RARITY[it.r][0]), Db.item_name(it)], Core.RARITY[it.r][1]); treasure(it))
+	waiting = back; title()
 	if Core.broken: hud.note(Core.broken, Color("ff9a7a"))
 	Core.events = []; tune(); comfort()
 
+func title() -> void:
+	hud.over = {k = "title", fresh = not Core.heard.has(1)}; hud.rise = 0; stage.picture(0)
+
+## A touch on the title: the prologue for newcomers, everybody else goes on.
+func enter() -> void:
+	if not Core.heard.has(1): hud.guide.begin_prologue(); return
+	hud.over = waiting; waiting = {}; stage.end_act()
+func leave_prologue() -> void:
+	Core.heard[1] = true; hud.over = {}; stage.end_act(); tell(Core.STORY[1]); Core.save()
+
 func comfort() -> void:
-	Engine.max_fps = 30 if Core.opts.eco else 60; Db.speak(Core.opts.lang)
+	Engine.max_fps = 30 if Core.opts.eco else 60; var was: String = Db.point; Db.speak(Core.opts.lang)
+	if hud and was != Db.point: hud.notes = []; hud.ban[3] = 99.0 # said in the other language
 	if OS.has_feature("mobile"): DisplayServer.screen_set_keep_on(Core.opts.awake)
 
 func buzz(ms: int) -> void:
 	if Core.opts.buzz: Input.vibrate_handheld(ms, 0.5)
 
 ## After a save was brought in or everything was deleted.
+func hush() -> void: # forgets what was still to be shown
+	Core.events = []; queue = []; pause = 0; later = []; hud.bans = []
+
 func restart() -> void:
-	Core.events = []; hud.over = {}; hud.sel = 0; stage.goal = stage.way; stage.clear_foes(); stage.last_biome = -1; stage.scenery(); stage.line_up(); stage.place_foes(); comfort(); Core.save()
+	hush(); hud.over = {}; hud.sel = 0; stage.goal = stage.way; stage.clear_foes(); stage.last_biome = -1; stage.scenery(); stage.line_up(); stage.place_foes(); comfort(); Core.save()
 
 func forget() -> void: # the second yes deletes
 	if hud.over.n == 0: hud.over.n = 1; return
-	var keep: String = Core.opts.lang; Core.reset_all(); Core.opts.lang = keep; restart(); Core.heard[1] = true; tell(Core.STORY[1]); Core.save()
+	var keep: String = Core.opts.lang; Core.reset_all(); Core.opts.lang = keep; restart(); hud.tab = "group"; hud.page = 0; title()
 
 func tell(lines: Array) -> void:
 	if hud.over and hud.over.k == "story": hud.over.lines += lines
 	else: hud.over = {k = "story", lines = lines.duplicate(), i = 0}
 
+func treasure(it: Dictionary) -> void:
+	if it.r < 4: return
+	hud.banner(Db.t("Legendär!"), Db.item_name(it), Core.RARITY[4][1]); hud.juice.burst(Vector2(hud.size.x / 2, hud.inset.y + 210), Core.RARITY[4][1], 60, 480); buzz(80); Snd.play("level_up", 2)
+
 func tune() -> void:
+	if stage.scene >= 0: Snd.music("aschefelder" if stage.scene < 2 else ("schneepass" if stage.scene < 4 else "katakomben")); return
 	Snd.music("waechter" if Core.stage % 10 == 0 else Core.BIOMES[Core.biome()].m)
 
 func welcome(sec: float) -> Dictionary:
@@ -54,25 +76,29 @@ func hours(s: float) -> String:
 
 func _process(dt: float) -> void:
 	clock += minf(dt, 0.5) * speed * (2 if Core.opts.fast and Core.runs > 0 else 1); Core.tally["time"] = Core.tally.get("time", 0.0) + dt; after -= dt
-	if hud.over and hud.over.k == "story": clock = 0 # the world listens
+	if hud.over and hud.over.k in ["story", "title", "intro"] or pause > 0: clock = 0 # the world listens
 	while clock >= Core.TICK: clock -= Core.TICK; Core.tick()
-	var ev := Core.events; Core.events = []
-	for e in ev: stage.show_event(e); announce(e)
+	queue += Core.events; Core.events = []; pause -= dt
+	while queue and pause <= 0:
+		var e: Dictionary = queue.pop_front(); stage.show_event(e); announce(e)
+		if e.k == "clear" and e.boss: pause = 2.4 # the victory has the stage to itself
+	if later and pause <= 0 and hud.ban[3] > 2.2 and hud.bans.is_empty(): tell(later); later = []
 	if after <= 0: tune()
-	stage.center = Vector2(hud.size.x / 2, hud.y0 * 0.64); stage.zoom = clampf(hud.y0 / 330.0, 1.4, 2.3)
+	stage.center = Vector2(hud.size.x / 2, hud.y0 * lerpf(0.54, 0.64, hud.rise)); stage.zoom = clampf(hud.y0 / 330.0, 1.4, 2.3)
 	save_t += dt
-	if hud.over.is_empty() and Core.gift_ready() and hud.ban[3] > 3: hud.over = {k = "gift"}
+	if hud.over.is_empty() and Core.gift_ready() and hud.ban[3] > 3 and hud.rise == 1 and hud.guide.shown == "": hud.over = {k = "gift"}
 	if save_t > 10: save_t = 0; Core.save()
 
 func announce(e: Dictionary) -> void:
 	match e.k:
 		"join": hud.banner(Db.t("%s schließt sich an") % Core.HEROES[e.h].n, Core.HEROES[e.h].role, Core.EL[Core.HEROES[e.h].el]); Snd.play("level_up"); hud.note(Db.t("%s wartet unter Gruppe") % Core.HEROES[e.h].n) if not e.h in Core.party else null
+		"goal": hud.note(Db.t("Meilenstein erreicht: %s") % Db.t(e.n), Hud.GOLD); Snd.play("level_up", -4)
 		"level": Snd.play("level_up", -12)
 		"clear":
-			if e.boss: hud.banner("Sieg!", Db.t("%s ist gefallen") % Core.BIOMES[Core.biome(Core.stage - 1)].bn); Snd.music("sieg", false); after = 7.0; buzz(60)
-		"wipe": buzz(120); hud.banner("Zurückgeschlagen", "Schmiedet, lernt, ändert eure Taktik.", Color("ff7a5a"))
+			if e.boss: hud.banner("Makelloser Sieg!" if e.clean else "Sieg!", "Niemand ist gefallen: doppelte Splitter." if e.clean else Db.t("%s ist gefallen") % Core.BIOMES[Core.biome(Core.stage - 1)].bn); hud.flash = 0.35; Snd.music("sieg", false); after = 7.0; buzz(60)
+		"wipe": buzz(120); hud.banner("Zurückgeschlagen", Db.t("Ihr kennt ihn jetzt besser: +%d%% Schaden gegen den Wächter.") % (e.n * 8) if e.boss else "Schmiedet, lernt, ändert eure Taktik.", Color("ff7a5a"))
 		"wave":
-			if Core.stage % 10 == 0 and Core.wave == 0: hud.banner(Core.BIOMES[Core.biome()].bn, Db.t("„%s“") % Db.t(Core.BIOMES[Core.biome()].say), Color("ffb08a"))
+			if Core.stage % 10 == 0 and Core.wave == 0: stage.shake = 12; buzz(40); Snd.play("warcry", -2); hud.banner(Core.BIOMES[Core.biome()].bn, Db.t("„%s“") % Db.t(Core.BIOMES[Core.biome()].say), Color("ffb08a"))
 			elif Core.stage % 10 == 1 and Core.wave == 0 and Core.stage > 1 and hud.ban[3] > 2: hud.banner(Core.BIOMES[Core.biome()].n, Db.t("Ebene %d") % Core.stage)
 
 func home(q: Dictionary) -> void:
@@ -80,7 +106,7 @@ func home(q: Dictionary) -> void:
 	if r: Snd.play("inventory_coins"); hud.note(Db.t("%s bringt %s Gold%s") % [Core.HEROES[q.h].n, Core.short(r.gold), Db.t(" und %d Funde") % r.items.size() if r.items.size() > 1 else (Db.t(" und einen Fund") if r.items.size() else "")], Hud.GOLD)
 
 func gate() -> void:
-	var g := Core.reward(); Core.gate(); Core.events = []; hud.flash = 1.0; hud.tab = "ash"; Snd.play("teleport", 3)
+	var g := Core.reward(); Core.gate(); hush(); hud.flash = 1.0; hud.tab = "ash"; Snd.play("teleport", 3)
 	stage.goal = stage.way; stage.clear_foes(); stage.last_biome = -1; stage.scenery(); stage.line_up(); stage.place_foes(); stage.shake = 14; hud.banner("Aus der Asche", Db.t("+%s Asche") % Core.short(g), Color("ffb07a"))
 
 func _notification(what: int) -> void:
@@ -89,12 +115,14 @@ func _notification(what: int) -> void:
 		NOTIFICATION_APPLICATION_PAUSED: Core.save(); left_at = Time.get_unix_time_from_system()
 		NOTIFICATION_APPLICATION_RESUMED:
 			var s := Time.get_unix_time_from_system() - left_at
-			if left_at > 0 and s > 20:
-				var b := welcome(s); if s > 60: hud.over = b
+			if left_at > 0 and s > 20 and stage.scene < 0:
+				hush(); var b := welcome(s); if s > 60: hud.over = b
 				stage.goal = stage.way; stage.clear_foes(); stage.scenery(); stage.line_up(); stage.place_foes()
 			left_at = 0; clock = 0
 		NOTIFICATION_WM_CLOSE_REQUEST: Core.save()
 		NOTIFICATION_WM_GO_BACK_REQUEST:
-			if hud.over: hud.over = {}
+			if hud.over and hud.over.k == "title": Core.save(); get_tree().quit()
+			elif hud.over and hud.over.k == "intro": leave_prologue()
+			elif hud.over: hud.over = {}
 			elif hud.tab != "group": hud.tab = "group"
 			else: Core.save(); get_tree().quit()

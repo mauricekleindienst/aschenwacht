@@ -26,8 +26,8 @@ func t(s: String) -> String:
 	return s
 
 func item_name(it: Dictionary) -> String:
-	if it.leg == "": return t(it.n)
-	var tail: String = Core.LEGEND[it.leg][0]; return t(it.n.trim_suffix(" " + tail)) + " " + t(tail)
+	if it.leg == "" and it.get("set", "") == "": return t(it.n)
+	var tail: String = Core.LEGEND[it.leg][0] if it.leg != "" else Core.SETS[it.set][0]; return t(it.n.trim_suffix(" " + tail)) + " " + t(tail)
 
 func _ready() -> void:
 	anims = JSON.parse_string(FileAccess.get_file_as_string("res://data/anims.json"))

@@ -61,9 +61,27 @@ func _draw() -> void:
 				var a := i * 2.4 + position.x
 				var q := Vector2(cos(a) * r * 26 * (0.3 + k), sin(a) * r * 13 * (0.3 + k) - k * 46 * (0.5 + 0.1 * i) + 40 * k * k)
 				draw_circle(q, 2.6 * (1 - k), Color(col, 1 - k))
+		"spray": # thrown away from the blow, falls to the ground
+			for i in pts.size():
+				var v := pts[i]; var q := v * k * r + Vector2(0, 60 * k * k); draw_line(q, q - v * 0.13 * (1 - k), Color(col.lerp(Color.WHITE, 0.5 * (1 - k)), 1 - k), 2.4 * (1 - k) + 0.4)
+		"flare": # the flash of the hit
+			var s := r * (0.5 + 0.8 * k); var a := pow(1 - k, 1.5)
+			for q in [[Vector2(26, 0), 3.4], [Vector2(0, 20), 3.0], [Vector2(12, 11), 2.0], [Vector2(12, -11), 2.0]]:
+				var n: Vector2 = q[0].orthogonal().normalized() * q[1]; draw_colored_polygon([q[0] * s, n * s, -q[0] * s, -n * s], Color(col.lerp(Color.WHITE, 0.6), a))
+			draw_circle(Vector2.ZERO, 8 * s, Color(col, a * 0.5))
+		"slash": # the path of a blade
+			var p := PackedVector2Array(); var w := PackedVector2Array()
+			for i in 13:
+				var a: float = pts[0].x + (i / 12.0 - 0.5) * 2.5; var d := Vector2.from_angle(a) * Vector2(1, 0.72); var wide := sin(PI * i / 12.0) * 11 * (1 - k); p.append(d * 30 * r); w.append(d * (30 - wide) * r)
+			w.reverse(); p.append_array(w); if k < 0.85: draw_colored_polygon(p, Color(col.lerp(Color.WHITE, 0.55), (1 - k) * 0.9))
+		"streak": # follows the shot, thin at its tail
+			var q := pts[0].lerp(pts[1], minf(1, k * 2.1)); var p := pts[0].lerp(pts[1], clampf(k * 2.1 - 0.55, 0, 0.96)); var n := (pts[1] - pts[0]).orthogonal().normalized() * 2.6 * (1 - k)
+			if q.distance_to(p) > 2: draw_polygon([p, q + n, q - n], [Color(col, 0), Color(col.lerp(Color.WHITE, 0.4), 0.7 * (1 - k)), Color(col.lerp(Color.WHITE, 0.4), 0.7 * (1 - k))])
+		"smoke": # ash that rises from the fallen
+			for i in 9: var a := i * 2.1 + position.x; draw_circle(Vector2(cos(a) * 16 * r * (0.5 + k) + sin(k * 5 + i) * 4, sin(a) * 7 * r - k * (26 + 7 * i)), (3.4 - 0.2 * i) * (1 - k) + 0.4, Color(col, (1 - k) * 0.7))
 		"text":
 			var fs := 26 if big else 18
-			var sc := 1.0 + 0.5 * maxf(0, 1 - age * 7)
+			var sc := 1.0 + (0.7 if big else 0.5) * maxf(0, 1 - age * 7)
 			draw_set_transform(Vector2.ZERO, 0, Vector2(sc, sc) * 0.62)
 			var a := minf(1, (1 - k) * 2.2)
 			var w := Db.font_text.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x

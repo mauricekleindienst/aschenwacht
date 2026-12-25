@@ -1,6 +1,6 @@
 # Aschenwacht
 
-Ein Idle-RPG für Android und iPhone, gebaut mit Godot 4.5. Bis zu vier von sechs Helden kämpfen von selbst durch fünf Regionen.
+Ein Idle-RPG für Android und iPhone, gebaut mit Godot 4.5. Bis zu vier von sechs Helden kämpfen von selbst durch sieben Regionen.
 Der Spieler entscheidet, wer mitkommt, was sie tragen, welche Talente sie lernen und **nach welcher Taktik sie kämpfen**:
 Jede Fähigkeit hat einen Befehl, wann sie eingesetzt wird ("Ab 3 Gegnern", "Ziel geschwächt", "Wächter holt aus" ...).
 

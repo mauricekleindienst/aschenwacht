@@ -11,8 +11,10 @@ func _ready() -> void:
 	Core.persist = false; Core.rng.seed = 7; seed(7); DirAccess.remove_absolute(Core.SAVE); Core.reset_all(); Core.opts.lang = A.lang; Upd.api = "http://127.0.0.1:9/"; Db.testing = true
 	if A.state != "new": prepare(int(A.stage) if A.stage else {mid = 24, late = 47}[A.state])
 	game = load("res://src/main.tscn").instantiate(); add_child(game)
+	if A.state != "new" and not "title" in A.show and A.monkey != "1": game.enter()
 func prepare(st: int) -> void:
-	Core.record = st; Core.best = st; Core.stage = st; Core.heard = {1: true, 11: true, 21: true, 31: true, 41: true, 51: true}; Core.opts.tut = 7
+	Core.record = st; Core.best = st; Core.stage = st; Core.heard = {1: true, 11: true, 21: true, 31: true, 41: true, 51: true, 61: true, 71: true}; Core.goals = Core.GOALS.filter(func(g): return g[0] < st - 5).size()
+	for k in ["fight", "level", "goal", "edda", "tactic", "order", "talent", "forge", "trips", "gate", "master"]: Core.seen[k] = 1
 	Core.party = [0, 1, 2, 4] if st > 21 else [0, 1, 2]
 	for h in 6: Core.lvl[h] = maxi(1, int(st * 0.95) + 2); Core.spend(h)
 	for i in 60: Core.take(Core.make(2.5))
@@ -29,8 +31,8 @@ func untranslated() -> Array:
 		var x: String = v
 		for c in ".()+*?[]^$|": x = x.replace(c, "\\" + c)
 		x = RegEx.create_from_string("%[0-9]*d").sub(x, "[-0-9]+", true).replace("%s", ".*").replace("%%", "%"); forms.append(RegEx.create_from_string("^" + x + "$"))
-	for x in ["^(Attack|Health|Attack and health) ×.*$", "^\\+[0-9.]+%% (%s)$" % "|".join(Core.AFFIX.values().map(func(a): return Db.en[a[0]])), "^[A-Z][a-z]+: (Foray|Scouting|Long Journey)$", "^Collect: [0-9]+ shards(, [0-9]+ ash)?$", "^(%s)!$" % "|".join(Core.MOVES.map(func(a): return Db.en[a[0]]))]: forms.append(RegEx.create_from_string(x))
-	var plain := RegEx.create_from_string("[a-zäöü]{2,}"); var known := ["Bran", "Edda", "Tobin", "Runa", "Yrsa", "Tamsin", "Morvath", "Vyrkath", "Gorrak", "Zharuun", "Ossarius", "English", "Deutsch"]
+	for x in [" (%s)$" % "|".join((Core.LEGEND.values() + Core.SETS.values()).map(func(a): return Db.en[a[0]])), "^(Attack|Health|Attack and health) ×.*$", "^\\+[0-9.]+%% (%s)$" % "|".join(Core.AFFIX.values().map(func(a): return Db.en[a[0]])), "^[A-Z][a-z]+: (Foray|Scouting|Long Journey)$", "^Collect: [0-9]+ shards(, [0-9]+ ash)?$", "^(%s)!$" % "|".join(Core.MOVES.map(func(a): return Db.en[a[0]]))]: forms.append(RegEx.create_from_string(x))
+	var plain := RegEx.create_from_string("[a-zäöü]{2,}"); var known := ["Bran", "Edda", "Tobin", "Runa", "Yrsa", "Tamsin", "Morvath", "Vyrkath", "Gorrak", "Zharuun", "Ossarius", "Malgrin", "Hrungar", "English", "Deutsch", "ASCHENWACHT"]
 	return Db.missing.keys().filter(func(m): return plain.search(m) and not m in Db.en.values() and not m in known and not forms.any(func(f): return f.search(m)))
 func tap(p: Vector2) -> void:
 	for d in [true, false]:
@@ -44,13 +46,13 @@ func _process(dt: float) -> void:
 		if randf() < 0.1 and Core.read(JSON.stringify(Core.pack(), "", false, true)).is_empty(): print("FEHLER Spielstand nicht lesbar ", Core.pack()); get_tree().quit(1); A.monkey = "0"
 		if Core.team.is_empty() or Core.party.is_empty() or is_nan(Core.gold) or Core.gold < 0 or Core.shards < 0 or Core.ash < 0 or Core.bag.size() > Core.BAG or Core.party.size() > 4: print("FEHLER Zustand ", [Core.party, Core.team.size(), Core.gold, Core.shards, Core.ash, Core.bag.size()]); get_tree().quit(1)
 	elif A.state == "new" and int(t) != int(t - dt) and H.hot.size():
-		if H.over: tap(H.hot[-1][0].get_center() if H.over.k in ["story", "gift"] or H.hot.size() < 3 else H.hot[2][0].get_center())
-		elif int(Core.opts.tut) == 1: tap(Vector2(15 + 115 * 1.5, H.y0 + 60))
-		elif int(Core.opts.tut) == 2: H.page = 1; tap(Vector2(720 - 110, H.y0 + 266 + 66))
-		else: H.page = 2 if int(t) % 2 else 1; tap(Vector2(720 - 120, H.y0 + 266 + 304)); if Core.shards > 2: Core.forge_all()
+		# plays like a newcomer: does only what the guide asks for
+		if H.over and H.over.k in ["title", "intro"]: tap(H.hot[0][0].get_center())
+		elif H.over: tap(H.hot[-1][0].get_center() if H.over.k in ["story", "gift"] or H.hot.size() < 3 else H.hot[2][0].get_center())
+		elif H.guide.shown: tap(H.hot[0][0].get_center())
 	if t >= next:
 		next += float(A.every); var S := (A.show as String).split(",", false)
-		if S.size():
+		if S.size() and not (S[n % S.size()] == "title"):
 			var w := S[n % S.size()]; H.over = {}
 			match w:
 				"item": H.over = {k = "item", it = Core.bag.filter(func(i): return i.r >= 3)[0], h = -1}
@@ -67,6 +69,10 @@ func _process(dt: float) -> void:
 				"save": H.tab = "more"; H.more = 1
 				"set": H.tab = "more"; H.more = 0
 				"help", "src": H.tab = "more"; H.more = 2 if w == "help" else 3
+				"title": if n == 0: pass
+				"intro": game.hud.guide.begin_prologue(); game.hud.guide.scene = n - 1; game.hud.guide.scene_t = 4.0; game.stage.picture(n)
+				"path": H.over = {k = "path"}; H.guide.first = maxi(0, Core.goals - 2)
+				"explain": H.over = {k = "explain", p = "group1"}
 				"trip": H.over = {k = "trip", h = 3}
 				"story": game.tell(Core.STORY[41])
 				"back": H.over = {k = "back", lines = game.welcome(7200).lines}
@@ -77,5 +83,5 @@ func _process(dt: float) -> void:
 		n += 1
 	if t > float(A.time):
 		for m in untranslated(): print("FEHLER ohne Englisch: ", m)
-		if A.state == "new" and A.time.to_float() >= 100 and Core.opts.tut < 4: print("FEHLER Anleitung haengt bei Hinweis ", Core.opts.tut)
-		print("PLAY ok: %d Beruehrungen," % taps, " Ebene %d, Gold %s, Stufen %s, Hinweis %d, Gruppe %s, Knoten %d, FPS %d, Musik %s" % [Core.stage, Core.short(Core.gold), Core.lvl, Core.opts.tut, Core.party, get_tree().get_node_count(), Engine.get_frames_per_second(), Snd.track]); get_tree().quit()
+		if A.state == "new" and A.time.to_float() >= 100 and not ["fight", "level", "goal", "edda", "tactic", "order", "talent"].all(func(k): return Core.seen.has(k)): print("FEHLER Anleitung haengt: ", Core.seen)
+		print("PLAY ok: %d Beruehrungen," % taps, " Ebene %d, Gold %s, Stufen %s, Anleitung %d, Gruppe %s, Knoten %d, FPS %d, Musik %s" % [Core.stage, Core.short(Core.gold), Core.lvl, Core.seen.size(), Core.party, get_tree().get_node_count(), Engine.get_frames_per_second(), Snd.track]); get_tree().quit()
