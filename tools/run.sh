@@ -4,4 +4,9 @@ s=$1; shift; cd "$(dirname "$0")/.."
 f=$(mktemp); timeout ${LIMIT:-60} godot $GFX res://tests/$s.tscn -- "$@" >$f 2>&1 & p=$!
 while kill -0 $p 2>/dev/null; do if grep -qE 'SCRIPT ERROR|Parse Error' $f; then sleep 1; kill $p; fi; sleep 0.3; done
 wait $p 2>/dev/null; c=$?
-grep -vE '^Godot|^$|leaked|resources still|OpenGL|^   at|ObjectDB|Vulkan' $f | head -${LINES_MAX:-60}; rm -f $f; [ $c = 0 ] || echo "Ende mit Code $c"
+grep -vE '^Godot|^$|leaked|resources still|OpenGL|^   at|ObjectDB|Vulkan' $f | head -${LINES_MAX:-60}
+# passed only with a clean end, the closing "ok" and no reported fault
+bad=0; [ $c = 0 ] || { echo "Ende mit Code $c"; bad=1; }
+grep -qE '^[A-Z]+ ok' $f || { echo "Der Test ist nicht bis zum Ende gelaufen"; bad=1; }
+grep -qE 'FEHLER|SCRIPT ERROR|Parse Error' $f && bad=1
+rm -f $f; exit $bad
