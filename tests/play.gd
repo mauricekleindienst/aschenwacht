@@ -32,7 +32,7 @@ func untranslated() -> Array:
 		var x: String = v
 		for c in ".()+*?[]^$|": x = x.replace(c, "\\" + c)
 		x = RegEx.create_from_string("%[0-9]*d").sub(x, "[-0-9]+", true).replace("%s", ".*").replace("%%", "%"); forms.append(RegEx.create_from_string("^" + x + "$"))
-	for x in ["^(Epic|Legendary): ", " (%s)$" % "|".join((Core.LEGEND.values() + Core.SETS.values()).map(func(a): return Db.en[a[0]])), "^(Attack|Health|Attack and health) ×.*$", "^\\+[0-9.]+%% (%s)$" % "|".join(Core.AFFIX.values().map(func(a): return Db.en[a[0]])), "^[A-Z][a-z]+: (Foray|Scouting|Long Journey)$", "^Collect: [0-9]+ shards(, [0-9]+ ash)?$", "^(%s)!$" % "|".join(Core.MOVES.map(func(a): return Db.en[a[0]]))]: forms.append(RegEx.create_from_string(x))
+	for x in ["^(Epic|Legendary): ", " (%s)$" % "|".join((Core.LEGEND.values() + Core.SETS.values()).map(func(a): return Db.en[a[0]])), "^(Attack|Health|Attack and health) ×.*$", "^\\+[0-9.]+%% (%s)$" % "|".join(Core.AFFIX.values().map(func(a): return Db.en[a[0]])), "^(%s) [IV]+$" % "|".join(Core.RUNES.values().map(func(a): return Db.en[a[0]])), "^[A-Z][a-z]+: (Foray|Scouting|Long Journey)$", "^Collect: [0-9]+ shards(, [0-9]+ ash)?$", "^(%s)!$" % "|".join(Core.MOVES.map(func(a): return Db.en[a[0]]))]: forms.append(RegEx.create_from_string(x))
 	var plain := RegEx.create_from_string("[a-zäöü]{2,}"); var known := ["Bran", "Edda", "Tobin", "Runa", "Yrsa", "Tamsin", "Morvath", "Vyrkath", "Gorrak", "Zharuun", "Ossarius", "Malgrin", "Hrungar", "English", "Deutsch", "ASCHENWACHT"]
 	return Db.missing.keys().filter(func(m): return plain.search(m) and not m in Db.en.values() and not m in known and not forms.any(func(f): return f.search(m)))
 func tap(p: Vector2) -> void:
@@ -100,11 +100,16 @@ func _process(dt: float) -> void:
 				"nimm": Core.choose(1)
 				"gut": Core.choose(0)
 				"legends": H.over = {k = "legends"}; for k in ["echo", "leech", "beben", "komet", "sturm"]: Core.tally["leg_" + k] = 1 + k.length() % 3
-				"craft", "bench", "smith", "herz", "ring": # the workshop with some of every stone
+				"craft", "bench", "smith", "herz", "ring", "runes", "until": # the workshop with some of every stone
 					for k in Core.STONES: Core.stones[k] = 7 + k.length()
-					H.craft.open(Core.worn[0][2 if w == "ring" else 0], 0); H.craft.tab = {ring = 1, craft = 0, bench = 1, smith = 2, herz = 0}[w]
+					H.craft.open(Core.worn[0][2 if w == "ring" else 0], 0); H.craft.tab = {ring = 1, craft = 0, bench = 1, smith = 3, herz = 0, runes = 2, until = 0}[w]
+					if w == "runes": Core.runes = {wucht1 = 4, wucht2 = 1, glut1 = 2, hall3 = 1, gabel1 = 3, frost1 = 1}; var o: Dictionary = Core.worn[0][0]; o.so = 2; o.ru = ["gabel2"]; Core.refresh()
+					if w == "until": H.craft.before = {}; H.craft.said = Db.t("Treffer nach %d Steinen!") % 7
 					if w == "herz": H.craft.pick = "herz"; H.craft.sure = true
 				"apply": H.over = {k = "craft"}; H.craft.before = H.craft.it.af.duplicate(); H.craft.done(Core.use_stone(H.craft.pick, H.craft.it))
+				"carved": # runes in every weapon, among foes that do not fall
+					for h in 6: var it: Dictionary = Core.worn[h][0]; it.so = 2; it.ru = [["gabel3", "glut3"], ["gabel3", "hall3"], ["blut3", "sturm3"], ["gabel3", "frost3"], ["gabel3", "gift3"], ["gabel3", "hast3"]][h]
+					Core.refresh(); for f in Core.foes: f.max = 1e15; f.hp = 1e15
 				"heirs": # everybody carries his own, among foes that do not fall
 					for h in 6: var it: Dictionary = Core.worn[h][0]; it.r = 4; it.leg = Core.HEIR[h]; it.set = ""; it.n = Core.WARES[0][h][2] + " " + Core.LEGEND[it.leg][0]
 					for f in Core.foes: f.max = 1e15; f.hp = 1e15

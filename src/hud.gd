@@ -5,7 +5,7 @@ extends Control
 const PIC := ["slash", "fireball", "wall_k", "jagd", "nova", "chain"]
 const FACE := ["hroald", "hedda", "tamir", "sigga", "jorun", "neria"]
 const CROP := [Vector2(50, 40), Vector2(53, 30), Vector2(50, 15), Vector2(85, 45), Vector2(58, 62), Vector2(14, 55)] # where the faces are
-const QUIET := ["Alles löschen", "Löschen", "Behalten", "Code einfügen", "Geschichte lesen", "Anleitung neu starten", "Zerlegen", "Alles zerlegen", "Später", "Abbrechen", "Bleiben"]
+const QUIET := ["Alles löschen", "Löschen", "Behalten", "Code einfügen", "Geschichte lesen", "Anleitung neu starten", "Zerlegen", "Alles zerlegen", "Später", "Abbrechen", "Bleiben", "Tauschen", "Verschmelzen"]
 const NAV := [["group", "Gruppe"], ["loot", "Beute"], ["trips", "Reisen"], ["ash", "Aschetor"], ["more", "Mehr"]]
 const INK := Color("e9dcc2")
 const DIM := Color("a3937a")

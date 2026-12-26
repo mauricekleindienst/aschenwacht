@@ -70,6 +70,16 @@ def wrath():  # the fight turns: a blow, low brass, and the ground answers
         ph = 2 * np.pi * f * (1 + .004 * np.sin(2 * np.pi * 5 * t)) * t; x += sum(np.sin(ph * m) / m * np.exp(-t * m * .35) for m in range(1, 16)) * np.minimum(1, t / .05) * np.exp(-t * 1.5) * .22
     return hall(x + noise(n, 60, 400) * np.exp(-t * 4) * .5, 1.6, .3)
 
+def stone():  # a small hard gem, struck and turning
+    x = np.zeros(int(.9 * R))
+    for i, f in enumerate((1318.5, 1975.5, 2637)): put(x, bell(f, int(.7 * R), .55), i * .045, .3 - i * .06)
+    n = int(.12 * R); put(x, noise(n, 2500, 9000) * np.exp(-np.arange(n) / R * 45), 0, .35); return hall(x, .6, .2)
+
+def rune():  # carved letters begin to hum
+    n = int(1.4 * R); t = np.arange(n) / R; x = sum(np.sin(2 * np.pi * f * t + .8 * np.sin(2 * np.pi * 3 * t)) for f in (146.8, 220, 329.6)) * np.sin(np.pi * np.minimum(1, t / 1.3)) ** 2 * .2
+    for i in range(3): m = int(.1 * R); put(x, noise(m, 900, 5000) * np.exp(-np.arange(m) / R * 38), .04 + i * .13, .5)
+    put(x, bell(587.3, int(.9 * R), .8), .42, .3); return hall(x, 1.0, .3)
+
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 save('fund', legend()); save('fund_klein', epic())
-save('heilung', mending()); save('erwachen', rising()); save('platzen', bursting()); save('schwinge', wing()); save('zorn', wrath())
+save('heilung', mending()); save('erwachen', rising()); save('platzen', bursting()); save('schwinge', wing()); save('zorn', wrath()); save('stein', stone()); save('rune', rune())

@@ -43,6 +43,7 @@ func _init(hud: Hud) -> void:
 			return "seg2" if h.page != 2 else "plus"), true, func(): return Core.talent.any(func(q): return q[0] + q[1] + q[2] + q[3] > 0)],
 		["forge", "Ihr habt Gold und Splitter. In der Schmiede wird eure Ausrüstung stärker.", func(): return Core.record >= 4 and Core.gold > 60 and Core.shards > 2, func(): return "nav_loot" if h.tab != "loot" else "forge", true, func(): return Core.worn.any(func(w): return w.any(func(it): return it != null and it.up > 0))],
 		["craft", "Ihr habt Steine gefunden! In der Werkstatt gebt ihr euren Stücken damit neue Eigenschaften.", func(): return Core.stones.values().reduce(func(p, q): return p + q, 0) >= 3 and Core.record >= 9, func(): return "nav_loot" if h.tab != "loot" else "craft", true, func(): return Core.done("craft") > 0 or not h.over.is_empty() and h.over.k == "craft"],
+		["rune", "Eine Rune! Setzt sie in eine Fassung, dann verändert sie eine Fähigkeit. Fassungen schlägt der Bohrstein.", func(): return not Core.runes.is_empty(), func(): return "nav_loot" if h.tab != "loot" else "craft", true, func(): return not h.over.is_empty() and h.over.k == "craft"],
 		["focus", "Ein besonderer Gegner! Tippe auf ihn, dann greifen alle ihn an. Das geht bei jedem Gegner.", func(): return Core.foes.any(func(f): return f.hp > 0 and (f.elite != "" or f.flee > 0)), func(): return "elite", true, func(): return Core.focus >= 0],
 		["trips", "Wer gerade nicht kämpft, kann auf Reisen gehen und Beute mitbringen.", func(): return Core.record >= 12 and Core.trips.is_empty() and h.free_heroes().size() > 0, func(): return "nav_trips" if h.tab != "trips" else ("road0" if h.road != 0 else "send"), true, func(): return not Core.trips.is_empty() or not h.over.is_empty() and h.over.k == "trip"],
 		["open", "Der Wächter ist zäh? Yrsa unterbricht ihn, dann steht er kurz offen. Hebe dafür starke Fähigkeiten auf: „Wächter steht offen“.", func(): return Core.grudge >= 2 and Core.record >= 38 and 4 in Core.party and 1 in Core.party, func(): return party_tab.call(func(): return "face1" if h.sel != 1 else ("seg1" if h.page != 1 else "order2")), true, func(): return Core.orders.any(func(o): return 8 in o)],
@@ -157,7 +158,7 @@ func path() -> void:
 		if got: h.draw_polyline([p + Vector2(-14, 8), p + Vector2(-4, 18), p + Vector2(16, -6)], Hud.GOOD, 5, true)
 		else:
 			if R[0] == "ash": h.draw_texture_rect(Ui.t("sp_fire"), Rect2(p - Vector2(20, 22), Vector2(40, 40)), false)
-			else: h.draw_texture_rect(Db.icon(71 if R[0] == "shards" else 30), Rect2(p - Vector2(20, 22), Vector2(40, 40)), false, Color.WHITE if R[0] == "shards" else Core.RARITY[R[1]][1])
+			else: h.draw_texture_rect(Db.icon(71 if R[0] == "shards" else 30), Rect2(p - Vector2(20, 22), Vector2(40, 40)), false, Color.WHITE if R[0] == "shards" else Core.RARITY[R[1]][1] if R[0] == "item" else Hud.GOLD)
 			h.label(p + Vector2(0, 38), Core.RARITY[R[1]][0] if R[0] == "item" else str(R[1]), 18, Hud.INK, Db.font_text, 1, 100)
 	var y := r.end.y - 134
 	h.button(Rect2(r.position.x + 22, y + 34, 84, 70), "<", first > 0, func(): first -= 7); h.button(Rect2(r.end.x - 106, y + 34, 84, 70), ">", first < Core.GOALS.size() - 7, func(): first += 7)

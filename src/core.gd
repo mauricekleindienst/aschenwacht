@@ -80,11 +80,20 @@ const STONES := {funke = ["Funkenstein", "Macht ein gewöhnliches Stück magisch
 	richt = ["Richtstein", "Würfelt nur die Werte neu. Eigenschaften und Ränge bleiben.", 6, 71, Color("ff9ad0")],
 	laeuter = ["Läuterstein", "Macht ein seltenes Stück episch. Alles bleibt.", 1.6, 71, Color("6affea")],
 	herz = ["Aschenherz", "Verdirbt das Stück: Es kann über alle Grenzen wachsen oder durcheinandergeraten. Danach wirkt kein Stein mehr.", 1.6, 70, Color.WHITE],
+	bohr = ["Bohrstein", "Schlägt eine Fassung für eine Rune in das Stück: eine bei magischen, zwei ab Selten.", 5, 71, Color("d08a4a")],
 	kraft = ["Essenz der Kraft", "Würfelt neu, mindestens selten. Sicher dabei: Angriff, Fähigkeiten, Wächter oder Reaktionen im höchsten Rang.", 2, 84, Color.WHITE],
 	leben = ["Essenz des Lebens", "Würfelt neu, mindestens selten. Sicher dabei: Leben, Heilung oder Schutz im höchsten Rang.", 2, 80, Color.WHITE],
 	schaerfe = ["Essenz der Schärfe", "Würfelt neu, mindestens selten. Sicher dabei: etwas Kritisches im höchsten Rang.", 2, 82, Color.WHITE],
 	eile = ["Essenz der Eile", "Würfelt neu, mindestens selten. Sicher dabei: Tempo oder schnellere Fähigkeiten im höchsten Rang.", 2, 83, Color.WHITE]}
 const STONES_AT := 8 # floor from which they are found
+## Runes sit in sockets and change one skill: that of the weapon the first, of the armour the second, of the ring the third.
+## name, what it does (%d = value at its level), value at level 1, colour
+const RUNES := {wucht = ["Wucht", "Die Fähigkeit wirkt %d%% stärker.", 15, Color("ffc070")], hast = ["Hast", "Die Fähigkeit lädt %d%% schneller.", 10, Color("fff0a0")], hall = ["Widerhall", "Mit %d%% Chance wirkt die Fähigkeit gleich noch einmal.", 10, Color("c8a0ff")],
+	bresche = ["Bresche", "Gegen Wächter wirkt die Fähigkeit %d%% stärker.", 25, Color("ff8a6a")], gabel = ["Gabelung", "Trifft auch alle anderen Gegner mit %d%% Angriff.", 40, Color("a0ffd0")], blut = ["Blut", "Heilt den Anwender um %d%% seines Lebens.", 4, Color("ff5a7a")],
+	wall = ["Bollwerk", "Halbiert erlittenen Schaden des Anwenders. Dauer: %s s.", 10, Color("d8d8e8")], glut = ["Glut", "Setzt den vordersten Gegner in Brand. Brandschaden: %d%% Angriff je Sekunde.", 20, Color("ff7a30")],
+	frost = ["Frost", "Verlangsamt den vordersten Gegner. Dauer: %s s.", 25, Color("8ad8ff")], sturm = ["Sturm", "Schockt den vordersten Gegner. Dauer: %s s.", 25, Color("b08aff")], gift = ["Gift", "Vergiftet den vordersten Gegner. Giftschaden: %d%% Angriff je Sekunde.", 18, Color("8ae04a")]}
+const RUNE_UP := [1.0, 1.4, 1.8, 2.3, 3.0] # three of a level melt into one of the next
+const RUNES_AT := 18
 const BENCH := {wandel = 4, wirr = 2} # price of a property of your own choice
 const HOLD := {fuege = 1, tilg = 1} # price of protecting one side once
 const LEGEND := {echo = ["des Widerhalls", "Fähigkeiten wirken mit 20% Chance doppelt."], thorns = ["der Dornen", "Wirft 80% des erlittenen Schadens zurück."], leech = ["des Blutes", "Heilt um 6% des verursachten Schadens."], phoenix = ["des Phönix", "Steht einmal je Ebene mit halbem Leben wieder auf."],
@@ -135,7 +144,7 @@ const KIND := {fire = "antlion", ice = "antlion", hobgoblin = "goblin"}
 const RANKS := [50, 500, 5000, 50000, 500000]
 ## The way of the watch: floor reached, name, what it opens, reward
 const GOALS := [[2, "Der erste Schritt", "Die Toten sind zu schlagen", ["shards", 5]], [3, "Edda schließt sich an", "Feuer trifft alle Gegner", ["item", 1]], [5, "Der Weg wird weiter", "Reisen, Aufträge und tägliche Gaben", ["shards", 10]], [6, "Tobin schließt sich an", "Heilung für die Gruppe", ["item", 2]],
-	[11, "Morvath ist gefallen", "Bruthöhlen und Runa", ["item", 2]], [15, "Feste Schritte", "Dritte Fähigkeiten ab Stufe 15", ["shards", 25]], [21, "Vyrkath ist gefallen", "Pestgewölbe und Yrsa", ["item", 3]], [25, "Alte Schmiedekunst", "Sets in der Beute", ["shards", 40]], [30, "Das Aschetor", "Neubeginn mit bleibender Kraft", ["ash", 3]],
+	[8, "Die Werkstatt", "Steine für eure Ausrüstung", ["stone", 5]], [11, "Morvath ist gefallen", "Bruthöhlen und Runa", ["item", 2]], [15, "Feste Schritte", "Dritte Fähigkeiten ab Stufe 15", ["shards", 25]], [18, "Zeichen im Stein", "Runen verändern eure Fähigkeiten", ["rune", 3]], [21, "Vyrkath ist gefallen", "Pestgewölbe und Yrsa", ["item", 3]], [25, "Alte Schmiedekunst", "Sets in der Beute", ["shards", 40]], [30, "Das Aschetor", "Neubeginn mit bleibender Kraft", ["ash", 3]],
 	[31, "Gorrak ist gefallen", "Glutminen, Omen und Tamsin", ["item", 3]], [41, "Zharuun ist gefallen", "Frostgruft und Halle der Wächter", ["shards", 80]], [51, "Ossarius ist gefallen", "Hinauf in die Aschefelder", ["item", 4]], [61, "Malgrin ist gefallen", "Der Weg zum Schneepass", ["ash", 15]], [71, "Hrungar ist gefallen", "Neue Gräber, neue Tiefe", ["item", 4]],
 	[85, "Kein Zurück", "Tiefer als jede Wacht zuvor", ["ash", 30]], [100, "Hundert Ebenen", "Ein Name für die Chronik", ["item", 4]], [125, "Glutträger", "Die Dunkelheit weicht", ["ash", 80]], [150, "Flammenhüter", "Die Toten kennen euren Namen", ["ash", 150]], [200, "Das ewige Feuer", "Es brennt wieder", ["ash", 400]], [250, "Jenseits der Karte", "Niemand war je hier", ["ash", 900]], [300, "Die Wacht endet nie", "Und beginnt immer neu", ["ash", 2000]]]
 ## The hall: every beaten guardian can be challenged again, each rank ten floors deeper. A win strengthens his relic for ever.
@@ -154,6 +163,7 @@ signal found(it: Dictionary)
 var gold := 0.0
 var shards := 0
 var ash := 0
+var runes := {} # runes not in use, by kind and level: "wucht1"
 var stones := {} # stones of the workshop, by kind
 var stage := 1
 var best := 1
@@ -212,7 +222,7 @@ func _ready() -> void:
 func reset_all() -> void:
 	duel = {}; relics = [0, 0, 0, 0, 0, 0, 0]; seals = {day = 0, n = 0}
 	gold = 0; shards = 0; ash = 0; stage = 1; best = 1; record = 1; runs = 0; party = [0]; lvl = [1, 1, 1, 1, 1, 1]; xp = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-	stones = {}; bag = []; boons = {}; trips = []; tasks = []; tasks_done = 0; tally = {}; feats = {}; daily = {day = 0, n = 0}; heard = {}; opts.push = true; seen = {}; goals = 0; grudge = 0; favor = 0; pity = [0, 0]; rate = 0; retry = 0; master = [-1, -1, -1, -1, -1, -1]
+	stones = {}; runes = {}; bag = []; boons = {}; trips = []; tasks = []; tasks_done = 0; tally = {}; feats = {}; daily = {day = 0, n = 0}; heard = {}; opts.push = true; seen = {}; goals = 0; grudge = 0; favor = 0; pity = [0, 0]; rate = 0; retry = 0; master = [-1, -1, -1, -1, -1, -1]
 	talent = range(6).map(func(_h): return [0, 0, 0, 0]); worn = range(6).map(func(_h): return [null, null, null])
 	orders = SKILLS.map(func(s): return s.map(func(k): return k[6]))
 	fill_tasks(); begin()
@@ -267,10 +277,17 @@ func choose_mastery(h: int, i: int) -> bool:
 func stats(h: int) -> Dictionary:
 	var H: Dictionary = HEROES[h]; var T: Array = talent[h]; var g: float = (1 + 0.1 * (lvl[h] - 1)) * pow(1.028, lvl[h] - 1); var ring: float = main(worn[h][2])
 	var S := {}; for k in SETS: S[k] = suit(h, k)
-	return {set = S, mas = mastery(h), fx = {skill = aff(h, "skill"), boss = aff(h, "boss"), react = aff(h, "react"), heal = aff(h, "heal")}, atk = H.atk * g * main(worn[h][0]) * ring * (1 + aff(h, "atk") + 0.06 * T[0]) * pow(1.2, boon("kraft")) * (1 + relic(0)) * (1 + COLLECT * legends()),
+	return {rune = [rune_of(h, 0), rune_of(h, 1), rune_of(h, 2)], set = S, mas = mastery(h), fx = {skill = aff(h, "skill"), boss = aff(h, "boss"), react = aff(h, "react"), heal = aff(h, "heal")}, atk = H.atk * g * main(worn[h][0]) * ring * (1 + aff(h, "atk") + 0.06 * T[0]) * pow(1.2, boon("kraft")) * (1 + relic(0)) * (1 + COLLECT * legends()),
 		hp = H.hp * g * main(worn[h][1]) * ring * (1.2 if S.eid > 1 else 1.0) * (1 + aff(h, "hp") + 0.06 * T[1]) * pow(1.2, boon("herz")) * (1 + relic(1)),
 		crit = minf(0.75, 0.05 + (0.08 if S.nacht > 1 else 0.0) + aff(h, "crit") + 0.015 * T[2]), critd = 1.6 + relic(4) + aff(h, "critd") + (0.15 * T[3] if h == 3 else 0.0), spd = H.spd / (1 + aff(h, "haste")),
 		dr = minf(0.6, aff(h, "dr") + (0.08 if S.eid > 1 else 0.0) + (0.2 if h == 0 else 0.0)), cdr = 1 / (1 + aff(h, "cdr") + (0.12 if S.stille > 1 else 0.0) + (0.05 * T[3] if h == 5 else 0.0))}
+
+func rune_of(h: int, s: int) -> Dictionary: # what the runes in one piece do
+	var o := {}
+	if worn[h][s] != null: for r in worn[h][s].get("ru", []): o[r.left(-1)] = rune_value(r)
+	return o
+func rune_value(r: String) -> float:
+	return RUNES[r.left(-1)][2] * RUNE_UP[int(r.right(1)) - 1] / 100.0
 
 func legends() -> int: # how many kinds have been found
 	var n := 0
@@ -435,12 +452,13 @@ func slain(f: Dictionary, m) -> void:
 	if f.elite == "glut": for q in team: wound(q, f.atk * 1.6, -1)
 	if f.elite != "":
 		count("elite"); gold += foe_gold(stage) * 4; shards += 1 + stage / 25; drop(2.0); if rng.randf() < 0.5: find_stone()
+		if rng.randf() < 0.12: find_rune()
 		for h in 6: if known(h): learn(h, foe_xp(stage) * 2.5 * (1.0 if h in party else 0.6))
 	if f.flee > 0: count("bearer"); gold += foe_gold(stage) * 25; shards += 4 + stage / 12; drop(4.0); find_stone(2)
 	if f.boss:
 		count("boss"); shards += 3 + stage / 10
 		for j in 2 + int(rng.randf() < 0.5): drop(2.5)
-		find_stone(2)
+		find_stone(2); if rng.randf() < 0.5: find_rune()
 	elif runs == 0 and done("kill") in [1, 5]: # nobody starts with empty hands for long: a blade, then something to wear
 		var it := make(1.0); while it.s != (0 if done("kill") == 1 else 1) or it.r != 1: it = make(1.0)
 		say({k = "loot", it = it}); take(it)
@@ -486,9 +504,23 @@ func breaker() -> bool: # whether somebody could interrupt a guardian at all
 	return team.any(func(m): return m.up and m.h == 4 and orders[4][0] != 6)
 
 func cast(m: Dictionary, j: int) -> void:
+	var R: Dictionary = m.st.rune[j]; var f := front(); act(m, j)
+	if R.is_empty() or f < 0: return
+	var t: Dictionary = foes[f]; say({k = "rune", h = m.h, i = f, n = R.keys()})
+	if R.has("gabel"): for i in foes.size(): if i != f and foes[i].hp > 0: hurt(i, m.st.atk * R.gabel, m, HEROES[m.h].el, true)
+	if R.has("blut"): mend(m, m.max * R.blut)
+	if R.has("wall"): m.wall = maxf(m.wall, R.wall * 10)
+	if t.hp > 0: # the marks come after the blow, for whoever strikes next
+		if R.has("glut"): t.burn = maxf(t.burn, 5.0); t.burn_v = maxf(t.burn_v, m.st.atk * R.glut)
+		if R.has("frost"): t.slow = maxf(t.slow, R.frost * 10)
+		if R.has("sturm"): t.shock = maxf(t.shock, R.sturm * 10)
+		if R.has("gift"): t.tox = maxf(t.tox, 5.0); t.tox_v = maxf(t.tox_v, m.st.atk * R.gift)
+
+func act(m: Dictionary, j: int) -> void:
 	var K: Array = SKILLS[m.h][j]; var f := front(); var pw := skill_power(m.h, j) * (1 + relic(6)); var a: float = m.st.atk * K[4] * pw; var el: String = HEROES[m.h].el; var T: int = talent[m.h][3]; var M: int = m.st.mas
 	if m.st.set.stille > 2: m.calm = true
-	m.sk[j] = K[2] * m.st.cdr; count("skill"); say({k = "skill", h = m.h, j = j, i = f})
+	var R: Dictionary = m.st.rune[j]; pw *= 1 + R.get("wucht", 0.0); a *= (1 + R.get("wucht", 0.0)) * (1 + R.get("bresche", 0.0) * float(f >= 0 and foes[f].boss))
+	m.sk[j] = K[2] * m.st.cdr * (1 - R.get("hast", 0.0)); count("skill"); say({k = "skill", h = m.h, j = j, i = f})
 	var heir := legend(m.h, HEIR[m.h]) and j == (1 if m.h == 4 else 0)
 	if heir and m.h == 1: m.shots = m.get("shots", 0) + 1; heir = m.shots % 3 == 0; a *= 3.0 if heir else 1.0
 	if heir: say({k = "heir", h = m.h, i = f})
@@ -592,7 +624,8 @@ func tick() -> void:
 			if m.sk[j] <= 0 and unlocked(m.h, j) and may(orders[m.h][j], foes[f]):
 				if SKILLS[m.h][j][3] == "heal" and team[weakest()].hp > team[weakest()].max * 0.92: continue
 				cast(m, j); used = true
-				if legend(m.h, "echo") and rng.randf() < 0.2 and front() >= 0: cast(m, j)
+				var again: float = m.st.rune[j].get("hall", 0.0) + (0.2 if legend(m.h, "echo") else 0.0)
+				if again > 0 and rng.randf() < again and front() >= 0: cast(m, j)
 				break
 		if not used:
 			say({k = "atk", h = m.h, i = f}); hurt(f, m.st.atk * (2.5 if m.calm else 1.0), m, HEROES[m.h].el); m.calm = false
@@ -777,6 +810,7 @@ func make(luck: float, il := -1) -> Dictionary:
 	for i in r: roll(it)
 	if r == 4: it.leg = HEIR[h] if s == 0 and rng.randf() < 0.45 else LEGEND.keys()[rng.randi() % (LEGEND.size() - HEIR.size())]
 	elif r >= 2 and il >= 25 and rng.randf() < 0.3: it.set = SETS.keys()[rng.randi() % SETS.size()]
+	if r >= 2 and il >= 20 and rng.randf() < 0.25: it.so = 1
 	title(it)
 	return it
 
@@ -844,7 +878,7 @@ func salvage(it: Dictionary) -> bool:
 	bag.erase(it); scrap_it(it); return true
 
 func scrap_it(it: Dictionary) -> void:
-	shards += [1, 2, 5, 14, 40][it.r]; count("salvage")
+	shards += [1, 2, 5, 14, 40][it.r]; count("salvage"); for r in it.get("ru", []): runes[r] = int(runes.get(r, 0)) + 1
 	if rng.randf() < [0.0, 0.02, 0.12, 0.5, 1.0][it.r]: find_stone(2 if it.r == 4 else 1)
 
 func upgrade_gold(it: Dictionary) -> float:
@@ -922,6 +956,42 @@ func find_stone(n := 1) -> void:
 		for k in STONES:
 			x -= STONES[k][2]
 			if x <= 0: stones[k] = int(stones.get(k, 0)) + 1; did("stone"); say({k = "stone", n = k}); break
+func find_rune(n := 1) -> void:
+	if record < RUNES_AT: return
+	for i in n:
+		var r: String = RUNES.keys()[rng.randi() % RUNES.size()] + ("2" if record > 60 and rng.randf() < 0.25 else "1")
+		runes[r] = int(runes.get(r, 0)) + 1; did("rune"); say({k = "runefound", n = r})
+func set_rune(it: Dictionary, r: String) -> bool:
+	if not mine(it) or runes.get(r, 0) < 1 or it.get("ru", []).size() >= it.get("so", 0) or it.get("ru", []).any(func(q): return q.left(-1) == r.left(-1)): return false
+	runes[r] -= 1; it.ru = it.get("ru", []) + [r]; worked(it); return true
+func free_rune(it: Dictionary, i: int) -> bool: # costs nothing
+	if not mine(it) or i >= it.get("ru", []).size(): return false
+	var r: String = it.ru[i]; it.ru.remove_at(i); runes[r] = int(runes.get(r, 0)) + 1; refresh(); save(); return true
+func melt_rune(k: String) -> int: # three of a level become one of the next: the new level, or 0
+	for l in range(1, 5):
+		var r := k + str(l)
+		if runes.get(r, 0) >= 3: runes[r] -= 3; runes[k + str(l + 1)] = int(runes.get(k + str(l + 1), 0)) + 1; count("craft"); save(); return l + 1
+	return 0
+func best_rune(k: String) -> int: # highest level at hand
+	for l in range(5, 0, -1): if runes.get(k + str(l), 0) > 0: return l
+	return 0
+func swap_stones(k: String) -> String: # three alike for a random other one
+	if stones.get(k, 0) < 3: return ""
+	stones[k] -= 3; var ks: Array = STONES.keys().filter(func(q): return q != k); var sum := 0.0; for q in ks: sum += STONES[q][2]
+	var x := rng.randf() * sum; var got: String = ks[-1]
+	for q in ks:
+		x -= STONES[q][2]
+		if x <= 0: got = q; break
+	stones[got] = int(stones.get(got, 0)) + 1; save(); return got
+
+## Goes on with one stone until the property is there in this tier or better. Returns [stones used, found].
+func roll_until(k: String, it: Dictionary, want: String, t: int, most := 50) -> Array:
+	var n := 0; var keep_p := persist; persist = false
+	while n < most and refuses(k, it) == "" and use_stone(k, it) != "":
+		n += 1
+		if it.af.has(want) and tier(want, it.af[want]) <= t: break
+	persist = keep_p; if n: save()
+	return [n, it.af.has(want) and tier(want, it.af[want]) <= t]
 func has_all(cost: Dictionary) -> bool:
 	return cost.keys().all(func(k): return stones.get(k, 0) >= cost[k])
 func pay(cost: Dictionary) -> void:
@@ -941,6 +1011,9 @@ func refuses(k: String, it: Dictionary) -> String:
 		"laeuter": if it.r != 2: return "Nur für seltene Stücke."
 		"wirr", "herz": if it.r < 2: return "Erst ab Selten."
 		"fuege": if not (room(it, 0) or room(it, 1)): return "Hier ist kein Platz mehr."
+		"bohr":
+			if it.r < 1: return "Erst ab Magisch."
+			if it.get("so", 0) >= (1 if it.r == 1 else 2): return "Mehr Fassungen trägt das Stück nicht."
 		"tilg": if free.is_empty(): return "Hier gibt es nichts zu entfernen."
 		"richt": if it.af.is_empty(): return "Hier gibt es keine Werte."
 		_:
@@ -957,6 +1030,7 @@ func use_stone(k: String, it: Dictionary) -> String: # what happened: "" = refus
 		"krone": it.r = 2; roll(it)
 		"fuege": roll(it)
 		"laeuter": it.r = 3
+		"bohr": it.so = it.get("so", 0) + 1
 		"tilg":
 			var free: Array = it.af.keys().filter(func(a): return not held(it, a)); var a: String = free[rng.randi() % free.size()]
 			it.af.erase(a); it.erase("hold"); if it.get("bench", "") == a: it.erase("bench")
@@ -1017,7 +1091,7 @@ func come_home(t: Dictionary) -> Dictionary: # {gold, items}
 	if not t in trips or trip_left(t) > 0: return {}
 	var g: float = foe_gold(maxi(1, record - 3)) * [150, 700, 3200][t.k]; gold += g; did("trip"); trips.erase(t); var got: Array = []
 	for i in [0, 1, 3][t.k]: var it := make([1, 2, 3][t.k], record); got.append(it); take(it)
-	learn(t.h, foe_xp(record) * [40, 160, 600][t.k]); find_stone([1, 3, 8][t.k]); save()
+	learn(t.h, foe_xp(record) * [40, 160, 600][t.k]); find_stone([1, 3, 8][t.k]); find_rune([0, 1, 2][t.k]); save()
 	return {gold = g, items = got}
 
 func fill_tasks() -> void:
@@ -1057,6 +1131,8 @@ func claim_goals() -> int:
 		match R[0]:
 			"shards": shards += R[1]
 			"ash": ash += R[1]
+			"stone": find_stone(R[1])
+			"rune": find_rune(R[1])
 			"item": take(make_rare(R[1]))
 	if n: save()
 	return n
@@ -1115,7 +1191,7 @@ func catch_up(sec: float) -> Dictionary:
 	quiet = false; events = []
 	return {sec = sec, gold = gold - g, stages = stage - s, levels = lvl[party[0]] - l, items = bag.size() - b}
 
-const KEYS := ["stones", "gold", "shards", "ash", "stage", "best", "record", "runs", "party", "lvl", "xp", "talent", "master", "orders", "worn", "bag", "boons", "trips", "tasks", "tasks_done", "opts", "retry", "tally", "feats", "daily", "goals", "favor", "seen", "grudge", "pity", "relics", "seals"]
+const KEYS := ["stones", "runes", "gold", "shards", "ash", "stage", "best", "record", "runs", "party", "lvl", "xp", "talent", "master", "orders", "worn", "bag", "boons", "trips", "tasks", "tasks_done", "opts", "retry", "tally", "feats", "daily", "goals", "favor", "seen", "grudge", "pity", "relics", "seals"]
 func pack() -> Dictionary:
 	var d := {v = 1, time = Time.get_unix_time_from_system(), heard = heard.keys()}
 	for k in KEYS: d[k] = get(k)
@@ -1156,7 +1232,9 @@ func sound(d: Dictionary) -> bool:
 	for k in ["boons", "opts"]: if not d.get(k) is Dictionary: return false
 	var num := func(v, lo: float, hi: float) -> bool: return v is float and v >= lo and v <= hi
 	if d.has("favor") and not num.call(d.favor, 0, FAVOR): return false
+	var rune_ok := func(r) -> bool: return r is String and RUNES.has(r.left(-1)) and r.right(1) in ["1", "2", "3", "4", "5"]
 	if d.has("stones") and not (d.stones is Dictionary and d.stones.keys().all(func(k): return STONES.has(k) and num.call(d.stones[k], 0, 1e9))): return false
+	if d.has("runes") and not (d.runes is Dictionary and d.runes.keys().all(func(k): return rune_ok.call(k) and num.call(d.runes[k], 0, 1e9))): return false
 	if d.has("grudge") and not num.call(d.grudge, 0, 1e6): return false
 	if d.has("pity") and not (d.pity is Array and d.pity.size() == 2 and d.pity.all(func(v): return num.call(v, 0, 1000))): return false
 	if d.has("relics") and not (d.relics is Array and d.relics.size() == 7 and d.relics.all(func(v): return num.call(v, 0, 1000))): return false
@@ -1172,6 +1250,7 @@ func sound(d: Dictionary) -> bool:
 		if not (num.call(it.get("s"), 0, 2) and num.call(it.get("r"), 0, 4) and num.call(it.get("il"), 0, 1e6) and num.call(it.get("up"), 0, 10) and num.call(it.get("h"), -1, 5) and (it.s == 2 or it.h >= 0)): return false
 		if not (it.get("af") is Dictionary and it.get("leg") is String and it.get("n") is String and (it.leg == "" or LEGEND.has(it.leg)) and it.get("set", "") is String and (it.get("set", "") == "" or SETS.has(it.set))): return false
 		if not (it.get("keep", false) is bool and it.get("sealed", false) is bool and it.get("hold", "") in ["", "pre", "suf"] and (it.get("bench", "") is String and (it.get("bench", "") == "" or AFFIX.has(it.bench)))): return false
+		if not (num.call(it.get("so", 0.0), 0, 2) and it.get("ru", []) is Array and it.get("ru", []).size() <= it.get("so", 0.0) and it.get("ru", []).all(rune_ok)): return false
 		for a in it.af: if not AFFIX.has(a) or not num.call(it.af[a], 0, 5): return false
 		return true
 	for h in 6:
@@ -1215,7 +1294,7 @@ func load_save() -> float:
 
 func apply(d: Dictionary) -> float:
 	duel = {}; relics = [0, 0, 0, 0, 0, 0, 0]; seals = {day = 0, n = 0}
-	stones = {}; tally = {}; feats = {}; daily = {day = 0, n = 0}; seen = {}; goals = 0; grudge = 0; favor = 0; pity = [0, 0]
+	stones = {}; runes = {}; tally = {}; feats = {}; daily = {day = 0, n = 0}; seen = {}; goals = 0; grudge = 0; favor = 0; pity = [0, 0]
 	for k in KEYS:
 		if not d.has(k) or k in ["gold", "opts", "xp", "retry", "favor"]: continue
 		set(k, whole(d[k]))

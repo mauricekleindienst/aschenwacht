@@ -155,6 +155,10 @@ func show_now(e: Dictionary) -> void:
 		"wave":
 			goal += 5.0; clear_foes(); scenery(); line_up(); place_foes(); var old := stand; stand = []
 			later(3.5, func(): for q in old: if is_instance_valid(q): q.queue_free())
+		"rune":
+			var at := foe_at(e.i)
+			if at and heroes.has(e.h) and not (Core.opts.eco or tight): for r in e.n: var c: Color = Core.RUNES[r][3]; var own: bool = r in ["wucht", "hast", "hall", "blut", "wall"]; spark("ring" if own else "flare", heroes[e.h].position if own else at.position - Vector2(0, 22), 0.4, c, 1.1 if own else 1.7); spray((heroes[e.h] if own else at).position - Vector2(0, 16), c, 5, 0.9)
+			if at and "gabel" in e.n: for i in foes.size(): var q := foe_at(i); if q and q != at: streak(at.position - Vector2(0, 20), q.position - Vector2(0, 20), Core.RUNES.gabel[3])
 		"heir": heirloom(e.h, foe_at(e.i))
 		"meet": goal += 5.0; clear_foes(); scenery(); line_up(); come_upon(e.m)
 		"fate": answer(e.m, e.i)

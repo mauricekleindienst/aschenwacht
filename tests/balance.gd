@@ -1,6 +1,7 @@
 extends Node
 ## The game played by a sensible person, without pictures. args: hours=, seed=, loops=<look at the game every n seconds>
 func work() -> void: # a player who uses every stone with some sense
+	for k in Core.RUNES: Core.melt_rune(k)
 	for it in Core.bag.duplicate():
 		var h := Core.wearer(it)
 		if h >= 0 and Core.worth(it) > Core.worth(Core.worn[h][it.s]) * 1.15: Core.wear(it, h)
@@ -11,6 +12,7 @@ func work() -> void: # a player who uses every stone with some sense
 		for n in 6:
 			if it.af.values().size() and it.af.keys().filter(func(a): return Core.tier(a, it.af[a]) <= 3 and not a in ["gold", "xp", "heal"]).size() >= Core.ROOM[it.r] - 1: Core.use_stone("richt", it); break
 			for k in ["wandel", "wirr", "kraft", "schaerfe", "eile", "leben"]: if Core.use_stone(k, it) != "": break
+		Core.use_stone("bohr", it); for k in ["wucht", "hast", "gabel", "sturm", "hall", "bresche", "glut"]: if Core.best_rune(k): Core.set_rune(it, k + str(Core.best_rune(k)))
 		if it.s == 0 and it.get("bench", "") == "": Core.bench(it, "atk")
 
 func _ready() -> void:

@@ -93,7 +93,7 @@ func _ready() -> void:
 	setup(50, 1); ok(Core.skill_rank(0, 0) == 1 and is_equal_approx(Core.skill_power(0, 0), 1), "Rang 1"); Core.lvl[0] = 25; ok(Core.skill_rank(0, 0) == 3 and Core.skill_rank(0, 2) == 1, "Rang 3")
 	setup(10, 1); Core.stage = 10; Core.begin(); Core.grudge = 0; ok(Core.lesson() == 1.0, "noch keine Lehre"); Core.wiped(); ok(Core.grudge == 1 and Core.stage == 9 and Core.lesson() == 1.0, "Lehre gemerkt"); Core.stage = 10; ok(is_equal_approx(Core.lesson(), 1.08), "Lehre wirkt"); Core.grudge = 99; ok(is_equal_approx(Core.lesson(), 1.4), "Lehre begrenzt")
 	setup(30, 30); Core.pity = [24, 5]; Core.opts.auto = false; Core.opts.scrap = 0; Core.bag = []; Core.drop(0.0001); ok(Core.bag[0].r == 3 and Core.pity == [0, 6], "sicher episch"); Core.pity = [3, 99]; Core.drop(0.0001); ok(Core.bag[1].r == 4 and Core.pity == [0, 0], "sicher legendaer"); Core.opts.auto = true; Core.opts.scrap = 1
-	Core.goals = 0; Core.record = 5; ok(Core.claim_goals() == 3 and Core.goals == 3 and Core.claim_goals() == 0, "Meilensteine einmal"); for i in range(1, Core.GOALS.size()): if Core.GOALS[i][0] <= Core.GOALS[i - 1][0] or not Core.GOALS[i][3][0] in ["shards", "ash", "item"]: ok(false, "Weg %d" % i)
+	Core.goals = 0; Core.record = 5; ok(Core.claim_goals() == 3 and Core.goals == 3 and Core.claim_goals() == 0, "Meilensteine einmal"); for i in range(1, Core.GOALS.size()): if Core.GOALS[i][0] <= Core.GOALS[i - 1][0] or not Core.GOALS[i][3][0] in ["stone", "rune", "shards", "ash", "item"]: ok(false, "Weg %d" % i)
 	Core.goals = 0; Core.record = 300; ok(Core.claim_goals() == Core.GOALS.size() and not Core.goal_ready(), "ganzer Weg")
 	ok(Core.MOVES.size() == Core.BIOMES.size() and Core.BIOMES.all(func(q): return ([q.boss] + q.foes).all(func(id): return Db.anims.has(id)) and Db.tiles.has(q.t) and ResourceLoader.exists("res://assets/music/%s.ogg" % q.m)), "Regionen vollstaendig")
 	for st in [60, 70]: # the new guardians do what they announce
@@ -126,10 +126,24 @@ func _ready() -> void:
 		if Core.read(JSON.stringify(Core.pack(), "", false, true)).is_empty(): bad_w = "Spielstand %s" % it_w
 		if bad_w: break
 	ok(bad_w == "", "Werkstatt: " + bad_w); ok(outs_w.has("herzmehr") and outs_w.has("herzstark") and outs_w.has("herzmacht") and outs_w.has("herzwirr") and outs_w.has("herznichts"), "Aschenherz kennt fuenf Ausgaenge: %s" % [outs_w.keys()])
-	var pet_w := Core.make_rare(2); pet_w.il = 20; pet_w.up = 3; Core.bag = [pet_w]; Core.gold = 1e30; Core.shards = 100000; var w0_w := Core.worth(pet_w); ok(Core.raise(pet_w) and pet_w.il == Core.best and pet_w.up == 3 and Core.worth(pet_w) > w0_w * 2 and not Core.raise(pet_w), "Stueck auf Ebene bringen")
+	var pet_w := Core.make_rare(2); pet_w.s = 0; pet_w.h = 0; pet_w.il = 20; pet_w.up = 3; Core.bag = [pet_w]; Core.gold = 1e30; Core.shards = 100000; var w0_w := Core.worth(pet_w); ok(Core.raise(pet_w) and pet_w.il == Core.best and pet_w.up == 3 and Core.worth(pet_w) > w0_w * 2 and not Core.raise(pet_w), "Stueck auf Ebene bringen")
 	pet_w.s = 0; pet_w.h = 0; pet_w.set = ""; Core.worn[0][0] = pet_w; Core.bag = []; Core.opts.auto = true; var rich_w := Core.make_rare(4); rich_w.s = 0; rich_w.h = 0; rich_w.il = 90; Core.take(rich_w); ok(Core.worn[0][0] == pet_w and rich_w in Core.bag, "Bearbeitetes bleibt angelegt")
 	rich_w = Core.make_rare(2); rich_w.s = 0; rich_w.h = 0; rich_w.il = 95; Core.take(rich_w); ok(Core.worn[0][0] == pet_w and pet_w.il == 95 and not rich_w in Core.bag, "tiefere Funde lassen Bearbeitetes wachsen")
 	Core.stones = {}; ok(Core.use_stone("wirr", pet_w) == "" and not Core.bench(pet_w, "gold"), "ohne Steine nichts")
+	# runes: each does what it says, on its own skill only
+	var carve := func(h: int, j: int, r: String) -> Array:
+		setup(25, 60, [h]); Core.walk = 0; Core.rng.seed = 5; Core.foes = []; for i in 5: Core.foes.append(Core.foe("skeleton", 1e6, 1.0, 1.9, false))
+		Core.worn[h][j] = {s = j, h = h if j < 2 else -1, il = 20, r = 2, up = 0, af = {}, leg = "", set = "", n = "", id = 1, so = 1, ru = [r] if r else []}; Core.refresh(); var me: Dictionary = Core.team[0]; me.st.crit = 0.0; me.hp = me.max * 0.5; me.wall = 0.0; me.sk[j] = 0.0; Core.cast(me, j)
+		return [Core.foes.reduce(func(p, f): return p + f.max - f.hp, 0.0), me.sk[j], me.hp / me.max, me.wall, Core.foes[0]]
+	var r0: Array = carve.call(3, 1, ""); var rw: Array = carve.call(3, 1, "wucht1"); var rw5: Array = carve.call(3, 1, "wucht5"); ok(absf(rw[0] / r0[0] - 1.15) < 0.01 and absf(rw5[0] / r0[0] - 1.45) < 0.01, "Rune Wucht %.2f %.2f" % [rw[0] / r0[0], rw5[0] / r0[0]])
+	ok(absf(carve.call(3, 1, "hast1")[1] / r0[1] - 0.9) < 0.01 and carve.call(3, 1, "blut1")[2] > r0[2] + 0.03 and carve.call(3, 1, "wall1")[3] >= 1.0 and carve.call(3, 1, "gabel1")[0] > r0[0] * 1.5, "Runen Hast, Blut, Bollwerk, Gabelung")
+	ok(carve.call(3, 1, "glut1")[4].burn > 0 and carve.call(3, 1, "frost1")[4].slow > 0 and carve.call(3, 1, "sturm1")[4].shock > 0 and carve.call(0, 0, "gift1")[4].tox > 0 and r0[4].burn <= 0, "Runen setzen Zeichen")
+	setup(60, 60); Core.record = 60; var host := Core.make_rare(3); host.so = 0; host.erase("ru"); Core.bag = [host]; Core.stones = {bohr = 5}; Core.runes = {wucht1 = 9, hast1 = 1}
+	ok(not Core.set_rune(host, "wucht1") and Core.use_stone("bohr", host) != "" and Core.use_stone("bohr", host) != "" and Core.use_stone("bohr", host) == "" and Core.set_rune(host, "wucht1") and not Core.set_rune(host, "wucht1") and Core.set_rune(host, "hast1") and host.ru.size() == 2, "Fassungen")
+	ok(Core.melt_rune("wucht") == 2 and Core.melt_rune("wucht") == 2 and Core.melt_rune("wucht") == 0 and Core.runes.wucht2 == 2 and Core.best_rune("wucht") == 2, "Runen verschmelzen"); ok(not Core.read(JSON.stringify(Core.pack(), "", false, true)).is_empty(), "Runen im Spielstand")
+	ok(Core.free_rune(host, 1) and Core.runes.hast1 == 1, "Rune herausnehmen"); Core.salvage(host); ok(Core.runes.wucht1 == 3, "Zerlegen gibt Runen zurueck")
+	Core.stones = {wirr = 400, tilg = 3}; host = Core.make_rare(3); host.s = 2; host.h = -1; host.il = 70; Core.bag = [host]; var until := Core.roll_until("wirr", host, "atk", 2, 400); ok(until[1] and Core.tier("atk", host.af.atk) <= 2 and Core.stones.wirr == 400 - until[0], "Wuerfeln bis zum Ziel %s" % [until])
+	ok(Core.swap_stones("tilg") != "" and Core.stones.tilg == 0 and Core.swap_stones("tilg") == "", "Steine tauschen")
 	# heirlooms change a skill, and what was found counts for ever
 	var blow := func(h: int, j: int, on: bool, times := 1) -> Array:
 		setup(25, 60, [h, 0 if h else 1]); Core.walk = 0; Core.rng.seed = 5; Core.foes = []; for i in 5: Core.foes.append(Core.foe("skeleton", 1e6, 1.0, 1.9, false))
