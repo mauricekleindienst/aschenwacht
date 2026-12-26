@@ -319,8 +319,12 @@ func draw_top() -> void:
 		label(Vector2(cx, y + 76), boss_name(), 24, Color("ffb08a"), Db.font_title, 1); Ui.meter(self, Rect2(cx - 190, y + 88, 380, 18), b.hp / b.max, Color("d01c10"))
 		if Core.trek and Core.trek.lord >= 0: for i in range(b.phase, 2): draw_rect(Rect2(cx - 190 + 380 * [0.66, 0.33][i], y + 88, 3, 18), Color(INK, 0.75))
 		elif Core.stage >= 20 and not b.wrath: draw_rect(Rect2(cx - 1.5, y + 88, 3, 18), Color(INK, 0.75)) # here he changes
-		if b.wrath and b.hp > 0 and ban[3] >= 2.6 and Core.windup < 0 and b.open <= 0: label(Vector2(cx, y + 132), Core.WRATHS[Core.wrath_no()][0], 20, Color("ff9a6a"), Db.font_title, 1)
-		if b.open > 0 and b.hp > 0: Ui.meter(self, Rect2(cx - 80, y + 124, 160, 10), b.open / 5.0, Color("ffd24a")); label(Vector2(cx, y + 158), "Steht offen!", 24, GOLD, Db.font_title, 1)
+		if b.wrath and b.hp > 0 and ban[3] >= 2.6 and Core.windup < 0 and b.open <= 0 and b.ward <= 0: label(Vector2(cx, y + 132), Core.WRATHS[Core.wrath_no()][0], 20, Color("ff9a6a"), Db.font_title, 1)
+		if Core.stage >= Core.WARD_AT and not b.stood and not Core.lab and not Core.trek: draw_rect(Rect2(cx - 190 + 76, y + 88, 3, 18), Color("9fdcff"))
+		if b.ward > 0:
+			Ui.meter(self, Rect2(cx - 150, y + 114, 300, 14), b.ward / b.ward_max, Color("5ab8ff")); var left := ceili(b.ward_t)
+			label(Vector2(cx, y + 158), Db.t("Bollwerk! Brecht es: %d") % left, 27, Color("9fdcff") if left > 3 else Color("ff6a4a").lerp(Color.WHITE, 0.4 + 0.4 * sin(t * 18)), Db.font_title, 1); label(Vector2(cx, y + 184), "Tippt darauf. Reaktionen zählen dreifach.", 19, INK, Db.font_text, 1)
+		elif b.open > 0 and b.hp > 0: Ui.meter(self, Rect2(cx - 80, y + 124, 160, 10), b.open / 5.0, Color("ffd24a")); label(Vector2(cx, y + 158), "Steht offen!", 24, GOLD, Db.font_title, 1)
 		elif Core.windup >= 0: label(Vector2(cx, y + 144), "%s!" % Db.t(Core.MOVES[Core.move_no()][0]), 28, Color("ff6a4a").lerp(Color.WHITE, 0.4 + 0.4 * sin(t * 18)), Db.font_title, 1)
 	else:
 		label(Vector2(cx, y + 70), B.n if not Core.trek else Trek.PLACES[Core.trek.m.t - 1][0], 21, DIM, Db.font_text, 1)

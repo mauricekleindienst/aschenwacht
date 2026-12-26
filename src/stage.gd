@@ -11,7 +11,7 @@ const LOOK := [
 	["w_", {main = "w_staff", feet = "w_mage_boots", legs = "w_mage_skirt", hands = "w_mage_sleeves", chest = "w_mage_vest", head = "w_head_long"}, "cast", Color(0.75, 1.05, 1.45)],
 	["w_", {main = "w_wand", feet = "w_chain_boots", legs = "w_chain_greaves", hands = "w_chain_gloves", chest = "w_chain_cuirass", head = "w_head_long"}, "cast", Color(1.1, 0.95, 1.35)]]
 const PLACES := [Vector2(3.0, -0.8), Vector2(1.6, 0.4), Vector2(4.5, 0.4), Vector2(3.1, 1.6)] # by order in the party
-const SPOTS := [Vector2(3.0, -3.3), Vector2(4.4, -4.0), Vector2(1.6, -4.3), Vector2(3.1, -5.1), Vector2(4.8, -5.5)]
+const SPOTS := [Vector2(3.0, -3.3), Vector2(4.4, -4.0), Vector2(1.6, -4.3), Vector2(3.1, -5.1), Vector2(4.8, -5.5), Vector2(1.9, -5.9), Vector2(5.7, -4.5), Vector2(0.6, -5.2), Vector2(3.6, -6.5)]
 const RAY: PackedVector2Array = [Vector2(-52, 0), Vector2(0, 8), Vector2(52, 0), Vector2(-4, -120), Vector2(40, -120), Vector2(88, -120), Vector2(74, -330), Vector2(120, -330), Vector2(172, -330)] # light falling in: bright in the middle, soft at every edge
 const RAY_NET := [[0, 1, 4], [0, 4, 3], [1, 2, 5], [1, 5, 4], [3, 4, 7], [3, 7, 6], [4, 5, 8], [4, 8, 7]]
 const BREAKS := {dungeon = {146: 162, 147: 163}, cave = {158: 178, 159: 179, 162: 178, 163: 179}, grassland = {96: 97, 98: 99}, snowplains = {520: 521}}
@@ -132,8 +132,9 @@ func place_foes(from := 0) -> void:
 	for f in range(from, Core.foes.size()):
 		var d: Dictionary = Core.foes[f]
 		var a := ActorSprite.new(); a.set_body(d.id); a.dir = 7; a.set_meta("foe", d)
-		a.pos = (Vector2(3.2, -3.5) if d.boss else SPOTS[f % 5]) + Vector2(0, -goal)
+		a.pos = (Vector2(3.2, -3.5) if d.boss else SPOTS[f % SPOTS.size()]) + Vector2(0, -goal)
 		if d.elite != "" and not d.boss: a.scale = Vector2(1.28, 1.28); a.add_child(crest(d))
+		if not d.boss and d.has("size"): a.scale = Vector2.ONE * float(d.size)
 		if d.boss: # comes down from above
 			a.scale = Vector2.ONE * float(d.get("size", B.get("bs", 1.35))); a.lift = 260; a.hang = 0.3
 			a.landed = func(): thump(3, Vector2(0, 1)); Snd.play("quake"); spark("ring", a.position, 0.7, Color("ffcf9a"), 4.5); spark("smoke", a.position, 0.9, Color("c8b8a0"), 2.6); spray(a.position, Color("d8c0a0"), 18, 2.0)
@@ -146,6 +147,20 @@ func place_foes(from := 0) -> void:
 				var glow := flame(Vector2.ZERO, 1.7 / a.scale.y, c); glow.show_behind_parent = true; glow.modulate.a = 0.5; a.add_child(glow)
 		a.play("spawn" if from > 0 and a.ref.has("spawn") else "stance"); a.t = randf() * 0.3; a.animate(0); ents.add_child(a); foes.append(a)
 		var life_bar := bar(func(): return -1.0 if d.boss else d.hp / d.max, Color("e0301c") if d.elite == "" else Color("ff9a2a"), 34); a.add_child(life_bar); a.move_child(life_bar, 0)
+
+func dome(d: Dictionary, c: Color) -> Node2D: # the bulwark: a bell of light that shows its cracks
+	var n := Node2D.new(); n.material = Spark.make("text", Vector2.ZERO, 1, Color.WHITE).material; var born := tm; var R := Vector2(33, 43); var mid := Vector2(0, -30)
+	var cracks: Array = []
+	for i in 9: var p := Vector2.from_angle(i * TAU / 9 + randf() * 0.5) * 0.98; var L := PackedVector2Array([mid + p * R]); for q in 3: p = p * 0.72 + Vector2(randf_range(-0.2, 0.2), randf_range(-0.2, 0.2)); L.append(mid + p * R); if q == 2: cracks.append(L)
+	var tw := n.create_tween().set_loops(); tw.tween_interval(0.05); tw.tween_callback(n.queue_redraw)
+	n.draw.connect(func():
+		if d.ward <= 0 or d.hp <= 0: n.queue_free(); return
+		var left: float = d.ward / d.ward_max; var up := minf(1, (tm - born) * 5); var P := PackedVector2Array(); var C := PackedColorArray(); var hurry: float = 0.5 + 0.5 * sin(tm * (4 if d.ward_t > 3 else 16))
+		for i in 33: P.append(mid + Vector2.from_angle(i * TAU / 32) * R * up)
+		for i in 32: C = PackedColorArray([Color(c, 0.05), Color(c, 0.42), Color(c, 0.42)]); n.draw_polygon(PackedVector2Array([mid, P[i], P[i + 1]]), C)
+		n.draw_polyline(P, Color(c.lerp(Color.WHITE, 0.3 + 0.4 * hurry), 0.95), 2.4, true); n.draw_arc(mid + Vector2(-6, -10), 20, PI * 1.05, PI * 1.45, 10, Color(1, 1, 1, 0.55), 3, true)
+		for i in int((1 - left) * 9.99): if i < cracks.size(): n.draw_polyline(cracks[i], Color(1, 0.97, 0.88, 0.9), 1.6, true))
+	return n
 
 func crest(d: Dictionary) -> Node2D: # name and light of a champion
 	var n := Node2D.new(); n.material = Spark.make("text", Vector2.ZERO, 1, Color.WHITE).material; var c: Color = Core.TRAITS[d.elite][2]; var g := glow(Vector2(0, -4), Color(c, 0.55), 0.3); g.scale.y = 0.14; g.show_behind_parent = true; g.z_index = -1; n.add_child(g)
@@ -163,6 +178,9 @@ func touch(p: Vector2) -> bool:
 		var d := (seen(a.position - Vector2(0, 20 * a.scale.y)) - p).length() / a.scale.x
 		if d < near: near = d; b = i
 	if b < 0: return false
+	if b == 0 and Core.foes and Core.foes[0].ward > 0:
+		if Core.tap_ward(): var a := foe_at(0); thump(1, Vector2(0.6, -0.3)); Snd.play("schlag", -3); spray(a.position - Vector2(0, 44), OMEN[Core.biome()], 8, 1.4); juice.get_parent().game.buzz(20)
+		return true
 	Core.aim(b); Snd.play("inventory_metal", -8); spark("ring", foes[b].position, 0.35, Color("ffe27a"), 1.6); return true
 
 func draw_mark() -> void: # turning brackets under the chosen foe
@@ -305,6 +323,22 @@ func show_now(e: Dictionary) -> void:
 				number(a.position - Vector2(0, 60), "Unterbrochen!", Color("9fe4ff"), true); spark("ring", a.position, 0.5, Color("7fd4ff"), 3.0); spray(a.position - Vector2(0, 40), Color("bfeaff"), 18, 2.0); spray(a.position - Vector2(0, 40), OMEN[Core.biome()], 10, 1.4)
 				a.knock(Vector2(0.9, -0.45), 1.8); thump(2); Snd.play("timestop", -4)
 		"move": unleash(e)
+		"crowd":
+			later(0.5, func():
+				if e.n == "koloss": var a := foe_at(0); if a and Core.foes[0].worth > 2: a.hop(240); thump(2, Vector2(0, 1)); Snd.play("quake", -5); spark("ring", a.position, 0.6, Color("ffcf9a"), 3.0); spark("smoke", a.position, 0.9, Color("c8b8a0"), 1.8)
+				else: Snd.play("warcry", -5))
+		"ward": var a := foe_at(e.i); if a and randf() < 0.5: spray(a.position - Vector2(randf_range(-20, 20), randf_range(20, 70)), Color("ffe9c0"), 3, 0.9)
+		"bulwark":
+			hush_omen(); var a := foe_at(0); var c := OMEN[Core.biome()]
+			if a: a.play("cast" if a.ref.has("cast") else "swing", 0.5, true); thump(2, Vector2(0, -1)); Snd.play("shield", 2); Snd.play("zorn", -6); Snd.duck(1.0); darken(c.lerp(Color(0.4, 0.4, 0.5), 0.6), 1.4); spark("ring", a.position, 0.6, c, 4.0); a.add_child(dome(Core.foes[0], c))
+		"unward":
+			var a := foe_at(0); var c := OMEN[Core.biome()]
+			if a: number(a.position - Vector2(0, 60), "Bollwerk zerbrochen!", Color("ffd24a"), true); thump(3, Vector2(0.9, -0.45)); hold = 0.12; Snd.play("platzen", 2); Snd.play("timestop", -4); a.knock(Vector2(0.9, -0.45), 2.0); spray(a.position - Vector2(0, 44), c, 34, 2.8); spray(a.position - Vector2(0, 44), Color.WHITE, 14, 2.2); spark("ring", a.position, 0.5, Color("ffe9c0"), 4.4)
+		"doom": # nobody broke it
+			var a := foe_at(0); var c := OMEN[Core.biome()]; var us := ActorSprite.iso(Vector2(3.0, 0.2 - goal))
+			if a: a.play("swing", 1.0, true); a.hop(260); spray(a.position - Vector2(0, 44), c, 26, 2.6)
+			thump(3, Vector2(-0.9, 0.45)); shake = 24; darken(c.lerp(Color(1.2, 0.8, 0.7), 0.5), 1.2); Snd.play("quake", 2); fx("quake", us, 2.2); for i in 3: spark("ring", us, 0.6 + i * 0.15, c, 3.0 + i * 1.6)
+			spark("scorch", us, 3.0, c, 3.4)
 		"guard": if heroes.has(e.h): spark("ring", heroes[e.h].position, 0.9, Color("ffe2b0"), 1.8); Snd.play("shield")
 		"rank": if heroes.has(e.h): number(heroes[e.h].position - Vector2(0, 92), Db.t("%s Rang %d") % [Db.t(Core.SKILLS[e.h][e.j][0]), Core.skill_rank(e.h, e.j)], Color("9fe4ff"), true)
 		"clear":
@@ -872,7 +906,7 @@ func _process(dt: float) -> void:
 		if a.anim == "hit" and a.t > 0.18 or a.anim not in ["stance", "hit"] and a.done(): a.play("stance")
 		a.tint = Color(0.6, 0.95, 1.7) if d.froz > 0 else (Color(1.5, 0.95, 0.7) if d.burn > 0 else (Color(0.8, 1.3, 0.7) if d.tox > 0 else (Color(1.7, 1.35, 0.7) if d.open > 0 and sin(tm * 14) > 0 else a_tint(d))))
 		if d.flee > 0 and a.anim != "run" and a.anim != "hit": a.play("run", 1.2); a.dir = 3 if fmod(tm, 1.6) < 0.8 else 7
-		if d.flee > 0: a.set_meta("home", SPOTS[foes.find(a) % 5] + Vector2(sin(tm * 2.4) * 0.8, -goal))
+		if d.flee > 0: a.set_meta("home", SPOTS[foes.find(a) % SPOTS.size()] + Vector2(sin(tm * 2.4) * 0.8, -goal))
 		if d.froz <= 0: a.animate(dt)
 		else: a.animate(0)
 		a.get_child(0).queue_redraw()

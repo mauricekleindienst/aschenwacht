@@ -485,6 +485,11 @@ func new_wave() -> void:
 		if duel and duel.n >= 3: # from the third rank on he brings something of his own
 			var f: Dictionary = foes[0]; f.elite = ["panzer", "raserei", "blut"][(duel.b + duel.n) % 3]
 			if f.elite == "raserei": f.spd /= 2.2; f.atk *= 0.65
+	elif crowd() == "horde": # many small ones at once
+		for i in 9: var f := foe(B.foes[(i + stage) % 3], rng.randf_range(0.3, 0.42), 0.36, 1.9, false); f.size = 0.82; f.worth = 0.42; foes.append(f)
+		foes.sort_custom(func(p, q): return int(far(p.id)) < int(far(q.id))); say({k = "crowd", n = "horde"})
+	elif crowd() == "koloss": # a single one, as big as a guardian
+		var ids: Array = B.foes.filter(func(q): return not far(q)); var f := foe(ids[-1], 4.0, 2.7, 3.4, false); f.size = 1.35 if "wyvern" in f.id else 2.0; f.worth = 4.4; foes.append(f); say({k = "crowd", n = "koloss"})
 	else:
 		for i in mini(3 + (stage + wave) % 3, 1 + stage): foes.append(foe(B.foes[(i * i + wave + stage) % 3], rng.randf_range(0.85, 1.15), 1.0, 1.9, false))
 		foes.sort_custom(func(p, q): return int(far(p.id)) < int(far(q.id))) # bows and staffs stand behind
@@ -495,10 +500,16 @@ func new_wave() -> void:
 	for m in team: m.rose = m.rose and not lab and not trek; m.wall = maxf(m.wall, gain(m.h, "schild"))
 	say({k = "wave"})
 
+## From here on the last wave of some floors is another kind of fight.
+const CROWD_AT := 25
+func crowd() -> String:
+	if stage < CROWD_AT or wave != 2 or lab or trek or duel: return ""
+	return {2: "koloss", 4: "horde"}.get(stage % 5, "")
+
 func foe(id: String, hp: float, atk: float, spd: float, boss: bool) -> Dictionary:
 	var o := omen(); var v := foe_hp(stage) * hp * (0.8 if o == "raserei" else (1.25 if o == "gold" else 1.0)); if o == "raserei": spd /= 1.35
 	v *= 1 + risk("zaeh"); atk *= 1 + risk("wut"); spd /= 1 + risk("hast")
-	return {id = id, lore = rank(kind(id)), hp = v, max = v, atk = foe_atk(stage) * atk, spd = spd, cd = rng.randf_range(0.5, 1.0) * spd, boss = boss, burn = 0.0, burn_v = 0.0, tox = 0.0, tox_v = 0.0, froz = 0.0, slow = 0.0, shock = 0.0, open = 0.0, wrath = false, phase = 0, struck = 0, blows = 0, rose = false, elite = "", flee = 0.0, gone = false}
+	return {id = id, lore = rank(kind(id)), hp = v, max = v, atk = foe_atk(stage) * atk, spd = spd, cd = rng.randf_range(0.5, 1.0) * spd, boss = boss, burn = 0.0, burn_v = 0.0, tox = 0.0, tox_v = 0.0, froz = 0.0, slow = 0.0, shock = 0.0, open = 0.0, wrath = false, phase = 0, struck = 0, blows = 0, rose = false, elite = "", flee = 0.0, gone = false, worth = 1.0, ward = 0.0, ward_max = 0.0, ward_t = 0.0, stood = false}
 
 func far(id: String) -> bool:
 	return "archer" in id or "mage" in id
@@ -558,7 +569,9 @@ func hurt(i: int, v: float, m, el: String, skill := false, sure := false) -> voi
 					elif on == "feuer": f.burn = 0
 					elif on == "blitz": f.shock = 0
 					if m.st.set.glut > 2: for j in 3: m.sk[j] -= 1.0
+					reacting = true
 					for j in foes.size(): if j == i or r[2]: hurt(j, m.st.atk * r[1] * (1 + m.st.fx.react) * (1.5 if m.st.set.glut > 1 else 1.0) * (2.0 if o == "sturm" else 1.0) * (1 + relic(3)), null, el)
+					reacting = false
 	if f.wrath:
 		if wrath("bone") and m != null and not skill: v *= 0.5
 		elif wrath("pack") and alive() > 1: v *= 0.33
@@ -566,6 +579,9 @@ func hurt(i: int, v: float, m, el: String, skill := false, sure := false) -> voi
 	if f.shock > 0: v *= 1.35 if fights(5, 1) else 1.2
 	if f.froz > 0 and fights(4, 0): v *= 1.25
 	if f.hp <= 0: return
+	if f.ward > 0: # the bulwark takes it all, reactions tear it down three times as fast
+		f.ward -= v * (WARD_REACT if reacting else 1.0); say({k = "ward", v = v, i = i}); if f.ward <= 0: unward(f)
+		return
 	if v >= f.hp and habit(f) == "zombie" and not f.rose and f.burn <= 0: # falls, and gets up once more
 		f.rose = true; f.hp = f.max * 0.3; say({k = "hit", i = i, v = v, crit = crit, el = el, dead = false}); say({k = "risen", i = i}); return
 	f.hp -= v
@@ -587,6 +603,7 @@ func slain(f: Dictionary, m) -> void:
 	if f.burn > 0 and fights(1, 0):
 		for q in foes: if q.hp > 0: q.burn = 5.0; q.burn_v = maxf(q.burn_v, f.burn_v)
 	count("kill"); did("beast_" + kind(f.id)); var x := foe_xp(stage) * (14 if f.boss else 1) * (0.5 if trek else 1.0); var g := foe_gold(stage) * (16 if f.boss else 1) * (2 if omen() == "gold" else 1); var bonus := 0.0; var luck := 1.0; if known_way(): x *= 3; g *= 3
+	x *= f.worth; g *= f.worth
 	for q in team:
 		bonus += aff(q.h, "gold"); if legend(q.h, "greed"): luck = 2.0
 	g *= 1 + bonus; if trek: g *= map_loot(trek.m)
@@ -595,7 +612,7 @@ func slain(f: Dictionary, m) -> void:
 	if m != null and legend(m.h, "swift"): for j in 3: m.sk[j] -= 0.6
 	if m != null: hasten(m, gain(m.h, "eile"))
 	if not f.boss and rng.randf() < 0.025: find_stone()
-	if not f.boss and foes[0].boss and foes[0].hp > 0 and alive() == 1 and MOVES[move_no()][1] == "adds": # his pack is gone
+	if not f.boss and foes[0].boss and foes[0].hp > 0 and alive() == 1 and leads_pack(): # his pack is gone
 		foes[0].open = 5.0; say({k = "alone"})
 	if habit(f) == "antlion":
 		say({k = "burst", i = foes.find(f)}); for q in team: if q.up: wound(q, f.atk * 0.8, -1); break
@@ -605,6 +622,7 @@ func slain(f: Dictionary, m) -> void:
 		if rng.randf() < 0.12: find_rune()
 		if not trek and record >= MAP_AT and rng.randf() < 0.05: find_map((stage - 58) / 4)
 		for h in 6: if known(h): learn(h, foe_xp(stage) * 2.5 * (1.0 if h in party else yard_share()))
+	if f.worth > 2: shards += 1 + stage / 20; drop(1.6)
 	if f.flee > 0: count("bearer"); gold += foe_gold(stage) * 25; shards += 4 + stage / 12; drop(4.0); find_stone(2)
 	if f.boss:
 		count("boss"); shards += 3 + stage / 10
@@ -615,7 +633,7 @@ func slain(f: Dictionary, m) -> void:
 	elif runs == 0 and done("kill") in [1, 5]: # nobody starts with empty hands for long: a blade, then something to wear
 		var it := make(1.0); while it.s != (0 if done("kill") == 1 else 1) or it.r != 1: it = make(1.0)
 		say({k = "loot", it = it}); take(it)
-	elif rng.randf() < 0.045 * luck * (1 + 0.1 * boon("fund")): drop(1.0)
+	elif rng.randf() < 0.045 * minf(f.worth, 1) * luck * (1 + 0.1 * boon("fund")): drop(1.0)
 
 func learn(h: int, x: float) -> void:
 	xp[h] += x
@@ -762,8 +780,8 @@ func tick() -> void:
 		var f: Dictionary = foes[i]
 		if f.hp <= 0: continue
 		f.slow -= TICK; f.shock -= TICK; f.open -= TICK
-		if f.burn > 0: f.burn -= TICK; f.hp -= f.burn_v * TICK
-		if f.tox > 0: f.tox -= TICK; f.hp -= f.tox_v * TICK
+		if f.burn > 0: f.burn -= TICK; f.hp -= f.burn_v * TICK * float(f.ward <= 0)
+		if f.tox > 0: f.tox -= TICK; f.hp -= f.tox_v * TICK * float(f.ward <= 0)
 		if f.flee > 0:
 			f.flee -= TICK
 			if f.flee <= 0 and f.hp > 0: f.hp = 0.0; f.gone = true; say({k = "flee", i = i})
@@ -821,7 +839,7 @@ func strike(i: int) -> void:
 	if own == "archer" and team[t].wall <= 0: # shoots over the first one
 		var back: Array = range(1, team.size()).filter(func(q): return team[q].up)
 		if back and rng.randf() < 0.75: t = back[rng.randi() % back.size()]
-	if own == "goblin": hard += 0.1 * (foes.filter(func(q): return q.hp > 0 and habit(q) == "goblin").size() - 1)
+	if own == "goblin": hard += 0.1 * mini(4, foes.filter(func(q): return q.hp > 0 and habit(q) == "goblin").size() - 1)
 	if own == "wyvern" and foes[i].blows % 3 == 0:
 		say({k = "sweep", i = i}); for q in team: wound(q, foes[i].atk * 0.5, i)
 		return
@@ -834,13 +852,37 @@ func wrath(k: String) -> bool: # does the guardian of this fight rage in this wa
 
 func move_no() -> int: # with which blow the guardian of this fight strikes next
 	if trek and trek.lord >= 0 and foes: var L: Array = Trek.LORDS[trek.lord].moves; return L[int(foes[0].get("struck", 0)) % L.size()]
+	if stage > 70 and foes and int(foes[0].get("struck", 0)) % 2 == 1: return (biome() + 3) % MOVES.size() # those who came back have learned from another
 	return biome()
+func leads_pack() -> bool:
+	return MOVES[move_no()][1] == "adds" or wrath("pack")
 func wrath_no() -> int:
 	if trek and trek.lord >= 0 and foes: return Trek.LORDS[trek.lord].rage[clampi(int(foes[0].get("phase", 1)) - 1, 0, 1)]
 	return biome()
 
+## The last stand: at a fifth of his life he raises a bulwark. Break it in time and he stands open, or the blow of his life follows.
+const WARD_AT := 40
+const WARD_FOR := 9.0
+const WARD_REACT := 3.0
+const WARD_TAP := 0.04 # what a touch of the player breaks off
+var reacting := false
+var taps := 0
+func ward_up(b: Dictionary) -> void:
+	b.stood = true; b.ward_max = b.max * 0.12; b.ward = b.ward_max; b.ward_t = WARD_FOR; b.froz = 0.0; b.open = 0.0; windup = -1; taps = 0; say({k = "bulwark"})
+func unward(b: Dictionary) -> void:
+	b.ward = 0.0; b.open = 5.0; next_move = 6.0; count("ward"); say({k = "unward"})
+func tap_ward() -> bool: # ten touches help, more do not
+	if foes.is_empty() or foes[0].ward <= 0 or taps >= 10: return false
+	taps += 1; var b: Dictionary = foes[0]; b.ward -= b.ward_max * WARD_TAP; if b.ward <= 0: unward(b)
+	return true
+
 func guardian() -> void:
 	var b: Dictionary = foes[0]
+	if b.ward > 0:
+		b.ward_t -= TICK; if b.ward_t > 0: return
+		b.ward = 0.0; next_move = 5.0; say({k = "doom"}); for m in team: wound(m, b.atk * 3.2 * (1 + maxf(0, fight - 45) * 0.04), 0)
+		return
+	if stage >= WARD_AT and not b.stood and not lab and not trek and b.hp < b.max * 0.2: ward_up(b); return
 	var turns: bool = trek and trek.lord >= 0 and b.phase < 2 and b.hp < b.max * [0.66, 0.33][b.phase]
 	if turns or not b.wrath and stage >= 20 and b.hp < b.max * 0.5 and not (trek and trek.lord >= 0): # the second half of the fight is another one
 		b.wrath = true; b.phase += 1; b.froz = 0.0; windup = -1; next_move = 0.6 if wrath("pack") else 3.0; say({k = "wrath"})

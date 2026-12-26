@@ -56,6 +56,9 @@ func _process(dt: float) -> void:
 		elif H.over and H.over.k == "path": tap(H.spots.reward.get_center())
 		elif H.over: tap(H.hot[-1][0].get_center() if H.over.k in ["story", "gift"] or H.hot.size() < 3 else H.hot[2][0].get_center())
 		elif H.guide.shown: tap(H.hot[0][0].get_center())
+	if A.has("go") and int(t / 15) != int((t - dt) / 15): # somebody who looks in now and then
+		if H.over: H.over = {}
+		Core.forge_all(); if Core.goal_ready(): Core.claim_goals()
 	if A.has("omen") and t > 1.6: # the guardian strikes at once and nobody disturbs him
 		if Core.next_move > 1.0: Core.next_move = 1.0
 		for f in Core.foes: f.max = 1e15; f.hp = 7e14
@@ -75,6 +78,9 @@ func _process(dt: float) -> void:
 				"gate": H.over = {k = "gate"}
 				"burn", "reborn": Core.runs = maxi(Core.runs, 0); game.gate(); if w == "reborn": H.reborn.through(); H.reborn.t = 5.0
 				"inside": Core.maze = maxi(Core.maze, 1); Core.keys = 2; H.tab = "trips"; H.road = 4; Core.enter(1); game.stage.show_now({k = "wave"}); Core.lab.gift = {atk = 0.35, dr = 0.12}; Core.lab.step = 4; Core.offer(); Core.team[0].hp *= 0.4; Core.team[1].up = false
+				"horde", "koloss": H.tab = "group"; Core.stage = 54 if w == "horde" else 52; Core.wave = 2; Core.new_wave(); Core.walk = 0.5
+				"ward": H.tab = "group"; Core.stage = 60; Core.begin(); Core.walk = 0; Core.foes[0].hp = Core.foes[0].max * 0.19; Core.foes[0].wrath = true; Core.foes[0].max *= 4
+				"stuck": H.over = {k = "back", lines = []}; Core.encounter("truhe")
 				"again": Core.gate(); H.over = {}; game.wake()
 				"omen": H.over = {k = "omen", o = "sturm"}
 				"update": Upd.info = {version = "0.4.0", notes = "Neu:\n- Zwei weitere Regionen\n- Schnellere Kämpfe\n- Fehler behoben", size = 9.6e7}; Upd.state = "new"; H.over = {k = "update"}

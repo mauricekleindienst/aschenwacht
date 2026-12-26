@@ -75,10 +75,10 @@ func hours(s: float) -> String:
 	var m := maxi(1, int(s / 60)); return Db.t("%d Std %d Min") % [m / 60, m % 60] if m >= 60 else Db.t("%d Minuten") % m
 
 func _process(dt: float) -> void:
-	clock += minf(dt, 0.5) * speed; flow = Engine.time_scale; Juice.flow = flow; dt /= flow; stage.real = dt; Engine.time_scale = stage.tempo(dt) * (PACE * (2 if Core.opts.fast and Core.runs > 0 else 1) if stage.scene < 0 else 1.0)
+	idle += dt / Engine.time_scale; clock += minf(dt, 0.5) * speed; flow = Engine.time_scale; Juice.flow = flow; dt /= flow; stage.real = dt; Engine.time_scale = stage.tempo(dt) * (PACE * (2 if Core.opts.fast and Core.runs > 0 else 1) if stage.scene < 0 else 1.0)
 	Core.tally["time"] = Core.tally.get("time", 0.0) + dt; after -= dt
 	l.offset = stage.cam * -0.22 * float(Core.opts.shake) if stage.cam.length() > 4 else Vector2.ZERO # a heavy blow is felt down here too
-	if hud.over and hud.over.k in ["story", "title", "intro", "reborn"] or hud.over and hud.busy() or pause > 0: clock = 0 # the world listens
+	if hud.over and hud.over.k in ["story", "title", "intro", "reborn"] or hud.over and hud.busy() and idle < PATIENCE or pause > 0: clock = 0 # the world listens
 	while clock >= Core.TICK: clock -= Core.TICK; Core.tick()
 	queue += Core.events; Core.events = []; pause -= dt
 	while queue and pause <= 0:
@@ -93,6 +93,12 @@ func _process(dt: float) -> void:
 	if fell and hud.over.is_empty() and hud.ban[3] > 2.6 and hud.rise == 1 and not hud.busy(): fell = false; hud.guide.offer_aid()
 	if save_t > 10: save_t = 0; Core.save()
 
+## A choice waits while somebody reads a card. Without a touch for so long nobody is there, and the watch goes on by itself.
+const PATIENCE := 45.0
+var idle := 0.0
+func _input(e: InputEvent) -> void:
+	if e is InputEventMouseButton or e is InputEventScreenTouch or e is InputEventScreenDrag: idle = 0.0
+
 var fell := false # a guardian has beaten them back: show what could help
 func announce(e: Dictionary) -> void:
 	match e.k:
@@ -104,6 +110,8 @@ func announce(e: Dictionary) -> void:
 		"relict": hud.note(Db.t("Neu in der Sammlung: +%d%% Schaden für alle") % roundi(Core.COLLECT * 100), Core.RARITY[4][1])
 		"meet": buzz(30)
 		"fate": var W: Array = Core.MEETS[e.m][2][e.i]; hud.banner(W[0], W[1], Color("ffdf9a"))
+		"crowd": hud.note(Db.t("Ein Koloss versperrt den Weg") if e.n == "koloss" else Db.t("Eine Horde stürmt heran"), Color("ff9a6a")); buzz(40)
+		"bulwark", "doom", "unward": buzz(70)
 		"bearer": Snd.play("inventory_coins", 2); buzz(30)
 		"key": hud.note("Ein Schlüssel zum Labyrinth!", Color("ffdf9a")); Snd.play("inventory_metal")
 		"lab": Snd.play("teleport", -8)

@@ -1419,3 +1419,8 @@ Gaben|Gifts
 Noch keine. Altäre und Klingengänge geben welche.|None yet. Altars and blade corridors grant them.
 Losziehen|Set out
 %s +%d%%|%s +%d%%
+Bollwerk! Brecht es: %d|Bulwark! Break it: %d
+Tippt darauf. Reaktionen zählen dreifach.|Tap it. Reactions count three times.
+Bollwerk zerbrochen!|Bulwark broken!
+Ein Koloss versperrt den Weg|A colossus bars the way
+Eine Horde stürmt heran|A horde rushes in
