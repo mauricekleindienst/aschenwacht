@@ -1,7 +1,7 @@
 class_name Rooms
 ## The places on the way. The way runs along x 1 to 5, which stays free; everything else may stand beside it.
 ## w = pieces of the wall, f = floor, c = share of cracked or littered tiles, l = {column: floor pieces}, p = [piece, x, r] things standing there,
-## g = [x, r] fires, m = [x, r, colour, size] lights that glow by themselves, rug = [from, to, colour] a carpet, e = [pieces, share] what grows at the left edge outdoors, road = share of paved tiles, s = [x, r, colour] light falling in from above, pit = column where the ground ends (from row 1 to 8)
+## g = [x, r] fires, m = [x, r, colour, size, how high] lights that glow by themselves, rug = [from, to, colour] a carpet, e = [pieces, share] what grows at the left edge outdoors, road = share of paved tiles, s = [x, r, colour] light falling in from above, pit = column where the ground ends (from row 1 to 8)
 const LONG := 10
 static var only := "" # tests look at one place at a time
 const SLAB := [32, 33, 34, 35]
@@ -40,6 +40,23 @@ const ARENA := {
 	grassland = {n = "arena", road = 0.0, e = [[132, 133, 134, 135], 0.9], p = [[264, 2, 3], [132, 0, 1], [134, 0, 5], [133, 8, 0], [135, 8, 3], [132, 8, 6], [134, 6, 9], [133, 3, 10], [142, 7, 2], [140, 7, 5]], g = [[0, 3], [7, -1], [7, 4], [5, 8]]},
 	snowplains = {n = "arena", road = 0.0, e = [[132, 133, 134, 135], 0.9], p = [[264, 2, 3], [132, 0, 1], [134, 0, 5], [133, 8, 0], [135, 8, 3], [132, 8, 6], [134, 6, 9], [133, 3, 10], [564, 7, 2], [553, 7, 6]], g = [[0, 3], [7, -1], [7, 4], [5, 8]]}}
 
+## The labyrinth is built of stone wherever it lies. tuer = three doors to choose from, cross = [row, pieces] a wall across the way, behind it lies nothing.
+const LAB := {
+	tuer = {n = "tuer", w = [106, 64, 98, 64, 96], f = SLAB, c = 0.0, cross = [4, [65, 113, 107, 113, 107, 113, 65, 103, 65, 65]], p = [[130, 0, 0], [130, 7, 2]], g = [[0, 2.5], [6, 2.5]],
+		m = [[1, 4, Color("ffa040"), 0.42, 44], [3, 4, Color("ffa040"), 0.42, 44], [5, 4, Color("ffa040"), 0.42, 44], [1.2, 3.6, Color("ffa040"), 0.5], [3.2, 3.6, Color("ffa040"), 0.5], [5.2, 3.6, Color("ffa040"), 0.5]]},
+	falle = {n = "falle", w = [96, 114, 96, 64, 114], c = 0.1, l = {1: [51, 56], 2: [57, 51], 3: [51, 58], 4: [59, 51], 5: [51, 57]}, p = [[182, 0, 2], [178, 0, 5], [183, 6, 4], [181, 7, 1], [180, 6, 7]], m = [[3, 4, Color("ff4a30"), 0.8]]},
+	altar = {n = "altar", w = [106, 98, 64, 98, 106], f = SLAB, c = 0.0, rug = [2, 4, Color(0.5, 0.62, 1.05)], p = [[265, 2, 3], [128, 0, 1], [128, 0, 5], [164, 1, 6], [130, 7, 1], [130, 7, 4]], g = [[0, 3], [5, 6], [6, 1]], m = [[2.6, 2.6, Color("6aa8ff"), 1.0]], s = [[2, 3, Color("a8c8ff")]]},
+	truhe = {n = "truhe", w = [100, 64, 106, 64, 100], f = SLAB, c = 0.0, rug = [2, 4, Color(1.0, 0.8, 0.4)], p = [[288, 0, 3], [144, 0, 5], [145, 0, 1], [160, 7, 2], [288, 6, 6], [146, 0, 7], [147, 7, 4]], g = [[7, 0], [6, 7]], m = [[0, 3, Color("ffd060"), 0.7], [6, 6, Color("ffd060"), 0.6]]},
+	elite = {n = "elite", w = [108, 96, 108, 64, 108], c = 0.4, p = [[178, 0, 2], [182, 0, 5], [180, 6, 3], [176, 7, 5], [147, 7, 1]], g = [[0, 3.5], [7, 2.5]], m = [[3, 5, Color("ff3a20"), 0.9]]}}
+## What the lords and the hall of guardians add to the arena.
+const LORD := [Color("d8b878"), Color("ff6a28"), Color("5ab8ff"), Color("b060ff")]
+static func arena(set_of: String, lord := -1, hall := false) -> Dictionary:
+	var P: Dictionary = ARENA[set_of].duplicate()
+	if lord >= 0:
+		var c: Color = LORD[lord]; P.m = [[2.6, 3.0, c, 1.5]]; for i in 6: var v := Vector2.from_angle(i * TAU / 6) * 2.6; P.m.append([2.6 + v.x, roundf(3.0 + v.y), c, 0.45])
+		if P.has("rug"): P.rug = [2, 3, Color(c.r, c.g, c.b) * 0.8]; P.w = [108, 98, 108, 98, 106]
+	if hall: P.s = [[2, 3, Color("ffd890")], [0, 6, Color("ffd890")]]; if P.has("rug"): P.rug = [1, 4, Color(1.0, 0.78, 0.36)]; P.w = [98, 106, 98, 106, 98]
+	return P
 ## The place at a stretch of the way. They come like cards from a shuffled deck: each one once before any comes again, and never the same twice in a row.
 static func pick(set_of: String, k: int, seed_of: int) -> Dictionary:
 	var L: Array = SETS[set_of]; if only != "": for q in L: if q.n == only: return q

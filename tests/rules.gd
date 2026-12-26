@@ -324,11 +324,12 @@ func _ready() -> void:
 	Core.camp = [2, 1, 0, 0, 0, 0]; Core.gate(); ok(Core.camp[0] == 2 and Core.gold == 0 and Core.shop.is_empty(), "Lager uebersteht das Tor"); Core.reset_all(); Core.quiet = false
 	# Places: every piece exists, the way stays free, no place twice in a row, every place comes up
 	for set_r in Rooms.SETS:
-		var all_r: Array = Rooms.SETS[set_r] + [Rooms.ARENA[set_r]]; var have_r: Dictionary = Db.tiles[set_r]
+		var all_r: Array = Rooms.SETS[set_r] + [Rooms.arena(set_r), Rooms.arena(set_r, 2), Rooms.arena(set_r, -1, true)] + (Rooms.LAB.values() if set_r == "dungeon" else []); var have_r: Dictionary = Db.tiles[set_r]
 		for P_r in all_r:
-			var ids_r: Array = P_r.get("w", []) + P_r.get("f", []) + P_r.p.map(func(q): return q[0]) + (P_r.e[0] if P_r.has("e") else []); for l_r in P_r.get("l", {}).values(): ids_r += l_r
+			var ids_r: Array = P_r.get("w", []) + P_r.get("f", []) + P_r.p.map(func(q): return q[0]) + (P_r.e[0] if P_r.has("e") else []); if P_r.has("cross"): ids_r += P_r.cross[1]
+			for l_r in P_r.get("l", {}).values(): ids_r += l_r
 			ok(ids_r.all(func(i): return have_r.has(str(i))), "Teile von %s/%s" % [set_r, P_r.n]); ok(P_r.has("w") != P_r.has("e"), "Rand von %s/%s" % [set_r, P_r.n])
-			ok(P_r.p.all(func(q): return q[1] < 1 or q[1] > 4 or q[2] >= 7 and P_r.n == "arena" or q[0] in [264, 265]), "Weg frei in %s/%s" % [set_r, P_r.n]); ok(P_r.p.all(func(q): return q[2] < Rooms.LONG or P_r.n == "arena"), "Laenge von %s/%s" % [set_r, P_r.n])
+			ok(P_r.p.all(func(q): return q[1] < 1 or q[1] > 4 or q[2] >= 7 and P_r.n == "arena" or q[0] in [264, 265] or P_r.n == "altar"), "Weg frei in %s/%s" % [set_r, P_r.n]); ok(P_r.p.all(func(q): return q[2] < Rooms.LONG or P_r.n == "arena"), "Laenge von %s/%s" % [set_r, P_r.n])
 		for seed_r in 5:
 			var seen_r := {}; var twice_r := 0
 			for k_r in 200: var p_r := Rooms.pick(set_r, k_r, seed_r); seen_r[p_r.n] = 1; twice_r += int(k_r > 0 and Rooms.pick(set_r, k_r - 1, seed_r).n == p_r.n)

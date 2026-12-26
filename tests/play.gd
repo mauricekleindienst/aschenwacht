@@ -152,6 +152,8 @@ func _process(dt: float) -> void:
 					Core.foes = []; for id in ["zombie", "antlion", "goblin", "wyvern_fire", "skeleton_mage"]: Core.foes.append(Core.foe(id, 1.2, 1.0, 1.6, false))
 					Core.foes[0].hp *= 0.4; Core.foes[4].blows = 1; Core.foes[3].blows = 2; Core.walk = 0; game.stage.clear_foes(); game.stage.place_foes()
 				"slay": for f in Core.foes: f.hp = 1.0
+				"bats": game.stage.fly()
+				"crash": game.stage.thump(3)
 				"last": Core.wave = 2; for f in Core.foes: f.hp = 1.0
 				"bearer": var g: Dictionary = Core.foe("goblin_runner", 2.6, 0.0, 9.0, false); g.flee = 12.0; Core.foes[-1] = g; game.stage.clear_foes(); game.stage.place_foes()
 				"trip": H.over = {k = "trip", h = 3}
