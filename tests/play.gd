@@ -106,6 +106,7 @@ func _process(dt: float) -> void:
 				"title": if n == 0: pass
 				"intro": game.hud.guide.begin_prologue(); game.hud.guide.scene = n - 1; game.hud.guide.scene_t = 4.0; game.stage.picture(n)
 				"path": H.over = {k = "path"}; H.guide.first = maxi(0, Core.goals - 2)
+				"story2": Core.runs = 3; Core.tally.since = Core.tally.get("time", 0.0) - 2900; Core.tally.mastered = 4; Core.annals = [{f = 62, a = 50, t = 5400}, {f = 84, a = 97, t = 7300}, {f = 101, a = 144, t = 0}]; for i in 14: Core.tally["fell%d" % i] = maxi(0, 5 - i); H.over = {k = "path", p = 1}
 				"open": H.tab = "group"; H.page = 1; H.sel = 1; Core.seen.erase("open"); Core.grudge = 2; Core.stage = 60; Core.begin(); Core.walk = 0; Core.windup = 1.0; Core.chill(Core.foes[0], 1.0)
 				"order8": H.over = {k = "order", h = 1, j = 2}
 				"explain3": H.tab = "trips"; H.road = 3; H.over = {k = "explain", p = "trips3"}

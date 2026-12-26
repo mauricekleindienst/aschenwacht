@@ -1491,3 +1491,35 @@ Gegner wie immer|Foes as usual
 Am Ende: Splitter und ein guter Fund|At the end: shards and a good find
 Wählt sich von selbst|Chosen if you wait
 Gefährlicher Weg: Gegner 15% zäher|Dangerous way: foes 15% tougher
+Das stille Beinhaus|The Silent Ossuary
+Hier liegen die, die vor euch hinabstiegen. Sie haben gewartet.|Here lie those who went down before you. They have been waiting.
+Ihr habt mich einmal erschlagen. Ich habe daraus gelernt.|You killed me once. I learned from it.
+Die gläserne Brut|The Glass Brood
+Die Eier sind durchsichtig. In jedem bewegt sich etwas.|The eggs are clear as glass. In each of them something moves.
+Ihr habt meine Kinder erschlagen. Diese hier sind älter.|You killed my children. These here are older.
+Das Blutgewölbe|The Blood Vault
+Die Rinnen im Boden sind nicht für Wasser gebaut.|The channels in the floor were not built for water.
+Ich rieche euch. Ihr riecht wie beim letzten Mal.|I smell you. You smell just like last time.
+Die erloschene Schmiede|The Cold Forge
+Die Essen brennen kalt. Geschmiedet wird trotzdem.|The furnaces burn cold. The hammers never stopped.
+Mein Feuer ist erloschen. Mein Hunger nicht.|My fire has gone out. My hunger has not.
+Die Sonnengruft|The Sun Crypt
+Jemand hat das Licht mit ins Grab genommen.|Somebody took the light with them into the grave.
+Seht, was ich behalten habe, während ihr gefroren habt.|See what I kept while you were freezing.
+Die Felder des grünen Feuers|The Fields of Green Fire
+Hier brennt, was nicht brennen darf.|What burns here should never burn.
+Diesmal habe ich sie gerufen.|This time I did call them.
+Der Pass der Nordlichter|The Northern Lights Pass
+Der Himmel bewegt sich. Seht nicht zu lange hin.|The sky is moving. Do not look for too long.
+Der Berg erinnert sich an euch.|The mountain remembers you.
+Meilensteine|Milestones
+Chronik|Chronicle
+Unbekanntes Land|Unknown land
+Ihr seid hier|You are here
+Erreicht Ebene %d, um es zu sehen.|Reach floor %d to see it.
+%s: %d-mal besiegt|%s: beaten %d times
+%s wartet noch|%s is still waiting
+Eure Abstiege|Your descents
+Gefährliche Wege gemeistert: %d|Dangerous ways mastered: %d
+Abstieg %d|Descent %d
++%d Asche|+%d ash

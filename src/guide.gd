@@ -215,13 +215,15 @@ func strip() -> void:
 		var from: int = Core.GOALS[i - 1][0] if i else 1
 		h.label(r.position + Vector2(14, 29), Db.t("Ebene %d: %s") % [G[0], Db.t(G[1])], 21, Hud.INK, Db.font_text, 0, r.size.x - 220)
 		Ui.meter(h, Rect2(r.end.x - 186, r.position.y + 15, 120, 14), float(Core.record - from) / (G[0] - from), Color("e0a030")); h.label(Vector2(r.end.x - 12, r.position.y + 29), "%d/%d" % [Core.record, G[0]], 19, Hud.GOLD, Db.font_text, 2)
-	h.area(r, func(): h.over = {k = "path"}; first = clampi(Core.goals - 1, 0, Core.GOALS.size() - 7))
+	h.area(r, func(): look = -1; h.over = {k = "path"}; first = clampi(Core.goals - 1, 0, Core.GOALS.size() - 7))
 
 func path() -> void:
-	var r := h.card(862, "Der Weg der Wacht"); h.label(Vector2(h.size.x / 2, r.position.y + 84), "Jeder Meilenstein bringt euch etwas Neues.", 21, Hud.DIM, Db.font_text, 1)
+	var r := h.card(900, "Der Weg der Wacht"); var told: int = h.over.get("p", 0); var half := (r.size.x - 54) / 2
+	for i in 2: h.chip(Rect2(r.position.x + 22 + i * (half + 10), r.position.y + 74, half, 50), ["Meilensteine", "Chronik"][i], told == i, func(): h.over.p = i)
+	if told: chronicle(r); return
 	first = clampi(first, 0, Core.GOALS.size() - 7)
 	for j in 7:
-		var i := first + j; var G: Array = Core.GOALS[i]; var q := Rect2(r.position.x + 22, r.position.y + 102 + j * 84, r.size.x - 44, 78); var got := i < Core.goals; var there: bool = Core.record >= G[0]
+		var i := first + j; var G: Array = Core.GOALS[i]; var q := Rect2(r.position.x + 22, r.position.y + 136 + j * 84, r.size.x - 44, 78); var got := i < Core.goals; var there: bool = Core.record >= G[0]
 		Ui.skin(h, "lit" if there and not got else "card", q); var c := q.position + Vector2(40, 39)
 		if j < 6: h.draw_line(c + Vector2(0, 28), c + Vector2(0, 56), Hud.GOLD if there else Color("3a3844"), 4)
 		h.draw_circle(c, 27, Hud.GOLD if there else Color("3a3844"), true, -1, true); h.draw_circle(c, 24, Color("2a1d10") if not got else Color("7a5a1c"), true, -1, true)
@@ -239,6 +241,36 @@ func path() -> void:
 	if Core.goal_ready(): h.button(Rect2(r.position.x + 118, y + 34, r.size.x - 236, 70), "Belohnung abholen", true, func():
 		var n := Core.claim_goals(); Snd.play("level_up"); h.cheer(Hud.GOLD, 46); h.juice.rain(Color("ffc860"), 40); h.note(Db.t("%d Belohnungen abgeholt") % n if n > 1 else "Belohnung abgeholt", Hud.GOLD); first = Core.goals - 1)
 	else: h.button(Rect2(r.position.x + 118, y + 34, r.size.x - 236, 70), "Weiter", true, func(): h.over = {})
+
+## Where the watch has been: fourteen regions, what waits there, and the earlier ways down.
+var look := -1 # the region the words are about
+func chronicle(r: Rect2) -> void:
+	var here := (Core.base() - 1) / 10 % 14; var at := here if look < 0 else look; var w := (r.size.x - 44) / 7; var x := r.position.x + 22; var y := r.position.y + 146
+	for i in 14:
+		var B := Core.region(i * 10 + 1); var c := Vector2(x + w * (i % 7 + 0.5), y + 38 + 104 * (i / 7)); var seen: bool = Core.record > i * 10; var fell: bool = Core.record > i * 10 + 10; var q := Rect2(c - Vector2(w / 2, 38), Vector2(w, 102)).grow(-1); h.dip(q)
+		h.draw_circle(c, 33, Color(B.torch.darkened(0.45 if fell else 0.7), 1) if seen else Color("1c1a24"), true, -1, true)
+		if seen: h.beast(B.boss, c + Vector2(0, 27), 52)
+		else: h.label(c + Vector2(0, 9), "?", 27, Color("5a5668"), Db.font_title, 1)
+		h.draw_arc(c, 34, 0, TAU, 48, Hud.GOLD if fell else (B.torch.darkened(0.3) if seen else Color("33303e")), 4, true)
+		if i == at: h.draw_arc(c, 40, 0, TAU, 48, Color(1, 0.93, 0.78, 0.9), 2.5, true)
+		h.label(c + Vector2(0, 58), "%d-%d" % [i * 10 + 1, i * 10 + 10], 17, Color("fff0d0") if i == here else Hud.DIM, Db.font_text, 1, w - 4); h.lay(h.lay_o, h.lay_z)
+		h.area(q, func(): look = i)
+	var D := Core.region(at * 10 + 1); var known: bool = Core.record > at * 10; y += 220; var b := Rect2(x, y, r.size.x - 44, 146); h.box(b); var n := Core.done("fell%d" % at)
+	h.label(b.position + Vector2(18, 36), D.n if known else "Unbekanntes Land", 25, D.torch.lerp(Color.WHITE, 0.35) if known else Hud.DIM, Db.font_title, 0, b.size.x - 170)
+	if at == here: h.label(Vector2(b.end.x - 18, y + 35), "Ihr seid hier", 19, Hud.GOLD, Db.font_text, 2)
+	h.para(b.position + Vector2(18, 66), b.size.x - 36, Db.t(D.tx) if known else Db.t("Erreicht Ebene %d, um es zu sehen.") % (at * 10 + 1), 20, Hud.INK, 2)
+	if known: h.label(b.position + Vector2(18, 128), Db.t("%s: %d-mal besiegt") % [D.bn, n] if n > 1 else (Db.t("%s ist gefallen") if Core.record > at * 10 + 10 else Db.t("%s wartet noch")) % D.bn, 19, Hud.GOOD if Core.record > at * 10 + 10 else Hud.DIM, Db.font_text)
+	y += 182; h.label(Vector2(x + 4, y), "Eure Abstiege", 24, Hud.GOLD, Db.font_title); var m := Core.done("mastered")
+	if m: h.label(Vector2(b.end.x - 4, y), Db.t("Gefährliche Wege gemeistert: %d") % m, 18, Hud.DIM, Db.font_text, 2)
+	var L: Array = [{f = Core.best, a = -1, t = int(float(Core.tally.get("time", 0.0)) - float(Core.tally.get("since", 0.0))) if Core.runs == 0 or Core.tally.has("since") else 0}]; var old := Core.annals.duplicate(); old.reverse(); L += old.slice(0, 4); var top := 1
+	for e in L: top = maxi(top, e.f)
+	for i in L.size():
+		var e: Dictionary = L[i]; var q := Rect2(x, y + 14 + i * 43, r.size.x - 44, 39); Ui.skin(h, "card", q)
+		h.label(q.position + Vector2(14, 26), "Jetzt" if i == 0 else Db.t("Abstieg %d") % (Core.runs + 1 - i), 19, Color("fff0d0") if i == 0 else Hud.INK, Db.font_text, 0, 120)
+		Ui.meter(h, Rect2(q.position.x + 136, q.position.y + 13, 130, 13), float(e.f) / top, Color("e0a030")); h.label(q.position + Vector2(280, 26), Db.t("Ebene %d") % e.f, 19, Hud.INK, Db.font_text)
+		if e.t > 0: h.label(q.position + Vector2(470, 26), h.clock(e.t), 18, Hud.DIM, Db.font_text, 2)
+		if e.a >= 0: h.label(Vector2(q.end.x - 14, q.position.y + 26), Db.t("+%d Asche") % e.a, 19, Color("ffb07a"), Db.font_text, 2)
+	h.mark("reward", Rect2(r.position.x + 118, r.end.y - 88, r.size.x - 236, 66)); h.button(Rect2(r.position.x + 118, r.end.y - 88, r.size.x - 236, 66), "Weiter", true, func(): h.over = {})
 
 func explain() -> void:
 	var E: Array = EXPLAIN[h.over.p]; var w := h.size.x - 72 - 72; var hh := 190.0

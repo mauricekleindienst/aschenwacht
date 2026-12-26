@@ -72,7 +72,7 @@ func _ready() -> void:
 
 var land: Array = ["", "", "", GOLD, 9.0] # name, floor, a line, colour, how long it has been there
 func arrive() -> void: # the party enters another region
-	var b: Dictionary = Core.BIOMES[Core.biome()]; land = [b.n, Db.t("Ebene %d") % Core.stage, b.tx, b.torch.lerp(Color.WHITE, 0.35), 0.0]
+	var b := Core.region(); land = [b.n, Db.t("Ebene %d") % Core.stage, b.tx, b.torch.lerp(Color.WHITE, 0.35), 0.0]
 func draw_land() -> void:
 	var s: float = land[4]; var a := clampf(s * 2.2 - 0.3, 0, 1) * clampf((3.6 - s) * 1.6, 0, 1); var cx := size.x / 2; var y := y0 * 0.47; var c: Color = land[3]; var dark := Color(0, 0, 0, 0.72 * a); var no := Color(0, 0, 0, 0)
 	draw_polygon([Vector2(0, y - 170), Vector2(size.x, y - 170), Vector2(size.x, y - 30), Vector2(0, y - 30)], [no, no, dark, dark]); draw_rect(Rect2(0, y - 30, size.x, 80), dark); draw_polygon([Vector2(0, y + 50), Vector2(size.x, y + 50), Vector2(size.x, y + 190), Vector2(0, y + 190)], [dark, dark, no, no])
@@ -335,7 +335,7 @@ func draw_top() -> void:
 	var sp := 5 * juice.pulse_s; draw_texture_rect(Db.icon(71), Rect2(14, y + 54, 32, 32).grow(sp), false); label(Vector2(54, y + 79), Core.short(roundf(roll("shards", Core.shards))), 23 + int(sp * 0.8), Color("cfe4ff").lerp(Color.WHITE, juice.pulse_s * 0.6))
 	if Core.runs > 0 or Core.ash > 0: draw_texture_rect(Ui.t("sp_fire"), Rect2(size.x - 46, y + 18, 30, 30), false); label(Vector2(size.x - 54, y + 43), Core.short(Core.ash), 27, Color("ffb07a"), Db.font_text, 2)
 	label(Vector2(cx, y + 42), Db.t("Ebene %d") % Core.stage if not Core.duel and not Core.lab and not Core.trek else (Db.t("Halle, Rang %d") % Core.duel.n if Core.duel else (Db.t("Labyrinth %d") % Core.lab.n if Core.lab else (Db.t("Karte %d") % Core.trek.m.t if Core.trek.lord < 0 else "Thronsaal"))), 32, INK, Db.font_title, 1)
-	var B: Dictionary = Core.BIOMES[Core.biome()]
+	var B := Core.region()
 	if Core.foes.size() and Core.foes[0].boss:
 		var b: Dictionary = Core.foes[0]
 		label(Vector2(cx, y + 76), boss_name(), 24, Color("ffb08a"), Db.font_title, 1); Ui.meter(self, Rect2(cx - 190, y + 88, 380, 18), b.hp / b.max, Color("d01c10"))

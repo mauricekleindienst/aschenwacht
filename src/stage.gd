@@ -81,8 +81,9 @@ func scenery() -> void:
 	var own := site_of() if force < 0 else {}
 	if own and arena != goal or gate >= 0 and force < 0: last_biome = -1
 	if force < 0 and Core.lab: now += 100 # built, not grown
+	elif force < 0 and Core.deep(): now += 10
 	if last_biome == now: return
-	last_biome = now; B = Core.BIOMES[now % 100].duplicate(); if now >= 100: B.t = "dungeon"
+	last_biome = now; B = (Core.region() if now >= 10 and now < 100 else Core.BIOMES[now % 100]).duplicate(); if now >= 100: B.t = "dungeon"
 	frail = []; amb.color = B.amb
 	RenderingServer.set_default_clear_color(B.sky)
 	for y in rows: for n in rows[y]: n.queue_free()
@@ -563,7 +564,7 @@ func step_on() -> void: # to the next fight; a guardian waits further on, in his
 		for y in rows.keys(): if -y - arena >= -3: for m in rows[y]: m.queue_free(); rows.erase(y)
 
 func leave() -> void: # the guardian has fallen: through the gate into the next region
-	if Core.lab or Core.trek or Core.duel or scene >= 0 or Core.stage % 10 != 1 or Core.biome() == last_biome: return
+	if Core.lab or Core.trek or Core.duel or scene >= 0 or Core.stage % 10 != 1 or Core.biome() + (10 if Core.deep() else 0) == last_biome: return
 	goal = roundf(goal) + 15; gate = goal - 7; Snd.play("erwachen", -8)
 	for y in rows.keys(): if -y - gate >= 0: for m in rows[y]: m.queue_free(); rows.erase(y)
 
@@ -741,7 +742,7 @@ func strips(lay: Array, y: int) -> Array:
 
 ## Which place a row belongs to and how far into it the row lies.
 func place_at(y: int) -> Array:
-	if scene < 0 and gate >= 0 and -y >= gate: return [Rooms.gate(B.t, Core.BIOMES[Core.biome()].torch), -y - int(gate)]
+	if scene < 0 and gate >= 0 and -y >= gate: return [Rooms.gate(B.t, Core.region().torch), -y - int(gate)]
 	if scene < 0 and arena >= 0 and -y - arena >= -3 and -y - arena <= 13: return [site, -y - int(arena)]
 	if scene >= 0: return [Rooms.SETS[B.t][0 if scene == 3 else 4 if B.t == "grassland" else 1], posmod(-y, Rooms.LONG)]
 	return [Rooms.pick(B.t, floori(-y / float(Rooms.LONG)), last_biome + 10 * Core.runs), posmod(-y, Rooms.LONG)]
@@ -892,7 +893,7 @@ func weather() -> void:
 		katakomben = [22, Vector2(1, 0.3), 9, 1.3, Color(1.0, 0.86, 0.62, 0.32)], bruthoehlen = [26, Vector2(0.2, -1), 14, 1.8, Color(0.66, 0.5, 1.0, 0.45)], pestgewoelbe = [22, Vector2(0.1, -1), 16, 2.0, Color(0.6, 0.95, 0.3, 0.36)], frostgruft = [30, Vector2(0.2, 1), 14, 1.4, Color(0.7, 0.9, 1.0, 0.5)]}[B.m]
 	air = CPUParticles2D.new(); air.material = Spark.unshaded if B.m == "schneepass" else Spark.additive; air.amount = A[0]; air.lifetime = 7.0; air.preprocess = 7.0; air.z_index = 20
 	air.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE; air.emission_rect_extents = Vector2(300, 190); air.direction = A[1]; air.spread = 18 if A[2] > 20 else 60; air.gravity = Vector2.ZERO
-	air.initial_velocity_min = minf(18, A[2] * 0.4); air.initial_velocity_max = A[2]; air.scale_amount_min = 0.8; air.scale_amount_max = A[3]; air.color = A[4]
+	air.initial_velocity_min = minf(18, A[2] * 0.4); air.initial_velocity_max = A[2]; air.scale_amount_min = 0.8; air.scale_amount_max = A[3]; air.color = Color(B.torch, A[4].a) if last_biome >= 10 and last_biome < 100 else A[4]
 	add_child(air)
 
 var tight := false # the device does not keep up: fewer extras, until the next start

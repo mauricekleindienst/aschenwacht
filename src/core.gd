@@ -32,6 +32,15 @@ const BIOMES := [
 	{n = "Die Frostgruft", t = "dungeon", m = "frostgruft", amb = Color(0.46, 0.60, 0.80), torch = Color("78c8ff"), sky = Color("040a14"), foes = ["ice_ant", "skeleton", "wyvern"], boss = "skeleton_mage_high_boss", bn = "Ossarius", tx = "So kalt, dass selbst die Toten langsamer werden. Nur nicht genug.", say = "Jede Wacht endet. Auch eure."},
 	{n = "Die Aschefelder", t = "grassland", m = "aschefelder", amb = Color(0.66, 0.52, 0.56), torch = Color("ffa050"), sky = Color("120c12"), foes = ["goblin_runner", "hobgoblin_archer", "wyvern_fire"], boss = "skeleton_mage_boss", bn = "Malgrin", tx = "Wieder Himmel. Er brennt.", say = "Ich habe sie nur geweckt. Gerufen habt ihr sie."},
 	{n = "Der Schneepass", t = "snowplains", m = "schneepass", amb = Color(0.44, 0.52, 0.76), torch = Color("ffb060"), sky = Color("0a1020"), foes = ["ice_ant", "skeleton_archer", "wyvern_water"], boss = "minotaur", bt = Color(0.62, 0.86, 1.35), bs = 1.6, bn = "Hrungar", tx = "Oben wartet die letzte Glut. Dazwischen liegt nur der Wind.", say = "Der Berg lässt niemanden vorbei."}]
+## The second descent: below floor 70 the stairs lead into places that only look familiar. Same ground, other light, other foes; the guardians have come back.
+const AGAIN := [
+	{n = "Das stille Beinhaus", amb = Color(0.42, 0.62, 0.64), torch = Color("5ae0c8"), sky = Color("040e10"), foes = ["skeleton", "zombie_dark", "skeleton_mage"], bt = Color(0.7, 1.25, 1.2), tx = "Hier liegen die, die vor euch hinabstiegen. Sie haben gewartet.", say = "Ihr habt mich einmal erschlagen. Ich habe daraus gelernt."},
+	{n = "Die gläserne Brut", amb = Color(0.68, 0.48, 0.62), torch = Color("ff7ac8"), sky = Color("14060f"), foes = ["antlion", "ice_ant", "wyvern"], bt = Color(1.35, 0.8, 1.15), tx = "Die Eier sind durchsichtig. In jedem bewegt sich etwas.", say = "Ihr habt meine Kinder erschlagen. Diese hier sind älter."},
+	{n = "Das Blutgewölbe", amb = Color(0.72, 0.44, 0.46), torch = Color("ff5a50"), sky = Color("140405"), foes = ["zombie_dark", "skeleton", "hobgoblin_archer"], bt = Color(1.45, 0.7, 0.65), tx = "Die Rinnen im Boden sind nicht für Wasser gebaut.", say = "Ich rieche euch. Ihr riecht wie beim letzten Mal."},
+	{n = "Die erloschene Schmiede", amb = Color(0.46, 0.54, 0.76), torch = Color("6cb4ff"), sky = Color("050a16"), foes = ["hobgoblin", "goblin_elite", "skeleton_mage"], bt = Color(0.7, 0.95, 1.5), tx = "Die Essen brennen kalt. Geschmiedet wird trotzdem.", say = "Mein Feuer ist erloschen. Mein Hunger nicht."},
+	{n = "Die Sonnengruft", amb = Color(0.74, 0.64, 0.44), torch = Color("ffdc64"), sky = Color("120d04"), foes = ["skeleton", "fire_ant", "skeleton_archer"], bt = Color(1.35, 1.15, 0.7), tx = "Jemand hat das Licht mit ins Grab genommen.", say = "Seht, was ich behalten habe, während ihr gefroren habt."},
+	{n = "Die Felder des grünen Feuers", amb = Color(0.50, 0.64, 0.50), torch = Color("8cff70"), sky = Color("060f08"), foes = ["goblin_runner", "zombie", "wyvern_water"], bt = Color(0.8, 1.35, 0.75), tx = "Hier brennt, was nicht brennen darf.", say = "Diesmal habe ich sie gerufen."},
+	{n = "Der Pass der Nordlichter", amb = Color(0.56, 0.46, 0.80), torch = Color("c890ff"), sky = Color("0c0820"), foes = ["ice_ant", "hobgoblin_archer", "wyvern"], bt = Color(1.05, 0.75, 1.55), tx = "Der Himmel bewegt sich. Seht nicht zu lange hin.", say = "Der Berg erinnert sich an euch."}]
 ## What a guardian does when he strikes out: name, kind
 const MOVES := [["Grabhieb", "slam"], ["Säureatem", "breath"], ["Ruf der Meute", "adds"], ["Feuersturm", "breath"], ["Totenstille", "freeze"], ["Seelenernte", "drain"], ["Lawine", "bury"]]
 ## What a guardian becomes below half his life, from floor 20 on: name, what changes, kind
@@ -244,6 +253,8 @@ var opts := {sfx = 0.8, music = 0.7, auto = true, scrap = 1, push = true, upd = 
 var persist := true
 var tune := {hp = 1.15, atk = 1.13, boss = 26.0, early = 1.8, bite = 1.1, wrath = 0.9}
 var way := {} # the chosen way: b = ten floors, o = sign, p = prize, hard = 0 or 1
+const ANNALS := 20
+var annals: Array = [] # earlier ways down: f = floor, a = ash, t = seconds, 0 = nobody knows
 var meet := {} # what stands in the way right now: k, t
 var favor := 0.0 # seconds of blessing left, from a shrine or a fire
 var quiet := false # nobody is watching: collect no events
@@ -269,7 +280,7 @@ func _ready() -> void:
 	rng.randomize(); reset_all()
 
 func reset_all() -> void:
-	way = {}; bond = []; accord = 0.0
+	way = {}; annals = []; bond = []; accord = 0.0
 	duel = {}; lab = {}; trek = {}; maps = []; atlas = []; for i in Trek.PLACES.size(): atlas.append(0)
 	gifts = {}; frags = [0, 0, 0, 0, 0, 0]; trophies = [0, 0, 0, 0]; keys = 0; maze = 0; ascent = [[-1, []], [-1, []], [-1, []], [-1, []], [-1, []], [-1, []]]; relics = [0, 0, 0, 0, 0, 0, 0]; seals = {day = 0, n = 0}
 	camp = [0, 0, 0, 0, 0, 0]; shop = {}; gold = 0; shards = 0; ash = 0; stage = 1; best = 1; record = 1; runs = 0; party = [0]; lvl = [1, 1, 1, 1, 1, 1]; xp = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
@@ -382,6 +393,14 @@ func biome(n := -1) -> int:
 	if n < 0 and trek: return Trek.LORDS[trek.lord].b if trek.lord >= 0 else Trek.PLACES[trek.m.t - 1][1]
 	if n < 0 and lab: return [0, 4, 3, 6, 5][(lab.n - 1) % 5]
 	return (((stage if n < 0 else n) - 1) / 10) % BIOMES.size()
+func deep(n := -1) -> bool: # every other descent of seventy floors is the changed one
+	return not (n < 0 and (duel or lab or trek)) and ((stage if n < 0 else n) - 1) / 70 % 2 == 1
+var lands := {}
+func region(n := -1) -> Dictionary: # where floor n lies; without n: where they are now
+	var b := biome(n)
+	if not deep(n): return BIOMES[b]
+	if not lands.has(b): lands[b] = BIOMES[b].merged(AGAIN[b], true)
+	return lands[b]
 func reward() -> int: # ash for walking through the gate now
 	return ash_at(best)
 func ash_at(n: int) -> int: # what a way down to floor n is worth
@@ -507,7 +526,7 @@ func new_wave() -> void:
 		else: say({k = "meet", m = "weg"})
 		return
 	foes = []; focus = -1; fight = 0; guarded = false; windup = -1; next_move = 5.0; walk = 1.3
-	var B: Dictionary = BIOMES[biome()]
+	var B := region()
 	if lab: lab_foes(B)
 	elif trek: trek_foes(B)
 	elif stage % 10 == 0:
@@ -965,7 +984,7 @@ func guardian() -> void:
 		"breath": for m in team: wound(m, b.atk * (1.5 if not team.any(func(q): return q.wall > 0) else 0.75) * rage, 0)
 		"adds":
 			if alive() < 5:
-				for i in 2: foes.append(foe(BIOMES[biome()].foes[i], 1.0, 1.0, 1.9, false))
+				for i in 2: foes.append(foe(region().foes[i], 1.0, 1.0, 1.9, false))
 				say({k = "adds"})
 		"freeze":
 			for m in team: wound(m, b.atk * 1.5 * rage, 0)
@@ -1217,8 +1236,8 @@ func cleared() -> void:
 		return
 	var clean: bool = stage % 10 == 0 and stage >= best and team.all(func(m): return m.up)
 	say({k = "clear", boss = stage % 10 == 0, clean = clean})
-	if stage % 10 == 0: grudge = 0
-	if stage % 10 == 0 and hard() and stage >= best: var n := 10 + stage / 4; shards += n; say({k = "mastered", n = n}); drop(6.0)
+	if stage % 10 == 0: grudge = 0; tally["fell%d" % ((stage - 1) / 10 % 14)] = done("fell%d" % ((stage - 1) / 10 % 14)) + 1
+	if stage % 10 == 0 and hard() and stage >= best: var n := 10 + stage / 4; shards += n; tally.mastered = done("mastered") + 1; say({k = "mastered", n = n}); drop(6.0)
 	if stage % 10 == 0 and stage >= best and record >= SHOP_AT: stock() # word gets around
 	if clean: shards += 5 + stage / 5 # nobody fell: twice the spoils
 	if opts.push or (stage + 1) % 10 != 0: stage += 1
@@ -1756,7 +1775,9 @@ func buy_boon(k: String) -> bool:
 ## Levels, talents, gold and depth burn away. What is worn stays, but only as strong as the new beginning.
 func gate() -> void:
 	leave_hall(false); leave_lab(); leave_trek(true)
-	did("gate"); way = {}; ash += reward(); runs += 1; gold = 0; shop = {}; lvl = [1, 1, 1, 1, 1, 1]; xp = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]; tree = [[], [], [], [], [], []]; grown = [null, null, null, null, null, null]
+	var T: float = tally.get("time", 0.0); var known_time := runs == 0 or tally.has("since"); annals.append({f = best, a = reward(), t = int(T - float(tally.get("since", 0.0))) if known_time else 0})
+	if annals.size() > ANNALS: annals.pop_front()
+	tally.since = T; did("gate"); way = {}; ash += reward(); runs += 1; gold = 0; shop = {}; lvl = [1, 1, 1, 1, 1, 1]; xp = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]; tree = [[], [], [], [], [], []]; grown = [null, null, null, null, null, null]
 	stage = 1 + 5 * boon("pfad"); best = stage; opts.push = true; retry = 0; grudge = 0
 	for h in 6: lvl[h] = maxi(1, stage / 2)
 	for h in 6: for it in worn[h]: if it != null: it.il = mini(it.il, stage + 4 + it.r * 3)
@@ -1780,7 +1801,7 @@ func catch_up(sec: float) -> Dictionary:
 	quiet = false; events = []
 	return {sec = sec, gold = gold - g, stages = stage - s, levels = lvl[party[0]] - l, items = bag.size() - b}
 
-const KEYS := ["stones", "runes", "gold", "shards", "ash", "stage", "best", "record", "runs", "party", "lvl", "xp", "tree", "master", "orders", "worn", "bag", "boons", "trips", "tasks", "tasks_done", "opts", "retry", "tally", "feats", "daily", "goals", "favor", "seen", "grudge", "pity", "relics", "seals", "keys", "maze", "ascent", "maps", "atlas", "gifts", "frags", "trophies", "camp", "shop", "bond", "way"]
+const KEYS := ["stones", "runes", "gold", "shards", "ash", "stage", "best", "record", "runs", "party", "lvl", "xp", "tree", "master", "orders", "worn", "bag", "boons", "trips", "tasks", "tasks_done", "opts", "retry", "tally", "feats", "daily", "goals", "favor", "seen", "grudge", "pity", "relics", "seals", "keys", "maze", "ascent", "maps", "atlas", "gifts", "frags", "trophies", "camp", "shop", "bond", "way", "annals"]
 func base() -> int: # the floor of the descent, wherever they fight right now
 	return duel.back if duel else (lab.back if lab else (trek.back if trek else stage))
 func pack() -> Dictionary:
@@ -1837,6 +1858,7 @@ func sound(d: Dictionary) -> bool:
 	for k in ["frags", "trophies"]: if d.has(k) and not (d[k] is Array and d[k].size() == (6 if k == "frags" else 4) and d[k].all(func(v): return num.call(v, 0, 1e6))): return false
 	if d.has("ascent") and not (d.ascent is Array and d.ascent.size() == 6 and d.ascent.all(func(q): return q is Array and q.size() == 2 and num.call(q[0], -1, 1) and q[1] is Array and q[1].size() <= 4 and (q[0] >= 0 or q[1].is_empty()) and q[1].all(func(n): return num.call(n, 0, 5) and n == floorf(n)))): return false
 	if d.has("bond") and not (d.bond is Array and d.bond.size() in [0, 2] and d.bond.all(func(q): return num.call(q, 0, 5))): return false
+	if d.has("annals") and not (d.annals is Array and d.annals.size() <= ANNALS and d.annals.all(func(v): return v is Dictionary and num.call(v.get("f"), 1, 1e6) and num.call(v.get("a"), 0, 1e12) and num.call(v.get("t"), 0, 1e12))): return false
 	if d.has("way") and not (d.way is Dictionary and (d.way.is_empty() or num.call(d.way.get("b"), 0, 1e5) and OMENS.has(d.way.get("o")) and PRIZE.has(d.way.get("p")) and num.call(d.way.get("hard"), 0, 1))): return false
 	if d.has("grudge") and not num.call(d.grudge, 0, 1e6): return false
 	if d.has("pity") and not (d.pity is Array and d.pity.size() == 2 and d.pity.all(func(v): return num.call(v, 0, 1000))): return false
@@ -1900,7 +1922,7 @@ func load_save() -> float:
 func apply(d: Dictionary) -> float:
 	duel = {}; lab = {}; trek = {}; maps = []; atlas = []; for i in Trek.PLACES.size(): atlas.append(0)
 	gifts = {}; frags = [0, 0, 0, 0, 0, 0]; trophies = [0, 0, 0, 0]; keys = 0; maze = 0; ascent = [[-1, []], [-1, []], [-1, []], [-1, []], [-1, []], [-1, []]]; relics = [0, 0, 0, 0, 0, 0, 0]; seals = {day = 0, n = 0}
-	way = {}; bond = []; accord = 0.0; camp = [0, 0, 0, 0, 0, 0]; shop = {}; stones = {}; runes = {}; tally = {}; feats = {}; daily = {day = 0, n = 0}; seen = {}; goals = 0; grudge = 0; favor = 0; pity = [0, 0]
+	way = {}; annals = []; bond = []; accord = 0.0; camp = [0, 0, 0, 0, 0, 0]; shop = {}; stones = {}; runes = {}; tally = {}; feats = {}; daily = {day = 0, n = 0}; seen = {}; goals = 0; grudge = 0; favor = 0; pity = [0, 0]
 	for k in KEYS:
 		if not d.has(k) or k in ["gold", "opts", "xp", "retry", "favor"]: continue
 		set(k, whole(d[k]))

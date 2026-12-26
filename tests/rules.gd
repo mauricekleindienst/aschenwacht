@@ -78,7 +78,7 @@ func _ready() -> void:
 	Core.best = 60; Core.worn[0][0] = b; b.il = 60; var r := Core.reward(); Core.gate(); ok(Core.ash == r and r > 0 and Core.stage == 1 and Core.lvl[0] == 1 and Core.worn[0][0].il < 10 and Core.record == 35, "Aschetor"); ok(Core.buy_boon("kraft") and Core.stats(0).atk > 0, "Gabe")
 	# feats, bestiary, gifts
 	setup(35, 20); Core.tally = {kill = 99}; Core.feats = {}; ok(not Core.claim_feat(0), "zu frueh"); Core.did("kill"); var sh2 := Core.shards; ok(Core.claim_feat(0) and Core.shards == sh2 + 10 and not Core.claim_feat(0), "Erfolg nur einmal")
-	Core.tally["beast_goblin"] = 499; ok(Core.kind("hobgoblin") == "goblin" and Core.kind("fire_ant") == "antlion" and Core.rank("goblin") == 1, "Bestiarium"); for B in Core.BIOMES: for id in B.foes + [B.boss]: if not Core.BEASTS.any(func(x): return x[0] == Core.kind(id)): ok(false, "unbekannte Art " + id)
+	Core.tally["beast_goblin"] = 499; ok(Core.kind("hobgoblin") == "goblin" and Core.kind("fire_ant") == "antlion" and Core.rank("goblin") == 1, "Bestiarium"); for B in Core.BIOMES + range(7).map(func(q_b): return Core.region(q_b * 10 + 71)): for id in B.foes + [B.boss]: if not Core.BEASTS.any(func(x): return x[0] == Core.kind(id)): ok(false, "unbekannte Art " + id)
 	Core.daily = {day = 0, n = 0}; Core.bag = []; Core.opts.auto = false
 	for i in 7: Core.daily.day = 0; var gift = Core.take_gift(); if gift == null or (gift is int) != (Core.GIFTS[i][0] == "shards") or not gift is int and gift.r != Core.GIFTS[i][1]: ok(false, "Gabe %d" % i)
 	ok(Core.take_gift() == null, "eine Gabe am Tag"); Core.daily.day = Core.today() + 5; ok(not Core.gift_ready(), "Uhr zurueckgestellt"); Core.opts.auto = true
@@ -110,6 +110,11 @@ func _ready() -> void:
 	Core.goals = 0; Core.record = 5; ok(Core.claim_goals() == 3 and Core.goals == 3 and Core.claim_goals() == 0, "Meilensteine einmal"); for i in range(1, Core.GOALS.size()): if Core.GOALS[i][0] <= Core.GOALS[i - 1][0] or not Core.GOALS[i][3][0] in ["stone", "rune", "key", "shards", "ash", "item"]: ok(false, "Weg %d" % i)
 	Core.goals = 0; Core.record = 300; ok(Core.claim_goals() == Core.GOALS.size() and not Core.goal_ready(), "ganzer Weg")
 	ok(Core.MOVES.size() == Core.BIOMES.size() and Core.BIOMES.all(func(q): return ([q.boss] + q.foes).all(func(id): return Db.anims.has(id)) and Db.tiles.has(q.t) and ResourceLoader.exists("res://assets/music/%s.ogg" % q.m)), "Regionen vollstaendig")
+	setup(71, 60); ok(Core.AGAIN.size() == 7 and Core.deep() and Core.region().n == Core.AGAIN[0].n and Core.region().boss == Core.BIOMES[0].boss and Core.region(70).n == Core.BIOMES[6].n and Core.region(141).n == Core.BIOMES[0].n, "Zweiter Abstieg")
+	for q_a in 7: ok(Core.AGAIN[q_a].foes.all(func(id): return Db.anims.has(id)) and not Core.far(Core.AGAIN[q_a].foes[0]) and Core.AGAIN[q_a].foes != Core.BIOMES[q_a].foes, "Region %d" % (q_a + 7))
+	Core.stage = 80; Core.best = 80; Core.wave = 2; Core.tally = {time = 500.0}; Core.cleared(); ok(Core.done("fell7") == 1, "Chronik zaehlt den Waechter"); Core.best = 81; Core.annals = []; Core.runs = 0; Core.gate(); ok(Core.annals.size() == 1 and Core.annals[0].f == 81 and Core.annals[0].t == 500 and Core.annals[0].a > 0, "Chronik merkt den Abstieg")
+	for q_c in 25: Core.best = 40; Core.gate()
+	ok(Core.annals.size() == Core.ANNALS and Core.annals[-1].t == 0, "Chronik begrenzt"); var bad_c := Core.pack(); ok(Core.sound(JSON.parse_string(JSON.stringify(bad_c))), "Chronik im Spielstand"); bad_c.annals = [{f = 3.0}]; ok(not Core.sound(bad_c), "kaputte Chronik")
 	for st in [60, 70]: # the new guardians do what they announce
 		setup(st, 60); Core.begin(); Core.walk = 0; var b0: Dictionary = Core.foes[0]; b0.hp = b0.max * 0.5; Core.windup = 0.05; var life: Array = Core.team.map(func(q): return q.hp); Core.guardian()
 		ok((b0.hp > b0.max * 0.55 and Core.team.all(func(q): return q.hp < life[Core.team.find(q)])) if st == 60 else (Core.team[0].hp == life[0] and Core.team[-1].froz > 0), "Schlag %d" % st)

@@ -149,7 +149,7 @@ func announce(e: Dictionary) -> void:
 				if Core.trek.lord >= 0: var L: Dictionary = Trek.LORDS[Core.trek.lord]; stage.shake = 16; buzz(90); Snd.play("warcry"); hud.banner(L.n, Db.t("„%s“") % Db.t(L.say), Color("ffb08a"))
 				elif Core.trek.step == 4: stage.shake = 12; buzz(40); Snd.play("warcry", -2); hud.banner(Core.BIOMES[Core.biome()].bn, "Er bewacht das Ende der Karte.", Color("ffb08a"))
 				elif Core.trek.step == 0: hud.banner(Trek.PLACES[Core.trek.m.t - 1][0], Db.t("Karte %d") % Core.trek.m.t)
-			elif Core.stage % 10 == 0 and Core.wave == 0: stage.shake = 12; buzz(40); Snd.play("warcry", -2); hud.banner(Core.BIOMES[Core.biome()].bn, Db.t("„%s“") % Db.t(Core.BIOMES[Core.biome()].say), Color("ffb08a"))
+			elif Core.stage % 10 == 0 and Core.wave == 0: stage.shake = 12; buzz(40); Snd.play("warcry", -2); hud.banner(Core.BIOMES[Core.biome()].bn, Db.t("„%s“") % Db.t(Core.region().say), Color("ffb08a"))
 			elif Core.stage % 10 == 1 and Core.wave == 0 and Core.stage > 1: hud.arrive()
 
 func home(q: Dictionary) -> void:
