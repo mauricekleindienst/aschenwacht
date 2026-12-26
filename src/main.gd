@@ -84,6 +84,9 @@ func _process(dt: float) -> void:
 		var e: Dictionary = queue.pop_front(); stage.show_event(e); announce(e)
 		if e.k == "clear" and e.boss: pause = 2.4 if Core.duel or Core.trek or Core.stage % 10 != 1 else 5.0 # the victory has the stage to itself, then they walk on
 		if e.k == "wave" and hud.land[4] == 0: pause = 1.6 # a look around
+	if Core.meet:
+		if idle > PATIENCE: Core.meet.t = minf(Core.meet.t, 5.0) # nobody is there to answer
+		if stage.stand.is_empty() and stage.scene < 0 and queue.is_empty() and pause <= 0: stage.come_upon(Core.meet.k) # the game was opened in front of it
 	if later and pause <= 0 and hud.ban[3] > 2.2 and hud.bans.is_empty(): tell(later); later = []
 	if after <= 0: tune()
 	stage.center = Vector2(hud.size.x / 2, hud.y0 * lerpf(0.54, 0.64, hud.rise)); stage.zoom = clampf(hud.y0 / 330.0, 1.4, 2.3)
@@ -114,6 +117,10 @@ func announce(e: Dictionary) -> void:
 		"relict": hud.note(Db.t("Neu in der Sammlung: +%d%% Schaden für alle") % roundi(Core.COLLECT * 100), Core.RARITY[4][1])
 		"meet": buzz(30)
 		"fate": var W: Array = Core.MEETS[e.m][2][e.i]; hud.banner(W[0], W[1], Color("ffdf9a"))
+		"way": var O: Array = Core.OMENS[Core.way.o]; hud.banner(O[0], hud.prize_text(Core.way), Color("ff9a6a") if e.i else Color("ffdf9a")); buzz(50)
+		"mastered": hud.note(Db.t("Gefährlicher Weg gemeistert: +%d Splitter") % e.n, Color("ffb45a"))
+		"forged": hud.note(Db.t("%s ist jetzt +%d") % [Db.item_name(e.it), e.it.up], Hud.GOLD); Snd.play("schlag", -4)
+		"dice": hud.note("Gewonnen! Das Dreifache zurück." if e.won else "Verloren. Er grinst, wie nur Knochen grinsen.", Hud.GOOD if e.won else Color("ff9a7a")); Snd.play("inventory_coins" if e.won else "inventory_metal", 0)
 		"crowd": hud.note(Db.t("Ein Koloss versperrt den Weg") if e.n == "koloss" else Db.t("Eine Horde stürmt heran"), Color("ff9a6a")); buzz(40)
 		"bond": hud.pact.step_up(e); buzz(80 if e.touched else 40); stage.hold = 0.12
 		"bulwark", "doom", "unward": buzz(70)

@@ -274,8 +274,10 @@ func leave() -> void:
 	if Core.trek: Core.lose_trek()
 	elif Core.lab: Core.keys -= 1; Core.leave_lab()
 func card_ascend() -> void: maze.card()
+func meeting() -> bool: # they stand in front of it; before that a victory has the stage
+	return not Core.meet.is_empty() and not game.stage.stand.is_empty()
 func busy() -> bool: # something on the way waits for an answer
-	return not Core.meet.is_empty() or not Core.lab.is_empty() and Core.lab.at != "fight"
+	return meeting() or not Core.lab.is_empty() and Core.lab.at != "fight"
 func card_stars() -> void: lay(); stars.draw(step)
 func card_craft() -> void: craft.draw(step)
 func card_title() -> void: guide.title()
@@ -287,7 +289,24 @@ func card_path() -> void: guide.path()
 func card_fallen() -> void: guide.fallen()
 func card_explain() -> void: guide.explain()
 
+func prize_text(w: Dictionary) -> String:
+	return Db.t(Core.PRIZE[w.p][0]) % roundi(Core.PRIZE[w.p][1] * (Core.HARD_PAY if w.hard else 1) * 100)
+func draw_fork(y: float) -> void: # two ways, each with its sign and its prize
+	var k := clampf((Core.FORK_FOR - Core.meet.t) * 4, 0, 1); var r := Rect2(16, y - 14 * (1 - k), size.x - 32, 392); var w := (r.size.x - 42) / 2
+	Ui.skin(self, "pop", r.grow(5), Color.WHITE, 0.6); label(Vector2(size.x / 2, r.position.y + 36), "Der Weg gabelt sich", 28, GOLD, Db.font_title, 1, r.size.x - 30); label(Vector2(size.x / 2, r.position.y + 66), "Er gilt bis zum nächsten Wächter.", 20, DIM, Db.font_text, 1, r.size.x - 30)
+	for i in 2:
+		var W: Dictionary = Core.meet.ways[i]; var O: Array = Core.OMENS[W.o]; var q := Rect2(r.position.x + 14 + (w + 14) * i, r.position.y + 82, w, 276); var x := q.get_center().x; dip(q); plate(q, "btn")
+		var c := Color("ff8a5a") if i else Color("9fd0ff"); label(Vector2(x, q.position.y + 28), "Gefährlicher Weg" if i else "Sicherer Weg", 19, c, Db.font_text, 1, w - 16)
+		label(Vector2(x, q.position.y + 62), O[0], 25, Color("fff4dc"), Db.font_title, 1, w - 16); draw_line(Vector2(x - 60, q.position.y + 74), Vector2(x + 60, q.position.y + 74), Color(c, 0.5), 1)
+		para(Vector2(q.position.x + 18, q.position.y + 100), w - 36, O[1], 19, INK, 4)
+		label(Vector2(x, q.position.y + 208), prize_text(W), 26, GOOD, Db.font_title, 1, w - 16)
+		label(Vector2(x, q.position.y + 236), "Gegner 15% zäher" if i else "Gegner wie immer", 18, Color("ff9a7a") if i else DIM, Db.font_text, 1, w - 16)
+		label(Vector2(x, q.position.y + 260), "Am Ende: Splitter und ein guter Fund" if i else "Wählt sich von selbst", 17, GOLD if i else DIM, Db.font_text, 1, w - 12)
+		lay(lay_o, lay_z); mark("way%d" % i, q); if k == 1: area(q, func(): Core.choose(i))
+	Ui.meter(self, Rect2(r.position.x + 14, r.end.y - 20, r.size.x - 28, 9), Core.meet.t / Core.FORK_FOR, Color("b8893a"))
+
 func draw_meet(y: float) -> void: # something in the way, two answers, and time runs
+	if Core.meet.k == "weg": draw_fork(y); return
 	var M: Array = Core.MEETS[Core.meet.k]; var k := clampf((Core.MEET_FOR - Core.meet.t) * 4, 0, 1); var r := Rect2(16, y - 14 * (1 - k), size.x - 32, 218)
 	Ui.skin(self, "pop", r.grow(5), Color.WHITE, 0.6); label(Vector2(size.x / 2, r.position.y + 36), M[0], 28, GOLD, Db.font_title, 1, r.size.x - 30); label(Vector2(size.x / 2, r.position.y + 68), M[1], 21, INK, Db.font_text, 1, r.size.x - 30)
 	for i in 2:
@@ -335,7 +354,7 @@ func draw_top() -> void:
 		elif Core.trek: atlas.pips(y + 94)
 		elif Core.known_way(): label(Vector2(cx, y + 96), "Vertrauter Weg", 20, GOOD, Db.font_text, 1)
 		else: for i in 3: draw_circle(Vector2(cx - 18 + i * 18, y + 88), 5, GOLD if i < Core.wave else Color(1, 1, 1, 0.2))
-	if Core.meet: draw_meet(y + 62); return
+	if meeting(): draw_meet(y + 62); return
 	if Core.trek: chip(Rect2(size.x - 150, y + 60, 136, 44), "Aufgeben", false, func(): over = {k = "quit"})
 	if Core.lab: chip(Rect2(size.x - 150, y + 60, 136, 44), "Aufgeben", false, func(): over = {k = "quit"}); if busy(): maze.inside(y + 118); return
 	if Core.favor > 0: label(Vector2(16, y + (184 if Core.runs > 0 else 132)), Db.t("Segen %d:%02d") % [int(Core.favor) / 60, int(Core.favor) % 60], 19, Color("ffe08a"))
@@ -713,7 +732,9 @@ func card_wipe() -> void: # asks twice
 	button(Rect2(r.end.x - 286, r.end.y - 98, 260, 70), "Löschen", true, game.forget)
 
 func card_omen() -> void:
-	var O: Array = Core.OMENS[over.o]; var r := card(300, O[0]); para(r.position + Vector2(36, 110), r.size.x - 72, O[1], 26)
+	var O: Array = Core.OMENS[over.o]; var mine: bool = Core.on_way(); var r := card(400 if mine else 300, O[0]); para(r.position + Vector2(36, 110), r.size.x - 72, O[1], 26)
+	if mine:
+		label(Vector2(size.x / 2, r.position.y + 226), prize_text(Core.way), 30, GOOD, Db.font_title, 1); label(Vector2(size.x / 2, r.position.y + 262), "Gefährlicher Weg: Gegner 15% zäher" if Core.hard() else "Sicherer Weg", 21, Color("ff9a7a") if Core.hard() else DIM, Db.font_text, 1)
 	button(Rect2(size.x / 2 - 150, r.end.y - 92, 300, 66), "Verstanden", true, func(): over = {})
 
 func card_update() -> void:

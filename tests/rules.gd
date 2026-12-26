@@ -176,7 +176,7 @@ func _ready() -> void:
 		if i: Core.choose(1)
 		else: for q in 201: Core.tick()
 		ok(Core.meet.is_empty() and Core.foes.size() > 0, "Es geht weiter %s" % k)
-		ok(had != [Core.gold, Core.shards, Core.bag.size() + Core.worn[0].count(null), Core.xp, Core.lvl, Core.favor, Core.team[0].hp] or Core.foes.any(func(f): return f.flee > 0) or Core.events.any(func(e): return e.k == "loot"), "Antwort %s %d wirkt" % [k, i])
+		ok(had != [Core.gold, Core.shards, Core.bag.size() + Core.worn[0].count(null), Core.xp, Core.lvl, Core.favor, Core.team[0].hp] or Core.foes.any(func(f): return f.flee > 0) or Core.events.any(func(e): return e.k in ["loot", "stone", "forged"]), "Antwort %s %d wirkt" % [k, i])
 	setup(24, 60); Core.quiet = false; Core.encounter("schrein"); Core.gold = 0.0; Core.choose(1); ok(not Core.meet.is_empty(), "ohne Gold kein Opfer"); Core.toggle_party(3); ok(Core.meet.is_empty() == (Core.foes.size() > 0), "Gruppe wechseln")
 	setup(24, 60); Core.encounter("schrein"); ok(Core.meet.is_empty() and Core.favor > 0, "in Abwesenheit sofort"); var fav := Core.read(JSON.stringify(Core.pack(), "", false, true)); ok(not fav.is_empty() and Core.apply(fav) >= 0 and Core.favor > 100, "Segen gesichert"); fav.erase("favor"); ok(Core.sound(fav) and Core.apply(fav) >= 0 and Core.favor == 0, "alter Stand ohne Segen"); Core.events = []
 	# every kind has its own way
@@ -364,6 +364,15 @@ func _ready() -> void:
 	Core.begin(); Core.walk = 0; Core.accord = 100.0; Core.ready_for = 0.0; for t_p in Core.foes: t_p.max = 1e15; t_p.hp = 1e15
 	for i_p in 120: Core.tick(); for m_p in Core.team: m_p.hp = m_p.max; m_p.up = true
 	ok(Core.done("bond") > 0 and Core.accord < 100, "Von selbst, wenn niemand tippt"); Core.party = [0, 1, 2]
+	setup(29, 60); ok(not Core.forks() and Core.way.is_empty(), "Vor Ebene 31 kein Scheideweg")
+	setup(33, 60); ok(Core.way.b == 3 and Core.way.hard == 0 and Core.omen() == Core.usual(33), "Ohne Spieler der sichere Weg")
+	for st_f in range(31, 131, 10):
+		setup(st_f, 60); Core.way = {}; Core.quiet = false; Core.begin(); ok(Core.meet.get("k") == "weg" and Core.foes.is_empty(), "Scheideweg %d" % st_f); var W_f: Array = Core.meet.ways
+		ok(W_f[0].o != W_f[1].o and W_f[0].p != W_f[1].p, "Zwei verschiedene Wege"); Core.choose(1); ok(Core.meet.is_empty() and Core.foes.size() > 0 and Core.hard() and Core.omen() == W_f[1].o and not Core.forks(), "Gefaehrlicher Weg gilt")
+		ok(absf(Core.prize(W_f[1].p) - Core.HARD_PAY * Core.PRIZE[W_f[1].p][1]) < 0.001 and Core.prize(W_f[0].p) == 0, "Lohn"); var sv_f := Core.read(JSON.stringify(Core.pack(), "", false, true)); ok(not sv_f.is_empty() and Core.apply(sv_f) >= 0 and Core.hard(), "Weg gesichert")
+	setup(33, 60); Core.way = {}; Core.quiet = false; Core.begin(); for q_f in 301: Core.tick()
+	ok(Core.meet.is_empty() and Core.way.hard == 0, "Schweigen waehlt den sicheren Weg"); var bad_f := Core.pack(); bad_f.way = {b = 3.0, o = "nichts", p = "gold", hard = 0.0}; ok(not Core.sound(bad_f), "falscher Weg abgelehnt")
+	setup(40, 90); Core.way = {b = 3, o = "gold", p = "xp", hard = 1}; var sh_f := Core.shards; Core.wave = 2; Core.cleared(); ok(Core.shards >= sh_f + 20, "Lohn am Ende des gefaehrlichen Wegs"); Core.quiet = true
 	for h_t in 6: # everybody brings something else home
 		setup(40, 40); Core.party = [0] if h_t != 0 else [1]; Core.party.append(5 if h_t != 5 else 4); Core.trips = []; Core.stones = {}; Core.runes = {}; var sh_t := Core.shards; ok(Core.send_off(h_t, 1), "Reise von %d" % h_t); Core.trips[0].start -= Core.trip_len(1, h_t) + 1; var q_t := Core.come_home(Core.trips[0])
 		ok(q_t.gold > 0 and q_t.items.size() == (2 if h_t == 3 else 1) and (q_t.shards > 0) == (h_t == 0) and Core.shards >= sh_t + q_t.shards and q_t.stones.values().reduce(func(p, v): return p + v, 0) >= (5 if h_t == 1 else 3) and q_t.runes.values().reduce(func(p, v): return p + v, 0) == (2 if h_t == 4 else 1), "Mitbringsel von %d" % h_t)

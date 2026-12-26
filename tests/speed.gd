@@ -16,7 +16,7 @@ func _ready() -> void:
 	for k in ["fight", "level", "goal", "edda", "tactic", "order", "talent", "forge", "focus", "trips", "gate", "hall", "open", "master"]: Core.seen[k] = 1
 	for h in 6: Core.lvl[h] = 57; Core.spend(h)
 	for i in 60: Core.take(Core.make(2.5))
-	Core.begin(); game = load("res://src/main.tscn").instantiate(); add_child(game); game.enter()
+	Core.begin(); Core.choose(0); game = load("res://src/main.tscn").instantiate(); add_child(game); game.enter()
 	Engine.max_fps = 0
 
 ## Every kind of place once, half a second each
@@ -28,7 +28,7 @@ func go_on() -> void:
 		for b in [0, 1, 5, 6]: for q in Rooms.SETS[Core.BIOMES[b].t] + [Rooms.ARENA[Core.BIOMES[b].t]]: spots.append([b * 10 + (10 if q.n == "arena" else 5), q.n])
 		spots.append([54, "Horde"])
 	if spots.is_empty(): print("TEMPO %d Orte besucht, am teuersten: %s mit %d Zeichenaufrufen" % [been, worst, many]); print("TEMPO ok" if many < 550 else "FEHLER zu viele Zeichenaufrufe"); get_tree().quit(); return
-	var q: Array = spots.pop_front(); been += 1; Rooms.only = q[1] if q[1] != "Horde" else "rastplatz"; Core.stage = q[0]; Core.begin(); if q[1] == "Horde": Core.wave = 2; Core.new_wave()
+	var q: Array = spots.pop_front(); been += 1; Rooms.only = q[1] if q[1] != "Horde" else "rastplatz"; Core.stage = q[0]; Core.begin(); Core.choose(0); if q[1] == "Horde": Core.wave = 2; Core.new_wave()
 	game.stage.goal = game.stage.way; game.stage.arena = -1.0; game.stage.clear_foes(); game.stage.last_biome = -1; game.stage.scenery(); game.stage.line_up(); game.stage.place_foes(); t = 0; L = []; calls = 0; last = 0; worst_now = "%s %d" % [q[1], q[0]]
 var worst_now := ""
 var been := 0

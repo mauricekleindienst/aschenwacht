@@ -255,6 +255,8 @@ func show_now(e: Dictionary) -> void:
 		"room": if e.n in ["falle", "altar"]: behind = e.n; step_on(); clear_foes(); scenery(); line_up()
 		"blessed": for q in heroes.values(): pillar(q.position, Color("ffdf9a"))
 		"fate": answer(e.m, e.i)
+		"way":
+			if stand.size() > 4 and is_instance_valid(stand[e.i * 4]): var p: Vector2 = stand[e.i * 4].position; var c := Color("ff5a2a") if e.i else Color("6ab8ff"); spark("beam", p, 1.0, c, 2.4); spark("ring", p, 0.7, c, 3.0); spray(p - Vector2(0, 20), c, 22, 2.0); Snd.play("burn"); shake = 6 if e.i else 0
 		"party", "join": line_up()
 		"adds":
 			var n := foes.size(); place_foes(n)
@@ -676,8 +678,17 @@ func number(at: Vector2, tx: String, c: Color, big: bool, sz := 1.0) -> void:
 const FIND := Vector2(4.9, -2.6) # where it stands, beside the way
 const THING := {truhe = 288, schrein = 197, grab = 129, feuer = 151}
 func come_upon(k: String) -> void:
-	gone_by(); var spot := FIND - Vector2(0, goal); var at := ActorSprite.iso(spot); var c: Color = {truhe = Color("ffcf6a"), schrein = Color("8fd8ff"), grab = Color("c8c0ff"), wanderer = Color("ffe0b0"), feuer = Color("ff9a48")}[k]
-	if k == "wanderer":
+	gone_by(); var spot := FIND - Vector2(0, goal); var at := ActorSprite.iso(spot); var c: Color = {truhe = Color("ffcf6a"), schrein = Color("8fd8ff"), grab = Color("c8c0ff"), wanderer = Color("ffe0b0"), feuer = Color("ff9a48"), schmied = Color("7ad0ff"), spieler = Color("ffe08a"), weg = Color.WHITE}[k]
+	if k == "weg": # two fires, one for each way
+		for i in 2:
+			var p := ActorSprite.iso(Vector2([4.6, 5.9][i], [-1.3, -2.3][i]) - Vector2(0, goal)); var col := Color("ff5a2a") if i else Color("6ab8ff"); var b := tile(THING.feuer, 0, 0, ents, "dungeon"); b.position = p; b.scale = Vector2(1.5, 1.5); stand.append(b)
+			var fl := flame(p - Vector2(0, 14), 1.1, col); top.add_child(fl); var li := light(col, 1.3, 1.6); li.position = p - Vector2(0, 20); ents.add_child(li); var gl := glow(p - Vector2(0, 16), Color(col, 0.4), 0.6); top.add_child(gl); stand += [fl, li, gl]; spark("beam", p, 0.9, col, 1.5)
+		Snd.play("level_up", -10); return
+	if k == "spieler":
+		var a := ActorSprite.new(); a.set_body("skeleton_mage"); a.tint = Color(1.0, 0.9, 0.7); a.dir = 7; a.play("stance"); a.pos = spot; a.animate(0); ents.add_child(a); stand.append(a); extra_still.append(a)
+	elif k == "schmied":
+		var a := ActorSprite.new(); var L: Array = LOOK[2]; a.layers = L[1].duplicate(); a.layers.erase("head"); a.ref = Db.anims[L[0] + "default_chest"]; a.tint = Color(0.65, 1.05, 1.7); a.modulate = Color(1, 1, 1, 0.88); a.dir = 7; a.play("stance"); a.pos = spot; a.animate(0); ents.add_child(a); stand.append(a); extra_still.append(a)
+	elif k == "wanderer":
 		var a := ActorSprite.new(); var L: Array = LOOK[2]; a.layers = L[1].duplicate(); a.layers.erase("main"); a.ref = Db.anims[L[0] + "default_chest"]; a.tint = Color(0.95, 0.8, 0.62); a.dir = 7; a.play("stance"); a.pos = spot; a.animate(0); ents.add_child(a); stand.append(a); extra_still.append(a)
 	else:
 		var s := tile(THING[k], spot.x - 0.5, spot.y - 0.5, ents, "dungeon"); s.scale = Vector2(1.35, 1.35) if k != "feuer" else Vector2(1.7, 1.7); stand.append(s)
@@ -701,6 +712,8 @@ func answer(k: String, i: int) -> void:
 		"grab":
 			c = Color("c8c0ff"); spark("rays", at - Vector2(0, 40), 1.2, c, 1.8); Snd.play("shield"); if i: shake = 10; Snd.play("erwachen")
 		"wanderer": Snd.play("inventory_coins")
+		"schmied": c = Color("7ad0ff"); Snd.play("schlag"); shake = 7; spray(at - Vector2(0, 26), Color("ffb45a"), 26, 1.8); spark("rays", at - Vector2(0, 24), 1.0, c, 1.6)
+		"spieler": Snd.play("inventory_coins"); spray(at - Vector2(0, 26), c, 16, 1.6)
 		"feuer": c = B.torch; spark("dome" if i == 0 else "beam", at, 1.0, c, 2.0); var f := flame(at - Vector2(0, 16), 1.7 if i else 1.0, c); top.add_child(f); stand.append(f); Snd.play("burn")
 	spark("ring", at, 0.7, c, 2.6); spark("motes", at - Vector2(0, 14), 1.0, c, 1.6)
 	if [k, i] in [["schrein", 0], ["feuer", 1], ["feuer", 0], ["grab", 0]]:
