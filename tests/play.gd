@@ -96,6 +96,9 @@ func _process(dt: float) -> void:
 				"wrath": Core.walk = 0; for f in Core.foes: f.max = 1e15; f.hp = 4.9e14
 				"pack": # the third guardian with one last helper
 					Core.walk = 0; Core.foes[0].max = 1e15; Core.foes[0].hp = 4e14; Core.foes[0].wrath = true; Core.next_move = 9.0; var z := Core.foe("zombie", 0.4, 1.0, 1.9, false); z.rose = true; Core.foes.append(z); Core.focus = 1; game.stage.place_foes(1)
+				"truhe", "schrein", "grab", "wanderer", "feuer": Core.gold += 1e6; Core.encounter(w)
+				"nimm": Core.choose(1)
+				"gut": Core.choose(0)
 				"zoo": # one of each kind
 					Core.foes = []; for id in ["zombie", "antlion", "goblin", "wyvern_fire", "skeleton_mage"]: Core.foes.append(Core.foe(id, 1.2, 1.0, 1.6, false))
 					Core.foes[0].hp *= 0.4; Core.foes[4].blows = 1; Core.foes[3].blows = 2; Core.walk = 0; game.stage.clear_foes(); game.stage.place_foes()

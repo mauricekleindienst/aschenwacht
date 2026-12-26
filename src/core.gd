@@ -38,6 +38,16 @@ const MOVES := [["Grabhieb", "slam"], ["Säureatem", "breath"], ["Ruf der Meute"
 const WRATHS := [["Knochenpanzer", "Normale Angriffe richten nur noch halben Schaden an. Fähigkeiten dringen durch.", "bone"], ["Blutrausch", "Er schlägt ein Drittel schneller zu.", "fast"],
 	["Leitstier", "Seine Helfer schützen ihn. Fallen alle, steht er offen!", "pack"], ["Weißglut", "Seine großen Schläge kommen viel schneller.", "often"], ["Grabeskälte", "Eure Fähigkeiten laden langsamer nach.", "cold"],
 	["Seelenfluch", "Heilung wirkt nur noch halb so stark.", "curse"], ["Steinhaut", "Er erleidet ein Drittel weniger Schaden, außer er steht offen.", "stone"]]
+## What the party comes across between two waves: name, text, two ways to go on (name, what it brings, price in gold per foe). The first one is taken when nobody answers.
+const MEET_AT := 4
+const MEET_FOR := 20.0
+const FAVOR := 180.0
+const MEETS := {
+	truhe = ["Verschlossene Truhe", "Schwere Beschläge, Knochen ringsum. Jemand wollte sie nicht teilen.", [["Vorsichtig öffnen", "Gold und ein paar Splitter", 0], ["Aufbrechen", "Ein guter Fund, doch der Lärm weckt etwas", 0]]],
+	schrein = ["Vergessener Schrein", "Ein Hirsch aus Stein, älter als die Wacht. Hier brennt noch Licht.", [["Beten", "3 Minuten lang +20% Schaden", 0], ["Opfern", "Gold gegen einen guten Fund", 30]]],
+	grab = ["Grab eines Wächters", "Einer von uns. Sein Schwert liegt noch bei ihm.", [["Ehre erweisen", "Erfahrung für alle", 0], ["Schwert nehmen", "Ein guter Fund, kostet die Hälfte eures Lebens", 0]]],
+	wanderer = ["Verirrter Wanderer", "„Dort hinten schleppt einer einen Sack voll Gold. Ich schwöre es!“", [["Hinausbegleiten", "Splitter als Dank", 0], ["Dem Hinweis folgen", "Ein Schatzträger taucht auf", 0]]],
+	feuer = ["Altes Wachtfeuer", "Unter der Asche ist noch Glut.", [["Rasten", "Alle geheilt, Gefallene stehen auf", 0], ["Entfachen", "3 Minuten lang +20% Schaden, doch ein Anführer sieht das Licht", 0]]]}
 const STORY := {
 	1: [["marta", "Das Feuer der Wacht ist erloschen, Bran. Seitdem kommen sie aus den Gräbern."], ["marta", "Steig hinab und bring uns Glut zurück. Du wirst unterwegs nicht allein bleiben."]],
 	11: [["hedda", "Morvath war nur der Türsteher. Unter den Gräbern liegt etwas, das brütet."], ["hedda", "Runa kennt die Höhlen. Lasst sie voran, wenn es eng wird."]],
@@ -148,6 +158,8 @@ var heard := {}
 var opts := {sfx = 0.8, music = 0.7, auto = true, scrap = 1, push = true, upd = true, shake = true, numbers = true, buzz = true, eco = false, awake = false, fast = false, lang = ""}
 var persist := true
 var tune := {hp = 1.15, atk = 1.13, boss = 26.0, early = 1.8, bite = 1.1, wrath = 0.9}
+var meet := {} # what stands in the way right now: k, t
+var favor := 0.0 # seconds of blessing left, from a shrine or a fire
 var quiet := false # nobody is watching: collect no events
 # the running fight
 var foes: Array = []
@@ -172,7 +184,7 @@ func _ready() -> void:
 func reset_all() -> void:
 	duel = {}; relics = [0, 0, 0, 0, 0, 0, 0]; seals = {day = 0, n = 0}
 	gold = 0; shards = 0; ash = 0; stage = 1; best = 1; record = 1; runs = 0; party = [0]; lvl = [1, 1, 1, 1, 1, 1]; xp = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-	bag = []; boons = {}; trips = []; tasks = []; tasks_done = 0; tally = {}; feats = {}; daily = {day = 0, n = 0}; heard = {}; opts.push = true; seen = {}; goals = 0; grudge = 0; pity = [0, 0]; rate = 0; retry = 0; master = [-1, -1, -1, -1, -1, -1]
+	bag = []; boons = {}; trips = []; tasks = []; tasks_done = 0; tally = {}; feats = {}; daily = {day = 0, n = 0}; heard = {}; opts.push = true; seen = {}; goals = 0; grudge = 0; favor = 0; pity = [0, 0]; rate = 0; retry = 0; master = [-1, -1, -1, -1, -1, -1]
 	talent = range(6).map(func(_h): return [0, 0, 0, 0]); worn = range(6).map(func(_h): return [null, null, null])
 	orders = SKILLS.map(func(s): return s.map(func(k): return k[6]))
 	fill_tasks(); begin()
@@ -278,6 +290,7 @@ func refresh() -> void: # something about the heroes changed in the middle of a 
 		var s := stats(m.h); m.hp = m.hp / m.max * s.hp; m.max = s.hp; m.st = s
 
 func new_wave() -> void:
+	meet = {}
 	foes = []; focus = -1; fight = 0; guarded = false; windup = -1; next_move = 5.0; walk = 1.3
 	var B: Dictionary = BIOMES[biome()]
 	if stage % 10 == 0:
@@ -337,7 +350,7 @@ func hurt(i: int, v: float, m, el: String, skill := false, sure := false) -> voi
 	if o == "sturm" and m != null: v *= 0.85
 	if m != null:
 		if f.elite == "panzer" and not skill: v *= 0.4
-		v *= (1 + 0.03 * f.lore) * ((1.5 if fights(2, 1) else 1.3) if bless > 0 else 1.0) * rng.randf_range(0.92, 1.08)
+		v *= (1 + 0.03 * f.lore) * ((1.5 if fights(2, 1) else 1.3) if bless > 0 else 1.0) * (1.2 if favor > 0 else 1.0) * rng.randf_range(0.92, 1.08)
 		if f.boss: v *= lesson() * ((2.0 if skill else 1.5) if f.open > 0 else 1.0) # an interrupted guardian stands open
 		if f.boss and legend(m.h, "giant"): v *= 1.6
 		crit = sure or rng.randf() < m.st.crit
@@ -497,6 +510,10 @@ func tick() -> void:
 		retry -= TICK
 		if retry <= 0: opts.push = true
 	rate *= 1 - TICK / 60.0
+	if meet:
+		meet.t -= TICK; if meet.t <= 0: choose(0)
+		return
+	favor = maxf(0, favor - TICK)
 	if walk > 0: walk -= TICK; return
 	fight += TICK; bless -= TICK; haste -= TICK
 	for i in foes.size():
@@ -620,7 +637,10 @@ func cleared() -> void:
 	if duel: say({k = "clear", boss = true, clean = false, duel = duel.b}); leave_hall(true); return
 	wave += 1
 	for m in team: if m.up: m.hp = minf(m.max, m.hp + m.max * 0.12)
-	if stage % 10 != 0 and wave < 3: new_wave(); return
+	if stage % 10 != 0 and wave < 3:
+		if stage >= MEET_AT and (done("meet") == 0 or rng.randf() < 0.05): encounter("truhe" if done("meet") == 0 else MEETS.keys()[rng.randi() % MEETS.size()])
+		else: new_wave()
+		return
 	var clean: bool = stage % 10 == 0 and stage >= best and team.all(func(m): return m.up)
 	say({k = "clear", boss = stage % 10 == 0, clean = clean})
 	if stage % 10 == 0: grudge = 0
@@ -633,6 +653,31 @@ func cleared() -> void:
 		for h in 6: if HEROES[h].at == record: join(h)
 		if STORY.has(record) and not heard.has(record): heard[record] = true; if not quiet: said.emit(STORY[record])
 	begin()
+
+func encounter(k: String) -> void:
+	did("meet"); foes = []; focus = -1; meet = {k = k, t = MEET_FOR}
+	if quiet: choose(0)
+	else: say({k = "meet", m = k})
+
+func price(i: int) -> float:
+	return MEETS[meet.k][2][i][2] * foe_gold(stage)
+
+func choose(i: int) -> void:
+	if meet.is_empty() or gold < price(i): return
+	var k: String = meet.k; gold -= price(i); say({k = "fate", m = k, i = i})
+	match [k, i]:
+		["truhe", 0]: gold += foe_gold(stage) * 15; shards += 2 + stage / 20
+		["truhe", 1], ["schrein", 1]: drop(5.0)
+		["schrein", 0], ["feuer", 1]: favor = FAVOR
+		["grab", 0]: for h in 6: if known(h): learn(h, foe_xp(stage) * 14 * (1.0 if h in party else 0.6))
+		["grab", 1]:
+			drop(5.0); for m in team: m.hp = maxf(1, m.hp * 0.5) if m.up else m.hp
+		["wanderer", 0]: shards += 3 + stage / 15
+		["feuer", 0]: for m in team: m.up = true; m.hp = m.max
+	new_wave()
+	if [k, i] == ["wanderer", 1]: # he was right
+		var g := foe("goblin_runner", 2.6, 0.0, 9.0, false); g.flee = FLEES; foes[-1] = g; say({k = "bearer"})
+	elif [k, i] in [["truhe", 1], ["feuer", 1]] and foes.all(func(f): return f.elite == "") and foes[0].flee <= 0: crown(foes[0])
 
 func join(h: int) -> void:
 	lvl[h] = maxi(lvl[h], lvl[party[0]] - 1); say({k = "join", h = h})
@@ -878,7 +923,7 @@ func catch_up(sec: float) -> Dictionary:
 	quiet = false; events = []
 	return {sec = sec, gold = gold - g, stages = stage - s, levels = lvl[party[0]] - l, items = bag.size() - b}
 
-const KEYS := ["gold", "shards", "ash", "stage", "best", "record", "runs", "party", "lvl", "xp", "talent", "master", "orders", "worn", "bag", "boons", "trips", "tasks", "tasks_done", "opts", "retry", "tally", "feats", "daily", "goals", "seen", "grudge", "pity", "relics", "seals"]
+const KEYS := ["gold", "shards", "ash", "stage", "best", "record", "runs", "party", "lvl", "xp", "talent", "master", "orders", "worn", "bag", "boons", "trips", "tasks", "tasks_done", "opts", "retry", "tally", "feats", "daily", "goals", "favor", "seen", "grudge", "pity", "relics", "seals"]
 func pack() -> Dictionary:
 	var d := {v = 1, time = Time.get_unix_time_from_system(), heard = heard.keys()}
 	for k in KEYS: d[k] = get(k)
@@ -918,6 +963,7 @@ func sound(d: Dictionary) -> bool:
 	for k in ["party", "lvl", "xp", "talent", "orders", "worn", "bag", "trips", "tasks", "heard"]: if not d.get(k) is Array: return false
 	for k in ["boons", "opts"]: if not d.get(k) is Dictionary: return false
 	var num := func(v, lo: float, hi: float) -> bool: return v is float and v >= lo and v <= hi
+	if d.has("favor") and not num.call(d.favor, 0, FAVOR): return false
 	if d.has("grudge") and not num.call(d.grudge, 0, 1e6): return false
 	if d.has("pity") and not (d.pity is Array and d.pity.size() == 2 and d.pity.all(func(v): return num.call(v, 0, 1000))): return false
 	if d.has("relics") and not (d.relics is Array and d.relics.size() == 7 and d.relics.all(func(v): return num.call(v, 0, 1000))): return false
@@ -975,11 +1021,11 @@ func load_save() -> float:
 
 func apply(d: Dictionary) -> float:
 	duel = {}; relics = [0, 0, 0, 0, 0, 0, 0]; seals = {day = 0, n = 0}
-	tally = {}; feats = {}; daily = {day = 0, n = 0}; seen = {}; goals = 0; grudge = 0; pity = [0, 0]
+	tally = {}; feats = {}; daily = {day = 0, n = 0}; seen = {}; goals = 0; grudge = 0; favor = 0; pity = [0, 0]
 	for k in KEYS:
-		if not d.has(k) or k in ["gold", "opts", "xp", "retry"]: continue
+		if not d.has(k) or k in ["gold", "opts", "xp", "retry", "favor"]: continue
 		set(k, whole(d[k]))
-	gold = d.gold; xp = d.xp; retry = d.retry
+	favor = d.get("favor", 0.0); gold = d.gold; xp = d.xp; retry = d.retry
 	for k in d.opts: if opts.has(k): opts[k] = whole(d.opts[k], k in ["sfx", "music"])
 	if not d.has("seen") and record >= 10: for k in ["fight", "level", "edda", "tactic", "order", "talent", "forge"]: seen[k] = 1 # played before there was a guide
 	if not d.has("master"): master = [-1, -1, -1, -1, -1, -1]

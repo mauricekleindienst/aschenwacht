@@ -227,6 +227,26 @@ func card_intro() -> void: guide.prologue(step)
 func card_path() -> void: guide.path()
 func card_explain() -> void: guide.explain()
 
+func draw_meet(y: float) -> void: # something in the way, two answers, and time runs
+	var M: Array = Core.MEETS[Core.meet.k]; var k := clampf((Core.MEET_FOR - Core.meet.t) * 4, 0, 1); var r := Rect2(16, y - 14 * (1 - k), size.x - 32, 218)
+	draw_style_box(look("card"), r); label(Vector2(size.x / 2, r.position.y + 36), M[0], 28, GOLD, Db.font_title, 1, r.size.x - 30); label(Vector2(size.x / 2, r.position.y + 68), M[1], 21, INK, Db.font_text, 1, r.size.x - 30)
+	for i in 2:
+		var W: Array = M[2][i]; var w := (r.size.x - 42) / 2; var q := Rect2(r.position.x + 14 + (w + 14) * i, r.position.y + 86, w, 100); var can: bool = Core.gold >= Core.price(i); dip(q); plate(q, "btn" if can else "off")
+		label(Vector2(q.get_center().x, q.position.y + 34), W[0], 23, Color("fff4dc") if can else DIM, Db.font_title, 1, w - 16)
+		var lines := split_two(W[1], w - 20, 18)
+		for n in lines.size(): draw_string(Db.font_text, Vector2(q.position.x + 6, q.position.y + 60 + 22 * n), lines[n], HORIZONTAL_ALIGNMENT_CENTER, w - 12, 18, Color("ffe08a") if can else DIM)
+		if W[2] and lines.size() < 2: label(Vector2(q.get_center().x, q.position.y + 82), Db.t("Kostet %s Gold") % Core.short(Core.price(i)), 18, GOLD if can else Color("d07050"), Db.font_text, 1, w - 16)
+		lay(lay_o, lay_z); if k == 1: area(q, func(): Core.choose(i))
+	Ui.meter(self, Rect2(r.position.x + 14, r.end.y - 22, r.size.x - 28, 9), Core.meet.t / Core.MEET_FOR, Color("b8893a"))
+
+func split_two(tx: String, w: float, fs: int) -> Array: # one line, or two of about the same length
+	tx = Db.t(tx); if Db.font_text.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= w: return [tx]
+	var W := tx.split(" "); var best := [tx]; var least := 1e9
+	for i in range(1, W.size()):
+		var two := [" ".join(W.slice(0, i)), " ".join(W.slice(i))]; var wide: float = two.map(func(q): return Db.font_text.get_string_size(q, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x).max()
+		if wide < least: least = wide; best = two
+	return best
+
 func draw_top() -> void:
 	var y := inset.y; var cx := size.x / 2
 	draw_polygon([Vector2(0, 0), Vector2(size.x, 0), Vector2(size.x, y + 150), Vector2(0, y + 150)], [Color(0, 0, 0, 0.75), Color(0, 0, 0, 0.75), Color(0, 0, 0, 0), Color(0, 0, 0, 0)])
@@ -245,6 +265,8 @@ func draw_top() -> void:
 	else:
 		label(Vector2(cx, y + 70), B.n, 21, DIM, Db.font_text, 1)
 		for i in 3: draw_circle(Vector2(cx - 18 + i * 18, y + 88), 5, GOLD if i < Core.wave else Color(1, 1, 1, 0.2))
+	if Core.meet: draw_meet(y + 62); return
+	if Core.favor > 0: label(Vector2(16, y + (184 if Core.runs > 0 else 132)), Db.t("Segen %d:%02d") % [int(Core.favor) / 60, int(Core.favor) % 60], 19, Color("ffe08a"))
 	var om := Core.omen()
 	if om: var q := Rect2(size.x - 190, y + 112, 176, 44); chip(q, Core.OMENS[om][0], false, func(): over = {k = "omen", o = om})
 	if Core.runs > 0: chip(Rect2(14, y + 112, 76, 44), "2×" if Core.opts.fast else "1×", Core.opts.fast, func(): Core.opts.fast = not Core.opts.fast)

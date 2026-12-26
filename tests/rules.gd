@@ -107,6 +107,16 @@ func _ready() -> void:
 	Core.reset_all(); Core.begin(); Core.walk = 0; Core.rng.seed = 3 # the first foe leaves a blade, the fifth something to wear
 	for i in 5: Core.foes = [Core.foe("skeleton", 1.0, 1.0, 1.9, false)]; Core.hurt(0, 1e9, null, "stahl"); if i == 0: ok(Core.worn[0][0] != null and Core.worn[0][0].r == 1, "erste Klinge")
 	ok(Core.worn[0][1] != null, "erste Ruestung")
+	# things met on the way: both answers do something, silence takes the first, and time away never waits
+	for k in Core.MEETS: for i in 2:
+		setup(24, 60); Core.quiet = false; Core.gold = 1e9; Core.team[0].hp = Core.team[0].max * 0.6; Core.team[1].up = false; Core.encounter(k); ok(Core.meet.k == k and Core.foes.is_empty(), "Begegnung %s" % k)
+		var had := [Core.gold, Core.shards, Core.bag.size() + Core.worn[0].count(null), Core.xp.duplicate(), Core.lvl.duplicate(), Core.favor, Core.team[0].hp]; Core.events = []
+		if i: Core.choose(1)
+		else: for q in 201: Core.tick()
+		ok(Core.meet.is_empty() and Core.foes.size() > 0, "Es geht weiter %s" % k)
+		ok(had != [Core.gold, Core.shards, Core.bag.size() + Core.worn[0].count(null), Core.xp, Core.lvl, Core.favor, Core.team[0].hp] or Core.foes.any(func(f): return f.flee > 0) or Core.events.any(func(e): return e.k == "loot"), "Antwort %s %d wirkt" % [k, i])
+	setup(24, 60); Core.quiet = false; Core.encounter("schrein"); Core.gold = 0.0; Core.choose(1); ok(not Core.meet.is_empty(), "ohne Gold kein Opfer"); Core.toggle_party(3); ok(Core.meet.is_empty() == (Core.foes.size() > 0), "Gruppe wechseln")
+	setup(24, 60); Core.encounter("schrein"); ok(Core.meet.is_empty() and Core.favor > 0, "in Abwesenheit sofort"); var fav := Core.read(JSON.stringify(Core.pack(), "", false, true)); ok(not fav.is_empty() and Core.apply(fav) >= 0 and Core.favor > 100, "Segen gesichert"); fav.erase("favor"); ok(Core.sound(fav) and Core.apply(fav) >= 0 and Core.favor == 0, "alter Stand ohne Segen"); Core.events = []
 	# every kind has its own way
 	var wave := func(id: String, n: int) -> void:
 		setup(25, 60); Core.walk = 0; Core.foes = []; for i in n: Core.foes.append(Core.foe(id, 1.0, 1.0, 1.9, false))

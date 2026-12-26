@@ -24,6 +24,7 @@ var amb := CanvasModulate.new()
 var rows := {}
 var heroes := {} # hero -> figure
 var foes: Array = []
+var stand: Array = [] # what the party has come upon
 var extra: Array = [] # passing effects
 var light_tex: GradientTexture2D
 var flames: Array = []
@@ -33,6 +34,7 @@ var shake := 0.0
 var center := Vector2(360, 330)
 var zoom := 1.75
 var tm := 0.0
+var extra_still: Array = [] # somebody who stands there and breathes
 var lane := 0
 var react_t := 0.0
 var mark_node := Node2D.new()
@@ -150,7 +152,11 @@ func later(s: float, f: Callable) -> void:
 
 func show_now(e: Dictionary) -> void:
 	match e.k:
-		"wave": goal += 5.0; clear_foes(); scenery(); line_up(); place_foes()
+		"wave":
+			goal += 5.0; clear_foes(); scenery(); line_up(); place_foes(); var old := stand; stand = []
+			later(3.5, func(): for q in old: if is_instance_valid(q): q.queue_free())
+		"meet": goal += 5.0; clear_foes(); scenery(); line_up(); come_upon(e.m)
+		"fate": answer(e.m, e.i)
 		"party", "join": line_up()
 		"adds":
 			var n := foes.size(); place_foes(n)
@@ -480,9 +486,42 @@ func number(at: Vector2, tx: String, c: Color, big: bool) -> void:
 	at.x += (clampf(x, half, maxf(half, center.x * 2 - half)) - x) / zoom
 	var s := Spark.make("text", at, 0.8, c); s.text = tx if tx[0] in "+0123456789" else Db.t(tx); s.big = big; s.wide = half; top.add_child(s)
 
-func tile(id: int, x: float, y: float, to: Node2D) -> Sprite2D:
-	var a: Array = Db.tiles[B.t][str(id)]; var s := Sprite2D.new()
-	s.texture = Db.tex("tiles_" + B.t); s.region_enabled = true; s.region_filter_clip_enabled = true
+const FIND := Vector2(4.9, -2.6) # where it stands, beside the way
+const THING := {truhe = 288, schrein = 197, grab = 129, feuer = 151}
+func come_upon(k: String) -> void:
+	gone_by(); var spot := FIND - Vector2(0, goal); var at := ActorSprite.iso(spot); var c: Color = {truhe = Color("ffcf6a"), schrein = Color("8fd8ff"), grab = Color("c8c0ff"), wanderer = Color("ffe0b0"), feuer = Color("ff9a48")}[k]
+	if k == "wanderer":
+		var a := ActorSprite.new(); var L: Array = LOOK[2]; a.layers = L[1].duplicate(); a.layers.erase("main"); a.ref = Db.anims[L[0] + "default_chest"]; a.tint = Color(0.95, 0.8, 0.62); a.dir = 7; a.play("stance"); a.pos = spot; a.animate(0); ents.add_child(a); stand.append(a); extra_still.append(a)
+	else:
+		var s := tile(THING[k], spot.x - 0.5, spot.y - 0.5, ents, "dungeon"); s.scale = Vector2(1.35, 1.35) if k != "feuer" else Vector2(1.7, 1.7); stand.append(s)
+	var l := light(c, 1.2, 1.5); l.position = at - Vector2(0, 20); ents.add_child(l); var g := glow(at - Vector2(0, 16), Color(c, 0.35), 0.5); top.add_child(g); stand += [l, g]
+	if k == "schrein": for x in [-34, 34]: var f := flame(at + Vector2(x, 2), 0.45, c); top.add_child(f); stand.append(f)
+	if k == "feuer": var f := flame(at - Vector2(0, 16), 0.4, Color("c05020")); top.add_child(f); stand.append(f)
+	Snd.play("level_up", -10)
+
+func gone_by() -> void:
+	for q in stand: if is_instance_valid(q): q.queue_free()
+	stand = []; extra_still = []
+
+func answer(k: String, i: int) -> void:
+	if stand.is_empty() or not is_instance_valid(stand[0]): return
+	var at: Vector2 = stand[0].position; var c := Color("ffd98a")
+	match k:
+		"truhe":
+			var a: Array = Db.tiles.dungeon["289"]; var s: Sprite2D = stand[0]; s.region_rect = Rect2(a[0], a[1], a[2], a[3]); s.offset = Vector2(-a[4], -a[5]); Snd.play("inventory_metal"); Snd.play("inventory_coins", 2); spray(at - Vector2(0, 26), c, 24, 1.8); spark("rays", at - Vector2(0, 20), 1.0, c, 1.6)
+			if i: shake = 12; Snd.play("quake", -4)
+		"schrein": c = Color("8fd8ff"); spark("beam", at, 1.0, c, 1.8); Snd.play("heal")
+		"grab":
+			c = Color("c8c0ff"); spark("rays", at - Vector2(0, 40), 1.2, c, 1.8); Snd.play("shield"); if i: shake = 10; Snd.play("erwachen")
+		"wanderer": Snd.play("inventory_coins")
+		"feuer": c = B.torch; spark("dome" if i == 0 else "beam", at, 1.0, c, 2.0); var f := flame(at - Vector2(0, 16), 1.7 if i else 1.0, c); top.add_child(f); stand.append(f); Snd.play("burn")
+	spark("ring", at, 0.7, c, 2.6); spark("motes", at - Vector2(0, 14), 1.0, c, 1.6)
+	if [k, i] in [["schrein", 0], ["feuer", 1], ["feuer", 0], ["grab", 0]]:
+		for h in heroes: spark("motes", heroes[h].position - Vector2(0, 10), 0.9, c, 1.1); spark("ring", heroes[h].position, 0.6, c, 1.0)
+
+func tile(id: int, x: float, y: float, to: Node2D, set_of: String = B.t) -> Sprite2D:
+	var a: Array = Db.tiles[set_of][str(id)]; var s := Sprite2D.new()
+	s.texture = Db.tex("tiles_" + set_of); s.region_enabled = true; s.region_filter_clip_enabled = true
 	s.region_rect = Rect2(a[0], a[1], a[2], a[3]); s.centered = false; s.offset = Vector2(-a[4], -a[5]); s.position = ActorSprite.iso(Vector2(x + 0.5, y + 0.5))
 	to.add_child(s); return s
 
@@ -657,6 +696,7 @@ func _process(dt: float) -> void:
 		if a is ActorSprite and a.has_meta("dead"):
 			var sl: Vector2 = a.get_meta("slide", Vector2.ZERO); a.pos += sl * dt; a.set_meta("slide", sl * exp(-5 * dt)); a.animate(dt)
 			if a.pos.y > -way + 6: a.queue_free()
+	for a in extra_still: if is_instance_valid(a): a.animate(dt)
 	for a in extra.duplicate(): a.animate(dt); if a.progress() >= 1: extra.erase(a); a.queue_free()
 	scale = Vector2(zoom, zoom)
 	position = center - ActorSprite.iso(Vector2(3.3, -1.7 - way)) * zoom + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake * float(Core.opts.shake)
