@@ -14,7 +14,7 @@ func _init(hud: Hud) -> void:
 func page() -> void:
 	var W := h.size.x; var y := h.y0 + 76
 	if Core.record < Core.LAB_AT:
-		h.label(Vector2(W / 2, h.y0 + 250), "Das Labyrinth", 34, Hud.DIM, Db.font_title, 1); h.para(Vector2(60, h.y0 + 300), W - 120, Db.t("Ab Ebene %d öffnet sich ein Labyrinth mit neun Räumen. Wer es besiegt, steigt auf: Jeder Held wählt eine von zwei Klassen.") % Core.LAB_AT, 23, Hud.DIM); return
+		h.pages.locked("Das Labyrinth", Core.LAB_AT, Db.t("Neun Räume ohne Rast. Wer sie besiegt, steigt auf: Jeder Held wählt eine von zwei Klassen."), "maze"); return
 	h.label(Vector2(24, y + 22), "Neun Räume ohne Rast. Der Baumeister wartet dreimal.", 20, Hud.DIM, Db.font_text, 0, W - 240)
 	for i in Core.KEYS_MAX: key(Vector2(W - 36 - i * 34, y + 14), i < Core.keys)
 	var from := maxi(1, Core.maze - 1); if Core.lab: run(Rect2(18, y + 40, W - 36, 270))

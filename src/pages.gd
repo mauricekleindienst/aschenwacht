@@ -87,10 +87,41 @@ func beasts() -> void:
 	Ui.meter(h, Rect2(x, b.position.y + 48, b.size.x - 40, 15), 1.0 if k == 5 else float(n) / Core.RANKS[k], Color("d0502c"))
 	h.label(Vector2(x, b.position.y + 95), "Jeder Rang: +3% Schaden gegen diese Art", 20, Hud.DIM, Db.font_text, 0, 440); h.label(Vector2(b.end.x - 20, b.position.y + 95), Core.short(n) + ("" if k == 5 else " / " + Core.short(Core.RANKS[k])), 21, Hud.INK, Db.font_text, 2); still()
 
+# --- what is still closed ----------------------------------------------------------------------
+## A look through the keyhole: a picture of what waits, how far it still is, what it is good for.
+func locked(title: String, at: int, about: String, what: String) -> void:
+	var r := Rect2(18, h.y0 + 80, h.size.x - 36, 218); var mid := r.get_center(); h.box(r, 0.7)
+	match what:
+		"hall":
+			shine(mid + Vector2(0, 40), Vector2(620, 240), Color(1, 0.55, 0.25, 0.4))
+			for i in [0, 1, 5, 6, 2, 4, 3]:
+				var x: float = (i - 3) * 92.0; h.beast(Core.BIOMES[i].boss, Vector2(mid.x + x, r.end.y - 34 - absf(x) * 0.16), 150 - absf(x) * 0.26, 1.7)
+		"maze":
+			shine(mid, Vector2(640, 260), Color(0.5, 0.65, 1, 0.3)); var P := PackedVector2Array()
+			for i in 9: P.append(Vector2(r.position.x + 56 + i * (r.size.x - 112) / 8, mid.y + (34 if i % 2 else -30)))
+			h.draw_polyline(P, Color("5a5468"), 6, true)
+			for i in 9: medal(P[i], 27 if i % 3 < 2 else 36, Ui.t("sp_" + ["guard", "wall_n", "whirl"][i % 3]), i % 3 == 2, RIM[2] if i % 3 < 2 else RIM[4])
+		"maps":
+			h.draw_texture_rect(Ui.t("parchment"), r.grow(-8), false, Color(0.62, 0.54, 0.44)); var P := PackedVector2Array(); var q := r.grow_individual(-50, -34, -50, -34)
+			for p in Trek.PLACES: P.append(q.position + Vector2(p[2], p[3]) * q.size)
+			h.draw_polyline(P, Color("3a2618", 0.75), 4, true)
+			for i in P.size(): h.draw_circle(P[i], 13, Color("2a1a10"), true, -1, true); h.draw_circle(P[i], 9, Core.BIOMES[Trek.PLACES[i][1]].torch.darkened(0.15), true, -1, true)
+		_:
+			h.road_book.land(r.grow(-6), 0 if what == "camp" else 2, 0); shine(mid + Vector2(0, 66), Vector2(300, 130), Color(1, 0.6, 0.2, 0.9)); if what == "shop": shine(mid + Vector2(0, 30), Vector2(460, 260), Color(1, 0.75, 0.4, 0.8))
+			if what == "camp": for i in 4: h.road_book.figure([0, 1, 2, 4][i], Vector2(mid.x + [-130, -62, 66, 132][i], r.end.y - 26), 1.5, "stance", [5, 5, 6, 6][i], h.t)
+			if what == "camp":
+				var f := Vector2(mid.x + 2, r.end.y - 26); for s in [-1, 1]: h.draw_line(f + Vector2(-20 * s, 3), f + Vector2(18 * s, -7), Color("4a2c18"), 7, true)
+				for i in 3: var k: float = 1 - i * 0.3; var u := sin(h.t * (7 + i * 2) + i) * 4 * k; h.draw_colored_polygon(PackedVector2Array([f + Vector2(-15 * k, -4), f + Vector2(-13 * k, -20 * k), f + Vector2(u, -58 * k + u), f + Vector2(12 * k, -22 * k), f + Vector2(15 * k, -4)]), [Color("e8541c"), Color("ff9a30"), Color("ffe48a")][i])
+			else: h.beast("goblin_runner", Vector2(mid.x, r.end.y - 24), 130, 2.0)
+	var fr := r.grow(-2); h.draw_polygon([fr.position, Vector2(fr.end.x, fr.position.y), fr.end, Vector2(fr.position.x, fr.end.y)], [Color(0.03, 0.02, 0.05, 0.25), Color(0.03, 0.02, 0.05, 0.25), Color(0.03, 0.02, 0.05, 0.45), Color(0.03, 0.02, 0.05, 0.45)])
+	h.label(Vector2(mid.x, r.end.y + 48), title, 34, Color("fff0d0"), Db.font_title, 1)
+	Ui.meter(h, Rect2(mid.x - 170, r.end.y + 68, 340, 16), float(Core.record) / at, Hud.GOLD); h.label(Vector2(mid.x, r.end.y + 114), Db.t("Öffnet sich auf Ebene %d. Ihr wart schon auf %d.") % [at, Core.record], 21, Hud.GOLD, Db.font_text, 1, h.size.x - 60)
+	h.draw_multiline_string(Db.font_text, Vector2(60, r.end.y + 154), about, HORIZONTAL_ALIGNMENT_CENTER, h.size.x - 120, 23, 4, Hud.INK)
+
 # --- hall of the guardians ---------------------------------------------------------------------
 func hall() -> void:
 	if Core.record < Core.HALL_AT:
-		h.label(Vector2(h.size.x / 2, h.y0 + 250), "Halle der Wächter", 34, Hud.DIM, Db.font_title, 1); h.para(Vector2(60, h.y0 + 300), h.size.x - 120, Db.t("Ab Ebene %d fordert ihr besiegte Wächter erneut heraus. Jeder Sieg bringt Kraft, die für immer bleibt.") % Core.HALL_AT, 23, Hud.DIM); return
+		locked("Halle der Wächter", Core.HALL_AT, Db.t("Fordert besiegte Wächter erneut heraus. Jeder Sieg bringt Kraft, die für immer bleibt."), "hall"); return
 	var y := h.y0 + 76; var w := (h.size.x - 36) / 7; var left := Core.seals_left()
 	for b in 7:
 		var r := Rect2(18 + w * b, y, w, 112).grow(-3); var open := Core.beaten(b); h.dip(r); Ui.skin(h, "slot4" if b == foe else "slot0", r)

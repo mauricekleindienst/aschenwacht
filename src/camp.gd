@@ -20,7 +20,7 @@ func can() -> bool:
 	return Core.record >= Core.CAMP_AT and range(6).any(func(i): return Core.camp[i] < Core.CAMP[i][2] and Core.gold >= Core.camp_cost(i))
 
 func wait(tx: String, at: int, about: String) -> void:
-	h.label(Vector2(h.size.x / 2, h.y0 + 250), tx, 34, Hud.DIM, Db.font_title, 1); h.label(Vector2(h.size.x / 2, h.y0 + 292), Db.t("ab Ebene %d") % at, 24, Hud.GOLD, Db.font_text, 1); h.para(Vector2(90, h.y0 + 340), h.size.x - 180, about, 23, Hud.DIM)
+	h.pages.locked(tx, at, Db.t(about), "camp" if at == Core.CAMP_AT else "shop")
 
 func price(c: Vector2, v: float, on: bool, fs := 23) -> void: # a coin and a number, centred
 	var tx := Core.short(v); var w := Db.font_text.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x; var x := c.x - (w + 30) / 2

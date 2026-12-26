@@ -1523,3 +1523,8 @@ Eure Abstiege|Your descents
 Gefährliche Wege gemeistert: %d|Dangerous ways mastered: %d
 Abstieg %d|Descent %d
 +%d Asche|+%d ash
+Fordert besiegte Wächter erneut heraus. Jeder Sieg bringt Kraft, die für immer bleibt.|Challenge beaten guardians again. Every win brings strength that stays forever.
+Neun Räume ohne Rast. Wer sie besiegt, steigt auf: Jeder Held wählt eine von zwei Klassen.|Nine rooms without rest. Beat them and you ascend: every hero chooses one of two classes.
+Karten führen an Orte jenseits des Abstiegs. Dort liegen die Fragmente, mit denen ihr die alten Herrscher ruft.|Maps lead to places beyond the descent. There you find the fragments that call the old lords.
+Öffnet sich auf Ebene %d. Ihr wart schon auf %d.|Opens on floor %d. You have reached %d.
+sicher in %d Funden|certain within %d finds

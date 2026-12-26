@@ -118,6 +118,21 @@ func map() -> void:
 		if q.k == Stars.START: var r: float = R[q.k] * zoom * 0.86; Ui.disc(h, P[n], r, Ui.t("sp_" + Core.SKILLS[q.s][0][7]), Color.WHITE if q.s == who else Color(0.45, 0.45, 0.5)); if zoom > 0.6: h.label(P[n] + Vector2(0, 40 * zoom + 20), Core.HEROES[q.s].n, 19, Color("fff0d0") if q.s == who else Hud.DIM, Db.font_title, 1)
 		elif zoom > 0.8 and q.k in [Stars.NAMED, Stars.TURN]: h.label(P[n] + Vector2(0, R[q.k] * zoom + 18), q.n, 16, Color("ffe8b0") if have.has(n) else Hud.DIM, Db.font_text, 1)
 	if have.has(0) and Core.tree[who].count(0) > 1: h.label(P[0] + Vector2(24, 34) * zoom, "×%d" % Core.tree[who].count(0), 20, Hud.GOLD)
+## The part of the sky around somebody's own stars, small, for the page before the map.
+func small(v: Rect2, who_: int) -> void:
+	if sheet == null: paint()
+	h.draw_rect(v, Color("0c0a12")); var have := Core.learned(who_); var mid: Vector2 = Stars.N[Stars.starts[who_]].p * 0.72; var u := 17.0; var dim := PackedVector2Array(); var lit := PackedVector2Array(); var P: Array = Stars.N.map(func(q): return v.get_center() + (q.p - mid) * u); var w := v.grow(-7)
+	for a in Stars.N.size(): for b in Stars.L[a]:
+		if b < a or not (w.has_point(P[a]) and w.has_point(P[b])): continue
+		var to := lit if have.has(a) and have.has(b) else dim; to.append(P[a]); to.append(P[b])
+	if dim: h.draw_multiline(dim, Color("3e384c"), 1.5)
+	if lit: h.draw_multiline(lit, Color("ffd890"), 2.5)
+	for n in Stars.N.size():
+		if not w.has_point(P[n]): continue
+		var q: Dictionary = Stars.N[n]; var r: float = [3.4, 5.0, 6.5, 8.0, 7.0][q.k]; var c: Color = Core.EL[Core.HEROES[q.s].el] if q.s >= 0 else Color("ffc860")
+		if have.has(n): put(P[n], r * 2.6, 128, Color(c, 0.6)); put(P[n], r, 0, c.lightened(0.25))
+		else: put(P[n], r, 0, Color("565066") if q.k == Stars.SMALL else c.darkened(0.5))
+	h.draw_rect(v, Color("4a4754"), false, 1.5)
 func put(c: Vector2, r: float, x: int, col: Color) -> void:
 	h.draw_texture_rect_region(sheet, Rect2(c - Vector2(r, r), Vector2(r, r) * 2), Rect2(x, 0, 64, 64), col)
 

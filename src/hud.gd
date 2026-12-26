@@ -363,12 +363,12 @@ func draw_top() -> void:
 	if Core.runs > 0: chip(Rect2(14, y + 112, 76, 44), "2×" if Core.opts.fast else "1×", Core.opts.fast, func(): Core.opts.fast = not Core.opts.fast)
 	if Core.duel: chip(Rect2(size.x - 150, y + 112, 136, 44), "Aufgeben", false, func(): Core.leave_hall(false))
 	elif not Core.opts.push and not Core.lab and not Core.trek:
-		button(Rect2(cx - 155, y + 112, 310, 56), "Vorrücken", true, func(): Core.opts.push = true, Db.t("von selbst in %d s") % ceili(Core.retry) if Core.retry > 0 else "ihr sammelt hier Kraft")
+		button(Rect2(cx - 155, y + 108, 310, 68), "Vorrücken", true, func(): Core.opts.push = true, Db.t("von selbst in %d s") % ceili(Core.retry) if Core.retry > 0 else "ihr sammelt hier Kraft")
 	for i in notes.size(): label(Vector2(size.x - 18, y0 - 74 - i * 27), notes[i][0], 20, Color(notes[i][1], minf(1, notes[i][2])), Db.font_text, 2, size.x * 0.7)
 	if land[4] < 3.6: draw_land()
 	elif ban[3] < 2.6:
 		var a := minf(1, ban[3] * 5) * clampf((2.6 - ban[3]) * 2, 0, 1)
-		var z := 1 + 0.6 * pow(maxf(0, 1 - ban[3] / 0.22), 2); var by := y + 218; var wide := size.x * 0.5 * minf(1, ban[3] / 0.25)
+		var z := 1 + 0.6 * pow(maxf(0, 1 - ban[3] / 0.22), 2); var by := y + (218 if Core.opts.push or Core.lab or Core.trek or Core.duel else 256); var wide := size.x * 0.5 * minf(1, ban[3] / 0.25)
 		draw_polygon([Vector2(cx - wide, by - 54), Vector2(cx, by - 54), Vector2(cx + wide, by - 54), Vector2(cx + wide, by + 50), Vector2(cx, by + 50), Vector2(cx - wide, by + 50)], [Color(0, 0, 0, 0), Color(0, 0, 0, 0.75 * a), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.75 * a), Color(0, 0, 0, 0)])
 		for v in [by - 54, by + 50]: draw_polygon([Vector2(cx - wide, v), Vector2(cx, v - 1.5), Vector2(cx + wide, v), Vector2(cx, v + 1.5)], [Color(ban[2], 0), Color(ban[2], a), Color(ban[2], 0), Color(ban[2], a)])
 		draw_set_transform(Vector2(cx, by) * (1 - z), 0, Vector2(z, z)); label(Vector2(cx, by - 6), ban[0], 46, Color(ban[2], a), Db.font_title, 1, size.x - 40); draw_set_transform(Vector2.ZERO); label(Vector2(cx, by + 30), ban[1], 23, Color(INK, a), Db.font_text, 1, size.x - 40)
@@ -510,15 +510,18 @@ func todo(h: int) -> bool: # talents or a mastery to choose
 
 func talents(y: float) -> void:
 	var H: Dictionary = Core.HEROES[sel]; var pts := Core.points(sel) if Core.known(sel) else 0
-	var n: int = Core.tree[sel].size(); var r0 := Rect2(18, y, size.x - 36, 128); box(r0); var turns: Array = Core.tree[sel].filter(func(q): return Stars.N[q].k == Stars.TURN); var named: Array = Core.tree[sel].filter(func(q): return Stars.N[q].k == Stars.NAMED)
-	label(r0.position + Vector2(16, 34), Db.t("%d Punkte frei") % pts if pts != 1 else "1 Punkt frei", 25, GOLD if pts else INK, Db.font_title); label(Vector2(r0.end.x - 16, y + 32), Db.t("%d gelernt") % n, 20, DIM, Db.font_text, 2)
+	var n: int = Core.tree[sel].size(); var r0 := Rect2(18, y, size.x - 36, 164); box(r0); var turns: Array = Core.tree[sel].filter(func(q): return Stars.N[q].k == Stars.TURN); var named: Array = Core.tree[sel].filter(func(q): return Stars.N[q].k == Stars.NAMED)
+	var pic := Rect2(r0.end.x - 268, r0.position.y + 8, 260, 148); stars.small(pic, sel); if Core.known(sel): var hs := sel; area(pic, func(): stars.open(hs))
+	label(r0.position + Vector2(16, 36), Db.t("%d Punkte frei") % pts if pts != 1 else "1 Punkt frei", 26, GOLD if pts else INK, Db.font_title); label(r0.position + Vector2(384, 34), Db.t("%d gelernt") % n, 19, DIM, Db.font_text, 2)
 	var sum: Array = []
-	for k in Core.AFFIX: if Core.gain(sel, k) > 0: sum.append(percent(k, Core.gain(sel, k)))
-	draw_multiline_string(Db.font_text, r0.position + Vector2(16, 60), "  ".join(sum) if sum else Db.t("Noch nichts gelernt. Alle zwei Stufen gibt es einen Punkt."), HORIZONTAL_ALIGNMENT_LEFT, r0.size.x - 32, 17, 4, Color("a8c4ff") if sum else DIM)
-	mark("plus", Rect2(18, y + 136, (size.x - 44) * 0.6, 62)); button(Rect2(18, y + 136, (size.x - 44) * 0.6, 62), "Talentbaum", Core.known(sel), func(): stars.open(sel))
-	button(Rect2(26 + (size.x - 44) * 0.6, y + 136, (size.x - 44) * 0.4, 62), "Selbst verteilen", pts > 0, func(): Core.spend(sel); cheer(); Snd.play("stein"))
-	var wide := Db.t("Wendepunkt: %s") % Db.t(Stars.N[turns[0]].n) if turns else (Db.t("Zuletzt: %s") % Db.t(Stars.N[named[-1]].n) if named else ""); if wide: label(Vector2(24, y + 236), wide, 21, GOLD if turns else INK, Db.font_text, 0, size.x - 48)
-	else: label(Vector2(24, y + 236), "Am Rand des Baums warten sechs Wendepunkte.", 20, DIM)
+	for k in Core.AFFIX: if Core.gain(sel, k) > 0: sum.append([percent(k, Core.gain(sel, k)), Core.gain(sel, k)])
+	sum.sort_custom(func(p, q): return p[1] > q[1])
+	for i in mini(4, sum.size()): label(r0.position + Vector2(16, 70 + i * 26), sum[i][0], 20, Color("a8c4ff"), Db.font_text, 0, 370)
+	if sum.is_empty(): para(r0.position + Vector2(16, 72), 360, Db.t("Noch nichts gelernt. Alle zwei Stufen gibt es einen Punkt."), 20, DIM, 3)
+	mark("plus", Rect2(18, y + 172, (size.x - 44) * 0.6, 62)); button(Rect2(18, y + 172, (size.x - 44) * 0.6, 62), "Talentbaum", Core.known(sel), func(): stars.open(sel))
+	button(Rect2(26 + (size.x - 44) * 0.6, y + 172, (size.x - 44) * 0.4, 62), "Selbst verteilen", pts > 0, func(): Core.spend(sel); cheer(); Snd.play("stein"))
+	var wide := Db.t("Wendepunkt: %s") % Db.t(Stars.N[turns[0]].n) if turns else (Db.t("Zuletzt: %s") % Db.t(Stars.N[named[-1]].n) if named else ""); if wide: label(Vector2(24, y + 256), wide, 21, GOLD if turns else INK, Db.font_text, 0, size.x - 48)
+	else: label(Vector2(24, y + 256), "Am Rand des Baums warten sechs Wendepunkte.", 20, DIM)
 	var open: bool = Core.known(sel) and Core.lvl[sel] >= Core.MASTER_AT; var h := sel
 	mark("master", Rect2(18, y + 266, size.x - 36, 88))
 	for i in 2: # one of the two, changed at will
@@ -563,7 +566,12 @@ func draw_loot() -> void:
 	var w := (size.x - 36) / 8
 	var few: bool = Core.bag.size() <= 16
 	if few: # room to show what the party wears
-		if Core.bag.is_empty(): label(Vector2(size.x / 2, y0 + 164), "Noch leer. Besseres legen eure Helden gleich an.", 21, DIM, Db.font_text, 1, size.x - 60)
+		if Core.bag.is_empty(): # nothing to sort: how far it is to something great
+			label(Vector2(size.x / 2, y0 + 108), "Noch leer. Besseres legen eure Helden gleich an.", 20, DIM, Db.font_text, 1, size.x - 60)
+			for i in 2:
+				var b := Rect2(18 + i * (size.x - 31) / 2, y0 + 126, (size.x - 41) / 2, 108); Ui.skin(self, "card", b); var c: Color = Core.RARITY[3 + i][1]; var most: int = [25, 100][i]; var have := mini(Core.pity[i], most)
+				pages.shine(b.position + Vector2(48, 54), Vector2(130, 130), Color(c, 0.5)); draw_texture_rect(Ui.t("nav_loot"), Rect2(b.position + Vector2(20, 26), Vector2(56, 56)), false, c.lerp(Color.WHITE, 0.3))
+				label(b.position + Vector2(96, 38), Core.RARITY[3 + i][0], 23, c, Db.font_title); label(b.position + Vector2(96, 64), Db.t("sicher in %d Funden") % maxi(1, most - have), 18, INK, Db.font_text, 0, b.size.x - 106); Ui.meter(self, Rect2(b.position + Vector2(96, 78), Vector2(b.size.x - 114, 12)), float(have) / most, c)
 		for n in Core.party.size():
 			var i: int = Core.party[n]; var bw := (size.x - 36 - 5) / (2.0 if Core.party.size() > 1 else 1.0); var b := Rect2(18 + (bw + 5) * (n % 2), y0 + 246 + 84 * (n / 2), bw - 2, 79); Ui.skin(self, "card", b)
 			var fr := Rect2(b.position + Vector2(8, 8), Vector2(58, 63)); face(fr, i); area(Rect2(b.position, Vector2(72, 79)), func(): tab = "group"; page = 0; sel = i)
@@ -590,7 +598,7 @@ func draw_loot() -> void:
 		Core.bag = keep; if n: Snd.play("inventory_metal"); note(Db.t("%d Stücke zerlegt") % n), "außer Episch und Legendär")
 	label(Vector2(24, y + 98), "Besseres selbst anlegen", 21); chip(Rect2(300, y + 72, 90, 40), "ja" if Core.opts.auto else "nein", Core.opts.auto, func(): Core.opts.auto = not Core.opts.auto)
 	label(Vector2(410, y + 98), "Gleich zerlegen", 21); chip(Rect2(size.x - 18 - 138, y + 72, 138, 40), ["nichts", "Gewöhnlich", "bis Magisch", "bis Selten"][Core.opts.scrap], Core.opts.scrap > 0, func(): Core.opts.scrap = (Core.opts.scrap + 1) % 4)
-	label(Vector2(size.x / 2, y + 134), Db.t("Sicher episch in höchstens %d Funden, legendär in %d.") % [maxi(1, 25 - Core.pity[0]), maxi(1, 100 - Core.pity[1])], 20, DIM, Db.font_text, 1)
+	if Core.bag: label(Vector2(size.x / 2, y + 134), Db.t("Sicher episch in höchstens %d Funden, legendär in %d.") % [maxi(1, 25 - Core.pity[0]), maxi(1, 100 - Core.pity[1])], 20, DIM, Db.font_text, 1)
 
 # --- journeys and tasks ------------------------------------------------------------------------
 func free_heroes() -> Array:

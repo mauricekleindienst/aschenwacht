@@ -96,9 +96,11 @@ func _process(dt: float) -> void:
 				"update": Upd.info = {version = "0.4.0", notes = "- Two new regions\n- Faster fights\n- Bugs fixed", size = 9.6e7}; Upd.state = "new"; H.over = {k = "update"}
 				"gear", "tact", "tal": H.tab = "group"; H.page = ["gear", "tact", "tal"].find(w); H.sel = [1, 4, 3][H.page]
 				"hall": H.tab = "trips"; H.road = 3; Core.relics = [4, 3, 1, 1, 0, 0, 0]
+				"shut0", "shut1", "shut2", "shut3", "shut4": Core.record = [24, 24, 24, 9, 6][int(w[4])]; H.tab = "trips" if int(w[4]) < 3 else "loot"; H.road = 3 + int(w[4]); H.mart = 2 if w[4] == "3" else 1
 				"duel": H.tab = "trips"; H.road = 3; Core.relics = [2, 3, 1, 1, 0, 0, 0]; Core.challenge(0)
 				"feats", "beasts": H.tab = "trips"; H.road = 1 if w == "feats" else 2
 				"gift": H.over = {k = "gift"}
+				"hold": Core.opts.push = false; Core.retry = 60; H.banner("Inzwischen", "")
 				"wipe": H.over = {k = "wipe", n = 0}
 				"bring": H.over = {k = "bring", d = Core.from_code(Core.to_code())}
 				"save": H.tab = "more"; H.more = 1

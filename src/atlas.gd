@@ -30,7 +30,7 @@ func frag(c: Vector2, k: int, s: float, on: bool) -> void:
 func page() -> void:
 	var W := h.size.x; var y := h.y0 + 74
 	if Core.record < Core.MAP_AT:
-		h.label(Vector2(W / 2, h.y0 + 250), "Der Atlas", 34, Hud.DIM, Db.font_title, 1); h.para(Vector2(60, h.y0 + 300), W - 120, Db.t("Ab Ebene %d findet ihr Karten. Sie führen an Orte jenseits des Abstiegs. Dort liegen die Fragmente, mit denen ihr die alten Herrscher ruft.") % Core.MAP_AT, 23, Hud.DIM); return
+		h.pages.locked("Der Atlas", Core.MAP_AT, Db.t("Karten führen an Orte jenseits des Abstiegs. Dort liegen die Fragmente, mit denen ihr die alten Herrscher ruft."), "maps"); return
 	var pts := Core.atlas_points(); h.label(Vector2(24, y + 28), Db.t("Karten %d/%d") % [Core.maps.size(), Core.MAPS_MAX], 24, Hud.INK, Db.font_title)
 	h.chip(Rect2(W - 292, y, 156, 42), "Von selbst", Core.opts.treks, func(): Core.opts.treks = not Core.opts.treks; h.note("Nach jedem Sieg öffnet die Gruppe die nächste Karte." if Core.opts.treks else "Karten öffnet nur ihr."))
 	h.chip(Rect2(W - 128, y, 110, 42), "Atlas", pts > 0, func(): h.over = {k = "atlas"}); if pts > 0: h.dot(Vector2(W - 24, y + 5))
