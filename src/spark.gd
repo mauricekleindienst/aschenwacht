@@ -116,7 +116,7 @@ func _draw() -> void:
 			if head - tail > 0.05: for i in 14: draw_polygon([p[i], p[i + 1], w[i + 1], w[i]], [cp[i], cp[i + 1], cw[i + 1], cw[i]])
 		"streak": # follows the shot, thin at its tail
 			var q := pts[0].lerp(pts[1], minf(1, k * 2.1)); var p := pts[0].lerp(pts[1], clampf(k * 2.1 - 0.55, 0, 0.96)); var n := (pts[1] - pts[0]).orthogonal().normalized() * 2.6 * (1 - k)
-			if q.distance_to(p) > 2: draw_polygon([p, q + n, q - n], [Color(col, 0), Color(col.lerp(Color.WHITE, 0.4), 0.7 * (1 - k)), Color(col.lerp(Color.WHITE, 0.4), 0.7 * (1 - k))])
+			if q.distance_to(p) > 2 and n.length() > 0.25: draw_polygon([p, q + n, q - n], [Color(col, 0), Color(col.lerp(Color.WHITE, 0.4), 0.7 * (1 - k)), Color(col.lerp(Color.WHITE, 0.4), 0.7 * (1 - k))])
 		"smoke": # ash that rises from the fallen
 			for i in 9: var a := i * 2.1 + position.x; draw_circle(Vector2(cos(a) * 16 * r * (0.5 + k) + sin(k * 5 + i) * 4, sin(a) * 7 * r - k * (26 + 7 * i)), (3.4 - 0.2 * i) * (1 - k) + 0.4, Color(col, (1 - k) * 0.7))
 		"comet": # falls out of the sky, tail first thin then wide
