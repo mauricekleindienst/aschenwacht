@@ -542,7 +542,16 @@ func draw_loot() -> void:
 		var up := roundi((Core.party.reduce(func(q, h): return q + Core.strength(h), 0.0) / maxf(was, 1) - 1) * 100)
 		if n: cheer(GOOD, 30); Snd.play("inventory_metal"); note(Db.t("%d Stücke angelegt, Gruppe +%d%% Kraft") % [n, up] if up > 0 else Db.t("%d Stücke angelegt") % n, GOOD))
 	var w := (size.x - 36) / 8
-	for i in Core.BAG + 2:
+	var few: bool = Core.bag.size() <= 16
+	if few: # room to show what the party wears
+		if Core.bag.is_empty(): label(Vector2(size.x / 2, y0 + 164), "Noch leer. Besseres legen eure Helden gleich an.", 21, DIM, Db.font_text, 1, size.x - 60)
+		for n in Core.party.size():
+			var i: int = Core.party[n]; var bw := (size.x - 36 - 5) / (2.0 if Core.party.size() > 1 else 1.0); var b := Rect2(18 + (bw + 5) * (n % 2), y0 + 246 + 84 * (n / 2), bw - 2, 79); Ui.skin(self, "card", b)
+			var fr := Rect2(b.position + Vector2(8, 8), Vector2(58, 63)); face(fr, i); area(Rect2(b.position, Vector2(72, 79)), func(): tab = "group"; page = 0; sel = i)
+			for s in 3:
+				var q := Rect2(b.position.x + 74 + s * (bw - 82) / 3, b.position.y + 4, (bw - 82) / 3 - 4, 71); var it = Core.worn[i][s]; item_tile(q, it, ["Waffe", "Rüstung", "Ring"][s])
+				if it != null: area(q, func(): over = {k = "item", it = it, h = i})
+	for i in (16 if few and Core.bag.size() else (0 if few else Core.BAG + 2)):
 		var r := Rect2(18 + w * (i % 8), y0 + 76 + 84 * (i / 8), w - 5, 79)
 		if i >= Core.BAG: break
 		var it = Core.bag[i] if i < Core.bag.size() else null; item_tile(r, it)

@@ -27,6 +27,8 @@ var h: Hud
 var steps: Array
 var shown := "" # the step on screen
 var age := 0.0
+const PATIENT := 14.0 # so long a hint may darken the picture, then it waits as a small sign
+var rest := "" # the hint that waits
 var scene := 0
 var scene_t := 0.0
 var first := 0 # first row of the way that is shown
@@ -84,11 +86,15 @@ func current() -> Array: # the step that is due, or nothing
 ## Darkens everything but one spot and says what it is for.
 func point(dt: float) -> void:
 	var S := current()
+	if S and rest == S[0]:
+		if not h.over: sign_of()
+		shown = ""; return
 	if S.is_empty() or h.over or h.ban[3] < 1.6 or h.land[4] < 3.6 or h.game.stage.gate >= 0 or h.rise < 1: shown = ""; return
 	var name: String = S[3].call()
 	if not h.spots.has(name): return
 	if shown != S[0] + name: shown = S[0] + name; age = 0
-	age += dt; var a := minf(1, age * 4); var r: Rect2 = h.spots[name].grow(6 + 3 * sin(h.t * 5) * float(S[4])); var W := h.size; var dark := Color(0, 0, 0, 0.62 * a)
+	age += dt; if age > PATIENT: rest = S[0]; shown = ""; return
+	var a := minf(1, minf(age, PATIENT - age) * 4); var r: Rect2 = h.spots[name].grow(6 + 3 * sin(h.t * 5) * float(S[4])); var W := h.size; var dark := Color(0, 0, 0, 0.62 * a)
 	for q in [Rect2(0, 0, W.x, r.position.y), Rect2(0, r.end.y, W.x, W.y - r.end.y), Rect2(0, r.position.y, r.position.x, r.size.y), Rect2(r.end.x, r.position.y, W.x - r.end.x, r.size.y)]: if q.size.x > 0 and q.size.y > 0: h.draw_rect(q, dark)
 	var b := Hud.look("card").duplicate(); b.draw_center = false; b.set_border_width_all(3); b.border_color = Color(1, 0.86, 0.45, a); h.draw_style_box(b, r)
 	var tw := W.x - 28 - 130; var hh := maxf(118, Db.font_text.get_multiline_string_size(Db.t(S[1]), HORIZONTAL_ALIGNMENT_LEFT, tw - 22, 24).y + 78)
@@ -104,6 +110,11 @@ func point(dt: float) -> void:
 		h.hot = h.hot.filter(func(q): return r.grow(8).encloses(q[0]) or q[0].has_point(r.get_center()) and q[0].size.y < 260)
 	else: h.hot = [[Rect2(Vector2.ZERO, W), func(): Core.seen[S[0]] = 1, false]]
 	h.area(out, skip)
+
+func sign_of() -> void: # nobody followed the hint: it no longer stands in the way of the fight
+	var c := Vector2(100, h.y0 - 84); var r := 25.0 + 1.5 * sin(h.t * 3); h.draw_circle(c, r + 3, Color(1, 0.86, 0.45), true, -1, true); h.draw_circle(c, r, Color("1a1920"), true, -1, true)
+	Ui.disc(h, c, r, Ui.t("por_marta")); var b := c + Vector2(19, -19); h.draw_circle(b, 11, Color("c8431f"), true, -1, true); h.label(b + Vector2(0, 7), "!", 19, Color.WHITE, Db.font_title, 1)
+	h.mark("rest", Rect2(c - Vector2(30, 30), Vector2(60, 60))); h.area(Rect2(c - Vector2(27, 34), Vector2(72, 68)), func(): rest = ""; shown = ""; age = 0)
 
 # --- after a defeat ----------------------------------------------------------------------------
 ## What makes the party stronger at once: id -> [heading, text, icon, button, what it does]

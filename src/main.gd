@@ -95,8 +95,13 @@ func _process(dt: float) -> void:
 ## A choice waits while somebody reads a card. Without a touch for so long nobody is there, and the watch goes on by itself.
 const PATIENCE := 45.0
 var idle := 0.0
+const AWHILE := 120.0
+var left := {stage = 1e9, gold = 0.0, kill = 0} # as it was at the last touch
 func _input(e: InputEvent) -> void:
-	if e is InputEventMouseButton or e is InputEventScreenTouch or e is InputEventScreenDrag: idle = 0.0
+	if e is InputEventMouseButton or e is InputEventScreenTouch or e is InputEventScreenDrag:
+		if idle > AWHILE and hud.over.is_empty() and Core.stage >= left.stage and stage.gate < 0: # what happened while nobody touched it
+			hud.banner("Inzwischen", "%s  ·  %s  ·  %s" % [Db.t("Ebene %d") % Core.stage if Core.stage == left.stage else Db.t("Ebene %d bis %d") % [left.stage, Core.stage], Db.t("+%s Gold") % Core.short(maxf(0, Core.gold - left.gold)), Db.t("%d Gegner besiegt") % (Core.done("kill") - left.kill)], Hud.GOLD)
+		idle = 0.0; left = {stage = Core.stage, gold = Core.gold, kill = Core.done("kill")}
 
 var fell := false # a guardian has beaten them back: show what could help
 func announce(e: Dictionary) -> void:

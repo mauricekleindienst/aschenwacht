@@ -35,7 +35,7 @@ func untranslated() -> Array:
 		x = RegEx.create_from_string("%[0-9]*d").sub(x, "[-0-9]+", true).replace("%s", ".*").replace("%%", "%"); forms.append(RegEx.create_from_string("^" + x + "$"))
 	for x in ["^(Epic|Legendary): ", " (%s)$" % "|".join((Core.LEGEND.values() + Core.SETS.values()).map(func(a): return Db.en[a[0]])), "^(Attack|Health|Attack and health) ×.*$", "^\\+[0-9.]+%% (%s)$" % "|".join(Core.AFFIX.values().map(func(a): return Db.en[a[0]])), "^(%s) [IV]+$" % "|".join(Core.RUNES.values().map(func(a): return Db.en[a[0]])), "^[A-Z][a-z]+: (Foray|Scouting|Long Journey)$", "^Collect: [0-9]+ shards(, [0-9]+ ash)?$", "^(%s)!$" % "|".join(Core.MOVES.map(func(a): return Db.en[a[0]]))]: forms.append(RegEx.create_from_string(x))
 	var plain := RegEx.create_from_string("[a-zäöü]{2,}"); var known := ["Bran", "Edda", "Tobin", "Runa", "Yrsa", "Tamsin", "Morvath", "Vyrkath", "Gorrak", "Zharuun", "Ossarius", "Malgrin", "Hrungar", "English", "Deutsch", "ASCHENWACHT"]
-	return Db.missing.keys().filter(func(m): return plain.search(m) and not m in Db.en.values() and not m in known and not forms.any(func(f): return f.search(m)) and not Array(m.split(", ")).all(func(q): return q in Db.en.values() or forms.any(func(f): return f.search(q))))
+	return Db.missing.keys().filter(func(m): return plain.search(m) and not m in Db.en.values() and not m in known and not forms.any(func(f): return f.search(m)) and not Array(m.replace("  ·  ", ", ").split(", ")).all(func(q): return q in Db.en.values() or forms.any(func(f): return f.search(q))))
 func tap(p: Vector2) -> void:
 	for d in [true, false]:
 		var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.pressed = d; e.position = p; get_viewport().push_input(e, true)
@@ -82,8 +82,11 @@ func _process(dt: float) -> void:
 				"horde", "koloss": H.tab = "group"; Core.stage = 54 if w == "horde" else 52; Core.wave = 2; Core.new_wave(); Core.walk = 0.5
 				"ward": H.tab = "group"; Core.stage = 60; Core.begin(); Core.walk = 0; Core.foes[0].hp = Core.foes[0].max * 0.19; Core.foes[0].wrath = true; Core.foes[0].max *= 4
 				"stuck": H.over = {k = "back", lines = []}; Core.encounter("truhe")
+				"rest": Core.seen = {}; H.guide.age = 99.0; H.tab = "group"
+				"back2": H.over = {}; game.idle = 200.0; game.left = {stage = Core.stage - 6, gold = Core.gold * 0.4, kill = Core.done("kill") - 340}; tap(Vector2(360, 300))
+				"bag0", "bag2": H.tab = "loot"; H.mart = 0; Core.bag = Core.bag.slice(0, 5 if w == "bag2" else 0); for q in H.guide.steps: Core.seen[q[0]] = 1
 				"bond": H.over = {k = "bond"}
-				"unite", "united": H.tab = "group"; Core.accord = 100.0; Core.walk = 0; if w == "united": Core.unite(true)
+				"unite", "united": H.tab = "group"; H.guide.rest = "bond"; Core.accord = 100.0; Core.walk = 0; if w == "united": Core.unite(true)
 				"again": Core.gate(); H.over = {}; game.wake()
 				"omen": H.over = {k = "omen", o = "sturm"}
 				"update": Upd.info = {version = "0.4.0", notes = "- Two new regions\n- Faster fights\n- Bugs fixed", size = 9.6e7}; Upd.state = "new"; H.over = {k = "update"}

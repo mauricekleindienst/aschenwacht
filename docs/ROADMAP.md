@@ -26,6 +26,7 @@
 - [x] 0.25 Bollwerk als letzte Phase der Wächter, Horden und Kolosse, zweiter Schlag für zurückkehrende Wächter
 - [x] 0.26 Beute: Vergleich mit Zahlen, Bestes anlegen, Kraftgewinn beim Fund
 - [x] 0.27 Bündnisse: gemeinsame Angriffe für jedes der 15 Heldenpaare; das Spiel ist ganz auf Englisch
+- [x] 0.28 Tipps treten zurück, Tasche zeigt die Ausrüstung der Gruppe, Rückblick nach einer Pause
 - [ ] Test auf echten Geräten (Leistung, Akku, Lesbarkeit, Installation eines Updates); Spieltempo über mehrere Tage mit echten Spielern abstimmen, Musik nach Rückmeldung überarbeiten
 - [ ] Play Store (AAB, ohne eigenen Updater) und iOS über TestFlight; Lizenzfrage CC-BY-SA im App Store klären
 - [ ] 1.0 Nur noch Fehlerbehebung, Texte und Bilder für die Läden

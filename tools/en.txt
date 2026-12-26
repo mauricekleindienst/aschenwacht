@@ -1459,3 +1459,7 @@ Jetzt!|Now!
 Bündnis|Bond
 Fähigkeiten und Reaktionen laden es auf. Tippt, wenn es leuchtet: Dann wirkt es um die Hälfte stärker.|Skills and reactions charge it. Tap when it glows: then it works half as strong again.
 Zwei Helden können gemeinsam zuschlagen. Leuchtet das Zeichen, dann tippe darauf!|Two heroes can strike together. When the sign glows, tap it!
+Noch leer. Besseres legen eure Helden gleich an.|Still empty. Your heroes put on better finds at once.
+Inzwischen|Meanwhile
+Ebene %d bis %d|Floor %d to %d
+%d Gegner besiegt|%d foes defeated

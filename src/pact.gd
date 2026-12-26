@@ -45,7 +45,7 @@ func gauge() -> void: # on the edge of the fight
 	half(c, r, P[0], false, dull); half(c, r, P[1], true, dull); h.draw_line(c - Vector2(0, r), c + Vector2(0, r), Color(0, 0, 0, 0.8), 3, true)
 	h.draw_arc(c, r + 4, 0, TAU, 48, Color("34323c"), 6, true); var f := clampf(h.roll("accord", Core.accord) / FULL, 0, 1)
 	for s in 2: if f > 0.01: h.draw_arc(c, r + 4, PI / 2, PI / 2 + (PI * f if s == 0 else -PI * f), 26, a if s == 0 else b, 6, true)
-	if full: h.label(c + Vector2(0, r + 32), "Jetzt!", 22, Color("fff0c0"), Db.font_title, 1)
+	if full: h.label(c + Vector2(r + 16, 8), "Jetzt!", 24, Color("fff0c0"), Db.font_title)
 	h.mark("bond", Rect2(c - Vector2(46, 46), Vector2(92, 92)))
 	h.area(Rect2(c - Vector2(48, 48), Vector2(96, 100)), func():
 		if Core.accord >= FULL: if Core.unite(true): h.game.buzz(60)
