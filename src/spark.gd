@@ -9,6 +9,7 @@ var r := 1.0
 var col := Color.WHITE
 var pts: PackedVector2Array
 var text := ""
+var wide := 0.0 # half the width of a text, on the screen
 var big := false
 var on_end: Callable
 static var unshaded: CanvasItemMaterial
@@ -30,7 +31,9 @@ func _process(dt: float) -> void:
 	if age >= life:
 		if on_end.is_valid(): on_end.call()
 		queue_free()
-	elif mode == "text": position.y -= dt * (70 * (1 - age / life))
+	elif mode == "text":
+		position.y -= dt * (70 * (1 - age / life)); var g := get_global_transform_with_canvas(); var x := g.origin.x # the world may move on under it
+		if x < wide: position.x += (wide - x) / g.get_scale().x
 	if mode in ["scorch", "frost"]: modulate.a = 1 - age / life; if age > life * 0.13 and still: return # it lies there and only fades
 	still = age > life * 0.13; queue_redraw()
 

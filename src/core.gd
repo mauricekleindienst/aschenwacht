@@ -391,6 +391,9 @@ func slain(f: Dictionary, m) -> void:
 	if f.boss:
 		count("boss"); shards += 3 + stage / 10
 		for j in 2 + int(rng.randf() < 0.5): drop(2.5)
+	elif runs == 0 and done("kill") in [1, 5]: # nobody starts with empty hands for long: a blade, then something to wear
+		var it := make(1.0); while it.s != (0 if done("kill") == 1 else 1) or it.r != 1: it = make(1.0)
+		say({k = "loot", it = it}); take(it)
 	elif rng.randf() < 0.045 * luck * (1 + 0.1 * boon("fund")): drop(1.0)
 
 func learn(h: int, x: float) -> void:

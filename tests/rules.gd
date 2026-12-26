@@ -104,6 +104,9 @@ func _ready() -> void:
 	setup(30, 60); Core.begin(); var g3: Dictionary = Core.foes[0]; g3.wrath = true; g3.hp = 1e6; Core.hurt(0, 1000.0, null, "stahl")
 	var alone: float = 1e6 - g3.hp; g3.hp = 1e6; Core.foes.append(Core.foe("zombie", 1.0, 1.0, 1.9, false)); Core.hurt(0, 1000.0, null, "stahl"); ok(absf((1e6 - g3.hp) / alone - 0.33) < 0.01, "Helfer schuetzen ihn")
 	Core.foes[1].rose = true; g3.open = 0.0; Core.hurt(1, 1e15, null, "stahl"); ok(g3.open > 4, "ohne Rudel offen")
+	Core.reset_all(); Core.begin(); Core.walk = 0; Core.rng.seed = 3 # the first foe leaves a blade, the fifth something to wear
+	for i in 5: Core.foes = [Core.foe("skeleton", 1.0, 1.0, 1.9, false)]; Core.hurt(0, 1e9, null, "stahl"); if i == 0: ok(Core.worn[0][0] != null and Core.worn[0][0].r == 1, "erste Klinge")
+	ok(Core.worn[0][1] != null, "erste Ruestung")
 	# every kind has its own way
 	var wave := func(id: String, n: int) -> void:
 		setup(25, 60); Core.walk = 0; Core.foes = []; for i in n: Core.foes.append(Core.foe(id, 1.0, 1.0, 1.9, false))

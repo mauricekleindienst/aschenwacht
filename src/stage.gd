@@ -478,7 +478,7 @@ func number(at: Vector2, tx: String, c: Color, big: bool) -> void:
 	lane = (lane + 1) % 4; at += Vector2([0, 9, -9, 4][lane], -11 * lane) # keeps numbers of one moment apart
 	var half := Db.font_text.get_string_size(Db.t(tx), HORIZONTAL_ALIGNMENT_LEFT, -1, 26 if big else 18).x * 0.31 * 1.45 * zoom + 6; var x := seen(at).x # stays within the picture
 	at.x += (clampf(x, half, maxf(half, center.x * 2 - half)) - x) / zoom
-	var s := Spark.make("text", at, 0.8, c); s.text = tx if tx[0] in "+0123456789" else Db.t(tx); s.big = big; top.add_child(s)
+	var s := Spark.make("text", at, 0.8, c); s.text = tx if tx[0] in "+0123456789" else Db.t(tx); s.big = big; s.wide = half; top.add_child(s)
 
 func tile(id: int, x: float, y: float, to: Node2D) -> Sprite2D:
 	var a: Array = Db.tiles[B.t][str(id)]; var s := Sprite2D.new()

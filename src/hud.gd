@@ -369,6 +369,7 @@ func gear(y: float) -> void:
 		if age < 0.4: grow_at(r.position + Vector2(53, 53), 1 + 0.3 * pow(1 - age / 0.4, 2))
 		item_tile(Rect2(r.position + Vector2(8, 8), Vector2(90, 90)), it); lay(lay_o, lay_z); dip(r)
 		if age < 0.7: draw_style_box(gleam(0.18 * (1 - age / 0.7)), r)
+		mark("gear%d" % i, r)
 		if it == null: label(r.position + Vector2(112, 60), Db.t("%s: noch nichts") % Db.t(Core.SLOTS[i]), 22, DIM, Db.font_text, 0, 300); lay(lay_o, lay_z); continue
 		label(r.position + Vector2(112, 34), Db.item_name(it), 22, Core.RARITY[it.r][1], Db.font_title, 0, 300); label(r.position + Vector2(112, 62), item_lines(it)[0][0], 21, INK, Db.font_text, 0, 300)
 		label(r.position + Vector2(112, 88), "Antippen zum Schmieden" if it.up < 10 else "Voll geschmiedet", 19, DIM, Db.font_text, 0, 300); lay(lay_o, lay_z)
