@@ -15,8 +15,9 @@ func draw(y: float) -> void:
 	Ui.skin(h, "pop", r.grow(5), Color.WHITE, 0.6); var p := Rect2(r.position + Vector2(14, 14), Vector2(196, 170)); Ui.skin(h, "slot0", p); h.pages.shine(p.get_center() + Vector2(0, 16), Vector2(210, 170), Color(T[2], 0.45)); h.beast(W[1], Vector2(p.get_center().x, p.end.y - 16), 138, 4.0, h.t)
 	var x := p.end.x + 18; var w := r.end.x - x - 14
 	h.label(Vector2(x, r.position.y + 42), W[0], 32, Hud.GOLD, Db.font_title, 0, w); h.label(Vector2(x, r.position.y + 70), T[0], 20, T[2], Db.font_text, 0, w - 110); stars(Vector2(r.end.x - 104, r.position.y + 63), R.n)
+	if Core.heads: h.label(Vector2(r.end.x - 20, r.position.y + 40), Db.t("Ruhm +%s%%") % ("%.1f" % (Core.fame() * 100)), 18, Hud.GOOD, Db.font_text, 2)
 	h.para(Vector2(x, r.position.y + 98), w, T[1], 18, Hud.INK, 2)
-	Ui.meter(h, Rect2(x, r.position.y + 150, w, 14), R.hp, Color("d01c10")); h.label(Vector2(x, r.position.y + 184), Db.t("Er trägt noch eure Wunden: %d%% Leben") % ceili(R.hp * 100) if R.hp < 1 else (Db.t("Ihr habt ihn ziehen lassen: Er ist gewachsen") if R.n > 0 else Db.t("Er steht euch im Weg") if Core.heads == 0 else Db.t("Ruhm aus alten Siegen: +%s%%") % ("%.1f" % (Core.fame() * 100))), 18, Hud.DIM, Db.font_text, 0, w)
+	Ui.meter(h, Rect2(x, r.position.y + 150, w, 14), R.hp, Color("d01c10")); h.label(Vector2(x, r.position.y + 184), W[2 if R.met < 2 else 3], 19, Color("ffd9a8"), Db.font_text, 0, w)
 	var bw := (r.size.x - 42) / 2; var a := Rect2(r.position.x + 14, r.position.y + 198, bw, 156); var b := Rect2(a.end.x + 14, a.position.y, bw, 156); var more: bool = R.n < Core.RIVAL_TOP
 	h.dip(a); h.plate(a, "btn"); var m := a.get_center().x; h.label(Vector2(m, a.position.y + 34), "Stellen", 25, Color("fff4dc"), Db.font_title, 1, bw - 16)
 	h.label(Vector2(m, a.position.y + 60), Db.t("Ihr habt %d Sekunden") % int(Core.RIVAL_FOR), 18, Hud.DIM, Db.font_text, 1, bw - 12); prize(Vector2(m, a.position.y + 86), R.n, 24, 19)

@@ -118,7 +118,7 @@ func announce(e: Dictionary) -> void:
 		"relict": hud.note(Db.t("Neu in der Sammlung: +%d%% Schaden für alle") % roundi(Core.COLLECT * 100), Core.RARITY[4][1])
 		"meet": buzz(30)
 		"fate" when e.m == "feind": hud.banner(Core.RIVALS[Core.rival.k][0], "Er stellt sich euch." if e.i == 0 else "Er geht. Beim nächsten Mal ist er stärker.", Color("ff9a6a") if e.i == 0 else Color("d8c8b8")); buzz(70 if e.i == 0 else 20); Snd.play("warcry" if e.i == 0 else "schwinge", -2)
-		"rival" when e.what == "dead": buzz(150); hud.flash = 0.4; Snd.music("sieg", false); after = 6.0; hud.banner(Db.t("%s ist gefallen") % e.name, Db.t("Für immer: +%s%% Angriff und Leben") % e.up, Color("ffcf80"))
+		"rival" when e.what == "dead": buzz(150); hud.flash = 0.4; Snd.music("sieg", false); after = 6.0; hud.banner(Db.t("%s ist gefallen") % e.name, Db.t("Für immer: +%s%% Angriff und Leben") % e.up, Color("ffcf80")); hud.note(Core.RIVALS[e.who][4], Color("ffd9a8"))
 		"rival": hud.note("Er zieht sich zurück. Seine Wunden bleiben." if e.what == "gone" else "Er hat gewonnen. Sein Preis sinkt.", Color("ff9a6a"))
 		"fate": var W: Array = Core.MEETS[e.m][2][e.i]; hud.banner(W[0], W[1], Color("ffdf9a"))
 		"way": var O: Array = Core.OMENS[Core.way.o]; hud.banner(O[0], hud.prize_text(Core.way), Color("ff9a6a") if e.i else Color("ffdf9a")); buzz(50)

@@ -44,13 +44,13 @@ func still() -> void:
 
 # --- feats -------------------------------------------------------------------------------------
 func feats() -> void:
-	var y := h.y0 + 76; var w := (h.size.x - 36) / 4; var all := 0; var ash := 0; var rise := 81.0
+	var y := h.y0 + 76; var w := (h.size.x - 36) / 5; var all := 0; var ash := 0; var rise := 100.0 # five in a row; the name stands below, for the chosen one
 	for i in Core.FEATS.size():
-		var F: Array = Core.FEATS[i]; var g: int = Core.feats.get(F[2], 0); var c := Vector2(18 + w * (i % 4 + 0.5), y + 28 + rise * (i / 4)); var ready := Core.feat_ready(i); var r := Rect2(c - Vector2(w / 2, 38), Vector2(w, rise)).grow(-1)
+		var F: Array = Core.FEATS[i]; var g: int = Core.feats.get(F[2], 0); var c := Vector2(18 + w * (i % 5 + 0.5), y + 42 + rise * (i / 5)); var ready := Core.feat_ready(i); var r := Rect2(c - Vector2(w / 2, 48), Vector2(w, rise)).grow(-1)
 		if ready: var q := Core.feat_gift(i); all += q[0]; ash += q[1]; shine(c, Vector2(150, 150) * (1 + 0.08 * sin(h.t * 4 + i)), Color(1, 0.62, 0.2, 0.75))
-		h.dip(r); medal(c, 25, Ui.t("sp_" + FEAT_PIC[F[2]]), ready or g > 0 or Core.done(F[2]) > 0, Hud.GOLD if ready else RIM[mini(5, g + 1)], 1.0 if ready or g == 5 else float(Core.done(F[2])) / F[3][g])
-		if i == feat: chosen(c, 25)
-		pips(c, 25, g); h.label(c + Vector2(0, 49), F[0], 18, Color("fff0d0") if ready else (Hud.INK if i == feat else Hud.DIM), Db.font_title, 1, w - 6); h.lay(h.lay_o, h.lay_z)
+		h.dip(r); medal(c, 34, Ui.t("sp_" + FEAT_PIC[F[2]]), ready or g > 0 or Core.done(F[2]) > 0, Hud.GOLD if ready else RIM[mini(5, g + 1)], 1.0 if ready or g == 5 else float(Core.done(F[2])) / F[3][g])
+		if i == feat: chosen(c, 34)
+		pips(c, 34, g); h.lay(h.lay_o, h.lay_z)
 		h.area(r, func(): turn(); feat = i; if Core.claim_feat(i): got(6))
 	var F: Array = Core.FEATS[feat]; var g: int = Core.feats.get(F[2], 0); var b := Rect2(18, y + 406, h.size.x - 36, 134); h.box(b, 0.62 if all else 0.4); glide(); var x := b.position.x + 20; var wide := b.size.x - (256 if all else 40)
 	h.label(Vector2(x, b.position.y + 34), F[0], 25, Hud.GOLD, Db.font_title, 0, wide); h.label(Vector2(x, b.position.y + 63), F[1], 21, Hud.INK, Db.font_text, 0, wide - 150)
@@ -59,7 +59,7 @@ func feats() -> void:
 	var q := Core.feat_gift(feat); h.label(Vector2(x, b.position.y + 116), "Alles erreicht" if g == 5 else (Db.t("Belohnung: %d Splitter, %d Asche") % [q[0], q[1]] if q[1] else Db.t("Belohnung: %d Splitter") % q[0]), 20, Hud.GOOD if g == 5 else Hud.DIM, Db.font_text, 0, wide)
 	still()
 	if all: h.button(Rect2(b.end.x - 220, b.position.y + 26, 206, 82), "Alle abholen", true, func():
-		var n := 0; for i in 16: while Core.claim_feat(i): n += 1
+		var n := 0; for i in Core.FEATS.size(): while Core.claim_feat(i): n += 1
 		if n: got(14), Db.t("+%d Splitter") % all)
 
 func turn() -> void:

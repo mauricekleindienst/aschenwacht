@@ -60,7 +60,13 @@ const MEETS := {
 	schmied = ["Geist eines Schmieds", "Sein Hammer schlägt noch, obwohl niemand mehr Waffen braucht.", [["Arbeiten lassen", "Verstärkt ein Stück eurer Ausrüstung umsonst", 0], ["Um Steine bitten", "Drei Steine für die Werkstatt", 0]]],
 	spieler = ["Knochenspieler", "„Ein Wurf, Freund. Was soll schon passieren?“", [["Weitergehen", "Ein paar Splitter, die er verlor", 0], ["Würfeln", "Halbe Chance: das Dreifache zurück", 40]]]}
 ## The rival: name and body. He crosses their way from RIVAL_AT on. Whoever lets him pass meets a stronger one, for a better prize.
-const RIVALS := [["Horngar", "minotaur"], ["Skarn", "hobgoblin"], ["Vethra", "wyvern_adult"], ["Aldric", "skeleton_knight_boss"], ["Mordun", "zombie_dark"], ["Kesh", "goblin_elite"]]
+const RIVALS := [ # name, body, what is said at first, later, at the end
+	["Horngar", "minotaur", "„Ihr steht auf meinem Weg.“", "„Eure Spur riecht nach Asche.“", "„Geht. Der Weg gehört euch.“"],
+	["Skarn", "hobgoblin", "„Schöne Klingen. Bald meine.“", "„Skarn vergisst kein Gold.“", "„Nehmt es. Nehmt alles.“"],
+	["Vethra", "wyvern_adult", "Sein Schatten zieht dreimal über euch.", "Er hat euch die ganze Zeit gesehen.", "Sein letzter Schrei hallt lange nach."],
+	["Aldric", "skeleton_knight_boss", "„Ich trug einst euer Wappen.“", "„Ihr habt also weitergelebt. Schade.“", "„Endlich. Löscht mein Licht.“"],
+	["Mordun", "zombie_dark", "„Kalt hier. Kommt näher.“", "„Ich warte schon. Ich warte immer.“", "„Jetzt wird mir warm.“"],
+	["Kesh", "goblin_elite", "„Zehn gegen einen? Kesh zählt anders.“", "„Kesh hat geübt!“", "„Kesh kommt … gar nicht wieder.“"]]
 const RIVAL_AT := 33
 const RIVAL_WAIT := 25.0 # seconds to answer
 const RIVAL_FOR := 25.0 # seconds he stays in a fight
@@ -1448,7 +1454,7 @@ func face(i: int) -> void: # 0 = now, 1 = let him pass, and he grows
 func rival_gone(f: Dictionary) -> void: # the wounds stay, most of them; next time he comes with another trick
 	did("rival_gone"); rival.hp = minf(1, f.hp / f.max + 0.1); f.hp = 0.0; f.gone = true; var K: Array = TRAITS.keys().filter(func(q): return q != rival.t); rival.t = K[rng.randi() % K.size()]; focus = -1; say({k = "rival", what = "gone"})
 func rival_dead() -> void:
-	var n: int = rival.n; var up := fame_text(n); heads += HEADS[n]; did("rival"); refresh(); say({k = "rival", what = "dead", up = up, name = RIVALS[rival.k][0]})
+	var n: int = rival.n; var up := fame_text(n); heads += HEADS[n]; did("rival"); refresh(); say({k = "rival", what = "dead", up = up, who = rival.k, name = RIVALS[rival.k][0]})
 	open_haul(); bank(rival_pay(n)); var it := make_rare(rival_rare(n)); say({k = "loot", it = it}); take(it); close_haul(); new_rival(); save()
 
 func join(h: int) -> void:

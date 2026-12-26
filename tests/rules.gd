@@ -435,5 +435,7 @@ func _ready() -> void:
 	Core.rival.n = 5; Core.quiet = false; Core.encounter("feind"); Core.choose(1); ok(not Core.meet.is_empty() and Core.rival.n == 5, "am Ende weicht er nicht mehr"); Core.choose(0); Core.wiped(); ok(Core.rival.n == 3 and Core.rival.hp == 1.0, "Niederlage senkt den Preis"); Core.quiet = true
 	for n_v in 5: ok(Core.HEADS[n_v + 1] > Core.HEADS[n_v] and Core.rival_pay(n_v + 1).shards > Core.rival_pay(n_v).shards, "Preis waechst %d" % n_v)
 	Core.heads = 1000000; ok(Core.fame() < 0.5, "Ruhm hat ein Ende"); Core.heads = 7; var pk_v = JSON.parse_string(JSON.stringify(Core.pack(), "", false, true)); ok(Core.sound(pk_v), "Rivale im Spielstand"); Core.apply(pk_v); ok(Core.heads == 7 and Core.rival.n is int and Core.rival.n == 3, "geladen"); pk_v.rival.t = "x"; ok(not Core.sound(pk_v), "falscher Rivale abgelehnt")
+	for r_v in Core.RIVALS: ok(r_v.size() == 5 and Db.t(r_v[2]) != r_v[2] and Db.t(r_v[3]) != r_v[3] and Db.t(r_v[4]) != r_v[4], "Worte von %s" % r_v[0])
+	for f_v in Core.FEATS.size(): Core.tally[Core.FEATS[f_v][2]] = Core.FEATS[f_v][3][0]; ok(Core.feat_ready(f_v) and Core.claim_feat(f_v), "Heldentat %d laesst sich abholen" % f_v)
 	Core.rival_in = 1; Core.asleep = true; ok(not Core.rival_due() and Core.rival_in == 1, "nicht waehrend das Spiel zu ist"); Core.asleep = false
 	print("REGELN ok" if bad == 0 else "REGELN %d Fehler" % bad); get_tree().quit(bad)

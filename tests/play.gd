@@ -72,6 +72,9 @@ func _process(dt: float) -> void:
 		next += float(A.every); var S := (A.show as String).split(",", false)
 		if S.size() and not (S[n % S.size()] == "title"):
 			var w := S[n % S.size()]; H.over = {}
+			if A.has("calm"): # nobody explains, no fork in the way
+				for q in H.guide.steps: Core.seen[q[0]] = 1
+				if Core.meet: Core.choose(0)
 			match w:
 				"item": H.over = {k = "item", it = Core.bag.filter(func(i): return i.r >= 3)[0], h = -1}
 				"worn": H.over = {k = "item", it = Core.worn[0][0], h = 0}

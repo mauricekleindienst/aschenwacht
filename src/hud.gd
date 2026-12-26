@@ -536,24 +536,22 @@ func talents(y: float) -> void:
 	var H: Dictionary = Core.HEROES[sel]; var pts := Core.points(sel) if Core.known(sel) else 0
 	var n: int = Core.tree[sel].size(); var r0 := Rect2(18, y, size.x - 36, 164); box(r0); var turns: Array = Core.tree[sel].filter(func(q): return Stars.N[q].k == Stars.TURN); var named: Array = Core.tree[sel].filter(func(q): return Stars.N[q].k == Stars.NAMED)
 	var pic := Rect2(r0.end.x - 268, r0.position.y + 8, 260, 148); stars.small(pic, sel); if Core.known(sel): var hs := sel; area(pic, func(): stars.open(hs))
-	label(r0.position + Vector2(16, 36), Db.t("%d Punkte frei") % pts if pts != 1 else "1 Punkt frei", 26, GOLD if pts else INK, Db.font_title); label(r0.position + Vector2(384, 34), Db.t("%d gelernt") % n, 19, DIM, Db.font_text, 2)
+	label(r0.position + Vector2(16, 36), Db.t("%d Punkte frei") % pts if pts != 1 else "1 Punkt frei", 26, GOLD if pts else INK, Db.font_title); label(r0.position + Vector2(384, 34), Stars.N[turns[0]].n if turns else Db.t("%d gelernt") % n, 19, GOLD if turns else DIM, Db.font_text, 2, 170)
 	var sum: Array = []
 	for k in Core.AFFIX: if Core.gain(sel, k) > 0: sum.append([percent(k, Core.gain(sel, k)), Core.gain(sel, k)])
 	sum.sort_custom(func(p, q): return p[1] > q[1])
-	for i in mini(4, sum.size()): label(r0.position + Vector2(16, 70 + i * 26), sum[i][0], 20, Color("a8c4ff"), Db.font_text, 0, 370)
+	for i in mini(4, sum.size()): var two: PackedStringArray = (sum[i][0] as String).split(" ", true, 1); label(r0.position + Vector2(96, 70 + i * 26), two[0], 21, GOLD, Db.font_text, 2); label(r0.position + Vector2(108, 70 + i * 26), two[1], 20, INK, Db.font_text, 0, 280)
 	if sum.is_empty(): para(r0.position + Vector2(16, 72), 360, Db.t("Noch nichts gelernt. Alle zwei Stufen gibt es einen Punkt."), 20, DIM, 3)
 	mark("plus", Rect2(18, y + 172, (size.x - 44) * 0.6, 62)); button(Rect2(18, y + 172, (size.x - 44) * 0.6, 62), "Talentbaum", Core.known(sel), func(): stars.open(sel))
 	button(Rect2(26 + (size.x - 44) * 0.6, y + 172, (size.x - 44) * 0.4, 62), "Selbst verteilen", pts > 0, func(): Core.spend(sel); cheer(); Snd.play("stein"))
-	var wide := Db.t("Wendepunkt: %s") % Db.t(Stars.N[turns[0]].n) if turns else (Db.t("Zuletzt: %s") % Db.t(Stars.N[named[-1]].n) if named else ""); if wide: label(Vector2(24, y + 256), wide, 21, GOLD if turns else INK, Db.font_text, 0, size.x - 48)
-	else: label(Vector2(24, y + 256), "Am Rand des Baums warten sechs Wendepunkte.", 20, DIM)
-	var open: bool = Core.known(sel) and Core.lvl[sel] >= Core.MASTER_AT; var h := sel
-	mark("master", Rect2(18, y + 266, size.x - 36, 88))
+	var open: bool = Core.known(sel) and Core.lvl[sel] >= Core.MASTER_AT; var h := sel; var w := (size.x - 44) / 2; mark("master", Rect2(18, y + 242, size.x - 36, 114))
 	for i in 2: # one of the two, changed at will
-		var M: Array = Core.MASTERY[sel][i]; var on: bool = open and Core.master[sel] == i; var r := Rect2(18, y + 266 + i * 45, size.x - 36, 42); Ui.skin(self, "lit" if on else "card", r)
-		label(r.position + Vector2(16, 28), M[0], 20, GOLD if on else (Color("fff0d0") if open else DIM), Db.font_title, 0, 180)
-		label(r.position + Vector2(196, 28), M[1], 18, INK if open else DIM, Db.font_text, 0, r.size.x - 206 if open else r.size.x - 320)
+		var M: Array = Core.MASTERY[sel][i]; var on: bool = open and Core.master[sel] == i; var r := Rect2(18 + i * (w + 8), y + 242, w, 114); dip(r); Ui.skin(self, "lit" if on else "card", r)
+		var j := range(3).filter(func(q): return Core.SKILLS[h][q][0] in M[1]); var c := r.position + Vector2(38, 57); Ui.disc(self, c, 24, Ui.t("sp_" + Core.SKILLS[sel][j[0] if j else i][7]), Color.WHITE if open else Color(0.35, 0.35, 0.35)); Ui.ring(self, c, 24, GOLD if on else (Color.WHITE if open else Color(0.5, 0.5, 0.5)))
+		label(r.position + Vector2(76, 32), M[0], 21, GOLD if on else (Color("fff0d0") if open else INK), Db.font_title, 0, w - 88); para(r.position + Vector2(76, 56), w - 88, M[1], 18, INK if open else DIM, 2 if not open else 3)
+		if not open: label(r.position + Vector2(76, 104), Db.t("ab Stufe %d") % Core.MASTER_AT, 18, Color("c8a860"))
+		lay(lay_o, lay_z)
 		if open: area(r, func(): if Core.choose_mastery(h, i): cheer(Color("9fe4ff"), 26); Snd.play("level_up", -8))
-		else: label(Vector2(r.end.x - 14, r.position.y + 28), Db.t("ab Stufe %d") % Core.MASTER_AT, 18, DIM, Db.font_text, 2)
 
 func skill_row(r: Rect2, j: int) -> void:
 	var K: Array = Core.SKILLS[sel][j]; var open := Core.unlocked(sel, j) and Core.known(sel); box(r); var c := r.position + Vector2(56, r.size.y / 2)
