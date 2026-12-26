@@ -179,7 +179,8 @@ const FEATS := [["Grabräuber", "Gegner besiegt", "kill", [100, 1000, 10000, 100
 	["Alchemist", "Reaktionen ausgelöst", "react", [50, 500, 5000, 50000, 500000]], ["Störenfried", "Wächter unterbrochen", "brk", [1, 10, 50, 250, 1000]], ["Meister der Künste", "Fähigkeiten eingesetzt", "skill", [100, 1000, 10000, 100000, 1000000]],
 	["Schmiedefeuer", "Stücke geschmiedet", "up", [5, 50, 250, 1000, 5000]], ["Altmetall", "Stücke zerlegt", "salvage", [10, 100, 1000, 10000, 100000]], ["Legendensucher", "Legendäres gefunden", "legend", [1, 5, 20, 60, 200]],
 	["Weltenbummler", "Reisen beendet", "trip", [1, 5, 20, 60, 200]], ["Pflichtbewusst", "Aufträge erfüllt", "task", [3, 15, 50, 150, 500]], ["Aus der Asche", "Durch das Tor gegangen", "gate", [1, 3, 8, 20, 50]],
-	["Labyrinthläufer", "Labyrinthe besiegt", "maze", [1, 3, 8, 20, 50]], ["Kartograf", "Karten bezwungen", "trek", [1, 10, 50, 250, 1000]], ["Königsmörder", "Herrscher gestürzt", "lord", [1, 3, 10, 30, 100]], ["Steinmetz", "Steine benutzt", "craft", [5, 50, 250, 1000, 5000]]]
+	["Labyrinthläufer", "Labyrinthe besiegt", "maze", [1, 3, 8, 20, 50]], ["Kartograf", "Karten bezwungen", "trek", [1, 10, 50, 250, 1000]], ["Königsmörder", "Herrscher gestürzt", "lord", [1, 3, 10, 30, 100]], ["Steinmetz", "Steine benutzt", "craft", [5, 50, 250, 1000, 5000]],
+	["Feuerwächter", "Stunden gehalten", "hour", [3, 20, 80, 250, 800]], ["Runenleser", "Runen gefunden", "rune", [5, 25, 100, 400, 1500]], ["Zweikämpfer", "Zweikämpfe gewonnen", "duel", [1, 10, 40, 120, 400]], ["Gastfreund", "Begegnungen am Weg", "meet", [3, 15, 60, 200, 600]]]
 ## The bestiary: kind (first word of the animation name), name, picture. Every rank gives 3% more damage against the kind.
 const BEASTS := [["skeleton", "Skelette", "skeleton"], ["antlion", "Käfer", "antlion"], ["goblin", "Goblins", "goblin"], ["zombie", "Untote", "zombie"], ["wyvern", "Flugechsen", "wyvern"], ["minotaur", "Minotauren", "minotaur"]]
 ## What each kind does of its own accord, as the bestiary tells it; from floor HABIT_AT on
@@ -241,6 +242,7 @@ var duel := {} # {b, n, back} while a guardian of the hall is challenged
 var night := {} # {h, step, from, back, at, t, af, pot, extra, half, wood, offers, b} while they hold the fire
 var longest := 0 # the last hour they ever held through
 var torches := {day = 0, n = 2}
+var haul := {} # what comes home at this moment, to be shown together
 var owed := {} # the pot of a night that ended with the game
 var keys := 0 # to the labyrinth
 var maze := 0 # the deepest labyrinth won
@@ -1101,8 +1103,8 @@ func next_room() -> void:
 	for m in team: if not m.up: m.up = true; m.hp = m.max * 0.25
 	lab.step += 1
 	if lab.step < LAB_LEN: offer(); return
-	var n: int = lab.n; var first := n > maze; maze = maxi(maze, n); did("maze"); keys -= 1; shards += 15 + 10 * n; find_rune(2); if first and n > 2: ash += 10 * n
-	leave_lab(); take(make_rare(4 if first or rng.randf() < 0.2 else 3)); say({k = "labwon", n = n, first = first}); save()
+	var n: int = lab.n; var first := n > maze; maze = maxi(maze, n); did("maze"); open_haul(); keys -= 1; shards += 15 + 10 * n; find_rune(2); if first and n > 2: ash += 10 * n
+	say({k = "labwon", n = n, first = first}); leave_lab(); take(make_rare(4 if first or rng.randf() < 0.2 else 3)); close_haul(); save()
 func leave_lab() -> void:
 	if not lab: return
 	stage = lab.back; lab = {}; begin(); say({k = "labout"})
@@ -1193,10 +1195,10 @@ func bank(P: Dictionary) -> void:
 	if int(P.get("rune", 0)): find_rune(int(P.rune))
 func go_home(dawn := false) -> void: # with everything in the pot
 	if not night or night.at != "choice" and not dawn: return
-	var P: Dictionary = night.pot; var n: int = night.h; leave_night(); bank(P); say({k = "home", h = n, pot = P, dawn = dawn}); save()
+	var P: Dictionary = night.pot; var n: int = night.h; say({k = "home", h = n, pot = P, dawn = dawn}); leave_night(); open_haul(); bank(P); close_haul(); save()
 func lose_night() -> void:
 	var P: Dictionary = night.pot; for k in P: P[k] = int(P[k]) / 3
-	say({k = "wipe", boss = false, n = 0, night = night.h, pot = P}); leave_night(); bank(P); save()
+	say({k = "wipe", boss = false, n = 0, night = night.h, pot = P}); leave_night(); open_haul(); bank(P); close_haul(); save()
 func leave_night() -> void:
 	stage = night.back; night = {}; begin()
 func break_night() -> void: # something else ends it: nothing is lost that was theirs already
@@ -1258,22 +1260,22 @@ func trek_on() -> void:
 	elif trek.step > 4: win_map()
 	else: new_wave()
 func win_map() -> void:
-	var m: Dictionary = trek.m; var t: int = m.t; var L := map_loot(m); var worth_it := 2 if m.r >= 2 else 1; var fresh: bool = atlas[t - 1] < worth_it; atlas[t - 1] = maxi(atlas[t - 1], worth_it); did("trek")
+	var m: Dictionary = trek.m; var t: int = m.t; var L := map_loot(m); var worth_it := 2 if m.r >= 2 else 1; var fresh: bool = atlas[t - 1] < worth_it; atlas[t - 1] = maxi(atlas[t - 1], worth_it); did("trek"); open_haul()
 	for i in 1 + int(L - 1 + rng.randf()): drop(3.0)
 	if rng.randf() < atl("beute") * 0.1: take(make_rare(3))
 	find_stone(int(L * 0.7 + rng.randf())); shards += int((3 + t) * L); ash += int((1 + t / 4.0) * L * (1 + atl("glut") * 0.2))
 	var got := -1; if rng.randf() < (0.14 + 0.006 * t) * L * (1 + atl("splitter") * 0.15): got = Trek.OF[biome()]; frags[got] += 1
 	var n := 0; if maps.is_empty() or rng.randf() < 0.8: n = 1
 	if rng.randf() < (L - 1) * 0.5: n += 1
-	leave_trek(false); say({k = "mapwon", t = t, fresh = fresh, frag = got})
+	say({k = "mapwon", t = t, fresh = fresh, frag = got}); leave_trek(false); close_haul()
 	for i in n: var x := rng.randf(); var up := 0.35 + atl("karten") * 0.06; find_map(t + 1 if x < up else (t if x < up + 0.5 else t - 1))
 	save(); if opts.treks and not quiet: go_on()
 func go_on() -> void: # the strongest map that they have shown to be a match for, or the lowest one
 	for i in maps.size(): if atlas[maps[i].t - 1] > 0: open_map(i); return
 	open_map(maps.size() - 1)
 func win_lord() -> void:
-	var k: int = trek.lord; trophies[k] += 1; did("lord"); shards += 40 + 10 * k; ash += 15 + 10 * k; find_rune(3); find_stone(4); if k < 3: frags[3 + k] += 1
-	var it := make_rare(4); it.leg = CROWNS[k]; title(it); leave_trek(false); say({k = "lordwon", n = k}); say({k = "loot", it = it}); take(it); refresh(); save()
+	var k: int = trek.lord; trophies[k] += 1; did("lord"); open_haul(); shards += 40 + 10 * k; ash += 15 + 10 * k; find_rune(3); find_stone(4); if k < 3: frags[3 + k] += 1
+	var it := make_rare(4); it.leg = CROWNS[k]; title(it); say({k = "lordwon", n = k}); leave_trek(false); say({k = "loot", it = it}); take(it); close_haul(); refresh(); save()
 func lose_trek() -> void: # the map is gone; of the fragments a part comes back
 	var k: int = trek.lord; if k >= 0 and k < 3: frags[k] += Trek.NEED / 2
 	if k == 3: var q := rng.randi() % 3; for i in 3: if i != q: frags[3 + i] += 1
@@ -1555,6 +1557,7 @@ func drop(luck: float) -> void:
 
 var gain_now := 0.0 # how much stronger the last find made its bearer
 func take(it: Dictionary) -> void:
+	if haul: haul.items.append(it)
 	if it.r == 4:
 		did("legend"); did("leg_" + it.leg)
 		if done("leg_" + it.leg) == 1: refresh(); say({k = "relict", n = it.leg})
@@ -1662,6 +1665,16 @@ func title(it: Dictionary) -> void:
 	if it.leg != "": it.n += " " + LEGEND[it.leg][0]
 	elif it.get("set", "") != "": it.n += " " + SETS[it.set][0]
 
+## Between these two calls everything that is found is written down and shown as one.
+func open_haul() -> void:
+	haul = {ash = ash, shards = shards, stones = stones.duplicate(), runes = runes.duplicate(), frags = frags.duplicate(), items = []}
+func close_haul() -> void:
+	var W := haul; haul = {}; if W.is_empty(): return
+	var Q := {k = "spoils", ash = ash - W.ash, shards = shards - W.shards, stones = {}, runes = {}, frags = {}, items = W.items}
+	for k in stones: if int(stones[k]) > int(W.stones.get(k, 0)): Q.stones[k] = int(stones[k]) - int(W.stones.get(k, 0))
+	for k in runes: if int(runes[k]) > int(W.runes.get(k, 0)): Q.runes[k] = int(runes[k]) - int(W.runes.get(k, 0))
+	for i in frags.size(): if int(frags[i]) > int(W.frags[i]): Q.frags[i] = int(frags[i]) - int(W.frags[i])
+	if Q.items or Q.ash > 0 or Q.shards > 0 or Q.stones or Q.runes or Q.frags: say(Q)
 func find_stone(n := 1) -> void:
 	if record < STONES_AT: return
 	var sum := 0.0; for k in STONES: sum += STONES[k][2]
@@ -1670,12 +1683,13 @@ func find_stone(n := 1) -> void:
 		var x := rng.randf() * sum
 		for k in STONES:
 			x -= STONES[k][2]
-			if x <= 0: stones[k] = int(stones.get(k, 0)) + 1; did("stone"); say({k = "stone", n = k}); break
+			if x <= 0: stones[k] = int(stones.get(k, 0)) + 1; did("stone"); if haul.is_empty(): say({k = "stone", n = k})
+			if x <= 0: break
 func find_rune(n := 1) -> void:
 	if record < RUNES_AT: return
 	for i in n:
 		var r: String = RUNES.keys()[rng.randi() % RUNES.size()] + ("2" if record > 60 and rng.randf() < 0.25 else "1")
-		runes[r] = int(runes.get(r, 0)) + 1; did("rune"); say({k = "runefound", n = r})
+		runes[r] = int(runes.get(r, 0)) + 1; did("rune"); if haul.is_empty(): say({k = "runefound", n = r})
 func set_rune(it: Dictionary, r: String) -> bool:
 	if not mine(it) or runes.get(r, 0) < 1 or it.get("ru", []).size() >= it.get("so", 0) or it.get("ru", []).any(func(q): return q.left(-1) == r.left(-1)): return false
 	runes[r] -= 1; it.ru = it.get("ru", []) + [r]; worked(it); return true

@@ -43,7 +43,7 @@ func record() -> void:
 	h.label(p.position + Vector2(22, 38), "Tiefste Ebene", 20, Hud.INK); h.label(p.position + Vector2(20, 96), str(Core.record), 60, Hud.GOLD, Db.font_title); h.label(p.position + Vector2(22, 130), Db.t("%d Std %d Min gespielt") % [T / 3600, T / 60 % 60], 20, Hud.INK, Db.font_text, 0, 260)
 	y += 156; var w := (W - 36) / 4
 	var L := [["stahl", "Gegner besiegt", Core.short(Core.done("kill"))], ["fire_k", "Wächter besiegt", Core.short(Core.done("boss"))], ["nova", "Reaktionen", Core.short(Core.done("react"))], ["bounty", "Legendäres gefunden", str(Core.done("legend"))],
-		["quake", "Niederlagen", Core.short(Core.done("wipe"))], ["whirl", "Aschetor", str(Core.runs)], ["codex", "Erfolge", "%d / 60" % Core.feats.values().reduce(func(a, b): return a + b, 0)], ["map", "Tage dabei", str(Core.daily.n)]]
+		["quake", "Niederlagen", Core.short(Core.done("wipe"))], ["whirl", "Aschetor", str(Core.runs)], ["codex", "Erfolge", "%d / 100" % Core.feats.values().reduce(func(a, b): return a + b, 0)], ["map", "Tage dabei", str(Core.daily.n)]]
 	for i in 8:
 		var r := Rect2(18 + w * (i % 4), y + 100 * (i / 4), w, 100).grow(-3); h.box(r)
 		h.draw_texture_rect(Ui.t("sp_" + L[i][0]), Rect2(r.position + Vector2(14, 14), Vector2(38, 38)), false, Color(1, 1, 1, 0.9)); h.label(r.position + Vector2(64, 43), L[i][2], 26, Color("fff0d0"), Db.font_title, 0, r.size.x - 72)
@@ -73,3 +73,14 @@ func help() -> void:
 		var all: Array = []
 		for k in Core.STORY: if k == 1 or Core.heard.has(k): all += Core.STORY[k]
 		h.over = {k = "story", lines = all, i = 0})
+
+# --- the people whose work is in this game --------------------------------------------------------
+const MADE := [["echo", "Musik", "Für dieses Spiel komponiert. Klänge: FluidR3 GM von Frank Wen (MIT)."], ["", "Figuren, Porträts, Kacheln, Geräusche", "FLARE, Free/Libre Action Roleplaying Engine (CC-BY-SA 3.0)."],
+	["bounty", "Symbole und Rahmen", "J. W. Bjerk, eleazzaar (CC-BY 3.0). Rahmen von Lamoot (CC-BY 3.0)."], ["codex", "Schriften", "Cinzel und Alegreya Sans (OFL)."], ["fireball", "Technik", "Gebaut mit der Godot Engine (MIT)."],
+	["guard", "Datenschutz", "Kein Konto, keine Werbung, keine Auswertung. Der Spielstand bleibt auf deinem Gerät. Nur die Suche nach Updates fragt GitHub."]]
+func credits(y: float) -> void:
+	for L in MADE:
+		var tall := 112.0 if L[0] == "guard" else 80.0; var r := Rect2(18, y, h.size.x - 36, tall); h.box(r, 0.5); var c := Vector2(r.position.x + 52, r.get_center().y)
+		if L[0] == "": h.pages.shine(c, Vector2(110, 90), Color(1, 0.6, 0.25, 0.3)); h.road_book.figure(4, Vector2(c.x, r.end.y - 12), 1.5, "stance", 6, h.t)
+		else: h.pages.medal(c, 27, Ui.t("sp_" + L[0]), true, Pages.RIM[1])
+		h.label(Vector2(r.position.x + 100, y + 31), L[1], 22, Hud.GOLD, Db.font_title, 0, r.size.x - 116); h.para(Vector2(r.position.x + 100, y + 58), r.size.x - 116, L[2], 19); y += tall + 8

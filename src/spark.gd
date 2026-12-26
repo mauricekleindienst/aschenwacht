@@ -116,7 +116,7 @@ func _draw() -> void:
 		"claws": # three furrows torn beside each other
 			var head := 1 - pow(1 - minf(1, k * 2.4), 2); var tail := clampf(k * 1.6 - 0.6, 0, 1); var d := pts[0] * r; var n := d.orthogonal().normalized()
 			for i in 3:
-				var o := n * (i - 1) * 9 * r + d.normalized() * absf(i - 1) * -5; var a := o + d * (tail - 0.5); var b := o + d * (head - 0.5); var m := (a + b) / 2 + n * 4 * r; var th := n * 2.3 * r * (1 - 0.5 * k) * minf(1, (head - tail) * 1.3)
+				var o := n * (i - 1) * 9 * r + d.normalized() * absf(i - 1) * -7; var a := o + d * (tail - 0.5); var b := o + d * (head - 0.5); var m := (a + b) / 2 + n * 4 * r; var th := n * 1.5 * r * (1 - 0.4 * k) * minf(1, k * 5)
 				if head - tail > 0.06: draw_primitive([a, m + th, b, m - th], [Color(col, 0.2 * (1 - k)), Color(col.lerp(Color.WHITE, 0.5), 1 - k * k), Color(col.lerp(Color.WHITE, 0.8), 1 - k * k), Color(col, 1 - k * k)], [])
 		"flare": # the flash of the hit
 			var s := r * (0.5 + 0.8 * k); var a := pow(1 - k, 1.5)

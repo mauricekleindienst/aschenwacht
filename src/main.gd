@@ -139,6 +139,7 @@ func announce(e: Dictionary) -> void:
 		"burden": hud.banner(Db.t("Stunde %d") % Core.night.h if Core.night else "Die lange Nacht", "Das Feuer brennt wieder hoch." if e.i == 2 else Trek.text(Core.night.af.keys()[-1], Core.night.af.values()[-1]) if Core.night else "", Color("ffd890") if e.i == 2 else Color("ff9a6a")); buzz(40)
 		"home": buzz(150); hud.flash = 0.6 if e.dawn else 0.35; Snd.music("sieg", false); after = 7.0; hud.banner("Der Morgen graut!" if e.dawn else "Heimgekehrt", "Ein heller Streifen, einen Atemzug lang. Ihr habt ihn gesehen." if e.dawn else spoils(e.pot), Color("ffe6a8"))
 		"labwon": buzz(150); hud.flash = 0.5; Snd.music("sieg", false); after = 7.0; hud.banner(Db.t("Labyrinth %d besiegt!") % e.n, "Eure Helden können aufsteigen." if e.first and e.n < 3 else "Der Baumeister beugt das Haupt.")
+		"spoils": hud.spoils.open(e)
 		"goal": hud.note(Db.t("Meilenstein erreicht: %s") % Db.t(e.n), Hud.GOLD); Snd.play("level_up", -4)
 		"level": Snd.play("level_up", -12)
 		"clear":

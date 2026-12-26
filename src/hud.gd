@@ -38,6 +38,7 @@ var craft: Craft
 var stars: Starmap
 var maze: Maze
 var night: Night
+var spoils: Spoils
 var atlas: Atlas
 var pages: Pages
 var camp: Camp
@@ -70,7 +71,7 @@ const TAP := 0.24
 const OPENS := {trips = 5, ash = 20} # floor from which a tab is there
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; guide = Guide.new(self); craft = Craft.new(self); stars = Starmap.new(self); maze = Maze.new(self); night = Night.new(self); atlas = Atlas.new(self); pages = Pages.new(self); camp = Camp.new(self); desk = Desk.new(self); road_book = Road.new(self); reborn = Reborn.new(self); pact = Pact.new(self); gold_shown = Core.gold; juice = Juice.new(); add_child(juice)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; guide = Guide.new(self); craft = Craft.new(self); stars = Starmap.new(self); maze = Maze.new(self); night = Night.new(self); spoils = Spoils.new(self); atlas = Atlas.new(self); pages = Pages.new(self); camp = Camp.new(self); desk = Desk.new(self); road_book = Road.new(self); reborn = Reborn.new(self); pact = Pact.new(self); gold_shown = Core.gold; juice = Juice.new(); add_child(juice)
 
 var land: Array = ["", "", "", GOLD, 9.0] # name, floor, a line, colour, how long it has been there
 func arrive() -> void: # the party enters another region
@@ -119,7 +120,7 @@ func area(r: Rect2, c: Callable, repeat := false) -> void:
 	hot.append([r, c, repeat])
 
 func _process(dt: float) -> void:
-	dt /= game.flow; pain = maxf(0, pain - dt * 1.7); t += dt; ban[3] += dt; land[4] += dt; if bans and ban[3] >= 2.2: ban = bans.pop_front()
+	dt /= game.flow; pain = maxf(0, pain - dt * 1.7); t += dt; ban[3] += dt; land[4] += dt; if bans and ban[3] >= 2.2 and spoils.at <= 0: ban = bans.pop_front()
 	flash = maxf(0, flash - dt * 0.7)
 	for n in notes: n[2] -= dt
 	notes = notes.filter(func(n): return n[2] > 0)
@@ -136,14 +137,15 @@ func _process(dt: float) -> void:
 	tab_t += dt
 	k = over.get("k", ""); if k != over_was: over_was = k; over_t = 0
 	page_t += dt; over_t += dt; tap_t -= dt; gold_shown = Core.gold if absf(Core.gold - gold_shown) < 1 or Core.gold < gold_shown * 0.5 else lerpf(gold_shown, Core.gold, minf(1, dt * 9))
-	var n := range(12).filter(Core.feat_ready).size(); if n > feats_were and rise == 1: note("Neuer Erfolg! Hol ihn unter Reisen ab.", GOLD)
-	if finds and over.is_empty() and not busy() and ban[3] > 2.4 and rise == 1:
+	var n := range(Core.FEATS.size()).filter(Core.feat_ready).size(); if n > feats_were and rise == 1: note("Neuer Erfolg! Hol ihn unter Reisen ab.", GOLD)
+	spoils.step(dt)
+	if finds and not spoils.on() and over.is_empty() and not busy() and ban[3] > 2.4 and rise == 1:
 		var great: bool = finds[0].r == 4; var was := find_t; find_t += dt; var c: Color = Core.RARITY[finds[0].r][1]; var at := find_spot()
 		if was == 0: Snd.play("fund" if great else "fund_klein", 1 if great else -5); if great: Snd.duck(2.2)
 		if great and was < WAKE and find_t >= WAKE: juice.burst(at, c, 60, 480); juice.rain(c, 40); game.stage.thump(3, Vector2(0, 1)); flash = 0.22
 		if find_t > (4.6 if great else 2.4): finds.pop_front(); find_t = 0
 	feats_were = n; odd = not odd # every other picture is enough while nothing moves
-	if odd or hot.is_empty() or finds or tap_t > -0.1 or page_t < 0.35 or over_t < 0.35 or tab_t < 0.4 or flash > 0 or rise < 1 or held_t >= 0: queue_redraw()
+	if odd or hot.is_empty() or finds or spoils.on() or tap_t > -0.1 or page_t < 0.35 or over_t < 0.35 or tab_t < 0.4 or flash > 0 or rise < 1 or held_t >= 0: queue_redraw()
 
 func place_of(k: String) -> int: # pages lie side by side
 	var p := k.split(" "); return 0 if p.size() < 4 else NAV.map(func(n): return n[0]).find(p[0]) * 100 + p[1].to_int() + p[2].to_int() + p[3].to_int() + p[4].to_int()
@@ -257,7 +259,7 @@ func _draw() -> void:
 		if rise > 0.6:
 			draw_top(); guide.strip()
 			if not over: pact.cut_in()
-			if not busy(): draw_find()
+			if not busy(): draw_find(); spoils.draw()
 		Ui.wall(self, Rect2(0, y0, size.x, size.y - y0 + 20))
 		var k := maxf(0, 1 - page_t / 0.2); lay(Vector2(46 * from_right * k * k, 0)); call("draw_" + tab); lay()
 		if k > 0: draw_rect(Rect2(8, y0 + 8, size.x - 16, 622), Color(0.09, 0.085, 0.1, 0.85 * k * k))
@@ -458,13 +460,14 @@ func draw_group() -> void:
 const WAKE := 0.78 # so long the light gathers before a legendary piece shows itself
 var gains: Array = [] # [piece, how much stronger it made its bearer]
 func reveal(it: Dictionary) -> void:
+	if it.r < 4 and spoils.holds(it): return
 	if it.r == 4: finds = finds.filter(func(q): return q.r == 4 or is_same(q, finds[0])) # the great one does not wait for the small ones
 	if finds.size() < 4: finds.append(it); gains = gains.slice(-6); gains.append([it, Core.gain_now])
 func find_spot() -> Vector2:
 	return Vector2(size.x / 2, inset.y + (y0 - inset.y) * 0.44)
 
 func draw_find() -> void:
-	if finds.is_empty() or find_t <= 0 or over: return
+	if finds.is_empty() or find_t <= 0 or over or spoils.on(): return
 	var it: Dictionary = finds[0]; var great: bool = it.r == 4; var c: Color = Core.RARITY[it.r][1]; var at := find_spot(); var life := 4.6 if great else 2.4; var a := clampf((life - find_t) * 3, 0, 1)
 	var k := find_t - (WAKE if great else 0.0); var wide := size.x * (0.5 if great else 0.36)
 	if k < 0: # it wakes: light runs together and trembles
@@ -693,8 +696,7 @@ func draw_more() -> void:
 		0: desk.settings(); return
 		1: desk.record(); return
 		2: desk.help(); return
-	for L in [["Musik", "Für dieses Spiel komponiert. Klänge: FluidR3 GM von Frank Wen (MIT)."], ["Figuren, Porträts, Kacheln, Geräusche", "FLARE, Free/Libre Action Roleplaying Engine (CC-BY-SA 3.0)."], ["Symbole und Rahmen", "J. W. Bjerk, eleazzaar (CC-BY 3.0). Rahmen von Lamoot (CC-BY 3.0)."], ["Schriften", "Cinzel und Alegreya Sans (OFL)."], ["Technik", "Gebaut mit der Godot Engine (MIT)."], ["Datenschutz", "Kein Konto, keine Werbung, keine Auswertung. Der Spielstand bleibt auf deinem Gerät. Nur die Suche nach Updates fragt GitHub."]]:
-		label(Vector2(26, y + 22), L[0], 23, GOLD, Db.font_title); y += 34 + para(Vector2(26, y + 50), size.x - 52, L[1], 21) + 18
+	desk.credits(y)
 
 # --- cards -------------------------------------------------------------------------------------
 func card(h: float, title: String, c := GOLD) -> Rect2:

@@ -76,6 +76,13 @@ func _ready() -> void:
 	ok(not Core.send_off(0, 0) and Core.send_off(4, 0) and not Core.send_off(4, 1), "Reise"); ok(Core.toggle_party(4) != "", "unterwegs"); ok(Core.come_home(Core.trips[0]).is_empty(), "noch nicht da"); Core.trips[0].start -= 1801; var g := Core.gold; var tr: Dictionary = Core.trips[0]; ok(Core.come_home(tr).gold > 0 and Core.come_home(tr).is_empty() and Core.gold > g and Core.trips.is_empty(), "Heimkehr")
 	Core.tasks[0].have = Core.tasks[0].n; ok(Core.claim(0) and Core.tasks.size() == 3 and not Core.claim(2), "Auftrag")
 	Core.best = 60; Core.worn[0][0] = b; b.il = 60; var r := Core.reward(); Core.gate(); ok(Core.ash == r and r > 0 and Core.stage == 1 and Core.lvl[0] == 1 and Core.worn[0][0].il < 10 and Core.record == 35, "Aschetor"); ok(Core.buy_boon("kraft") and Core.stats(0).atk > 0, "Gabe")
+	# what comes home is counted once and shown together
+	setup(70, 60); var quiet_h := Core.quiet; Core.quiet = false; Core.events = []; Core.open_haul(); var sh_h := Core.shards; Core.shards += 12; Core.find_stone(3); Core.find_rune(2); var it_h := Core.make_rare(3); Core.take(it_h); Core.close_haul()
+	var ev_h: Array = Core.events.filter(func(q): return q.k == "spoils"); ok(ev_h.size() == 1 and Core.haul.is_empty(), "eine Ausbeute")
+	ok(ev_h[0].shards == Core.shards - sh_h and ev_h[0].stones.values().reduce(func(p, q): return p + q, 0) >= 3 and ev_h[0].runes.values().reduce(func(p, q): return p + q, 0) == 2 and ev_h[0].items == [it_h], "Ausbeute stimmt")
+	ok(not Core.events.any(func(q): return q.k in ["stone", "runefound"]), "keine doppelte Meldung"); Core.events = []; Core.find_rune(); ok(Core.events.any(func(q): return q.k == "runefound"), "einzeln wie immer")
+	Core.events = []; Core.open_haul(); Core.close_haul(); ok(Core.events.is_empty(), "nichts gefunden, nichts gezeigt"); Core.quiet = quiet_h
+	ok(Core.FEATS.all(func(q): return q[3].size() == 5 and Pages.FEAT_PIC.has(q[2])), "Erfolge vollstaendig")
 	# feats, bestiary, gifts
 	setup(35, 20); Core.tally = {kill = 99}; Core.feats = {}; ok(not Core.claim_feat(0), "zu frueh"); Core.did("kill"); var sh2 := Core.shards; ok(Core.claim_feat(0) and Core.shards == sh2 + 10 and not Core.claim_feat(0), "Erfolg nur einmal")
 	Core.tally["beast_goblin"] = 499; ok(Core.kind("hobgoblin") == "goblin" and Core.kind("fire_ant") == "antlion" and Core.rank("goblin") == 1, "Bestiarium"); for B in Core.BIOMES + range(7).map(func(q_b): return Core.region(q_b * 10 + 71)): for id in B.foes + [B.boss]: if not Core.BEASTS.any(func(x): return x[0] == Core.kind(id)): ok(false, "unbekannte Art " + id)

@@ -1,6 +1,6 @@
 class_name Pages extends RefCounted
 ## The quiet pages: feats, kinds of foes, hall of guardians, gate of ash, collection. Pictures to touch first, words below.
-const FEAT_PIC := {kill = "stahl", boss = "fire_k", record = "rift", react = "nova", brk = "storm", skill = "t0", up = "fireball", salvage = "quake", legend = "bounty", trip = "jagd_n", task = "codex", gate = "whirl", maze = "wall_n", trek = "lance", lord = "echo", craft = "frost_k"}
+const FEAT_PIC := {kill = "stahl", boss = "fire_k", record = "rift", react = "nova", brk = "storm", skill = "t0", up = "fireball", salvage = "quake", legend = "bounty", trip = "jagd_n", task = "codex", gate = "whirl", maze = "wall_n", trek = "lance", lord = "echo", craft = "frost_k", hour = "fire_n", rune = "codex", duel = "slash", meet = "jagd_k"}
 const BOON_PIC := {kraft = "stahl_n", herz = "wall_k", gold = "bounty", xp = "codex", fund = "guard", gut = "jagd_k", pfad = "rift", nacht = "blitz_k"}
 const LEG_PIC := {echo = "blitz_n", thorns = "quake", leech = "stahl", phoenix = "cry", giant = "slash", swift = "jagd_n", chill = "nova", greed = "bounty"}
 const RIM := [Color("5c5868"), Color("b8763e"), Color("c8ccd8"), Color("ffca52"), Color("ff8a3a"), Color("d07aff")] # by rank
@@ -45,13 +45,13 @@ func still() -> void:
 
 # --- feats -------------------------------------------------------------------------------------
 func feats() -> void:
-	var y := h.y0 + 76; var w := (h.size.x - 36) / 4; var all := 0; var ash := 0; var rise := 100.0
-	for i in 16:
-		var F: Array = Core.FEATS[i]; var g: int = Core.feats.get(F[2], 0); var c := Vector2(18 + w * (i % 4 + 0.5), y + 38 + rise * (i / 4)); var ready := Core.feat_ready(i); var r := Rect2(c - Vector2(w / 2, 38), Vector2(w, rise)).grow(-1)
+	var y := h.y0 + 76; var w := (h.size.x - 36) / 4; var all := 0; var ash := 0; var rise := 81.0
+	for i in Core.FEATS.size():
+		var F: Array = Core.FEATS[i]; var g: int = Core.feats.get(F[2], 0); var c := Vector2(18 + w * (i % 4 + 0.5), y + 28 + rise * (i / 4)); var ready := Core.feat_ready(i); var r := Rect2(c - Vector2(w / 2, 38), Vector2(w, rise)).grow(-1)
 		if ready: var q := Core.feat_gift(i); all += q[0]; ash += q[1]; shine(c, Vector2(150, 150) * (1 + 0.08 * sin(h.t * 4 + i)), Color(1, 0.62, 0.2, 0.75))
-		h.dip(r); medal(c, 30, Ui.t("sp_" + FEAT_PIC[F[2]]), ready or g > 0 or Core.done(F[2]) > 0, Hud.GOLD if ready else RIM[mini(5, g + 1)], 1.0 if ready or g == 5 else float(Core.done(F[2])) / F[3][g])
-		if i == feat: chosen(c, 30)
-		pips(c, 30, g); h.label(c + Vector2(0, 57), F[0], 18, Color("fff0d0") if ready else (Hud.INK if i == feat else Hud.DIM), Db.font_title, 1, w - 6); h.lay(h.lay_o, h.lay_z)
+		h.dip(r); medal(c, 25, Ui.t("sp_" + FEAT_PIC[F[2]]), ready or g > 0 or Core.done(F[2]) > 0, Hud.GOLD if ready else RIM[mini(5, g + 1)], 1.0 if ready or g == 5 else float(Core.done(F[2])) / F[3][g])
+		if i == feat: chosen(c, 25)
+		pips(c, 25, g); h.label(c + Vector2(0, 49), F[0], 18, Color("fff0d0") if ready else (Hud.INK if i == feat else Hud.DIM), Db.font_title, 1, w - 6); h.lay(h.lay_o, h.lay_z)
 		h.area(r, func(): turn(); feat = i; if Core.claim_feat(i): got(6))
 	var F: Array = Core.FEATS[feat]; var g: int = Core.feats.get(F[2], 0); var b := Rect2(18, y + 406, h.size.x - 36, 134); h.box(b, 0.62 if all else 0.4); glide(); var x := b.position.x + 20; var wide := b.size.x - (256 if all else 40)
 	h.label(Vector2(x, b.position.y + 34), F[0], 25, Hud.GOLD, Db.font_title, 0, wide); h.label(Vector2(x, b.position.y + 63), F[1], 21, Hud.INK, Db.font_text, 0, wide - 150)

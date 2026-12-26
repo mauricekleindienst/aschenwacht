@@ -36,6 +36,7 @@
 - [x] 0.35.0: workshop shows the item and how good each property is, readable long names, calmer find banner
 - [x] 0.36.0: blows have weight: splinters, claw marks, heroes who flinch, flashes that match the force
 - [x] 0.37.0: The Long Night: hold one fire hour by hour, stay under a new burden or go home with the pot
+- [x] 0.38.0: What a night, a map, a lord or the labyrinth brings is shown find by find; four new feats; Credits page
 - [ ] Test on real devices (performance, battery, legibility, installing an update); tune the pace over several days with real players, revise the music after feedback
 - [ ] Play Store (AAB, without the built-in updater) and iOS through TestFlight; settle the CC-BY-SA licence question for the App Store
 - [ ] 1.0 Bug fixes only, texts and pictures for the stores

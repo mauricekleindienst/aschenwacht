@@ -98,8 +98,17 @@ func _process(dt: float) -> void:
 				"hall": H.tab = "trips"; H.road = 3; Core.relics = [4, 3, 1, 1, 0, 0, 0]
 				"shut0", "shut1", "shut2", "shut3", "shut4": Core.record = [24, 24, 24, 9, 6][int(w[4])]; H.tab = "trips" if int(w[4]) < 3 else "loot"; H.road = 3 + int(w[4]); H.mart = 2 if w[4] == "3" else 1
 				"duel": H.tab = "trips"; H.road = 3; Core.relics = [2, 3, 1, 1, 0, 0, 0]; Core.challenge(0)
-				"feats": H.tab = "trips"; H.road = 1
+				"feats":
+					for q in H.guide.steps: Core.seen[q[0]] = 1
+					H.tab = "trips"; H.road = 1
 				"beasts": H.over = {k = "beasts"}
+				"credits":
+					for q in H.guide.steps: Core.seen[q[0]] = 1
+					H.tab = "more"; H.more = 3
+				"won":
+					for q in H.guide.steps: Core.seen[q[0]] = 1
+					Core.trek = {m = {t = 6, r = 3, af = {}}, step = 4, back = Core.stage, lord = -1}; Core.win_map()
+				"spoil": H.guide.look = -1; Core.open_haul(); Core.find_stone(9); Core.find_rune(3); Core.ash += 34; Core.shards += 212; Core.frags[1] += 1; Core.take(Core.make_rare(3)); Core.take(Core.make_rare(4)); H.banner("Karte bezwungen!", ""); Core.close_haul()
 				"rec": H.tab = "more"; H.more = 1
 				"shut5": Core.record = 40; H.tab = "trips"; H.road = 2
 				"night", "vigil", "stay", "watch", "nboss", "ndawn", "nfall": # the page, inside, the choice, the fight, a guardian, the end

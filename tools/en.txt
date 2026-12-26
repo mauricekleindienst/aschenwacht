@@ -180,7 +180,6 @@ Kennerblick|Expert Eye
 Beute ist öfter selten|Loot is rare more often
 Alte Pfade|Old Paths
 Beginne 5 Ebenen tiefer|Start 5 floors deeper
-Nachtwache|Night Watch
 +2 Stunden Zeit ohne dich|+2 hours without you
 Streifzug|Foray
 Etwas Gold|Some gold
@@ -1597,3 +1596,12 @@ Asche %s|ash %s
 Splitter %s|shards %s
 Steine %s|stones %s
 Runen %s|runes %s
+Stunden gehalten|Hours held
+Runenleser|Rune Reader
+Runen gefunden|Runes found
+Zweikämpfer|Duellist
+Zweikämpfe gewonnen|Duels won
+Gastfreund|Good Host
+Begegnungen am Weg|Meetings on the road
+Feuerwächter|Fire Keeper
+Nachtwache|Night Watch
