@@ -58,6 +58,7 @@ func tell(lines: Array) -> void:
 
 func tune() -> void:
 	if stage.scene >= 0: Snd.music("aschefelder" if stage.scene < 2 else ("schneepass" if stage.scene < 4 else "katakomben")); return
+	if Core.trek and Core.trek.lord >= 0: Snd.music("herrscher"); return
 	Snd.music("waechter" if (Core.stage % 10 == 0 if not Core.lab and not Core.trek else (Core.lab_boss() if Core.lab else Core.trek.lord >= 0 or Core.trek.step == 4)) else Core.BIOMES[Core.biome()].m)
 
 func welcome(sec: float) -> Dictionary:

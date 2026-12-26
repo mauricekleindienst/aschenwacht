@@ -106,6 +106,13 @@ func place_foes(from := 0) -> void:
 		if d.boss: # comes down from above
 			a.scale = Vector2.ONE * float(d.get("size", B.get("bs", 1.35))); a.lift = 260; a.hang = 0.3
 			a.landed = func(): shake = 18; hold = 0.06; Snd.play("quake"); spark("ring", a.position, 0.7, Color("ffcf9a"), 4.5); spark("smoke", a.position, 0.9, Color("c8b8a0"), 2.6); spray(a.position, Color("d8c0a0"), 18, 2.0)
+		if d.has("tint"): # a lord: the hall goes dark, then he falls into it
+			var c: Color = [Color("d8b878"), Color("ff6a28"), Color("5ab8ff"), Color("b060ff")][maxi(0, Core.trek.get("lord", 0))]; a.lift = 520; a.hang = 0.8; darken(Color(0.25, 0.22, 0.3), 2.6); worn(a, "rays", 3.5, c, 2.6)
+			for i in (2 if Core.opts.eco else 5): var at := a.pos + Vector2.from_angle(i * TAU / 5) * 2.2; later(0.15 + i * 0.16, func(): var p := ActorSprite.iso(at); spark("beam", p, 0.8, c, 1.5); spark("scorch", p, 3.0, Color(c, 0.6), 0.8); Snd.play("burn", -9))
+			a.landed = func():
+				shake = 30; hold = 0.14; Snd.play("quake", 2); Snd.play("zorn"); Snd.duck(1.2); spark("scorch", a.position, 5.0, Color(c, 0.75), 2.4); spray(a.position, c, 30, 2.8)
+				for i in 4: later(i * 0.1, func(): if is_instance_valid(a): spark("ring", a.position, 0.8, c, 3.0 + i * 1.7))
+				var glow := flame(Vector2.ZERO, 1.7 / a.scale.y, c); glow.show_behind_parent = true; glow.modulate.a = 0.5; a.add_child(glow)
 		a.play("spawn" if from > 0 and a.ref.has("spawn") else "stance"); a.t = randf() * 0.3; a.animate(0); ents.add_child(a); foes.append(a)
 		var life_bar := bar(func(): return -1.0 if d.boss else d.hp / d.max, Color("e0301c") if d.elite == "" else Color("ff9a2a"), 34); a.add_child(life_bar); a.move_child(life_bar, 0)
 

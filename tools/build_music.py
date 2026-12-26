@@ -267,6 +267,30 @@ def sieg():  # a guardian falls
     s.line('trumpet', mel('F4:.5 Bb4:.5 D5:1 | E5:1 G5:1 | F#5:4'), 86, 0, 86, 74); s.line('horn', mel('D4:.5 F4:.5 Bb4:1 | C5:1 E5:1 | D5:4'), 88, 0, 106, 48); s.pad('strings', C, 84, 55, 92); s.pad('choir', C, 80, 55, 90); s.low('bass', C, 84, 26); s.low('tuba', C, 72, 31, 84); s.roll('timp', 2, 2, 45, 40, 100); s.n(s.inst('timp', 100, 64), 4, 1, 38, 100); s.arp('harp', C, .25, (0, 1, 2, 3, 4, 5, 6, 7), 60); s.go(4)
     s.render('sieg', 3.0, False)
 
-ALL = dict(katakomben=katakomben, bruthoehlen=bruthoehlen, pestgewoelbe=pestgewoelbe, glutminen=glutminen, frostgruft=frostgruft, aschefelder=aschefelder, schneepass=schneepass, waechter=waechter, sieg=sieg)
+def herrscher():  # an organ that nobody plays any more, and those who still sing to it; C minor, the accents fall 3+3+2
+    s = Song(138, seed=23); I = 'Cm Cm Ab G'.split(); A = 'Cm Ab Fm G Cm Eb Ab/Fm G'.split(); B = 'Fm Cm Db G Fm Cm/Ab Db G'.split()
+    a = mel('C5:1.5 D5:1.5 Eb5:1 | C5:1.5 Ab4:1.5 C5:1 | F5:1.5 Eb5:1.5 D5:1 | B4:3 G4:1 | C5:1.5 D5:1.5 Eb5:1 | G5:1.5 F5:1.5 Eb5:1 | C5:1.5 Eb5:.5 F5:1 Ab5:1 | G5:2 B4:2')
+    b = mel('Ab4:3 C5:1 | G4:3 Eb5:1 | F5:2 Db5:1 Ab4:1 | G4:2 B4:2 | C5:3 F5:1 | Eb5:2 C5:2 | Db5:1.5 F5:1.5 Ab5:1 | G5:4')
+    def drive(ch, v, bars, full):
+        for nm, lo, pn, vol in (('viola', 48, 46, 92), ('cello', 36, 80, 108)):
+            c = s.inst(nm, vol, pn)
+            for x, d, (r, t) in s.spans(ch):
+                p = lo + (r - lo) % 12; th = (t[1] - r) % 12; pat = (0, 7, 12, 0, 7, 12, th + 12, 7) if nm == 'viola' else (0, 0, 0, 7, 0, 0, 12, 7)
+                for i in range(int(d * 2)): s.n(c, s.pos + x + i * .5, .22, p + pat[i], v + 16 * (i in (0, 3, 6)), .006)
+            s.swell(c, s.pos, .1, 112, 112)
+        s.drum('taiko', ((0, 1), (1.5, .9), (3, .95)) if not full else ((0, 1), (.5, .45), (1.5, .95), (2, .5), (3, 1), (3.5, .7)), bars, [41, 45], v + 20, 110)
+        s.low('bass', ch, v + 14, 24, pat=((0, .375), (.375, .375), (.75, .25)))
+    # the hall: pedal, bells, breath
+    s.low('organ', I, 84, 24, 92, 64); s.pad('organ', I, 62, 48, 92, 64); s.drum('bells', ((0, 1),), 4, 60, 74, 96, 40, 4); s.drum('timp', ((0, 1), (1.5, .6), (3, .7)), 4, 36, 78); s.roll('timp', 12, 4, 43, 25, 105); s.go(4)
+    s.line('horn', a, 96, -12, 112, 44); s.line('bone', a, 88, -12, 98, 84); s.pad('organ', A, 58, 48, 92, 64); drive(A, 66, 8, False); s.go(8)
+    s.line('choir', a, 98, 0, 114, 64); s.line('strings', a, 94, 0, 92, 60); s.second('horn', a, A, 86, 112, 44); drive(A, 72, 8, True); s.arp('organ', A, .5, (0, 2, 3, 5, 3, 2, 4, 1), 56, 48, 92, 64, 1.0); s.hit([49], [0, 4], 72); s.go(8)
+    s.line('trumpet', b, 90, 0, 84, 78); s.line('bone', b, 92, -12, 98, 84); s.pad('choir', B, 76, 55, 114, 64); s.pad('trem', B, 66, 60, 78); drive(B, 74, 8, True); s.hit([49], [0, 2, 4, 6], 70); s.go(8)
+    # for a moment nobody fights: the theme of the watch, in the wrong key, on glass
+    s.line('celesta', [(p, d) for p, d in TA], 74, 10, 104, 70); s.pad('choir', tr(CA, -2), 52, 55, 114, 64); s.low('organ', tr(CA, -2), 60, 24, 92, 64); s.drum('bells', ((0, 1),), 8, 60, 52, 96, 40, 4); s.roll('timp', 24, 8, 43, 18, 110); s.go(8)
+    s.line('brass', a, 98, 0, 78, 76); s.line('strings', a, 104, 0, 92, 60); s.line('choir', a, 98, 0, 114, 64); s.line('horn', a, 98, -12, 112, 44); s.pad('organ', A, 72, 48, 92, 64); drive(A, 80, 8, True); s.drum('timp', ((0, 1), (1.5, .8), (3, .9)), 8, [36, 43], 90); s.hit([49], [0, 2, 4, 6], 76); s.go(8)
+    s.line('choir', b, 100, 0, 114, 64); s.line('trumpet', b, 90, 0, 84, 78); s.line('horn', b, 96, -12, 112, 44); s.pad('organ', B, 74, 48, 92, 64); drive(B, 82, 8, True); s.drum('timp', ((0, 1), (1.5, .8), (3, .9)), 8, [41, 43], 90); s.hit([49], [0, 4], 78); s.go(8)
+    s.render('herrscher', gain=-13.5)
+
+ALL = dict(herrscher=herrscher, katakomben=katakomben, bruthoehlen=bruthoehlen, pestgewoelbe=pestgewoelbe, glutminen=glutminen, frostgruft=frostgruft, aschefelder=aschefelder, schneepass=schneepass, waechter=waechter, sieg=sieg)
 if __name__ == '__main__':
     with ThreadPoolExecutor(3) as ex: list(ex.map(lambda k: ALL[k](), sys.argv[1:] or ALL))

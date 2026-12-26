@@ -15,8 +15,26 @@ func work() -> void: # a player who uses every stone with some sense
 		Core.use_stone("bohr", it); for k in ["wucht", "hast", "gabel", "sturm", "hall", "bresche", "glut"]: if Core.best_rune(k): Core.set_rune(it, k + str(Core.best_rune(k)))
 		if it.s == 0 and it.get("bench", "") == "": Core.bench(it, "atk")
 
+func deep() -> void: # classes, the labyrinth, maps and lords as soon as they are a fair fight
+	if Core.lab:
+		if Core.lab.at == "door":
+			var D: Array = Core.lab.doors; var low := Core.team.any(func(m): return m.hp < m.max * 0.5); for w in (["rast", "altar", "falle", "truhe", "kampf", "elite", "boss"] if low else ["altar", "falle", "truhe", "rast", "elite", "kampf", "boss"]):
+				if w in D: Core.pick_door(D.find(w)); return
+		elif Core.lab.at == "blade": Core.blade(Core.rng.randf() < 0.7)
+		elif Core.lab.at == "altar": Core.take_gift_of(0)
+		return
+	if Core.trek or Core.duel: return
+	for h in 6:
+		if Core.ascent[h][0] < 0: Core.choose_class(h, 0)
+		for n in 6: Core.ascend(h, n)
+	for k in Trek.GIFTS: Core.learn_gift(k)
+	if Core.stage % 10 == 0: return
+	if Core.lab_why(Core.maze + 1) == "" and Core.best >= Core.lab_floor(Core.maze + 1): Core.enter(Core.maze + 1); return
+	for k in 4: if Core.can_call(k) and Core.lord_floor(k) + 8 <= Core.best: Core.call_lord(k); return
+	for i in Core.maps.size(): if Trek.floor_of(Core.maps[i].t) + Core.maps[i].af.size() <= Core.best: Core.open_map(i); return
+
 func _ready() -> void:
-	var hours := 6.0; var look := 45.0; var lazy := false; var craft := false; Core.rng.seed = 5
+	var hours := 6.0; var look := 45.0; var lazy := false; var craft := false; var far := false; var side := 0.0; Core.rng.seed = 5
 	for s in OS.get_cmdline_user_args():
 		var v := float(s.get_slice("=", 1))
 		match s.get_slice("=", 0):
@@ -25,11 +43,14 @@ func _ready() -> void:
 			"look": look = v
 			"lazy": lazy = v > 0
 			"craft": craft = v > 0
+			"deep": far = v > 0
 			"hp", "atk", "boss", "early", "bite": Core.tune[s.get_slice("=", 0)] = v
 	Core.persist = false; Core.quiet = true; Core.reset_all()
 	var t := 0.0; var next := 0.0; var last := 1; var last_t := 0.0; var run_t := 0.0; var mark := {}; var wipes := 0; var was := true; var leg := 0; var walls := {}
 	while t < hours * 3600:
 		Core.tick(); t += Core.TICK
+		if Core.lab or Core.trek: side += Core.TICK
+		if far and (int(t * 10) % 50 == 0 or Core.lab and Core.lab.at != "fight"): deep()
 		if was and not Core.opts.push: wipes += 1
 		was = Core.opts.push
 		if Core.stage % 10 == 0 and Core.stage == Core.best and Core.runs == 0: walls[Core.stage] = 0 + wipes
@@ -51,4 +72,5 @@ func _ready() -> void:
 					got = false
 					for k in ["kraft", "herz", "xp", "pfad", "gold", "fund", "gut"]: if Core.buy_boon(k): got = true
 	for h in 6: for it in Core.worn[h]: if it != null and it.leg != "": leg += 1
-	print("Niederlagen bis zum Waechter: ", walls); print("BALANCE ok: Rekord %d, Neuanfaenge %d, Niederlagen %d, Legendaere getragen %d, Steine %d, bearbeitet %d, nachgezogen %d" % [Core.record, Core.runs, wipes, leg, Core.done("stone"), Core.done("craft"), Core.done("raise")]); get_tree().quit()
+	print("Niederlagen bis zum Waechter: ", walls); if far: print("Nebenher %.0f min, Labyrinth %d, Karten %d von %d gefunden, Atlas %s, Herrscher %s, Fragmente %s" % [side / 60, Core.maze, Core.done("trek"), Core.done("map"), Core.atlas, Core.trophies, Core.frags])
+	print("BALANCE ok: Rekord %d, Neuanfaenge %d, Niederlagen %d, Legendaere getragen %d, Steine %d, bearbeitet %d, nachgezogen %d" % [Core.record, Core.runs, wipes, leg, Core.done("stone"), Core.done("craft"), Core.done("raise")]); get_tree().quit()

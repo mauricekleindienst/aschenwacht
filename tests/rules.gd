@@ -288,6 +288,14 @@ func _ready() -> void:
 		if not Core.trek: break
 		Core.tick(); if Core.foes: rages = maxi(rages, Core.foes[0].phase)
 	ok(Core.trophies[0] == 1 and Core.frags[3] == 1 and rages >= 1 and Core.trophy(0) > 0, "Herrscher besiegt: %s %s" % [str(Core.trophies), str(Core.frags)])
+	ok(Core.done("leg_knochen") == 1 and (Core.bag + Core.worn[0] + Core.worn[1] + Core.worn[2] + Core.worn[3] + Core.worn[4] + Core.worn[5]).any(func(q): return q != null and q.leg == "knochen"), "Stueck des Herrschers"); ok(Core.CROWNS.all(func(q): return Core.LEGEND.keys().find(q) >= Core.COMMON), "Herrscherstuecke nur bei Herrschern")
+	for c_m in Core.CROWNS: # each of them does something in a fight
+		Core.stage = 61; for h_m in 6: Core.lvl[h_m] = 45; Core.worn[h_m][2] = {s = 2, h = -1, il = 60, r = 4, up = 0, af = {}, leg = c_m, n = "", id = 0, set = ""}
+		Core.begin(); var cold_m := false; var wall_m := false; var burn_m := false
+		for k_m in 400:
+			Core.tick(); cold_m = cold_m or Core.foes.any(func(f): return f.froz > 0); wall_m = wall_m or Core.team.any(func(q): return q.wall > 0 and q.wall <= 1.2); burn_m = burn_m or Core.foes.any(func(f): return f.burn > 0)
+		ok({"knochen": wall_m, "glutherz": burn_m, "schweigen": cold_m, "erster": Core.stats(0).dr > 0.05}[c_m], "Wirkung " + c_m)
+	Core.stage = 68
 	Core.frags = [0, 0, 4, 0, 0, 0]; for h_m in 6: Core.lvl[h_m] = 1; Core.tree[h_m] = []; Core.grown[h_m] = null
 	Core.begin(); Core.call_lord(2)
 	for k_m in 60000:

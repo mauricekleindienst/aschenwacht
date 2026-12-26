@@ -99,7 +99,11 @@ const HOLD := {fuege = 1, tilg = 1} # price of protecting one side once
 const LEGEND := {echo = ["des Widerhalls", "Fähigkeiten wirken mit 20% Chance doppelt."], thorns = ["der Dornen", "Wirft 80% des erlittenen Schadens zurück."], leech = ["des Blutes", "Heilt um 6% des verursachten Schadens."], phoenix = ["des Phönix", "Steht einmal je Ebene mit halbem Leben wieder auf."],
 	giant = ["des Riesentods", "60% mehr Schaden gegen Wächter."], swift = ["der Jagd", "Jeder Sieg verkürzt alle Abklingzeiten um 0,6 s."], chill = ["des Winters", "Angriffe frieren mit 8% Chance ein."], greed = ["der Gier", "Doppelte Chance auf Beute."],
 	beben = ["des Bebens", "Spalter trifft alle Gegner, und ein Nachbeben trifft sie noch einmal mit 60%."], komet = ["des Kometen", "Jeder dritte Feuerball ist ein Komet mit dreifachem Schaden."], morgen = ["des Morgens", "Heilung verbrennt auch den vordersten Gegner mit 250%."],
-	falke = ["des Falken", "Fächerschuss verschießt neun Pfeile statt fünf."], gletscher = ["des Gletschers", "Eislanze durchbohrt bis zu drei Gegner."], sturm = ["des Sturms", "Kettenblitz beschleunigt die ganze Gruppe 2 s lang um 35%."]}
+	falke = ["des Falken", "Fächerschuss verschießt neun Pfeile statt fünf."], gletscher = ["des Gletschers", "Eislanze durchbohrt bis zu drei Gegner."], sturm = ["des Sturms", "Kettenblitz beschleunigt die ganze Gruppe 2 s lang um 35%."],
+	knochen = ["des Knochenkönigs", "Jede Fähigkeit schützt die ganze Gruppe kurz mit einem Schild."], glutherz = ["der letzten Glut", "Kritische Treffer entzünden. 25% mehr Schaden gegen Brennende."],
+	schweigen = ["der langen Stille", "Jede vierte Fähigkeit friert alle Gegner ein und lädt die anderen zur Hälfte nach."], erster = ["des Ersten Wächters", "Die ganze Gruppe richtet 15% mehr Schaden an und erleidet 10% weniger."]}
+const COMMON := 8 # so many of them can be found anywhere
+const CROWNS := ["knochen", "glutherz", "schweigen", "erster"] # only the lords carry these
 const HEIR := ["beben", "komet", "morgen", "falke", "gletscher", "sturm"] # weapons only one hero can carry, by hero: each changes a skill
 const COLLECT := 0.02 # damage for everybody and for ever, for each kind of legendary found
 ## Champions among the common foes: name, what makes them dangerous, colour
@@ -144,7 +148,8 @@ const BAG := 30
 const FEATS := [["Grabräuber", "Gegner besiegt", "kill", [100, 1000, 10000, 100000, 1000000]], ["Wächterfall", "Wächter besiegt", "boss", [1, 10, 50, 250, 1000]], ["Tiefgänger", "Tiefste Ebene", "record", [10, 30, 60, 100, 200]],
 	["Alchemist", "Reaktionen ausgelöst", "react", [50, 500, 5000, 50000, 500000]], ["Störenfried", "Wächter unterbrochen", "brk", [1, 10, 50, 250, 1000]], ["Meister der Künste", "Fähigkeiten eingesetzt", "skill", [100, 1000, 10000, 100000, 1000000]],
 	["Schmiedefeuer", "Stücke geschmiedet", "up", [5, 50, 250, 1000, 5000]], ["Altmetall", "Stücke zerlegt", "salvage", [10, 100, 1000, 10000, 100000]], ["Legendensucher", "Legendäres gefunden", "legend", [1, 5, 20, 60, 200]],
-	["Weltenbummler", "Reisen beendet", "trip", [1, 5, 20, 60, 200]], ["Pflichtbewusst", "Aufträge erfüllt", "task", [3, 15, 50, 150, 500]], ["Aus der Asche", "Durch das Tor gegangen", "gate", [1, 3, 8, 20, 50]]]
+	["Weltenbummler", "Reisen beendet", "trip", [1, 5, 20, 60, 200]], ["Pflichtbewusst", "Aufträge erfüllt", "task", [3, 15, 50, 150, 500]], ["Aus der Asche", "Durch das Tor gegangen", "gate", [1, 3, 8, 20, 50]],
+	["Labyrinthläufer", "Labyrinthe besiegt", "maze", [1, 3, 8, 20, 50]], ["Kartograf", "Karten bezwungen", "trek", [1, 10, 50, 250, 1000]], ["Königsmörder", "Herrscher gestürzt", "lord", [1, 3, 10, 30, 100]], ["Steinmetz", "Steine benutzt", "craft", [5, 50, 250, 1000, 5000]]]
 ## The bestiary: kind (first word of the animation name), name, picture. Every rank gives 3% more damage against the kind.
 const BEASTS := [["skeleton", "Skelette", "skeleton"], ["antlion", "Käfer", "antlion"], ["goblin", "Goblins", "goblin"], ["zombie", "Untote", "zombie"], ["wyvern", "Flugechsen", "wyvern"], ["minotaur", "Minotauren", "minotaur"]]
 ## What each kind does of its own accord, as the bestiary tells it; from floor HABIT_AT on
@@ -308,7 +313,7 @@ func stats(h: int) -> Dictionary:
 		crit = minf(0.75, 0.05 + (0.08 if S.nacht > 1 else 0.0) + aff(h, "crit")), critd = 1.6 + relic(4) + aff(h, "critd") + (0.15 * gain(3, "own") if h == 3 else 0.0), spd = H.spd / (1 + aff(h, "haste")),
 		dr = minf(0.6, aff(h, "dr") + (0.08 if S.eid > 1 else 0.0) + (0.2 if h == 0 else 0.0)), cdr = 1 / (1 + aff(h, "cdr") + (0.12 if S.stille > 1 else 0.0) + (0.05 * gain(5, "own") if h == 5 else 0.0))}
 	st.own = gain(h, "own"); st.plain = 1.0
-	for q in party: st.atk *= 1 + gain(q, "schar"); st.dr = 1 - (1 - st.dr) * (1 - gain(q, "hut"))
+	for q in party: st.atk *= 1 + gain(q, "schar"); st.dr = 1 - (1 - st.dr) * (1 - gain(q, "hut")); if legend(q, "erster"): st.atk *= 1.15; st.dr = 1 - (1 - st.dr) * 0.9
 	if lab: var G: Dictionary = lab.gift; st.atk *= 1 + G.get("atk", 0.0); st.hp *= 1 + G.get("hp", 0.0); st.dr = 1 - (1 - st.dr) * (1 - G.get("dr", 0.0)); st.cdr /= 1 + G.get("cdr", 0.0); st.crit += G.get("crit", 0.0)
 	st.atk *= 1 + trophy(1) + trophy(3); st.hp *= 1 + trophy(0) + trophy(3); st.fx.skill += trophy(2)
 	st.cdr *= 1 + risk("schwer"); st.fx.react = (1 + st.fx.react) * (1 - risk("stumpf")) - 1
@@ -448,7 +453,8 @@ func hurt(i: int, v: float, m, el: String, skill := false, sure := false) -> voi
 		if f.boss: v *= (1 + m.st.fx.boss) * (1.6 if legend(m.h, "giant") else 1.0)
 		v *= 1 + m.st.fx.skill if skill else m.st.plain
 		crit = sure or rng.randf() < m.st.crit
-		if crit: v *= m.st.critd; hasten(m, gain(m.h, "takt"))
+		if crit: v *= m.st.critd; hasten(m, gain(m.h, "takt")); if legend(m.h, "glutherz") and not f.gone: ignite(f, m)
+		if f.burn > 0 and legend(m.h, "glutherz"): v *= 1.25
 		if f.hp < f.max * 0.35: v *= 1 + gain(m.h, "henk")
 		elif f.hp > f.max * 0.8: v *= 1 + gain(m.h, "jagd")
 		if skill:
@@ -489,7 +495,7 @@ func slain(f: Dictionary, m) -> void:
 		return
 	if f.burn > 0 and fights(1, 0):
 		for q in foes: if q.hp > 0: q.burn = 5.0; q.burn_v = maxf(q.burn_v, f.burn_v)
-	count("kill"); did("beast_" + kind(f.id)); var x := foe_xp(stage) * (14 if f.boss else 1); var g := foe_gold(stage) * (16 if f.boss else 1) * (2 if omen() == "gold" else 1); var bonus := 0.0; var luck := 1.0
+	count("kill"); did("beast_" + kind(f.id)); var x := foe_xp(stage) * (14 if f.boss else 1) * (0.5 if trek else 1.0); var g := foe_gold(stage) * (16 if f.boss else 1) * (2 if omen() == "gold" else 1); var bonus := 0.0; var luck := 1.0
 	for q in team:
 		bonus += aff(q.h, "gold"); if legend(q.h, "greed"): luck = 2.0
 	g *= 1 + bonus; if trek: g *= map_loot(trek.m)
@@ -581,6 +587,10 @@ func act(m: Dictionary, j: int) -> void:
 	if m.st.set.stille > 2: m.calm = true
 	var R: Dictionary = m.st.rune[j]; pw *= 1 + R.get("wucht", 0.0); a *= (1 + R.get("wucht", 0.0)) * (1 + R.get("bresche", 0.0) * float(f >= 0 and foes[f].boss))
 	m.sk[j] = K[2] * m.st.cdr * (1 - R.get("hast", 0.0)); count("skill"); say({k = "skill", h = m.h, j = j, i = f})
+	if legend(m.h, "knochen"): for q in team: if q.up: q.wall = maxf(q.wall, 1.2)
+	if legend(m.h, "schweigen"):
+		m.quiet = m.get("quiet", 0) + 1
+		if m.quiet % 4 == 0: hasten(m, 0.5); m.sk[j] = K[2] * m.st.cdr; for q in foes: if q.hp > 0: chill(q, 1.2)
 	var heir := legend(m.h, HEIR[m.h]) and j == (1 if m.h == 4 else 0)
 	if heir and m.h == 1: m.shots = m.get("shots", 0) + 1; heir = m.shots % 3 == 0; a *= 3.0 if heir else 1.0
 	if heir: say({k = "heir", h = m.h, i = f})
@@ -927,8 +937,8 @@ func win_map() -> void:
 	var m: Dictionary = trek.m; var t: int = m.t; var L := map_loot(m); var worth_it := 2 if m.r >= 2 else 1; var fresh: bool = atlas[t - 1] < worth_it; atlas[t - 1] = maxi(atlas[t - 1], worth_it); did("trek")
 	for i in 1 + int(L - 1 + rng.randf()): drop(3.0)
 	if rng.randf() < atl("beute") * 0.1: take(make_rare(3))
-	find_stone(1 + int((L - 0.5) * 2)); shards += int((6 + 2 * t) * L); ash += int((1 + t / 4.0) * L * (1 + atl("glut") * 0.2))
-	var got := -1; if rng.randf() < 0.3 * L * (1 + atl("splitter") * 0.15): got = Trek.OF[biome()]; frags[got] += 1
+	find_stone(int(L * 0.7 + rng.randf())); shards += int((3 + t) * L); ash += int((1 + t / 4.0) * L * (1 + atl("glut") * 0.2))
+	var got := -1; if rng.randf() < (0.14 + 0.006 * t) * L * (1 + atl("splitter") * 0.15): got = Trek.OF[biome()]; frags[got] += 1
 	var n := 0; if maps.is_empty() or rng.randf() < 0.8: n = 1
 	if rng.randf() < (L - 1) * 0.5: n += 1
 	leave_trek(false); say({k = "mapwon", t = t, fresh = fresh, frag = got})
@@ -939,7 +949,7 @@ func go_on() -> void: # the strongest map that they have shown to be a match for
 	open_map(maps.size() - 1)
 func win_lord() -> void:
 	var k: int = trek.lord; trophies[k] += 1; did("lord"); shards += 40 + 10 * k; ash += 15 + 10 * k; find_rune(3); find_stone(4); if k < 3: frags[3 + k] += 1
-	var it := make_rare(4); leave_trek(false); say({k = "lordwon", n = k}); say({k = "loot", it = it}); take(it); refresh(); save()
+	var it := make_rare(4); it.leg = CROWNS[k]; title(it); leave_trek(false); say({k = "lordwon", n = k}); say({k = "loot", it = it}); take(it); refresh(); save()
 func lose_trek() -> void: # the map is gone; of the fragments a part comes back
 	var k: int = trek.lord; if k >= 0 and k < 3: frags[k] += Trek.NEED / 2
 	if k == 3: var q := rng.randi() % 3; for i in 3: if i != q: frags[3 + i] += 1
@@ -1143,7 +1153,7 @@ func make(luck: float, il := -1) -> Dictionary:
 	var s := rng.randi() % 3; var here: Array = range(6).filter(known); var h: int = here[rng.randi() % here.size()] if s < 2 else -1
 	var it := {s = s, h = h, il = il, r = r, up = 0, af = {}, leg = "", set = "", n = "", id = rng.randi()}
 	for i in r: roll(it)
-	if r == 4: it.leg = HEIR[h] if s == 0 and rng.randf() < 0.45 else LEGEND.keys()[rng.randi() % (LEGEND.size() - HEIR.size())]
+	if r == 4: it.leg = HEIR[h] if s == 0 and rng.randf() < 0.45 else LEGEND.keys()[rng.randi() % COMMON]
 	elif r >= 2 and il >= 25 and rng.randf() < 0.3: it.set = SETS.keys()[rng.randi() % SETS.size()]
 	if r >= 2 and il >= 20 and rng.randf() < 0.25: it.so = 1
 	title(it)
@@ -1380,7 +1390,7 @@ func corrupt(it: Dictionary) -> String:
 		var ks: Array = AFFIX.keys().filter(func(k): return not it.af.has(k) and fits(it, k)); var k: String = ks[rng.randi() % ks.size()]
 		it.af[k] = value(k, top_tier(it.il)); return "mehr"
 	if x < 0.5: for k in it.af: it.af[k] = snappedf(it.af[k] * 1.3, 0.001)
-	elif x < 0.6 and it.leg == "": it.leg = HEIR[it.h] if it.s == 0 else LEGEND.keys()[rng.randi() % (LEGEND.size() - HEIR.size())]; did("leg_" + it.leg); return "macht"
+	elif x < 0.6 and it.leg == "": it.leg = HEIR[it.h] if it.s == 0 else LEGEND.keys()[rng.randi() % COMMON]; did("leg_" + it.leg); return "macht"
 	elif x < 0.8: return "nichts"
 	else: reroll(it); return "wirr"
 	return "stark"

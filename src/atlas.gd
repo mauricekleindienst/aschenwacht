@@ -89,7 +89,7 @@ func use() -> void:
 
 # --- a lord ------------------------------------------------------------------------------------
 func card_lord() -> void:
-	var k: int = h.over.i; var L: Dictionary = Trek.LORDS[k]; h.area(Rect2(Vector2.ZERO, h.size), func(): h.over = {}); var r := h.card(660, L.n); var x := r.position.x + 32; var w := r.size.x - 64; var y := r.position.y + 84
+	var k: int = h.over.i; var L: Dictionary = Trek.LORDS[k]; h.area(Rect2(Vector2.ZERO, h.size), func(): h.over = {}); var r := h.card(680, L.n); var x := r.position.x + 32; var w := r.size.x - 64; var y := r.position.y + 84
 	h.label(Vector2(h.size.x / 2, y), L.w, 22, Hud.DIM, Db.font_text, 1); y += 34; var tx := "%s" % Db.t("„%s“"); h.para(Vector2(x, y + 8), w, tx % Db.t(L.say), 22, Hud.INK, 2); y += 78
 	h.label(Vector2(x, y), "Seine Schläge", 19, Hud.DIM); var px := x; var shown := {}
 	for v in L.moves:
@@ -98,7 +98,7 @@ func card_lord() -> void:
 		shown[v] = 1; h.label(Vector2(px, y + 30), Core.MOVES[v][0], 21, Color("ffb89a")); px += tw + 26
 	y += 70
 	h.label(Vector2(x, y), Db.t("Bei zwei Dritteln: %s") % Db.t(Core.WRATHS[L.rage[0]][0]), 20, Hud.INK); h.label(Vector2(x, y + 28), Db.t("Beim letzten Drittel: %s") % Db.t(Core.WRATHS[L.rage[1]][0]), 20, Hud.INK); y += 70
-	h.label(Vector2(x, y), Db.t("Für immer je Sieg: %s") % (Db.t(L.tx) % roundi(L.v * 100)), 22, Hud.GOLD, Db.font_title, 0, w); h.label(Vector2(x, y + 28), "Dazu ein legendäres Stück" if k == 3 else Db.t("Dazu ein legendäres Stück und %s") % Db.t(Trek.SHARDS[3 + k]), 19, Hud.INK); y += 52
+	h.label(Vector2(x, y), Db.t("Für immer je Sieg: %s") % (Db.t(L.tx) % roundi(L.v * 100)), 22, Hud.GOLD, Db.font_title, 0, w); h.label(Vector2(x, y + 28), "Dazu sein legendäres Stück:" if k == 3 else Db.t("Dazu %s und sein legendäres Stück:") % Db.t(Trek.SHARDS[3 + k]), 19, Hud.INK); y += 56 + h.para(Vector2(x, y + 54), w, Core.LEGEND[Core.CROWNS[k]][1], 19, Core.RARITY[4][1], 2)
 	var C := Trek.cost(k); var i := 0
 	for q in C: frag(Vector2(x + 20, y + 22 + i * 0), q, 19, Core.frags[q] >= C[q]) if k < 3 else frag(Vector2(x + 20 + i * 48, y + 22), q, 19, Core.frags[q] > 0); i += 1
 	h.label(Vector2(x + (52 if k < 3 else 164), y + 30), Db.t("%s: %d von %d") % [Db.t(Trek.SHARDS[k]), Core.frags[k], Trek.NEED] if k < 3 else "Die Siegel der drei anderen", 21, Hud.INK); y += 52

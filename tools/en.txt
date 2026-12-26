@@ -1232,8 +1232,6 @@ Seine Schläge|His blows
 Bei zwei Dritteln: %s|At two thirds: %s
 Beim letzten Drittel: %s|At the last third: %s
 Für immer je Sieg: %s|For ever per win: %s
-Dazu ein legendäres Stück|And a legendary item
-Dazu ein legendäres Stück und %s|And a legendary item and %s
 %s: %d von %d|%s: %d of %d
 Die Siegel der drei anderen|The seals of the other three
 Verliert ihr, bleibt euch die Hälfte.|If you lose, you keep half of them.
@@ -1241,3 +1239,21 @@ Verliert ihr, bleiben euch zwei Siegel.|If you lose, you keep two seals.
 %s · %d/2 Punkte|%s · %d/2 points
 Je Ort ein Punkt, als seltene Karte zwei.|One point per place, two as a rare map.
 Neu verteilen|Spend Anew
+des Knochenkönigs|of the Bone King
+Jede Fähigkeit schützt die ganze Gruppe kurz mit einem Schild.|Every skill briefly shields the whole party.
+der letzten Glut|of the Last Ember
+Kritische Treffer entzünden. 25% mehr Schaden gegen Brennende.|Critical hits ignite. 25% more damage to burning foes.
+der langen Stille|of the Long Silence
+Jede vierte Fähigkeit friert alle Gegner ein und lädt die anderen zur Hälfte nach.|Every fourth skill freezes all foes and recharges the others by half.
+des Ersten Wächters|of the First Guardian
+Die ganze Gruppe richtet 15% mehr Schaden an und erleidet 10% weniger.|The whole party deals 15% more damage and takes 10% less.
+Labyrinthläufer|Maze Runner
+Labyrinthe besiegt|Labyrinths defeated
+Kartograf|Cartographer
+Karten bezwungen|Maps conquered
+Königsmörder|Kingslayer
+Herrscher gestürzt|Lords overthrown
+Steinmetz|Stonemason
+Steine benutzt|Stones used
+Dazu sein legendäres Stück:|And his legendary item:
+Dazu %s und sein legendäres Stück:|And %s and his legendary item:

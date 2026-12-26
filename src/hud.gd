@@ -341,7 +341,7 @@ func draw_nav() -> void:
 		var d := false
 		match n[0]:
 			"group": d = range(6).any(func(h): return Core.known(h) and todo(h))
-			"trips": d = hall_open() or can_rise() or maps_wait() or range(12).any(Core.feat_ready) or Core.tasks.any(func(q): return q.have >= q.n) or Core.trips.any(func(q): return Core.trip_left(q) <= 0) or (free_heroes().size() > 0 and Core.trips.size() < Core.trip_slots())
+			"trips": d = hall_open() or can_rise() or maps_wait() or range(Core.FEATS.size()).any(Core.feat_ready) or Core.tasks.any(func(q): return q.have >= q.n) or Core.trips.any(func(q): return Core.trip_left(q) <= 0) or (free_heroes().size() > 0 and Core.trips.size() < Core.trip_slots())
 			"ash": d = Core.BOONS.keys().any(func(k): return Core.boon(k) < Core.BOONS[k][4] and Core.ash >= Core.boon_cost(k))
 			"more": d = Upd.state in ["new", "ready"]
 		mark("nav_" + n[0], Rect2(w * i + 6, y, w - 12, 96))
@@ -527,7 +527,7 @@ func clock(s: float) -> String:
 	var m := ceili(s / 60); return (Db.t("%d Std") % (m / 60) + (Db.t(" %d Min") % (m % 60) if m % 60 else "")) if m >= 60 else Db.t("%d Min") % m
 
 func draw_trips() -> void:
-	segs(y0 + 14, ["Unterwegs", "Erfolge", "Arten", "Halle", "Labyrinth", "Karten"], road, func(i): road = i, ([1] if range(12).any(Core.feat_ready) else []) + ([3] if hall_open() else []) + ([4] if can_rise() else []) + ([5] if maps_wait() else [])); for i in 6: mark("road%d" % i, Rect2(18 + (size.x - 36) / 6 * i, y0 + 14, (size.x - 36) / 6, 50))
+	segs(y0 + 14, ["Unterwegs", "Erfolge", "Arten", "Halle", "Labyrinth", "Karten"], road, func(i): road = i, ([1] if range(Core.FEATS.size()).any(Core.feat_ready) else []) + ([3] if hall_open() else []) + ([4] if can_rise() else []) + ([5] if maps_wait() else [])); for i in 6: mark("road%d" % i, Rect2(18 + (size.x - 36) / 6 * i, y0 + 14, (size.x - 36) / 6, 50))
 	match road:
 		0: draw_out()
 		1: draw_feats()
@@ -567,16 +567,17 @@ func draw_hall() -> void:
 func draw_feats() -> void:
 	label(Vector2(24, y0 + 94), "Jedes Ziel bringt Splitter, höhere Ziele auch Asche. Alles zählt über das Tor hinaus.", 21, DIM, Db.font_text, 0, size.x - 48)
 	var w := (size.x - 36) / 2
-	for i in 12:
-		var F: Array = Core.FEATS[i]; var g: int = Core.feats.get(F[2], 0); var r := Rect2(18 + w * (i % 2), y0 + 106 + 84 * (i / 2), w, 84).grow(-3); var ready := Core.feat_ready(i); box(r, 0.62 if ready else 0.42)
-		label(r.position + Vector2(14, 28), F[0], 21, Color("fff0d0") if ready else INK, Db.font_title, 0, w - 96)
+	var fh := clampf((size.y - inset.w - 112 - y0 - 106) / 8, 62, 84)
+	for i in Core.FEATS.size():
+		var F: Array = Core.FEATS[i]; var g: int = Core.feats.get(F[2], 0); var r := Rect2(18 + w * (i % 2), y0 + 106 + fh * (i / 2), w, fh).grow(-2); var ready := Core.feat_ready(i); box(r, 0.62 if ready else 0.42)
+		label(r.position + Vector2(14, 24), F[0], 20, Color("fff0d0") if ready else INK, Db.font_title, 0, w - 96)
 		for k in 5: draw_circle(Vector2(r.end.x - 14 - (4 - k) * 14, r.position.y + 21), 5, GOLD if k < g else Color(1, 1, 1, 0.16), true, -1, true)
 		if ready:
-			var q := Core.feat_gift(i); label(r.position + Vector2(14, 60), Db.t("Abholen: %d Splitter") % q[0] + (Db.t(", %d Asche") % q[1] if q[1] else ""), 21, GOLD, Db.font_text, 0, w - 30)
+			var q := Core.feat_gift(i); label(r.position + Vector2(14, fh * 0.75), Db.t("Abholen: %d Splitter") % q[0] + (Db.t(", %d Asche") % q[1] if q[1] else ""), 21, GOLD, Db.font_text, 0, w - 30)
 			area(r, func(): if Core.claim_feat(i): Snd.play("inventory_gem"); cheer(GOLD, 26); juice.send(tap_r.get_center(), Vector2(30, inset.y + 70), Juice.SHARD, 6))
 		else:
-			label(r.position + Vector2(14, 52), F[1], 19, DIM, Db.font_text, 0, 190); label(Vector2(r.end.x - 14, r.position.y + 52), "%s / %s" % [Core.short(Core.done(F[2])), Core.short(F[3][mini(g, 4)])], 19, GOOD if g == 5 else INK, Db.font_text, 2)
-			Ui.meter(self, Rect2(r.position.x + 14, r.position.y + 60, w - 34, 10), 1.0 if g == 5 else float(Core.done(F[2])) / F[3][g], GOLD)
+			label(r.position + Vector2(14, 44), F[1], 18, DIM, Db.font_text, 0, 200); label(Vector2(r.end.x - 14, r.position.y + 44), "%s / %s" % [Core.short(Core.done(F[2])), Core.short(F[3][mini(g, 4)])], 19, GOOD if g == 5 else INK, Db.font_text, 2)
+			Ui.meter(self, Rect2(r.position.x + 14, r.position.y + minf(60, fh - 13), w - 34, 8), 1.0 if g == 5 else float(Core.done(F[2])) / F[3][g], GOLD)
 
 func draw_beasts() -> void:
 	label(Vector2(24, y0 + 94), "Je mehr ihr von einer Art besiegt, desto härter trefft ihr sie: +3% Schaden je Rang.", 21, DIM, Db.font_text, 0, size.x - 48)
@@ -672,13 +673,14 @@ func card(h: float, title: String, c := GOLD) -> Rect2:
 	area(r, func(): pass); return r
 
 func card_legends() -> void: # every kind of legendary, found or not
-	var r := card(1010, "Sammlung"); label(Vector2(size.x / 2, r.position.y + 82), Db.t("Jede gefundene Art: +%d%% Schaden für alle, für immer. Zusammen +%d%%.") % [roundi(Core.COLLECT * 100), roundi(Core.COLLECT * 100 * Core.legends())], 19, DIM, Db.font_text, 1, r.size.x - 40)
+	var r := card(1150, "Sammlung"); label(Vector2(size.x / 2, r.position.y + 82), Db.t("Jede gefundene Art: +%d%% Schaden für alle, für immer. Zusammen +%d%%.") % [roundi(Core.COLLECT * 100), roundi(Core.COLLECT * 100 * Core.legends())], 19, DIM, Db.font_text, 1, r.size.x - 40)
 	var i := 0
 	for k in Core.LEGEND:
-		var L: Array = Core.LEGEND[k]; var n := Core.done("leg_" + k); var q := Rect2(r.position.x + 20, r.position.y + 98 + i * 58, r.size.x - 40, 54); var h := Core.HEIR.find(k); Ui.skin(self, "card", q)
-		if h >= 0: face(Rect2(q.position + Vector2(5, 5), Vector2(42, 44)), h)
-		else: draw_circle(q.position + Vector2(26, 27), 9, Core.RARITY[4][1] if n else Color("3a3844"), true, -1, true)
-		label(q.position + Vector2(58, 23), L[0] if n else "Noch nicht gefunden", 20, Core.RARITY[4][1] if n else DIM, Db.font_title); label(q.position + Vector2(58, 45), L[1], 17, INK if n else Color(DIM, 0.75), Db.font_text, 0, q.size.x - 70)
+		var L: Array = Core.LEGEND[k]; var n := Core.done("leg_" + k); var q := Rect2(r.position.x + 20, r.position.y + 96 + i * 53, r.size.x - 40, 50); var h := Core.HEIR.find(k); Ui.skin(self, "card", q)
+		if h >= 0: face(Rect2(q.position + Vector2(5, 4), Vector2(42, 42)), h)
+		elif k in Core.CROWNS: atlas.glyph(12, Rect2(q.position + Vector2(10, 9), Vector2(32, 32)), Trek.LORDS[Core.CROWNS.find(k)].tint * Core.RARITY[4][1] if n else Color("5a5666"))
+		else: draw_circle(q.position + Vector2(26, 25), 9, Core.RARITY[4][1] if n else Color("3a3844"), true, -1, true)
+		label(q.position + Vector2(58, 21), L[0] if n else ("Noch nicht gefunden" if not k in Core.CROWNS else Trek.LORDS[Core.CROWNS.find(k)].n), 19, Core.RARITY[4][1] if n else DIM, Db.font_title); label(q.position + Vector2(58, 41), L[1], 16, INK if n else Color(DIM, 0.75), Db.font_text, 0, q.size.x - 70)
 		if n > 1: label(Vector2(q.end.x - 10, q.position.y + 23), "%d×" % n, 18, DIM, Db.font_text, 2)
 		i += 1
 	button(Rect2(r.position.x + 150, r.end.y - 84, r.size.x - 300, 62), "Weiter", true, func(): over = {})
