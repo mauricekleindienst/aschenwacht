@@ -132,6 +132,7 @@ func draw_mark() -> void: # turning brackets under the chosen foe
 		mark_node.draw_polyline(p, Color("ffe27a"), 2.6, true)
 
 func clear_foes() -> void:
+	hush_omen()
 	for a in foes: if is_instance_valid(a) and not a.has_meta("dead"): spark("motes", a.position, 0.6, Color("c69bff"), 1.6); a.queue_free()
 	foes = []
 
@@ -151,7 +152,9 @@ func show_now(e: Dictionary) -> void:
 	match e.k:
 		"wave": goal += 5.0; clear_foes(); scenery(); line_up(); place_foes()
 		"party", "join": line_up()
-		"adds": place_foes(foes.size()); for a in foes.slice(1): spark("ring", a.position, 0.5, Color("8dff7a"), 1.2)
+		"adds":
+			var n := foes.size(); place_foes(n)
+			for a in foes.slice(n): var p: Vector2 = a.position; spark("beam", p, 0.7, OMEN[2], 1.4); spark("scorch", p, 1.6, OMEN[2], 1.1); spark("smoke", p, 0.9, Color("d8c8b8"), 1.2); a.hop(220)
 		"atk": act(e.h, "", e.i)
 		"skill": skill(e)
 		"foe": foe_strikes(e)
@@ -162,6 +165,7 @@ func show_now(e: Dictionary) -> void:
 			if e.v > 0: hit_fx(a, e)
 			if e.v > 0 and top.get_child_count() < 34: number(a.position + Vector2(randf_range(-18, 18), -56 * a.scale.y), Core.short(e.v), Color("ffd84a") if e.crit else Core.EL[e.el], e.crit)
 			if e.dead:
+				if a.get_meta("foe").boss: hush_omen()
 				a.set_meta("dead", true); a.set_meta("slide", Vector2(0.3, -2.6) * (1.6 if e.crit else 0.8) * (0.3 if a.get_meta("foe").boss else 1.0)); a.hop(230.0 if e.crit else 140.0)
 				a.tint = Color.WHITE; for n in a.get_children(): if n is Node2D: n.hide()
 				a.play("critdie" if e.crit and a.ref.has("critdie") else "die", 1.2, true); voice(a, "die"); spark("smoke", a.position - Vector2(0, 8), 1.1, Color("d8c8b8"), a.scale.x); spoils(a)
@@ -176,23 +180,13 @@ func show_now(e: Dictionary) -> void:
 		"rise": if heroes.has(e.h): heroes[e.h].play("stance"); spark("ring", heroes[e.h].position, 0.6, Color("ffe27a"), 2.0); Snd.play("heal")
 		"fall": if heroes.has(e.h): heroes[e.h].play("die", 1.0, true); Snd.play("male_die" if e.h in [0, 2] else "male_hit", -3)
 		"froz": if heroes.has(e.h): spark("ring", heroes[e.h].position, 0.6, Color("7fd4ff"), 1.4); Snd.play("freeze")
-		"windup":
-			var a := foe_at(0)
-			if a:
-				a.play("cast" if a.ref.has("cast") else "swing", 0.45, true); var s := Spark.make("warn", ActorSprite.iso(Vector2(3.0, 0.2 - goal)), 1.8, Color("ff4a2a")); s.r = 2.8; ground.add_child(s); Snd.play("warcry", -6)
+		"windup": omen()
 		"break":
-			for s in ground.get_children(): if s is Spark and s.mode == "warn": s.queue_free()
-			var a := foe_at(0)
-			if a: number(a.position - Vector2(0, 60), "Unterbrochen!", Color("9fe4ff"), true); spark("ring", a.position, 0.5, Color("7fd4ff"), 3.0); Snd.play("timestop", -4)
-		"move":
-			shake = 14; Snd.play({slam = "quake", breath = "burn", adds = "warcry", freeze = "freeze", drain = "timestop", bury = "quake"}[e.m]); var a := foe_at(0)
-			if a: a.play("swing", 1.0, true); a.knock(Vector2(-0.9, 0.45), 1.6)
-			if e.m == "breath": for m in Core.party: if heroes.has(m): fx("blast", heroes[m].position, 0.7)
-			elif e.m == "drain":
-				for h in heroes: spark("motes", heroes[h].position - Vector2(0, 20), 0.9, Color("9affb0"), 1.4)
-				if a: spark("ring", a.position, 0.8, Color("9affb0"), 3.0); number(a.position - Vector2(0, 110), "Er heilt sich!", Color("9affb0"), true)
-			elif e.m == "bury": for i in range(1, Core.party.size()): if heroes.has(Core.party[i]): fx("icicle", heroes[Core.party[i]].position, 1.1); spark("ring", heroes[Core.party[i]].position, 0.5, Color("bfe4ff"), 1.8)
-			elif e.m != "adds": spark("ring", ActorSprite.iso(Vector2(3, 0 - goal)), 0.5, Color("ff8a4a") if e.m == "slam" else Color("7fd4ff"), 3.4)
+			hush_omen(); var a := foe_at(0)
+			if a:
+				number(a.position - Vector2(0, 60), "Unterbrochen!", Color("9fe4ff"), true); spark("ring", a.position, 0.5, Color("7fd4ff"), 3.0); spray(a.position - Vector2(0, 40), Color("bfeaff"), 18, 2.0); spray(a.position - Vector2(0, 40), OMEN[Core.biome()], 10, 1.4)
+				a.knock(Vector2(0.9, -0.45), 1.8); shake = maxf(shake, 7); hold = maxf(hold, 0.07); Snd.play("timestop", -4)
+		"move": unleash(e)
 		"guard": if heroes.has(e.h): spark("ring", heroes[e.h].position, 0.9, Color("ffe2b0"), 1.8); Snd.play("shield")
 		"rank": if heroes.has(e.h): number(heroes[e.h].position - Vector2(0, 92), Db.t("%s Rang %d") % [Db.t(Core.SKILLS[e.h][e.j][0]), Core.skill_rank(e.h, e.j)], Color("9fe4ff"), true)
 		"clear": if e.boss: for i in Core.party.size(): for j in 3: later(0.5 + i * 0.12 + j * 0.5, func(): if i < Core.party.size() and heroes.has(Core.party[i]): heroes[Core.party[i]].hop(170))
@@ -354,9 +348,65 @@ func burst(e: Dictionary, a: ActorSprite, K: Array, c: Color, el: String) -> voi
 func worn(a: ActorSprite, m: String, life: float, c: Color, r: float) -> void: # light that goes along with somebody
 	var s := Spark.make(m, Vector2(0, -30) if m == "rays" else Vector2.ZERO, life, c); s.r = r; s.show_behind_parent = m == "rays"; a.add_child(s)
 
-func comet(at: Vector2, t: float, sc: float, c: Color) -> void:
-	var s := Spark.make("comet", Vector2.ZERO, t + 0.06, c); s.pts = [at + Vector2(-90, -300), at]; s.r = sc; top.add_child(s)
-	later(t + 0.05, func(): fx("blast", at, 0.75 * sc); spark("scorch", at, 1.8, c, 0.9 * sc); spark("ring", at, 0.35, c, 1.7 * sc); spray(at, c, 8, 1.3); shake = maxf(shake, 5 * sc))
+func comet(at: Vector2, t: float, sc: float, c: Color, ice := false) -> void:
+	var s := Spark.make("comet", Vector2.ZERO, t + 0.06, c); s.pts = [at + Vector2(-90, -300) * (Vector2(-1, 1) if ice else Vector2.ONE), at]; s.r = sc; top.add_child(s)
+	later(t + 0.05, func(): fx("freeze" if ice else "blast", at, (1.3 if ice else 0.75) * sc); spark("frost" if ice else "scorch", at, 1.8, c, 0.9 * sc); spark("ring", at, 0.35, c, 1.7 * sc); spray(at, c, 8, 1.3); shake = maxf(shake, 5 * sc))
+
+# --- the great blows of the guardians ------------------------------------------------------------
+const OMEN: Array[Color] = [Color("ffa25a"), Color("a4ee3c"), Color("8dff7a"), Color("ff5a14"), Color("8fb8ff"), Color("9affb0"), Color("d4f0ff")]
+var omens := [] # what announces the blow; gone when he is interrupted
+var omen_no := 0
+
+func hush_omen() -> void:
+	omen_no += 1; mood_t = minf(mood_t, 0.3)
+	for s in omens: if is_instance_valid(s): s.queue_free()
+	omens = []
+
+func sign_of(m: String, at: Vector2, c: Color, r: float, to: Array = [], up := false) -> void:
+	var s := Spark.make(m, at, 1.8, c); s.r = r; for p in to: s.pts.append(p)
+	(top if up else ground).add_child(s); omens.append(s)
+
+func back_row() -> Array:
+	var h := Core.party.filter(func(x): return heroes.has(x)); return h.slice(1) if h.size() > 1 else h
+
+func omen() -> void:
+	var a := foe_at(0); if a == null: return
+	hush_omen(); var b := Core.biome(); var c := OMEN[b]; var us := ActorSprite.iso(Vector2(3.0, 0.2 - goal)); var red := Color("ff4a2a"); var no := omen_no
+	a.play("cast" if a.ref.has("cast") else "swing", 0.45, true); Snd.play("warcry", -6); var g := Spark.make("gather", Vector2(0, -44) / a.scale.y, 1.8, c); g.r = 1.2 / a.scale.y; a.add_child(g); omens.append(g)
+	match Core.MOVES[b][1]:
+		"slam": sign_of("warn", us, red, 2.8); later(1.25, func(): if omen_no == no and is_instance_valid(a): a.hop(290))
+		"breath": sign_of("cone", a.position, red, 1.4, [us - a.position])
+		"adds": sign_of("warn", a.position, c, 1.7)
+		"freeze": sign_of("warn", us, red, 2.8); darken(Color(0.55, 0.6, 0.95), 2.4)
+		"drain": sign_of("thread", a.position - Vector2(0, 40), c, 0.7, heroes.values().map(func(h): return h.position - Vector2(0, 26) - a.position + Vector2(0, 40)), true); darken(Color(0.6, 0.85, 0.65), 2.4)
+		"bury": for h in back_row(): sign_of("warn", heroes[h].position, red, 1.0)
+
+func unleash(e: Dictionary) -> void:
+	hush_omen(); var a := foe_at(0); var c := OMEN[Core.biome()]; var us := ActorSprite.iso(Vector2(3.0, 0.2 - goal)); var few: bool = Core.opts.eco
+	shake = 14; Snd.play({slam = "quake", breath = "burn", adds = "warcry", freeze = "freeze", drain = "timestop", bury = "quake"}[e.m])
+	if a: a.play("swing", 1.0, true); a.knock(Vector2(-0.9, 0.45), 1.6)
+	match e.m:
+		"slam": # the ground breaks open
+			hold = maxf(hold, 0.06); fx("quake", us, 1.6); spark("scorch", us, 2.2, c, 2.8); spark("ring", us, 0.5, c, 3.4); later(0.1, func(): spark("ring", us, 0.6, Color("ffe2b0"), 4.4))
+			for i in (3 if few else 7): var at := us + ActorSprite.iso(Vector2.from_angle(i * TAU / 7) * 1.7); later(i * 0.02, func(): spark("smoke", at, 0.9, Color("c8b8a0"), 1.5); spray(at, c, 4, 1.2))
+		"breath": # fire or acid sweeps over the party
+			var fire := Core.biome() == 3
+			if a: var s := Spark.make("jet", a.position - Vector2(0, 40), 0.9, c); s.pts = [us - Vector2(0, 14) - s.position]; s.r = 1.0; top.add_child(s)
+			darken(Color(1.15, 0.6, 0.4) if fire else Color(0.75, 1.05, 0.5), 1.1)
+			for h in heroes:
+				var p: Vector2 = heroes[h].position
+				later(0.16, func(): spark("scorch", p, 1.8, c, 1.0); spray(p - Vector2(0, 16), c, 8, 1.2); if fire: fx("blast", p, 0.6) else: spark("cloud", p, 2.0, c, 1.0))
+		"freeze": # everything falls silent
+			spark("ring", us, 0.6, c, 4.2); spark("frost", us, 2.4, c, 3.0); spark("flakes", us, 1.4, Color("dfe8ff"), 1.2); darken(Color(0.5, 0.65, 1.3), 1.6)
+			for h in heroes: fx("freeze", heroes[h].position, 1.0); spray(heroes[h].position - Vector2(0, 14), Color("dff4ff"), 6, 1.0)
+		"drain":
+			for h in heroes: spark("motes", heroes[h].position - Vector2(0, 20), 0.9, c, 1.4); spark("ring", heroes[h].position, 0.4, c, 1.0)
+			if a:
+				var s := Spark.make("thread", a.position - Vector2(0, 40), 0.9, c); for h in heroes: s.pts.append(heroes[h].position - Vector2(0, 26) - s.position)
+				s.r = 1.5; top.add_child(s); spark("ring", a.position, 0.8, c, 3.0); worn(a, "rays", 1.2, c, 1.6); number(a.position - Vector2(0, 58), "Er heilt sich!", c, true)
+		"bury": # snow and rock from above
+			for h in back_row(): comet(heroes[h].position, 0.1, 1.2, c, true)
+			for i in (2 if few else 6): var at := us + ActorSprite.iso(Vector2(randf_range(-2.4, 1.2), randf_range(-1.6, 1.8))); later(0.06 + i * 0.07, func(): comet(at, 0.2, randf_range(0.5, 0.9), c, true))
 
 func strike_down(at: Vector2, c: Color) -> void:
 	fx("thunderstrike", at, 0.9); spark("ring", at, 0.3, c, 1.4); spark("scorch", at, 0.9, c, 0.7); spark("flare", at - Vector2(0, 6), 0.25, Color.WHITE, 1.6); shake = maxf(shake, 5)

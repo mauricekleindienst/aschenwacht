@@ -21,7 +21,7 @@ static func make(m: String, at: Vector2, l: float, c: Color) -> Spark:
 		additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	var s := Spark.new()
 	s.mode = m; s.position = at; s.life = l; s.col = c
-	s.material = unshaded if m in ["text", "warn"] else additive
+	s.material = unshaded if m in ["text", "warn", "cone"] else additive
 	return s
 
 func _process(dt: float) -> void:
@@ -49,6 +49,24 @@ func _draw() -> void:
 			disc(r, Color(col, 0.16))
 			disc(r * k, Color(col, 0.28))
 			draw_polyline(ellipse(r), Color(col, 0.9), 2.0, true)
+		"cone": # where a breath will go
+			var d := pts[0]; var n := d.orthogonal().normalized() * 74 * r; var far := d * 1.25
+			draw_colored_polygon([Vector2.ZERO, far - n, far + n], Color(col, 0.16)); draw_colored_polygon([Vector2.ZERO, (far - n) * k, (far + n) * k], Color(col, 0.26)); draw_polyline([far - n, Vector2.ZERO, far + n], Color(col, 0.85), 2.0, true)
+		"gather": # strength runs together in somebody
+			for i in 26:
+				var f := fmod(i * 0.618 + age * (0.7 + k * 1.3), 1.0); var w := i * 2.4 + f * 1.6; var q := Vector2(cos(w), sin(w) * 0.8) * 86 * r * (1 - f); draw_line(q, q * (1.12 + 0.12 * k), Color(col, f * (0.35 + 0.65 * k)), 2.4)
+			for i in 3: draw_circle(Vector2.ZERO, (5 + 7 * i) * r * (0.3 + k) * (1 + 0.12 * sin(age * 22)), Color(col, 0.2 * k))
+		"thread": # life is drawn out: from pts to here
+			for p in pts:
+				var m := p * 0.5 + p.orthogonal() * 0.22; var l := PackedVector2Array()
+				for i in 15: var f := i / 14.0; l.append(p.lerp(m, f).lerp(m.lerp(Vector2.ZERO, f), f) + p.orthogonal().normalized() * sin(f * 9 - age * 9) * 3 * sin(PI * f))
+				draw_polyline(l, Color(col, 0.55 * minf(1, k * 3) * minf(1, (1 - k) * 6) * r), 2.0 + 1.5 * r, true)
+				for i in 5: var f := fmod(i / 5.0 + age * 1.1, 1.0) * 14; draw_circle(l[int(f)].lerp(l[mini(14, int(f) + 1)], f - int(f)), 3.4 * r, Color(col.lerp(Color.WHITE, 0.5), minf(1, (1 - k) * 6)))
+		"jet": # breath, from here to pts[0], ever wider
+			var n := pts[0].orthogonal().normalized()
+			for i in 34:
+				var f := k * 1.7 - i * 0.021
+				if f > 0 and f < 1.15: draw_circle(pts[0] * f + n * sin(i * 2.4) * 62 * f * r, (5 + 21 * f) * r, Color(col.lerp(Color.WHITE, maxf(0, 0.35 - f)), 0.24 * (1.15 - f)))
 		"ring":
 			var e := 1 - pow(1 - k, 3)
 			draw_polyline(ellipse(r * e), Color(col, (1 - k) * 0.9), 7 * (1 - k) + 1, true)

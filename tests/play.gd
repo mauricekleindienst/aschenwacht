@@ -50,6 +50,10 @@ func _process(dt: float) -> void:
 		if H.over and H.over.k in ["title", "intro"]: tap(H.hot[0][0].get_center())
 		elif H.over: tap(H.hot[-1][0].get_center() if H.over.k in ["story", "gift"] or H.hot.size() < 3 else H.hot[2][0].get_center())
 		elif H.guide.shown: tap(H.hot[0][0].get_center())
+	if A.has("omen") and t > 1.6: # the guardian strikes at once and nobody disturbs him
+		if Core.next_move > 1.0: Core.next_move = 1.0
+		for f in Core.foes: f.max = 1e15; f.hp = 7e14
+		for m in Core.team: m.sk = [99.0, 99.0, 99.0]; m.hp = m.max
 	if A.has("skill") and t > 1.5 and int(t / 1.6) != int((t - dt) / 1.6): # one skill after the other: skill=12,42,52
 		var L := (A.skill as String).split(","); var w := L[int(t / 1.6) % L.size()]; for f in Core.foes: f.max = 1e15; f.hp = 1e15
 		for m in Core.team: m.sk = [99.0, 99.0, 99.0]; m.hp = m.max
