@@ -83,6 +83,7 @@ func _process(dt: float) -> void:
 				"ward": H.tab = "group"; Core.stage = 60; Core.begin(); Core.walk = 0; Core.foes[0].hp = Core.foes[0].max * 0.19; Core.foes[0].wrath = true; Core.foes[0].max *= 4
 				"stuck": H.over = {k = "back", lines = []}; Core.encounter("truhe")
 				"fork": Core.way = {}; Core.begin()
+				"choose": Core.choose(1)
 				"hardway": Core.way = {}; Core.begin(); Core.choose(1); H.over = {k = "omen", o = Core.omen()}
 				"rest": Core.seen = {}; H.guide.age = 99.0; H.tab = "group"
 				"back2": H.over = {}; game.idle = 200.0; game.left = {stage = Core.stage - 6, gold = Core.gold * 0.4, kill = Core.done("kill") - 340}; tap(Vector2(360, 300))
