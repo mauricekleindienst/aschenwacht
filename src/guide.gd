@@ -265,6 +265,8 @@ func chronicle(r: Rect2) -> void:
 	if at == here: h.label(Vector2(b.end.x - 18, y + 35), "Ihr seid hier", 19, Hud.GOLD, Db.font_text, 2)
 	h.para(b.position + Vector2(18, 66), b.size.x - 36, Db.t(D.tx) if known else Db.t("Erreicht Ebene %d, um es zu sehen.") % (at * 10 + 1), 20, Hud.INK, 2)
 	if known: h.label(b.position + Vector2(18, 128), Db.t("%s: %d-mal besiegt") % [D.bn, n] if n > 1 else (Db.t("%s ist gefallen") if Core.record > at * 10 + 10 else Db.t("%s wartet noch")) % D.bn, 19, Hud.GOOD if Core.record > at * 10 + 10 else Hud.DIM, Db.font_text)
+	var par: float = Core.tally.get("par%d" % (at * 10 + 10), 0.0)
+	if par > 0: h.label(Vector2(b.end.x - 18, y + 128), Db.t("Bestzeit %s") % h.mins(par), 19, Hud.GOLD, Db.font_text, 2)
 	y += 182; h.label(Vector2(x + 4, y), "Eure Abstiege", 24, Hud.GOLD, Db.font_title); var m := Core.done("mastered")
 	if m: h.label(Vector2(b.end.x - 4, y), Db.t("Gefährliche Wege gemeistert: %d") % m, 18, Hud.DIM, Db.font_text, 2)
 	var L: Array = [{f = Core.best, a = -1, t = int(float(Core.tally.get("time", 0.0)) - float(Core.tally.get("since", 0.0))) if Core.runs == 0 or Core.tally.has("since") else 0}]; var old := Core.annals.duplicate(); old.reverse(); L += old.slice(0, 4); var top := 1

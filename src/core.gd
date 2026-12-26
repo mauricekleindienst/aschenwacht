@@ -63,6 +63,8 @@ const DEEP := {schmied = 30, spieler = 30} # floor from which these are met
 ## Behind a guardian the way forks: another sign, another prize. The hard way pays five times as much.
 const FORK_AT := 31
 const FORK_FOR := 30.0
+## An oath, sworn at the ash gate, makes one whole way down harder and worth more ash: name, what it means, what it does, share of ash
+const OATHS := {wut = ["Eid des Zorns", "Gegner schlagen 50% härter zu", 0.5, 0.2], zaeh = ["Eid der Geduld", "Gegner haben 60% mehr Leben", 0.6, 0.3], arm = ["Eid der Armut", "Nur halb so viel Gold", 0.5, 0.1]}
 const HARD := [0.15, 0.1]
 const HARD_PAY := 5 # more life and attack of the foes
 const PRIZE := {gold = ["+%d%% Gold", 0.1], xp = ["+%d%% Erfahrung", 0.08], stone = ["+%d%% Steine", 0.2], loot = ["+%d%% Beute", 0.1]}
@@ -254,6 +256,7 @@ var persist := true
 var tune := {hp = 1.15, atk = 1.13, boss = 26.0, early = 1.8, bite = 1.1, wrath = 0.9}
 var way := {} # the chosen way: b = ten floors, o = sign, p = prize, hard = 0 or 1
 const ANNALS := 20
+var oath := "" # sworn for this way down, "" = none
 var annals: Array = [] # earlier ways down: f = floor, a = ash, t = seconds, 0 = nobody knows
 var meet := {} # what stands in the way right now: k, t
 var favor := 0.0 # seconds of blessing left, from a shrine or a fire
@@ -280,11 +283,11 @@ func _ready() -> void:
 	rng.randomize(); reset_all()
 
 func reset_all() -> void:
-	way = {}; annals = []; bond = []; accord = 0.0
+	way = {}; oath = ""; annals = []; bond = []; accord = 0.0
 	duel = {}; lab = {}; trek = {}; maps = []; atlas = []; for i in Trek.PLACES.size(): atlas.append(0)
 	gifts = {}; frags = [0, 0, 0, 0, 0, 0]; trophies = [0, 0, 0, 0]; keys = 0; maze = 0; ascent = [[-1, []], [-1, []], [-1, []], [-1, []], [-1, []], [-1, []]]; relics = [0, 0, 0, 0, 0, 0, 0]; seals = {day = 0, n = 0}
 	camp = [0, 0, 0, 0, 0, 0]; shop = {}; gold = 0; shards = 0; ash = 0; stage = 1; best = 1; record = 1; runs = 0; party = [0]; lvl = [1, 1, 1, 1, 1, 1]; xp = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-	stones = {}; runes = {}; bag = []; boons = {}; trips = []; tasks = []; tasks_done = 0; tally = {}; feats = {}; daily = {day = 0, n = 0}; heard = {}; opts.push = true; seen = {}; goals = 0; grudge = 0; favor = 0; pity = [0, 0]; rate = 0; retry = 0; master = [-1, -1, -1, -1, -1, -1]
+	stones = {}; runes = {}; bag = []; boons = {}; trips = []; tasks = []; tasks_done = 0; tally = {fight = 0}; feats = {}; daily = {day = 0, n = 0}; heard = {}; opts.push = true; seen = {}; goals = 0; grudge = 0; favor = 0; pity = [0, 0]; rate = 0; retry = 0; master = [-1, -1, -1, -1, -1, -1]
 	tree = [[], [], [], [], [], []]; grown = [null, null, null, null, null, null]; worn = range(6).map(func(_h): return [null, null, null])
 	orders = SKILLS.map(func(s): return s.map(func(k): return k[6]))
 	fill_tasks(); begin()
@@ -404,7 +407,13 @@ func region(n := -1) -> Dictionary: # where floor n lies; without n: where they 
 func reward() -> int: # ash for walking through the gate now
 	return ash_at(best)
 func ash_at(n: int) -> int: # what a way down to floor n is worth
-	return int(pow(n / 10.0, 2.15)) if n >= 30 else 0
+	return int(pow(n / 10.0, 2.15) * (1 + (OATHS[oath][3] if oath else 0.0))) if n >= 30 else 0
+func sworn(k: String) -> float: # what an oath does in this fight, 0 = nothing
+	return OATHS[k][2] if oath == k and not duel and not lab and not trek else 0.0
+func swear(k: String) -> void: # only at the very beginning of a way down
+	if can_swear() and (k == "" or OATHS.has(k)): oath = "" if oath == k else k; refresh(); begin(); save()
+func can_swear() -> bool:
+	return runs > 0 and tally.get("fight", 1e9) < 60.0
 func boon_reach(k: String, have: float) -> int: # how many more levels of a blessing that much ash buys
 	var n := 0; var b := boon(k)
 	while b + n < BOONS[k][4] and have >= ceil(BOONS[k][2] * pow(BOONS[k][3], b + n)): have -= ceil(BOONS[k][2] * pow(BOONS[k][3], b + n)); n += 1
@@ -557,7 +566,7 @@ func crowd() -> String:
 
 func foe(id: String, hp: float, atk: float, spd: float, boss: bool) -> Dictionary:
 	var o := omen(); var v := foe_hp(stage) * hp * (0.8 if o == "raserei" else (1.25 if o == "gold" else 1.0)); if o == "raserei": spd /= 1.35
-	v *= 1 + risk("zaeh"); atk *= 1 + risk("wut"); spd /= 1 + risk("hast"); if hard(): v *= 1 + HARD[0]; atk *= 1 + HARD[1]
+	v *= 1 + risk("zaeh"); atk *= 1 + risk("wut"); spd /= 1 + risk("hast"); v *= 1 + sworn("zaeh"); atk *= 1 + sworn("wut"); if hard(): v *= 1 + HARD[0]; atk *= 1 + HARD[1]
 	return {id = id, lore = rank(kind(id)), hp = v, max = v, atk = foe_atk(stage) * atk, spd = spd, cd = rng.randf_range(0.5, 1.0) * spd, boss = boss, burn = 0.0, burn_v = 0.0, tox = 0.0, tox_v = 0.0, froz = 0.0, slow = 0.0, shock = 0.0, open = 0.0, wrath = false, phase = 0, struck = 0, blows = 0, rose = false, elite = "", flee = 0.0, gone = false, worth = 1.0, ward = 0.0, ward_max = 0.0, ward_t = 0.0, stood = false}
 
 func far(id: String) -> bool:
@@ -651,7 +660,7 @@ func slain(f: Dictionary, m) -> void:
 		return
 	if f.burn > 0 and fights(1, 0):
 		for q in foes: if q.hp > 0: q.burn = 5.0; q.burn_v = maxf(q.burn_v, f.burn_v)
-	count("kill"); did("beast_" + kind(f.id)); var x := foe_xp(stage) * (14 if f.boss else 1) * (0.5 if trek else 1.0); var g := foe_gold(stage) * (16 if f.boss else 1) * (2 if omen() == "gold" else 1); var bonus := 0.0; var luck := 1.0; if known_way(): x *= 3; g *= 3
+	count("kill"); did("beast_" + kind(f.id)); var x := foe_xp(stage) * (14 if f.boss else 1) * (0.5 if trek else 1.0); var g := foe_gold(stage) * (16 if f.boss else 1) * (2 if omen() == "gold" else 1) * (1 - sworn("arm")); var bonus := 0.0; var luck := 1.0; if known_way(): x *= 3; g *= 3
 	x *= f.worth * (1 + prize("xp")); g *= f.worth * (1 + prize("gold"))
 	for q in team:
 		bonus += aff(q.h, "gold"); if legend(q.h, "greed"): luck = 2.0
@@ -852,6 +861,7 @@ func tick() -> void:
 	if meet:
 		meet.t -= TICK; if meet.t <= 0: choose(0)
 		return
+	if tally.has("fight") and not duel and not lab and not trek: tally.fight += TICK
 	if lab and lab.at != "fight": # a door, a blade or an altar waits
 		lab.t -= TICK; if lab.t <= 0: lab_idle()
 		return
@@ -1224,6 +1234,11 @@ func melt_maps(i: int) -> bool: # three of a tier become one of the next
 func tear_map(i: int) -> void:
 	shards += 2 + maps[i].r * 2 + maps[i].t / 3; maps.remove_at(i); save()
 
+## How long the party has fought on this way down when a guardian falls for the first time, and how much faster that is than ever before.
+func timed() -> Dictionary:
+	if stage < best or not tally.has("fight"): return {}
+	var k := "par%d" % stage; var t: float = tally.fight; var par: float = tally.get(k, 0.0); tally[k] = minf(par, t) if par > 0 else t
+	return {t = t, saved = par - t} if par > 0 else {t = t, saved = 0.0}
 func cleared() -> void:
 	if lab: room_won(); return
 	if trek: trek_on(); return
@@ -1235,7 +1250,8 @@ func cleared() -> void:
 		else: new_wave()
 		return
 	var clean: bool = stage % 10 == 0 and stage >= best and team.all(func(m): return m.up)
-	say({k = "clear", boss = stage % 10 == 0, clean = clean})
+	var e := {k = "clear", boss = stage % 10 == 0, clean = clean}; if e.boss: e.merge(timed())
+	say(e)
 	if stage % 10 == 0: grudge = 0; tally["fell%d" % ((stage - 1) / 10 % 14)] = done("fell%d" % ((stage - 1) / 10 % 14)) + 1
 	if stage % 10 == 0 and hard() and stage >= best: var n := 10 + stage / 4; shards += n; tally.mastered = done("mastered") + 1; say({k = "mastered", n = n}); drop(6.0)
 	if stage % 10 == 0 and stage >= best and record >= SHOP_AT: stock() # word gets around
@@ -1777,7 +1793,7 @@ func gate() -> void:
 	leave_hall(false); leave_lab(); leave_trek(true)
 	var T: float = tally.get("time", 0.0); var known_time := runs == 0 or tally.has("since"); annals.append({f = best, a = reward(), t = int(T - float(tally.get("since", 0.0))) if known_time else 0})
 	if annals.size() > ANNALS: annals.pop_front()
-	tally.since = T; did("gate"); way = {}; ash += reward(); runs += 1; gold = 0; shop = {}; lvl = [1, 1, 1, 1, 1, 1]; xp = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]; tree = [[], [], [], [], [], []]; grown = [null, null, null, null, null, null]
+	tally.since = T; did("gate"); way = {}; ash += reward(); oath = ""; tally.fight = 0; runs += 1; gold = 0; shop = {}; lvl = [1, 1, 1, 1, 1, 1]; xp = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]; tree = [[], [], [], [], [], []]; grown = [null, null, null, null, null, null]
 	stage = 1 + 5 * boon("pfad"); best = stage; opts.push = true; retry = 0; grudge = 0
 	for h in 6: lvl[h] = maxi(1, stage / 2)
 	for h in 6: for it in worn[h]: if it != null: it.il = mini(it.il, stage + 4 + it.r * 3)
@@ -1801,7 +1817,7 @@ func catch_up(sec: float) -> Dictionary:
 	quiet = false; events = []
 	return {sec = sec, gold = gold - g, stages = stage - s, levels = lvl[party[0]] - l, items = bag.size() - b}
 
-const KEYS := ["stones", "runes", "gold", "shards", "ash", "stage", "best", "record", "runs", "party", "lvl", "xp", "tree", "master", "orders", "worn", "bag", "boons", "trips", "tasks", "tasks_done", "opts", "retry", "tally", "feats", "daily", "goals", "favor", "seen", "grudge", "pity", "relics", "seals", "keys", "maze", "ascent", "maps", "atlas", "gifts", "frags", "trophies", "camp", "shop", "bond", "way", "annals"]
+const KEYS := ["stones", "runes", "gold", "shards", "ash", "stage", "best", "record", "runs", "party", "lvl", "xp", "tree", "master", "orders", "worn", "bag", "boons", "trips", "tasks", "tasks_done", "opts", "retry", "tally", "feats", "daily", "goals", "favor", "seen", "grudge", "pity", "relics", "seals", "keys", "maze", "ascent", "maps", "atlas", "gifts", "frags", "trophies", "camp", "shop", "bond", "way", "annals", "oath"]
 func base() -> int: # the floor of the descent, wherever they fight right now
 	return duel.back if duel else (lab.back if lab else (trek.back if trek else stage))
 func pack() -> Dictionary:
@@ -1858,6 +1874,7 @@ func sound(d: Dictionary) -> bool:
 	for k in ["frags", "trophies"]: if d.has(k) and not (d[k] is Array and d[k].size() == (6 if k == "frags" else 4) and d[k].all(func(v): return num.call(v, 0, 1e6))): return false
 	if d.has("ascent") and not (d.ascent is Array and d.ascent.size() == 6 and d.ascent.all(func(q): return q is Array and q.size() == 2 and num.call(q[0], -1, 1) and q[1] is Array and q[1].size() <= 4 and (q[0] >= 0 or q[1].is_empty()) and q[1].all(func(n): return num.call(n, 0, 5) and n == floorf(n)))): return false
 	if d.has("bond") and not (d.bond is Array and d.bond.size() in [0, 2] and d.bond.all(func(q): return num.call(q, 0, 5))): return false
+	if d.has("oath") and not (d.oath is String and (d.oath == "" or OATHS.has(d.oath))): return false
 	if d.has("annals") and not (d.annals is Array and d.annals.size() <= ANNALS and d.annals.all(func(v): return v is Dictionary and num.call(v.get("f"), 1, 1e6) and num.call(v.get("a"), 0, 1e12) and num.call(v.get("t"), 0, 1e12))): return false
 	if d.has("way") and not (d.way is Dictionary and (d.way.is_empty() or num.call(d.way.get("b"), 0, 1e5) and OMENS.has(d.way.get("o")) and PRIZE.has(d.way.get("p")) and num.call(d.way.get("hard"), 0, 1))): return false
 	if d.has("grudge") and not num.call(d.grudge, 0, 1e6): return false
@@ -1922,7 +1939,7 @@ func load_save() -> float:
 func apply(d: Dictionary) -> float:
 	duel = {}; lab = {}; trek = {}; maps = []; atlas = []; for i in Trek.PLACES.size(): atlas.append(0)
 	gifts = {}; frags = [0, 0, 0, 0, 0, 0]; trophies = [0, 0, 0, 0]; keys = 0; maze = 0; ascent = [[-1, []], [-1, []], [-1, []], [-1, []], [-1, []], [-1, []]]; relics = [0, 0, 0, 0, 0, 0, 0]; seals = {day = 0, n = 0}
-	way = {}; annals = []; bond = []; accord = 0.0; camp = [0, 0, 0, 0, 0, 0]; shop = {}; stones = {}; runes = {}; tally = {}; feats = {}; daily = {day = 0, n = 0}; seen = {}; goals = 0; grudge = 0; favor = 0; pity = [0, 0]
+	way = {}; oath = ""; annals = []; bond = []; accord = 0.0; camp = [0, 0, 0, 0, 0, 0]; shop = {}; stones = {}; runes = {}; tally = {}; feats = {}; daily = {day = 0, n = 0}; seen = {}; goals = 0; grudge = 0; favor = 0; pity = [0, 0]
 	for k in KEYS:
 		if not d.has(k) or k in ["gold", "opts", "xp", "retry", "favor"]: continue
 		set(k, whole(d[k]))

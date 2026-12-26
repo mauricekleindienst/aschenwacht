@@ -42,7 +42,7 @@ func deep() -> void: # classes, the labyrinth, maps and lords as soon as they ar
 	for i in Core.maps.size(): if Trek.floor_of(Core.maps[i].t) + Core.maps[i].af.size() <= Core.best: Core.open_map(i); return
 
 func _ready() -> void:
-	var hours := 6.0; var look := 45.0; var lazy := false; var craft := false; var buys := false; var far := false; var side := 0.0; Core.rng.seed = 5
+	var hours := 6.0; var look := 45.0; var lazy := false; var craft := false; var buys := false; var far := false; var vow := ""; var side := 0.0; Core.rng.seed = 5
 	for s in OS.get_cmdline_user_args():
 		var v := float(s.get_slice("=", 1))
 		match s.get_slice("=", 0):
@@ -53,6 +53,7 @@ func _ready() -> void:
 			"craft": craft = v > 0
 			"deep": far = v > 0
 			"trade": buys = v > 0
+			"oath": vow = s.get_slice("=", 1)
 			"hp", "atk", "boss", "early", "bite": Core.tune[s.get_slice("=", 0)] = v
 	Core.persist = false; Core.quiet = true; Core.reset_all()
 	var t := 0.0; var next := 0.0; var last := 1; var last_t := 0.0; var run_t := 0.0; var mark := {}; var wipes := 0; var was := true; var leg := 0; var walls := {}
@@ -77,7 +78,8 @@ func _ready() -> void:
 			for m in [2, 5, 10, 11, 20, 21, 30, 31, 40, 50, 60, 70, 80, 100, 120, 150, 200]:
 				if Core.record >= m and not mark.has(m): mark[m] = 1; print("%6.1f min  Ebene %-3d Stufe %d, Gold %s, Splitter %d, Niederlagen %d" % [t / 60, m, Core.lvl[0], Core.short(Core.gold), Core.shards, wipes])
 			if t - last_t > (1500 if Core.runs else 1200) and Core.reward() > 0:
-				var r := Core.reward(); Core.gate(); print("%6.1f min  Aschetor %d nach %.0f min bei Rekord %d: +%d Asche" % [t / 60, Core.runs, (t - run_t) / 60, Core.record, r]); run_t = t; last = Core.best; last_t = t
+				var r := Core.reward(); Core.gate(); if vow: Core.swear(vow)
+				print("%6.1f min  Aschetor %d nach %.0f min bei Rekord %d: +%d Asche" % [t / 60, Core.runs, (t - run_t) / 60, Core.record, r]); run_t = t; last = Core.best; last_t = t
 				var got := true
 				while got:
 					got = false

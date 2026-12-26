@@ -1,36 +1,37 @@
-# Weg zu 1.0
+# Road to 1.0
 
-- [x] 0.3 Oberfläche, Omen, Updates im Spiel
-- [x] 0.5 Erfolge, Bestiarium, Statistik, tägliche Gabe, Sicherung, Code, Englisch, Einstellungen, automatische Prüfung
-- [x] 0.6 Titel, Vorgeschichte, geführte Anleitung, Meilensteine, neue Effekte und neues Symbol, zwei Regionen, Sets, Meisterschaften, neue Schwierigkeitskurve
-- [x] 0.7 Zielwahl per Fingertipp, besondere Gegner, Schatzträger, Halle der Wächter mit dauerhaften Relikten
-- [x] 0.8 Neue Figurenbewegung, Treffer im Takt der Waffe, Auftritt der Wächter, Befehl „Wächter steht offen“
-- [x] 0.8.1 bis 0.8.9 Eigene Wirkung für jede Fähigkeit, Schläge und zweite Phase der Wächter, eigene Kampfweise je Gegnerart, seltene Funde, lebendige Menüs, halbierter Zeichenaufwand, gemessener Ton, besserer Einstieg
-- [x] 0.9 Begegnungen unterwegs mit zwei Möglichkeiten, der Segen
-- [x] 0.9.1 Sechs Waffen, die eine Fähigkeit verändern, und die Sammlung
-- [x] 0.10 Werkstatt: Präfixe und Suffixe in fünf Rängen, 13 Steine, Werkbank, Schutz einer Seite, Verderben
-- [x] 0.11 Runen in Fassungen, die je eine Fähigkeit verändern; Würfeln bis zum Treffer, Steine tauschen
-- [x] 0.12 Talentbaum mit 97 Knoten und sechs Wendepunkten; neu gemalte Oberfläche
-- [x] 0.13 Labyrinth mit Aufstieg für jeden Helden
-- [x] 0.14 Karten und Atlas für das Endgame, Bosse nur über Fragmente
-- [x] 0.15 Legendäre Stücke, Musik und Auftritt der Herrscher, vier neue Erfolge, Tempo mit Karten und Labyrinth abgestimmt
-- [x] 0.16 Erfolge, Arten, Halle, Aschetor und Sammlung neu gestaltet, lesbare Zahlen und glühender Boden im Kampf
-- [x] 0.17 Wucht: ruhigeres Tempo, Treffer halten die Welt an, Kamera, Vibration und Schlagtöne nach Schwere
-- [x] 0.18 Gold: Händler mit wechselnder Ware und Glücksgriff, Lager mit sechs Bauten, die das Aschetor überstehen
-- [x] 0.19 Level-Design: 23 Orte in sieben Gebieten und eine eigene Arena für jeden Wächter
-- [x] 0.20 Lebendige Orte: gebaute Räume im Labyrinth mit drei sichtbaren Türen, Thronsäle der Herrscher, zerbrechende Kisten, Fledermäuse
-- [x] 0.21 Die ersten zehn Minuten: Tor zwischen den Gebieten, Hilfe nach einer Niederlage, Vorschlag im Talentbaum
-- [x] 0.22 Reisen: sichtbarer Weg, Briefe, eigene Mitbringsel je Held, Heimkehr mit Auspacken
-- [x] 0.23 Lager als sichtbarer Ort, der mitwächst; Aschetor zeigt, was verbrennt und was bleibt
-- [x] 0.24 Aschetor als Szene mit Segenswahl, vertrauter Weg nach dem Neubeginn, Labyrinthtüren und Übersicht darin
-- [x] 0.25 Bollwerk als letzte Phase der Wächter, Horden und Kolosse, zweiter Schlag für zurückkehrende Wächter
-- [x] 0.26 Beute: Vergleich mit Zahlen, Bestes anlegen, Kraftgewinn beim Fund
-- [x] 0.27 Bündnisse: gemeinsame Angriffe für jedes der 15 Heldenpaare; das Spiel ist ganz auf Englisch
-- [x] 0.28 Tipps treten zurück, Tasche zeigt die Ausrüstung der Gruppe, Rückblick nach einer Pause
-- [x] 0.29 Weggabelung nach jedem Wächter ab Ebene 31 (sicher oder gefährlich), Schmiedegeist und Knochenspieler
-- [x] 0.30 Zweiter Abstieg: sieben veränderte Regionen von Ebene 71 bis 140, Chronik der Reise
-- [x] 0.31 Verschlossene Seiten mit Bild und Fortschritt, Talentseite mit Sternkarte, leere Tasche zeigt die sicheren Funde
-- [x] 0.32 Gegner holen aus, der letzte Schlag einer Welle hat Gewicht, Hinweis auf das Aschetor nach drei Niederlagen
-- [ ] Test auf echten Geräten (Leistung, Akku, Lesbarkeit, Installation eines Updates); Spieltempo über mehrere Tage mit echten Spielern abstimmen, Musik nach Rückmeldung überarbeiten
-- [ ] Play Store (AAB, ohne eigenen Updater) und iOS über TestFlight; Lizenzfrage CC-BY-SA im App Store klären
-- [ ] 1.0 Nur noch Fehlerbehebung, Texte und Bilder für die Läden
+- [x] 0.3 Interface, omens, updates inside the game
+- [x] 0.5 Feats, bestiary, statistics, daily gift, backup, save code, settings, automatic checks
+- [x] 0.6 Title, prologue, guide, milestones, new effects and icon, two regions, sets, masteries, new difficulty curve
+- [x] 0.7 Choosing a target by tap, special foes, treasure bearers, Hall of Guardians with lasting relics
+- [x] 0.8 New movement, hits in time with the weapon, guardians' entrances, the order "Guardian is open"
+- [x] 0.8.1 to 0.8.9 An effect for every skill, blows and second phases of the guardians, a fighting style for every kind of foe, rare finds, lively menus, half the draw calls, measured sound, better start
+- [x] 0.9 Encounters on the way with two options, the Blessing
+- [x] 0.9.1 Six weapons that change a skill, and the collection
+- [x] 0.10 Workshop: prefixes and suffixes in five tiers, 13 stones, bench, protecting one side, corruption
+- [x] 0.11 Runes in sockets that each change a skill; rolling until hit, trading stones
+- [x] 0.12 Talent tree with 97 nodes and six turning points; repainted interface
+- [x] 0.13 Labyrinth with an ascent for every hero
+- [x] 0.14 Maps and atlas for the endgame, bosses reached only through fragments
+- [x] 0.15 Legendary pieces, music and entrance of the lords, four new feats, pacing tuned with maps and labyrinth
+- [x] 0.16 Feats, kinds, hall, Ash Gate and collection redesigned, readable numbers and glowing ground in the fight
+- [x] 0.17 Weight: calmer pace, hits stop the world, camera, vibration and impact sounds by weight
+- [x] 0.18 Gold: trader with changing goods and Lucky Dip, camp with six buildings that survive the Ash Gate
+- [x] 0.19 Level design: 23 places in seven regions and an arena for every guardian
+- [x] 0.20 Living places: built rooms in the labyrinth with three visible doors, throne rooms of the lords, breaking crates, bats
+- [x] 0.21 The first ten minutes: gates between regions, help after a defeat, suggestions in the talent tree
+- [x] 0.22 Journeys: visible way, letters, each hero's own finds, unpacking after the return
+- [x] 0.23 Camp as a visible place that grows; the Ash Gate shows what burns and what stays
+- [x] 0.24 Ash Gate as a scene with a choice of blessing, familiar way after the new beginning, labyrinth doors
+- [x] 0.25 Bulwark as the last phase of the guardians, hordes and colossi, a second blow for returning guardians
+- [x] 0.26 Loot: comparison with numbers, equip best, gain in power shown with the find
+- [x] 0.27 Bonds: joint attacks for each of the 15 pairs of heroes; the game is fully in English
+- [x] 0.28 Tips step back, the bag shows the party's gear, summary after a pause
+- [x] 0.29 Forking ways after every guardian from floor 31 (safe or dangerous), ghost smith and bone gambler
+- [x] 0.30 Second descent: seven changed regions from floor 71 to 140, chronicle of the journey
+- [x] 0.31 Locked pages with picture and progress, talents page with star map, the empty bag shows the guaranteed finds
+- [x] 0.32 Foes wind up, the last blow of a wave has weight, pointer to the Ash Gate after three defeats
+- [x] 0.33 Oaths for a harder descent with more ash, best times against every guardian; notes and roadmap in English
+- [ ] Test on real devices (performance, battery, legibility, installing an update); tune the pace over several days with real players, revise the music after feedback
+- [ ] Play Store (AAB, without the built-in updater) and iOS through TestFlight; settle the CC-BY-SA licence question for the App Store
+- [ ] 1.0 Bug fixes only, texts and pictures for the stores

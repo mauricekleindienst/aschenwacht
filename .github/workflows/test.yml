@@ -1,4 +1,4 @@
-name: Prüfen
+name: Checks
 on:
   push: { branches: [main] }
   pull_request:
@@ -11,17 +11,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/godot
       - run: python3 tools/build_text.py --check && python3 -c "import json, os; a = set(json.load(open('data/loud.json'))); b = {f[:-4] for f in os.listdir('assets/sfx') if f.endswith('.ogg')}; assert a == b, a ^ b"
-      - name: Regeln und Spielstand
+      - name: Rules and saves
         run: GFX=--headless LIMIT=400 tools/run.sh rules
       - name: Updater
         run: tools/test_update.sh
-      - name: Taktik lohnt sich
+      - name: Tactics pay off
         run: GFX=--headless LIMIT=240 tools/run.sh tactics st=30,40,50,70
-      - name: Spieltempo
+      - name: Pacing
         run: GFX=--headless LIMIT=200 tools/run.sh balance hours=4 seed=1
-      - name: Oberfläche, zufällige Berührungen auf Englisch
+      - name: Interface, random touches
         run: GFX="--rendering-driver opengl3 --audio-driver Dummy --resolution 270x480 --fixed-fps 10" LIMIT=400 xvfb-run -a -s "-screen 0 720x1280x24" tools/run.sh play state=late monkey=1 time=90 every=999
-      - name: Zeichenaufwand im dichten Kampf
+      - name: Draw calls in dense fights
         run: GFX="--rendering-driver opengl3 --audio-driver Dummy --resolution 72x157 --disable-vsync" LIMIT=180 xvfb-run -a -s "-screen 0 720x1280x24" tools/run.sh speed
   apk:
     runs-on: ubuntu-latest
@@ -30,5 +30,5 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/godot
         with: { android: 'true' }
-      - name: APK mit einem Wegwerfschlüssel bauen
+      - name: Build an APK with a throwaway key
         run: ANDROID_KEY=/tmp/debug.keystore ANDROID_KEY_USER=androiddebugkey ANDROID_KEY_PASS=android tools/release.sh --build-only

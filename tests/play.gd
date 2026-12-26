@@ -180,6 +180,9 @@ func _process(dt: float) -> void:
 				"slay": for f in Core.foes: f.hp = 1.0
 				"bats": game.stage.fly()
 				"crash": game.stage.thump(3)
+				"sworn": game.gate(); H.reborn.through(); H.reborn.t = 5.0; Core.swear("wut")
+				"bests": for i in 10: Core.tally["par%d" % (i * 10 + 10)] = 70.0 + 95 * i
+				"faster": game.announce({k = "clear", boss = true, clean = false, t = 185.0, saved = 372.0})
 				"fallgate": Core.grudge = 3; Core.claim_goals(); Core.gold = 0; Core.ash = 0; H.guide.offer_aid()
 				"fallen": Core.goals = 0; Core.lvl[0] += 4; Core.gold += 1e5; H.guide.offer_aid()
 				"last": Core.wave = 2; for f in Core.foes: f.hp = 1.0

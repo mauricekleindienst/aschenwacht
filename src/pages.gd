@@ -162,7 +162,7 @@ func ash() -> void:
 		h.label(r.position + Vector2(92, 36), P[0], 21, Color("fff0d0") if can or full else Hud.DIM, Db.font_title, 0, r.size.x - 158); h.label(r.position + Vector2(92, 64), P[1], 20, Hud.INK if can or full else Hud.DIM, Db.font_text, 0, r.size.x - 104)
 		h.label(Vector2(r.end.x - 14, r.position.y + 36), "voll" if full else Core.short(Core.boon_cost(k)), 24, Hud.GOOD if full else (Color("ffb07a") if can else Color("8a7060")), Db.font_text, 2)
 		h.lay(h.lay_o, h.lay_z); h.area(r, func(): if Core.buy_boon(k): Snd.play("inventory_gem"); h.cheer(Color("ff8a4a"), 28))
-	h.label(Vector2(W / 2, h.y0 + 612), Db.t("Rekord: Ebene %d   ·   Durchgänge: %d") % [Core.record, Core.runs], 20, Hud.DIM, Db.font_text, 1)
+	h.label(Vector2(W / 2, h.y0 + 612), Db.t("Rekord: Ebene %d   ·   Durchgänge: %d") % [Core.record, Core.runs] if not Core.oath else Db.t("%s: +%d%% Asche in diesem Abstieg") % [Db.t(Core.OATHS[Core.oath][0]), roundi(Core.OATHS[Core.oath][3] * 100)], 20, Hud.DIM, Db.font_text, 1)
 
 # --- collection --------------------------------------------------------------------------------
 func legends() -> void: # every kind of legendary, found or not

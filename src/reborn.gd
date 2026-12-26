@@ -75,4 +75,11 @@ func after(W: float, H: float) -> void:
 		h.area(r, func(): if Core.buy_boon(k): pick = k; took = h.t; Snd.play("inventory_gem"); Snd.play("rune", -6); h.juice.burst(c, Color("ff8a4a"), 40, 320); h.game.buzz(30))
 	var z := y + 716; if a > 1.2:
 		var far := Core.known_to(); if far > 1: h.para(Vector2(50, z + 22), W - 100, Db.t("Ihr kennt den Weg: Bis Ebene %d reicht eine Welle je Ebene, und sie zählt dreifach.") % far, 21, Hud.GOOD, 3)
-		h.button(Rect2(W / 2 - 180, z + 84, 360, 76), "Losziehen", true, func(): h.over = {}; h.tab = "group"; h.game.wake())
+		if Core.can_swear(): # a harder way down for more ash, for those who want it
+			h.label(Vector2(W / 2, z + 96), "Wollt ihr einen Eid schwören? Er gilt für diesen Abstieg.", 20, Hud.DIM, Db.font_text, 1, W - 40); var i := 0
+			for k in Core.OATHS:
+				var O: Array = Core.OATHS[k]; var r := Rect2(16 + w * i, z + 110, w, 132).grow(-5); i += 1; var on: bool = Core.oath == k; h.dip(r); h.box(r, 0.95 if on else 0.45)
+				h.label(Vector2(r.get_center().x, r.position.y + 34), O[0], 21, Color("fff0d0") if on else Hud.INK, Db.font_title, 1, w - 20); h.para(r.position + Vector2(16, 60), w - 42, O[1], 18, Hud.INK if on else Hud.DIM, 2)
+				h.label(Vector2(r.get_center().x, r.end.y - 12), Db.t("+%d%% Asche") % roundi(O[3] * 100), 20, Hud.GOOD if on else Color("ffb07a"), Db.font_text, 1); h.lay(h.lay_o, h.lay_z)
+				h.area(r, func(): Core.swear(k); Snd.play("rune" if Core.oath else "inventory_gem", -4); h.game.buzz(40))
+		h.button(Rect2(W / 2 - 180, z + 262, 360, 76), "Losziehen", true, func(): h.over = {}; h.tab = "group"; h.game.wake())

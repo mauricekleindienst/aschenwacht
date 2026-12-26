@@ -11,7 +11,7 @@ jobs:
       - uses: ./.github/actions/godot
         with: { android: 'true' }
       - run: python3 tools/build_text.py --check && GFX=--headless LIMIT=300 tools/run.sh rules quick=1 && tools/test_update.sh
-      - name: Bauen, signieren, veröffentlichen
+      - name: Build, sign, publish
         env:
           KEY: ${{ secrets.ANDROID_KEY_BASE64 }}
           ANDROID_KEY_USER: ${{ secrets.ANDROID_KEY_USER }}

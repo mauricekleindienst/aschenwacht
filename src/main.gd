@@ -138,6 +138,7 @@ func announce(e: Dictionary) -> void:
 		"level": Snd.play("level_up", -12)
 		"clear":
 			if e.has("duel"): var R: Array = Core.RELICS[e.duel]; hud.banner(Db.t("%s, Rang %d") % [Db.t(R[0]), Core.relics[e.duel]], Db.t("Für immer: +%d%% %s") % [roundi(Core.relic(e.duel) * 100), Db.t(R[1])], Color("ffcf80")); hud.flash = 0.35; Snd.music("sieg", false); after = 7.0; buzz(60)
+			elif e.boss and e.get("saved", 0.0) >= 5: hud.banner("Makelloser Sieg!" if e.clean else "Sieg!", Db.t("Ebene %d in %s, %s schneller als je zuvor") % [Core.stage - 1, hud.mins(e.t), hud.mins(e.saved)]); hud.flash = 0.35; Snd.music("sieg", false); after = 7.0; buzz(60)
 			elif e.boss: hud.banner("Makelloser Sieg!" if e.clean else "Sieg!", "Niemand ist gefallen: doppelte Splitter." if e.clean else Db.t("%s ist gefallen") % Core.BIOMES[Core.biome(Core.stage - 1)].bn); hud.flash = 0.35; Snd.music("sieg", false); after = 7.0; buzz(60)
 		"wipe" when e.has("trek"): buzz(120); hud.banner("Die Karte ist verloren" if e.lord < 0 else "Er steht noch", "Weniger Gefahren oder eine niedrigere Stufe helfen." if e.lord < 0 else "Ein Teil der Fragmente bleibt euch.", Color("ff7a5a"))
 		"wipe" when e.has("lab"): buzz(120); hud.banner("Im Labyrinth gefallen", Db.t("Raum %d von 9. Der Schlüssel ist zerbrochen.") % (e.lab + 1), Color("ff7a5a"))

@@ -1530,3 +1530,15 @@ Karten führen an Orte jenseits des Abstiegs. Dort liegen die Fragmente, mit den
 sicher in %d Funden|certain within %d finds
 Das Aschetor hilft weiter|The Ash Gate can help
 +%s Asche, genug für +%d%% Schaden, für immer.|+%s ash, enough for +%d%% damage, for good.
+Eid des Zorns|Oath of Wrath
+Eid der Geduld|Oath of Patience
+Eid der Armut|Oath of Poverty
+Gegner schlagen 50% härter zu|Foes strike 50% harder
+Gegner haben 60% mehr Leben|Foes have 60% more health
+Nur halb so viel Gold|Only half the gold
+Ebene %d in %s, %s schneller als je zuvor|Floor %d in %s, %s faster than ever before
+%s gehalten: +%d%% Asche|%s kept: +%d%% ash
+%s: +%d%% Asche in diesem Abstieg|%s: +%d%% ash on this descent
+Bestzeit %s|Best time %s
+Wollt ihr einen Eid schwören? Er gilt für diesen Abstieg.|Will you swear an oath? It holds for this descent.
++%d%% Asche|+%d%% ash

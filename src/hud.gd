@@ -604,6 +604,8 @@ func draw_loot() -> void:
 func free_heroes() -> Array:
 	return range(6).filter(func(h): return Core.known(h) and not h in Core.party and not Core.away(h))
 
+func mins(s: float) -> String: # 6:05
+	return "%d:%02d" % [int(s) / 60, int(s) % 60]
 func clock(s: float) -> String:
 	var m := ceili(s / 60); return (Db.t("%d Std") % (m / 60) + (Db.t(" %d Min") % (m % 60) if m % 60 else "")) if m >= 60 else Db.t("%d Min") % m
 
@@ -777,6 +779,7 @@ func card_gate() -> void: # the great choice: what burns, what stays, what it is
 	var most := Core.boon_reach("kraft", Core.ash + g); y += 300
 	label(Vector2(mid, y), Db.t("Eure Asche reicht für %d× Glutkern: +%d%% Schaden, für immer.") % [most, roundi((pow(1.2, most) - 1) * 100)] if most else "Mit Asche kauft ihr Segen, die für immer wirken.", 22, Color("fff0d0"), Db.font_text, 1, r.size.x - 50)
 	label(Vector2(mid, y + 34), Db.t("Kommt ihr erst noch bis Ebene %d, sind es %s.") % [(Core.best / 10 + 1) * 10, Core.short(Core.ash_at((Core.best / 10 + 1) * 10))], 20, DIM, Db.font_text, 1, r.size.x - 50)
+	if Core.oath: label(Vector2(mid, r.position.y + 206), Db.t("%s gehalten: +%d%% Asche") % [Db.t(Core.OATHS[Core.oath][0]), roundi(Core.OATHS[Core.oath][3] * 100)], 19, GOOD, Db.font_text, 1)
 	var bw := (r.size.x - 52) / 2; button(Rect2(r.position.x + 20, r.end.y - 98, bw, 72), "Bleiben", true, func(): over = {}); button(Rect2(x2, r.end.y - 98, bw, 72), "Hindurch", true, func(): over = {}; game.gate())
 
 func card_order() -> void:
