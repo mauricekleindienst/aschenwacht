@@ -102,7 +102,7 @@ func place_foes(from := 0) -> void:
 		var d: Dictionary = Core.foes[f]
 		var a := ActorSprite.new(); a.set_body(d.id); a.dir = 7; a.set_meta("foe", d)
 		a.pos = (Vector2(3.2, -3.5) if d.boss else SPOTS[f % 5]) + Vector2(0, -goal)
-		if d.elite != "": a.scale = Vector2(1.28, 1.28); a.add_child(crest(d))
+		if d.elite != "" and not d.boss: a.scale = Vector2(1.28, 1.28); a.add_child(crest(d))
 		if d.boss: # comes down from above
 			a.scale = Vector2.ONE * float(B.get("bs", 1.35)); a.lift = 260; a.hang = 0.3
 			a.landed = func(): shake = 18; hold = 0.06; Snd.play("quake"); spark("ring", a.position, 0.7, Color("ffcf9a"), 4.5); spark("smoke", a.position, 0.9, Color("c8b8a0"), 2.6); spray(a.position, Color("d8c0a0"), 18, 2.0)
@@ -161,6 +161,8 @@ func show_now(e: Dictionary) -> void:
 			if at and "gabel" in e.n: for i in foes.size(): var q := foe_at(i); if q and q != at: streak(at.position - Vector2(0, 20), q.position - Vector2(0, 20), Core.RUNES.gabel[3])
 		"heir": heirloom(e.h, foe_at(e.i))
 		"meet": goal += 5.0; clear_foes(); scenery(); line_up(); come_upon(e.m)
+		"lab": goal += 5.0; clear_foes(); scenery(); line_up()
+		"blessed": for q in heroes.values(): pillar(q.position, Color("ffdf9a"))
 		"fate": answer(e.m, e.i)
 		"party", "join": line_up()
 		"adds":

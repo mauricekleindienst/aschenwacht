@@ -107,7 +107,7 @@ func _ready() -> void:
 	setup(50, 1); ok(Core.skill_rank(0, 0) == 1 and is_equal_approx(Core.skill_power(0, 0), 1), "Rang 1"); Core.lvl[0] = 25; ok(Core.skill_rank(0, 0) == 3 and Core.skill_rank(0, 2) == 1, "Rang 3")
 	setup(10, 1); Core.stage = 10; Core.begin(); Core.grudge = 0; ok(Core.lesson() == 1.0, "noch keine Lehre"); Core.wiped(); ok(Core.grudge == 1 and Core.stage == 9 and Core.lesson() == 1.0, "Lehre gemerkt"); Core.stage = 10; ok(is_equal_approx(Core.lesson(), 1.08), "Lehre wirkt"); Core.grudge = 99; ok(is_equal_approx(Core.lesson(), 1.4), "Lehre begrenzt")
 	setup(30, 30); Core.pity = [24, 5]; Core.opts.auto = false; Core.opts.scrap = 0; Core.bag = []; Core.drop(0.0001); ok(Core.bag[0].r == 3 and Core.pity == [0, 6], "sicher episch"); Core.pity = [3, 99]; Core.drop(0.0001); ok(Core.bag[1].r == 4 and Core.pity == [0, 0], "sicher legendaer"); Core.opts.auto = true; Core.opts.scrap = 1
-	Core.goals = 0; Core.record = 5; ok(Core.claim_goals() == 3 and Core.goals == 3 and Core.claim_goals() == 0, "Meilensteine einmal"); for i in range(1, Core.GOALS.size()): if Core.GOALS[i][0] <= Core.GOALS[i - 1][0] or not Core.GOALS[i][3][0] in ["stone", "rune", "shards", "ash", "item"]: ok(false, "Weg %d" % i)
+	Core.goals = 0; Core.record = 5; ok(Core.claim_goals() == 3 and Core.goals == 3 and Core.claim_goals() == 0, "Meilensteine einmal"); for i in range(1, Core.GOALS.size()): if Core.GOALS[i][0] <= Core.GOALS[i - 1][0] or not Core.GOALS[i][3][0] in ["stone", "rune", "key", "shards", "ash", "item"]: ok(false, "Weg %d" % i)
 	Core.goals = 0; Core.record = 300; ok(Core.claim_goals() == Core.GOALS.size() and not Core.goal_ready(), "ganzer Weg")
 	ok(Core.MOVES.size() == Core.BIOMES.size() and Core.BIOMES.all(func(q): return ([q.boss] + q.foes).all(func(id): return Db.anims.has(id)) and Db.tiles.has(q.t) and ResourceLoader.exists("res://assets/music/%s.ogg" % q.m)), "Regionen vollstaendig")
 	for st in [60, 70]: # the new guardians do what they announce
@@ -240,4 +240,28 @@ func _ready() -> void:
 	for st in ([] if "quick=1" in OS.get_cmdline_user_args() else [20, 30, 50]):
 		var base := needed(st, func(): pass); var never := needed(st, func(): for h in 6: Core.orders[h] = [6, 6, 6]); var now := needed(st, func(): for h in 6: Core.orders[h] = [0, 0, 0]); var clever := needed(st, func(): Core.orders[0] = [0, 7, 8]; Core.orders[1] = [0, 8, 8]; Core.orders[4] = [7, 8, 8])
 		print("REGELN Waechter %d, noetige Stufe: nie %d, alles sofort %d, voreingestellt %d, mit Taktik %d" % [st, never, now, base, clever]); ok(clever <= now and clever < never, "Taktik lohnt nicht")
+	for h_a in 6: for c_a in 2: for n_a in 6: var g_a := Ascend.node(h_a, c_a, n_a); ok(Core.AFFIX.has(g_a[0]) if n_a % 2 == 0 else Ascend.WHAT.has(g_a[0]) and Ascend.text(g_a).length() > 10, "Aufstieg %d %d %d" % [h_a, c_a, n_a])
+	Core.reset_all(); Core.quiet = true; Core.record = 60; Core.best = 60; Core.stage = 58; Core.party = [0, 1, 2, 4]; for h_l in 6: Core.lvl[h_l] = 60; Core.spend(h_l)
+	for h_l in 6: for s_l in 3: Core.worn[h_l][s_l] = {s = s_l, h = h_l, il = 55, r = 2, up = 3, af = {}, leg = "", n = "", id = 0, set = ""}
+	Core.begin(); ok(not Core.enter(1), "ohne Schluessel zu"); Core.keys = 2; ok(not Core.enter(2) and Core.enter(1) and Core.lab.doors.size() == 3 and Core.pack().stage == 58, "Labyrinth offen")
+	ok(Core.toggle_party(3) != "" and not Core.challenge(0), "drinnen kein Wechsel"); var seen_rooms := {}
+	for k_l in 60000:
+		if not Core.lab: break
+		Core.tick(); if Core.lab and Core.lab.has("room"): seen_rooms[Core.lab.room] = 1
+	ok(Core.lab.is_empty() and Core.maze == 1 and Core.keys == 1 and Core.stage == 58 and seen_rooms.has("boss"), "Labyrinth gewonnen: %s %d %s" % [Core.lab, Core.maze, seen_rooms])
+	ok(Core.ascent_points(0) == 2 and Core.choose_class(0, 1) and not Core.ascend(0, 1) and Core.ascend(0, 0) and Core.ascend(0, 1) and not Core.ascend(0, 2) and Core.gain(0, "henk") > 0.3, "Aufstieg")
+	ok(not Core.read(JSON.stringify(Core.pack(), "", false, true)).is_empty(), "Aufstieg im Spielstand"); Core.lvl = [1, 1, 1, 1, 1, 1]; Core.tree = [[], [], [], [], [], []]; Core.grown = [null, null, null, null, null, null]; Core.begin(); Core.enter(1)
+	for k_l in 60000:
+		if not Core.lab: break
+		Core.tick()
+	ok(Core.lab.is_empty() and Core.keys <= 0 and Core.stage == 58, "Labyrinth verloren: %d" % Core.keys); Core.reset_all(); Core.quiet = false
+	Core.reset_all(); Core.quiet = true; Core.record = 60; Core.best = 60; Core.stage = 58; Core.keys = 1; Core.lvl[0] = 60; Core.enter(1); var dup := 0
+	for k_g in 200:
+		Core.lab.at = "door"; Core.lab.doors = ["altar"]; Core.pick_door(0); var G_g: Array = Core.lab.doors
+		if G_g[0] == G_g[1] or G_g[1] == G_g[2] or G_g[0] == G_g[2]: dup += 1; if dup == 1: print("DOPPELT ", G_g)
+		Core.lab.at = "door"; Core.lab.step = 0; Core.offer(); G_g = Core.lab.doors
+		if G_g[0] == G_g[1] or G_g[1] == G_g[2] or G_g[0] == G_g[2]: dup += 1000
+	ok(dup == 0, "Tueren und Gaben doppelt: %d" % dup); Core.reset_all(); Core.quiet = false
+	for k_q in 200: Core.reset_all(); Core.quiet = true; Core.tasks = []; Core.fill_tasks(); ok(not Core.tasks.any(func(q): return q.k in ["boss", "react", "craft", "brk", "heal"]), "Auftrag zu frueh: %s" % str(Core.tasks.map(func(q): return q.k)))
+	Core.reset_all(); Core.quiet = false
 	print("REGELN ok" if bad == 0 else "REGELN %d Fehler" % bad); get_tree().quit(bad)

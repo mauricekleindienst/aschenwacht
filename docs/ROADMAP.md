@@ -11,7 +11,7 @@
 - [x] 0.10 Werkstatt: Präfixe und Suffixe in fünf Rängen, 13 Steine, Werkbank, Schutz einer Seite, Verderben
 - [x] 0.11 Runen in Fassungen, die je eine Fähigkeit verändern; Würfeln bis zum Treffer, Steine tauschen
 - [x] 0.12 Talentbaum mit 97 Knoten und sechs Wendepunkten; neu gemalte Oberfläche
-- [ ] 0.13 Labyrinth mit Aufstieg für jeden Helden
+- [x] 0.13 Labyrinth mit Aufstieg für jeden Helden
 - [ ] 0.14 Karten und Atlas für das Endgame, Bosse nur über Fragmente
 - [ ] Test auf echten Geräten (Leistung, Akku, Lesbarkeit, Installation eines Updates); Spieltempo über mehrere Tage mit echten Spielern abstimmen, Musik nach Rückmeldung überarbeiten
 - [ ] Play Store (AAB, ohne eigenen Updater) und iOS über TestFlight; Lizenzfrage CC-BY-SA im App Store klären

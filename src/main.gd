@@ -58,7 +58,7 @@ func tell(lines: Array) -> void:
 
 func tune() -> void:
 	if stage.scene >= 0: Snd.music("aschefelder" if stage.scene < 2 else ("schneepass" if stage.scene < 4 else "katakomben")); return
-	Snd.music("waechter" if Core.stage % 10 == 0 else Core.BIOMES[Core.biome()].m)
+	Snd.music("waechter" if (Core.stage % 10 == 0 if not Core.lab else Core.lab_boss()) else Core.BIOMES[Core.biome()].m)
 
 func welcome(sec: float) -> Dictionary:
 	var r := Core.catch_up(sec); Core.save(); var L: Array = [Db.t("Ihr habt %s weitergekämpft.") % hours(r.sec), Db.t("+%s Gold") % Core.short(maxf(0, r.gold))]
@@ -72,7 +72,7 @@ func hours(s: float) -> String:
 
 func _process(dt: float) -> void:
 	clock += minf(dt, 0.5) * speed * (2 if Core.opts.fast and Core.runs > 0 else 1); Core.tally["time"] = Core.tally.get("time", 0.0) + dt; after -= dt
-	if hud.over and hud.over.k in ["story", "title", "intro"] or hud.over and Core.meet or pause > 0: clock = 0 # the world listens
+	if hud.over and hud.over.k in ["story", "title", "intro"] or hud.over and hud.busy() or pause > 0: clock = 0 # the world listens
 	while clock >= Core.TICK: clock -= Core.TICK; Core.tick()
 	queue += Core.events; Core.events = []; pause -= dt
 	while queue and pause <= 0:
@@ -96,15 +96,23 @@ func announce(e: Dictionary) -> void:
 		"meet": buzz(30)
 		"fate": var W: Array = Core.MEETS[e.m][2][e.i]; hud.banner(W[0], W[1], Color("ffdf9a"))
 		"bearer": Snd.play("inventory_coins", 2); buzz(30)
+		"key": hud.note("Ein Schlüssel zum Labyrinth!", Color("ffdf9a")); Snd.play("inventory_metal")
+		"lab": Snd.play("teleport", -8)
+		"room": if e.n == "boss": stage.shake = 10; Snd.play("warcry", -2); hud.banner("Der Baumeister", ["„Ihr seid weit gekommen. Zu weit.“", "„Meine Mauern halten. Haltet ihr?“", "„Dann sterbt in meinem Werk.“"][Core.lab.step / 3], Color("ffb08a"))
+		"blade": buzz(20 if e.ok else 70); stage.shake = 0.0 if e.ok else 9.0; Snd.play("inventory_metal" if e.ok else "schwinge", -2)
+		"blessed": hud.banner(Core.BLESS[e.n][0], Core.BLESS[e.n][1], Color("ffdf9a"))
+		"labwon": buzz(150); hud.flash = 0.5; Snd.music("sieg", false); after = 7.0; hud.banner(Db.t("Labyrinth %d besiegt!") % e.n, "Eure Helden können aufsteigen." if e.first and e.n < 3 else "Der Baumeister beugt das Haupt.")
 		"goal": hud.note(Db.t("Meilenstein erreicht: %s") % Db.t(e.n), Hud.GOLD); Snd.play("level_up", -4)
 		"level": Snd.play("level_up", -12)
 		"clear":
 			if e.has("duel"): var R: Array = Core.RELICS[e.duel]; hud.banner(Db.t("%s, Rang %d") % [Db.t(R[0]), Core.relics[e.duel]], Db.t("Für immer: +%d%% %s") % [roundi(Core.relic(e.duel) * 100), Db.t(R[1])], Color("ffcf80")); hud.flash = 0.35; Snd.music("sieg", false); after = 7.0; buzz(60)
 			elif e.boss: hud.banner("Makelloser Sieg!" if e.clean else "Sieg!", "Niemand ist gefallen: doppelte Splitter." if e.clean else Db.t("%s ist gefallen") % Core.BIOMES[Core.biome(Core.stage - 1)].bn); hud.flash = 0.35; Snd.music("sieg", false); after = 7.0; buzz(60)
+		"wipe" when e.has("lab"): buzz(120); hud.banner("Im Labyrinth gefallen", Db.t("Raum %d von 9. Der Schlüssel ist zerbrochen.") % (e.lab + 1), Color("ff7a5a"))
 		"wipe" when e.has("duel"): buzz(120); hud.banner("Noch zu stark", "Euer Siegel behaltet ihr. Kommt stärker zurück.", Color("ff7a5a"))
 		"wipe": buzz(120); hud.banner("Zurückgeschlagen", Db.t("Ihr kennt ihn jetzt besser: +%d%% Schaden gegen den Wächter.") % (e.n * 8) if e.boss else "Schmiedet, lernt, ändert eure Taktik.", Color("ff7a5a"))
 		"wave":
-			if Core.stage % 10 == 0 and Core.wave == 0: stage.shake = 12; buzz(40); Snd.play("warcry", -2); hud.banner(Core.BIOMES[Core.biome()].bn, Db.t("„%s“") % Db.t(Core.BIOMES[Core.biome()].say), Color("ffb08a"))
+			if Core.lab: pass
+			elif Core.stage % 10 == 0 and Core.wave == 0: stage.shake = 12; buzz(40); Snd.play("warcry", -2); hud.banner(Core.BIOMES[Core.biome()].bn, Db.t("„%s“") % Db.t(Core.BIOMES[Core.biome()].say), Color("ffb08a"))
 			elif Core.stage % 10 == 1 and Core.wave == 0 and Core.stage > 1 and hud.ban[3] > 2: hud.banner(Core.BIOMES[Core.biome()].n, Db.t("Ebene %d") % Core.stage)
 
 func home(q: Dictionary) -> void:

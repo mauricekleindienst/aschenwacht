@@ -100,6 +100,16 @@ func _process(dt: float) -> void:
 				"nimm": Core.choose(1)
 				"gut": Core.choose(0)
 				"legends": H.over = {k = "legends"}; for k in ["echo", "leech", "beben", "komet", "sturm"]: Core.tally["leg_" + k] = 1 + k.length() % 3
+				"labpage", "doors", "altar", "blades", "labboss", "ascend", "ascended":
+					Core.maze = 2 if w.begins_with("asc") or w == "labpage" else maxi(Core.maze, 0); Core.keys = 3; Core.record = maxi(Core.record, 60); Core.best = Core.record
+					if w == "labpage": H.tab = "trips"; H.road = 4
+					elif w.begins_with("asc"):
+						H.maze.open(1); if w == "ascended": Core.choose_class(1, 0); Core.ascend(1, 0); Core.ascend(1, 1)
+					else:
+						if not Core.lab: Core.enter(1)
+						if w == "altar": Core.offer(); Core.lab.doors = ["altar", "rast", "truhe"]; Core.pick_door(0)
+						if w == "blades": Core.offer(); Core.lab.doors = ["falle"]; Core.pick_door(0)
+						if w == "labboss": Core.lab.step = 5; Core.offer(); Core.pick_door(0)
 				"drag": # a finger pulls the map, two bring it closer, a pull never picks a node
 					H.stars.open(1); var a0: Vector2 = H.stars.at; var z0: float = H.stars.zoom; var c0: Vector2 = H.stars.view().get_center()
 					var press := InputEventMouseButton.new(); press.button_index = MOUSE_BUTTON_LEFT; press.pressed = true; press.position = c0; H.stars.input(press)

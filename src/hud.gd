@@ -34,6 +34,7 @@ var find_t := 0.0
 var guide: Guide
 var craft: Craft
 var stars: Starmap
+var maze: Maze
 var juice: Juice
 var spots := {} # name -> rectangle, for the guide
 var rise := 0.0 # 0 = only the picture, 1 = the panel is up
@@ -59,7 +60,7 @@ const TAP := 0.24
 const OPENS := {trips = 5, ash = 20} # floor from which a tab is there
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; guide = Guide.new(self); craft = Craft.new(self); stars = Starmap.new(self); gold_shown = Core.gold; juice = Juice.new(); add_child(juice)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; guide = Guide.new(self); craft = Craft.new(self); stars = Starmap.new(self); maze = Maze.new(self); gold_shown = Core.gold; juice = Juice.new(); add_child(juice)
 
 func banner(a: String, b: String, c := GOLD) -> void:
 	if ban[3] < 2.2: bans.append([a, b, c, 0.0]); bans = bans.slice(-3) # one after the other
@@ -106,7 +107,7 @@ func _process(dt: float) -> void:
 	k = over.get("k", ""); if k != over_was: over_was = k; over_t = 0
 	page_t += dt; over_t += dt; tap_t -= dt; gold_shown = Core.gold if absf(Core.gold - gold_shown) < 1 or Core.gold < gold_shown * 0.5 else lerpf(gold_shown, Core.gold, minf(1, dt * 9))
 	var n := range(12).filter(Core.feat_ready).size(); if n > feats_were and rise == 1: note("Neuer Erfolg! Hol ihn unter Reisen ab.", GOLD)
-	if finds and over.is_empty() and Core.meet.is_empty() and ban[3] > 2.4 and rise == 1:
+	if finds and over.is_empty() and not busy() and ban[3] > 2.4 and rise == 1:
 		var great: bool = finds[0].r == 4; var was := find_t; find_t += dt; var c: Color = Core.RARITY[finds[0].r][1]; var at := find_spot()
 		if was == 0: Snd.play("fund" if great else "fund_klein", 1 if great else -5); if great: Snd.duck(2.2)
 		if great and was < WAKE and find_t >= WAKE: juice.burst(at, c, 60, 480); juice.rain(c, 40); game.stage.shake = 9; game.buzz(80); flash = 0.22
@@ -220,7 +221,7 @@ func _draw() -> void:
 	if rise > 0:
 		if rise > 0.6:
 			draw_top(); guide.strip()
-			if Core.meet.is_empty(): draw_find()
+			if not busy(): draw_find()
 		Ui.wall(self, Rect2(0, y0, size.x, size.y - y0 + 20))
 		var k := maxf(0, 1 - page_t / 0.2); lay(Vector2(46 * from_right * k * k, 0)); call("draw_" + tab); lay()
 		if k > 0: draw_rect(Rect2(8, y0 + 8, size.x - 16, 622), Color(0.09, 0.085, 0.1, 0.85 * k * k))
@@ -235,6 +236,12 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.66 * minf(1, over_t * 7))); var z := 1 - 0.07 * pow(maxf(0, 1 - over_t / 0.15), 2); lay(size / 2 * (1 - z), z)
 	call("card_" + over.k); lay()
 
+func card_quit() -> void: # out of the labyrinth
+	var r := card(300, "Labyrinth verlassen?"); para(r.position + Vector2(36, 100), r.size.x - 72, "Der Schlüssel zerbricht dabei. Was ihr gefunden habt, behaltet ihr.", 23); var w := (r.size.x - 72) / 2
+	button(Rect2(r.position.x + 28, r.end.y - 100, w, 70), "Bleiben", true, func(): over = {}); button(Rect2(r.position.x + 44 + w, r.end.y - 100, w, 70), "Verlassen", true, func(): over = {}; Core.keys -= 1; Core.leave_lab())
+func card_ascend() -> void: maze.card()
+func busy() -> bool: # something on the way waits for an answer
+	return not Core.meet.is_empty() or not Core.lab.is_empty() and Core.lab.at != "fight"
 func card_stars() -> void: lay(); stars.draw(step)
 func card_craft() -> void: craft.draw(step)
 func card_title() -> void: guide.title()
@@ -268,25 +275,27 @@ func draw_top() -> void:
 	var gp := 5 * juice.pulse; draw_texture_rect(Db.icon(88), Rect2(14, y + 16, 34, 34).grow(gp), false); label(Vector2(54, y + 43), Core.short(gold_shown), 27 + int(gp * 0.8), GOLD.lerp(Color.WHITE, juice.pulse * 0.6))
 	var sp := 5 * juice.pulse_s; draw_texture_rect(Db.icon(71), Rect2(14, y + 54, 32, 32).grow(sp), false); label(Vector2(54, y + 79), Core.short(roundf(roll("shards", Core.shards))), 23 + int(sp * 0.8), Color("cfe4ff").lerp(Color.WHITE, juice.pulse_s * 0.6))
 	if Core.runs > 0 or Core.ash > 0: draw_texture_rect(Ui.t("sp_fire"), Rect2(size.x - 46, y + 18, 30, 30), false); label(Vector2(size.x - 54, y + 43), Core.short(Core.ash), 27, Color("ffb07a"), Db.font_text, 2)
-	label(Vector2(cx, y + 42), Db.t("Ebene %d") % Core.stage if not Core.duel else Db.t("Halle, Rang %d") % Core.duel.n, 32, INK, Db.font_title, 1)
+	label(Vector2(cx, y + 42), Db.t("Ebene %d") % Core.stage if not Core.duel and not Core.lab else (Db.t("Halle, Rang %d") % Core.duel.n if Core.duel else Db.t("Labyrinth %d") % Core.lab.n), 32, INK, Db.font_title, 1)
 	var B: Dictionary = Core.BIOMES[Core.biome()]
 	if Core.foes.size() and Core.foes[0].boss:
 		var b: Dictionary = Core.foes[0]
-		label(Vector2(cx, y + 76), B.bn, 24, Color("ffb08a"), Db.font_title, 1); Ui.meter(self, Rect2(cx - 190, y + 88, 380, 18), b.hp / b.max, Color("d01c10"))
+		label(Vector2(cx, y + 76), "Der Baumeister" if Core.lab else B.bn, 24, Color("ffb08a"), Db.font_title, 1); Ui.meter(self, Rect2(cx - 190, y + 88, 380, 18), b.hp / b.max, Color("d01c10"))
 		if Core.stage >= 20 and not b.wrath: draw_rect(Rect2(cx - 1.5, y + 88, 3, 18), Color(INK, 0.75)) # here he changes
 		if b.wrath and b.hp > 0 and ban[3] >= 2.6 and Core.windup < 0 and b.open <= 0: label(Vector2(cx, y + 132), Core.WRATHS[Core.biome()][0], 20, Color("ff9a6a"), Db.font_title, 1)
 		if b.open > 0 and b.hp > 0: Ui.meter(self, Rect2(cx - 80, y + 124, 160, 10), b.open / 5.0, Color("ffd24a")); label(Vector2(cx, y + 158), "Steht offen!", 24, GOLD, Db.font_title, 1)
 		elif Core.windup >= 0: label(Vector2(cx, y + 144), "%s!" % Db.t(Core.MOVES[Core.biome()][0]), 28, Color("ff6a4a").lerp(Color.WHITE, 0.4 + 0.4 * sin(t * 18)), Db.font_title, 1)
 	else:
 		label(Vector2(cx, y + 70), B.n, 21, DIM, Db.font_text, 1)
-		for i in 3: draw_circle(Vector2(cx - 18 + i * 18, y + 88), 5, GOLD if i < Core.wave else Color(1, 1, 1, 0.2))
+		if Core.lab: maze.pips(y + 94)
+		else: for i in 3: draw_circle(Vector2(cx - 18 + i * 18, y + 88), 5, GOLD if i < Core.wave else Color(1, 1, 1, 0.2))
 	if Core.meet: draw_meet(y + 62); return
+	if Core.lab: chip(Rect2(size.x - 150, y + 60, 136, 44), "Aufgeben", false, func(): over = {k = "quit"}); if busy(): maze.inside(y + 122); return
 	if Core.favor > 0: label(Vector2(16, y + (184 if Core.runs > 0 else 132)), Db.t("Segen %d:%02d") % [int(Core.favor) / 60, int(Core.favor) % 60], 19, Color("ffe08a"))
 	var om := Core.omen()
 	if om: var q := Rect2(size.x - 190, y + 112, 176, 44); chip(q, Core.OMENS[om][0], false, func(): over = {k = "omen", o = om})
 	if Core.runs > 0: chip(Rect2(14, y + 112, 76, 44), "2×" if Core.opts.fast else "1×", Core.opts.fast, func(): Core.opts.fast = not Core.opts.fast)
 	if Core.duel: chip(Rect2(size.x - 150, y + 112, 136, 44), "Aufgeben", false, func(): Core.leave_hall(false))
-	elif not Core.opts.push:
+	elif not Core.opts.push and not Core.lab:
 		button(Rect2(cx - 155, y + 112, 310, 56), "Vorrücken", true, func(): Core.opts.push = true, Db.t("von selbst in %d s") % ceili(Core.retry) if Core.retry > 0 else "ihr sammelt hier Kraft")
 	for i in notes.size(): label(Vector2(size.x - 18, y0 - 74 - i * 27), notes[i][0], 20, Color(notes[i][1], minf(1, notes[i][2])), Db.font_text, 2, size.x * 0.7)
 	if ban[3] < 2.6:
@@ -319,7 +328,7 @@ func draw_nav() -> void:
 		var d := false
 		match n[0]:
 			"group": d = range(6).any(func(h): return Core.known(h) and todo(h))
-			"trips": d = hall_open() or range(12).any(Core.feat_ready) or Core.tasks.any(func(q): return q.have >= q.n) or Core.trips.any(func(q): return Core.trip_left(q) <= 0) or (free_heroes().size() > 0 and Core.trips.size() < Core.trip_slots())
+			"trips": d = hall_open() or can_rise() or range(12).any(Core.feat_ready) or Core.tasks.any(func(q): return q.have >= q.n) or Core.trips.any(func(q): return Core.trip_left(q) <= 0) or (free_heroes().size() > 0 and Core.trips.size() < Core.trip_slots())
 			"ash": d = Core.BOONS.keys().any(func(k): return Core.boon(k) < Core.BOONS[k][4] and Core.ash >= Core.boon_cost(k))
 			"more": d = Upd.state in ["new", "ready"]
 		mark("nav_" + n[0], Rect2(w * i + 6, y, w - 12, 96))
@@ -344,7 +353,7 @@ func draw_group() -> void:
 		area(Rect2(15 + w * h, y0 + 8, w, 130), func(): sel = h); mark("face%d" % h, Rect2(15 + w * h, y0 + 10, w, 130))
 	var H: Dictionary = Core.HEROES[sel]; var y := y0 + 146
 	label(Vector2(22, y + 28), H.n, 29, Core.EL[H.el], Db.font_title); var nw := Db.font_title.get_string_size(H.n, 0, -1, 29).x
-	label(Vector2(34 + nw, y + 27), H.role, 22, DIM)
+	label(Vector2(34 + nw, y + 27), Ascend.C[sel][Core.ascent[sel][0]][0] if Core.ascent[sel][0] >= 0 else H.role, 22, GOLD if Core.ascent[sel][0] >= 0 else DIM)
 	if not Core.known(sel): label(Vector2(size.x - 22, y + 27), Db.t("Kommt ab Ebene %d dazu") % H.at, 22, GOLD, Db.font_text, 2)
 	else:
 		var inside: bool = sel in Core.party; Ui.meter(self, Rect2(24, y + 40, 330, 11), Core.xp[sel] / Core.xp_need(Core.lvl[sel]), Color("e0a030"))
@@ -505,12 +514,16 @@ func clock(s: float) -> String:
 	var m := ceili(s / 60); return (Db.t("%d Std") % (m / 60) + (Db.t(" %d Min") % (m % 60) if m % 60 else "")) if m >= 60 else Db.t("%d Min") % m
 
 func draw_trips() -> void:
-	segs(y0 + 14, ["Unterwegs", "Erfolge", "Arten", "Halle"], road, func(i): road = i, ([1] if range(12).any(Core.feat_ready) else []) + ([3] if hall_open() else [])); mark("road0", Rect2(18, y0 + 14, (size.x - 36) / 4, 50)); mark("road3", Rect2(18 + (size.x - 36) * 0.75, y0 + 14, (size.x - 36) / 4, 50))
+	segs(y0 + 14, ["Unterwegs", "Erfolge", "Arten", "Halle", "Labyrinth"], road, func(i): road = i, ([1] if range(12).any(Core.feat_ready) else []) + ([3] if hall_open() else []) + ([4] if can_rise() else [])); for i in 5: mark("road%d" % i, Rect2(18 + (size.x - 36) / 5 * i, y0 + 14, (size.x - 36) / 5, 50))
 	match road:
 		0: draw_out()
 		1: draw_feats()
 		2: draw_beasts()
 		3: draw_hall()
+		4: maze.page()
+
+func can_rise() -> bool:
+	return range(6).any(func(i): return Core.known(i) and Core.ascent_points(i) > 0)
 
 func hall_open() -> bool: # a seal waits, and somebody can be challenged
 	return Core.record >= Core.HALL_AT and Core.seals_left() > 0 and range(7).any(func(b): return Core.beaten(b) and Core.duel_floor(b, Core.relics[b] + 1) <= Core.best)
