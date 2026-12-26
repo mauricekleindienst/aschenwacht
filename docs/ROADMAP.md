@@ -42,6 +42,7 @@
 - [x] 0.41.0: Feats and Talents redrawn, rivals with their own words
 - [x] 0.42.0: A great blow for each rival, and a way to break it
 - [x] 0.43.0: Livelier first floors, clearer rewards
+- [x] 0.44.0: Legendary effects worth wearing, clearer blows
 - [ ] Test on real devices (performance, battery, legibility, installing an update); tune the pace over several days with real players, revise the music after feedback
 - [ ] Play Store (AAB, without the built-in updater) and iOS through TestFlight; settle the CC-BY-SA licence question for the App Store
 - [ ] 1.0 Bug fixes only, texts and pictures for the stores

@@ -35,7 +35,9 @@ func _process(dt: float) -> void:
 	elif mode == "text":
 		position.y -= dt * (70 * (1 - age / life)); var g := get_global_transform_with_canvas(); var x := g.origin.x # the world may move on under it
 		if x < wide: position.x += (wide - x) / g.get_scale().x
-	if mode in ["scorch", "frost"]: modulate.a = 1 - age / life; if age > life * 0.13 and still: return # it lies there and only fades
+	if mode in ["scorch", "frost"]: # glows for a moment, cools down and fades
+		var f := age / life; var g := lerpf(1.0, 0.16 if mode == "scorch" else 0.45, clampf(f * 3.2 - 0.25, 0, 1)); modulate = Color(g, g, g, minf(1, (1 - f) * 1.8) * (0.85 if g < 1 else 1.0))
+		if age > life * 0.13 and still: return # it lies there and only fades
 	still = age > life * 0.13; queue_redraw()
 
 func ellipse(rad: float, n := 40) -> PackedVector2Array:
@@ -119,10 +121,11 @@ func _draw() -> void:
 				var o := n * (i - 1) * 9 * r + d.normalized() * absf(i - 1) * -7; var a := o + d * (tail - 0.5); var b := o + d * (head - 0.5); var m := (a + b) / 2 + n * 4 * r; var th := n * 1.5 * r * (1 - 0.4 * k) * minf(1, k * 5)
 				if head - tail > 0.06: draw_primitive([a, m + th, b, m - th], [Color(col, 0.2 * (1 - k)), Color(col.lerp(Color.WHITE, 0.5), 1 - k * k), Color(col.lerp(Color.WHITE, 0.8), 1 - k * k), Color(col, 1 - k * k)], [])
 		"flare": # the flash of the hit
-			var s := r * (0.5 + 0.8 * k); var a := pow(1 - k, 1.5)
-			for q in [[Vector2(26, 0), 3.4], [Vector2(0, 20), 3.0], [Vector2(12, 11), 2.0], [Vector2(12, -11), 2.0]]:
-				var n: Vector2 = q[0].orthogonal().normalized() * q[1]; draw_colored_polygon([q[0] * s, n * s, -q[0] * s, -n * s], Color(col.lerp(Color.WHITE, 0.6), a))
-			draw_circle(Vector2.ZERO, 8 * s, Color(col, a * 0.5))
+			var s := pow(r, 0.7) * (0.55 + 0.6 * k); var a := pow(1 - k, 2.0); var turn := fmod(position.x * 0.71 + position.y * 0.37, 1.0) * 1.1 - 0.55
+			for i in 5: # a burst, no star: every ray has its own length
+				var d := Vector2.from_angle(turn + i * TAU / 5 + 0.5 * sin(i * 2.3)) * Vector2(1, 0.8) * (15 + 9 * fmod(i * 0.618 + position.x * 0.13, 1.0)) * s; var n := d.orthogonal().normalized() * 2.6 * s * (1 - k)
+				if n.length() > 0.2: draw_primitive([n, d, -n], [Color(col.lerp(Color.WHITE, 0.6), a), Color(col, 0), Color(col.lerp(Color.WHITE, 0.6), a)], [])
+			draw_circle(Vector2.ZERO, 7 * s * (1 - 0.5 * k), Color(col, a * 0.45)); draw_circle(Vector2.ZERO, 3.6 * s * (1 - k), Color(1, 1, 1, a))
 		"slash": # the blade draws its path, bright at the edge and thin at the tail
 			var head := 1 - pow(1 - minf(1, k * 1.9), 2); var tail := clampf(k * 1.7 - 0.55, 0, 1); var p := PackedVector2Array(); var w := PackedVector2Array(); var cp := PackedColorArray(); var cw := PackedColorArray(); var turn := signf(pts[0].y) if pts[0].y != 0 else 1.0
 			for i in 15:

@@ -21,7 +21,9 @@ func needed(st: int, change: Callable) -> int:
 		if won >= 5: return l
 	return 999
 func _ready() -> void:
-	Core.persist = false; Core.rng.seed = 3; seed(3)
+	Core.persist = false; var chance := 3 # tools/run.sh rules seed=7: nothing here may hang on a lucky number
+	for a_s in OS.get_cmdline_user_args(): if a_s.begins_with("seed="): chance = int(a_s.substr(5))
+	Core.rng.seed = chance; seed(chance)
 	setup(5, 3, [0]); var hp: float = Core.foes[0].hp; for i in 40: Core.tick()
 	ok(Core.foes[0].hp < hp or Core.wave > 0, "Bran kaempft"); ok(Core.team[0].hp < Core.team[0].max, "Gegner schlagen zurueck")
 	# orders
@@ -313,6 +315,19 @@ func _ready() -> void:
 		for k_m in 400:
 			Core.tick(); cold_m = cold_m or Core.foes.any(func(f): return f.froz > 0); wall_m = wall_m or Core.team.any(func(q): return q.wall > 0 and q.wall <= 1.2); burn_m = burn_m or Core.foes.any(func(f): return f.burn > 0)
 		ok({"knochen": wall_m, "glutherz": burn_m, "schweigen": cold_m, "erster": Core.stats(0).dr > 0.05}[c_m], "Wirkung " + c_m)
+	var blow_w := func(h: int, j: int, k: String, field: String, n: int) -> float: # what one skill takes from the first of n foes that stand
+		setup(61, 60, [h]); Core.walk = 0; Core.foes = []; Core.events = []
+		for i in n: Core.foes.append(Core.foe("skeleton", 1e6, 1.0, 1.9, false))
+		for s_w in 3: Core.worn[h][s_w] = {s = s_w, h = h, il = 60, r = 1, up = 0, af = {}, leg = k if field == "leg" and s_w == 0 else "", n = "", id = 0, set = k if field == "set" else ""}
+		Core.refresh(); var sum_w := 0.0
+		for i in 40: Core.team[0].st.crit = 1.0 if k in ["nacht", "-"] else 0.0; Core.foes[0].burn = 0; Core.foes[0].froz = 0; Core.foes[0].shock = 0; var was_w: float = Core.foes[0].hp; Core.act(Core.team[0], j); sum_w += was_w - Core.foes[0].hp
+		return sum_w
+	var ice_w: float = blow_w.call(4, 1, "gletscher", "leg", 1) / blow_w.call(4, 1, "", "leg", 1); ok(absf(ice_w - 1.6) < 0.06, "Gletscher allein %.2f" % ice_w)
+	var fire_w: float = blow_w.call(1, 0, "komet", "leg", 3) / blow_w.call(1, 0, "", "leg", 3); ok(absf(fire_w - 2.0) < 0.08, "jeder zweite ein Komet %.2f" % fire_w); var burn_w: float = Core.foes[0].burn_v; Core.team[0].h = 1; Core.worn[1][0].leg = "komet"; Core.foes[0].burn_v = 0.0; Core.ignite(Core.foes[0], Core.team[0]); ok(absf(Core.foes[0].burn_v / burn_w - 2) < 0.01, "Brand doppelt")
+	var bolt_w: float = blow_w.call(5, 0, "sturm", "leg", 1) / blow_w.call(5, 0, "", "leg", 1); ok(absf(bolt_w - 1.75) < 0.1, "sieben Spruenge %.2f" % bolt_w)
+	var night_w: float = blow_w.call(3, 2, "nacht", "set", 1) / blow_w.call(3, 2, "-", "set", 1); ok(night_w > 1.6 and night_w < 1.95, "Nachtjagd trifft noch einmal %.2f" % night_w)
+	setup(61, 60, [0]); Core.walk = 0; Core.worn[0][2] = {s = 2, h = -1, il = 60, r = 4, up = 0, af = {}, leg = "swift", n = "", id = 0, set = ""}; Core.refresh(); Core.foes = [Core.foe("skeleton", 1e6, 0.0, 1.9, false)]; Core.team[0].sk = [9.0, 9.0, 9.0]; Core.team[0].cd = 0.0; Core.tick(); ok(absf(Core.team[0].sk[0] - 8.6) < 0.01, "der Jagd: ein Angriff %.2f" % Core.team[0].sk[0])
+	setup(61, 110)
 	Core.team[0].quiet = 3; Core.team[1].shots = 2; Core.begin(); ok(Core.team[0].quiet == 3 and Core.team[1].shots == 2, "gezaehlte Faehigkeiten gelten ueber die Ebene hinaus")
 	Core.stage = 68
 	Core.frags = [0, 0, 4, 0, 0, 0]; for h_m in 6: Core.lvl[h_m] = 1; Core.tree[h_m] = []; Core.grown[h_m] = null

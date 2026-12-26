@@ -7,6 +7,7 @@ wait $p 2>/dev/null; c=$?
 grep -vE '^Godot|^$|leaked|resources still|OpenGL|^   at|ObjectDB|Vulkan' $f | head -${LINES_MAX:-60}
 # passed only with a clean end, the closing "ok" and no reported fault
 bad=0; [ $c = 0 ] || { echo "Ende mit Code $c"; bad=1; }
-grep -qE '^[A-Z]+ ok' $f || { echo "Der Test ist nicht bis zum Ende gelaufen"; bad=1; }
+[ $c = 124 ] && echo "FEHLER: Zeit abgelaufen nach ${LIMIT:-60} s (haengt der Test?)"
+grep -qE '^[A-Z]+ ok' $f || { echo "FEHLER: Der Test ist nicht bis zum Ende gelaufen"; bad=1; }
 grep -qE 'FEHLER|SCRIPT ERROR|Parse Error' $f && bad=1
 rm -f $f; exit $bad
