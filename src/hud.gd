@@ -39,6 +39,7 @@ var stars: Starmap
 var maze: Maze
 var night: Night
 var spoils: Spoils
+var rival: Rival
 var journey: Journey
 var atlas: Atlas
 var pages: Pages
@@ -72,7 +73,7 @@ const TAP := 0.24
 const OPENS := {trips = 5, ash = 20} # floor from which a tab is there
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; guide = Guide.new(self); craft = Craft.new(self); stars = Starmap.new(self); maze = Maze.new(self); night = Night.new(self); spoils = Spoils.new(self); journey = Journey.new(self); atlas = Atlas.new(self); pages = Pages.new(self); camp = Camp.new(self); desk = Desk.new(self); road_book = Road.new(self); reborn = Reborn.new(self); pact = Pact.new(self); gold_shown = Core.gold; juice = Juice.new(); add_child(juice)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; guide = Guide.new(self); craft = Craft.new(self); stars = Starmap.new(self); maze = Maze.new(self); night = Night.new(self); spoils = Spoils.new(self); rival = Rival.new(self); journey = Journey.new(self); atlas = Atlas.new(self); pages = Pages.new(self); camp = Camp.new(self); desk = Desk.new(self); road_book = Road.new(self); reborn = Reborn.new(self); pact = Pact.new(self); gold_shown = Core.gold; juice = Juice.new(); add_child(juice)
 
 var land: Array = ["", "", "", GOLD, 9.0] # name, floor, a line, colour, how long it has been there
 func arrive() -> void: # the party enters another region
@@ -320,6 +321,7 @@ func draw_fork(y: float) -> void: # two ways, each with its sign and its prize
 
 func draw_meet(y: float) -> void: # something in the way, two answers, and time runs
 	if Core.meet.k == "weg": draw_fork(y); return
+	if Core.meet.k == "feind": rival.draw(y); return
 	var M: Array = Core.MEETS[Core.meet.k]; var k := clampf((Core.MEET_FOR - Core.meet.t) * 4, 0, 1); var r := Rect2(16, y - 14 * (1 - k), size.x - 32, 218)
 	Ui.skin(self, "pop", r.grow(5), Color.WHITE, 0.6); label(Vector2(size.x / 2, r.position.y + 36), M[0], 28, GOLD, Db.font_title, 1, r.size.x - 30); label(Vector2(size.x / 2, r.position.y + 68), M[1], 21, INK, Db.font_text, 1, r.size.x - 30)
 	for i in 2:
@@ -395,6 +397,7 @@ func draw_top() -> void:
 		if a and f.hp > 0 and (f.elite != "" or f.flee > 0): # the one worth pointing at
 			var q := Rect2(game.stage.seen(a.position) - Vector2(48, 92) * a.scale.x, Vector2(96, 104) * a.scale.x); mark("elite", q); area(q, func(): game.stage.touch(q.get_center()))
 			if f.flee > 0: var fy := y + (112 if Core.opts.push else 186); Ui.meter(self, Rect2(cx - 110, fy, 220, 12), f.flee / Core.FLEES, Color("ffd24a")); label(Vector2(cx, fy + 38), "Schatzträger! Lass ihn nicht entkommen.", 21, GOLD, Db.font_text, 1)
+			elif f.has("rival"): if ban[3] >= 2.6: rival.inside(f, y + 128)
 			elif (Core.focus == i or Core.duel) and Core.windup < 0 and ban[3] >= 2.6: label(Vector2(cx, y + 180), Db.t(Core.TRAITS[f.elite][1]), 20, Core.TRAITS[f.elite][2], Db.font_text, 1, size.x - 30)
 			break
 	mark("stage", Rect2(4, y + 4, size.x - 8, y0 - y - 70)); mark("level", Rect2(cx - 130, y + 6, 260, 96))

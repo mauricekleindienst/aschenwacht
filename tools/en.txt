@@ -1629,3 +1629,26 @@ Eine Karte|One map
 Orte|Places
 Sechs Orte. Unter jedem Bild steht, was dort gerade wartet. Ein roter Punkt heißt: Es gibt etwas zu holen oder zu tun.|Six places. Under each picture you see what waits there. A red dot means there is something to collect or to do.
 Je tiefer ihr kommt, desto mehr Orte öffnen sich.|The deeper you go, the more places open.
+Horngar|Horngar
+Skarn|Skarn
+Vethra|Vethra
+Aldric|Aldric
+Mordun|Mordun
+Kesh|Kesh
+Er trägt noch eure Wunden: %d%% Leben|He still bears your wounds: %d%% health
+Ihr habt ihn ziehen lassen: Er ist gewachsen|You let him pass, and he has grown
+Er steht euch im Weg|He stands in your way
+Stellen|Face him
+Ihr habt %d Sekunden|You have %d seconds
+und ein Stück: %s|and an item: %s
+Für immer: +%s%% Angriff und Leben|Forever: +%s%% attack and health
+Ziehen lassen|Let him pass
+Er wird stärker und kommt wieder|He grows and comes back
+Er weicht euch nicht mehr aus.|He no longer steps aside for you.
+Er zieht weiter in %d s|He moves on in %d s
+Er stellt sich euch.|He turns to face you.
+Er geht. Beim nächsten Mal ist er stärker.|He leaves. Next time he will be stronger.
+Er zieht sich zurück. Seine Wunden bleiben.|He retreats. His wounds remain.
+Er hat gewonnen. Sein Preis sinkt.|He has won. His bounty falls.
+Ruhm aus alten Siegen: +%s%%|Fame from past victories: +%s%%
+Dieser hier vergisst euch nicht. Stellt ihn gleich, oder lasst ihn ziehen: Dann wächst er, und sein Preis mit ihm.|This one will not forget you. Face him now, or let him pass: then he grows, and his bounty with him.

@@ -170,7 +170,7 @@ func crest(d: Dictionary) -> Node2D: # name and light of a champion
 	var n := Node2D.new(); n.material = Spark.make("text", Vector2.ZERO, 1, Color.WHITE).material; var c: Color = Core.TRAITS[d.elite][2]; var g := glow(Vector2(0, -4), Color(c, 0.55), 0.3); g.scale.y = 0.14; g.show_behind_parent = true; g.z_index = -1; n.add_child(g)
 	n.draw.connect(func():
 		if d.hp <= 0: g.hide(); return
-		var tx := Db.t(Core.TRAITS[d.elite][0]); var w := Db.font_title.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x; n.draw_set_transform(Vector2(-w * 0.3, -66), 0, Vector2(0.6, 0.6))
+		var tx := Db.t(d.get("name", Core.TRAITS[d.elite][0])); var w := Db.font_title.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x; n.draw_set_transform(Vector2(-w * 0.3, -66), 0, Vector2(0.6, 0.6))
 		n.draw_string_outline(Db.font_title, Vector2.ZERO, tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(0, 0, 0, 0.85)); n.draw_string(Db.font_title, Vector2.ZERO, tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, c))
 	return n
 
@@ -720,13 +720,15 @@ func number(at: Vector2, tx: String, c: Color, big: bool, sz := 1.0) -> void:
 const FIND := Vector2(4.9, -2.6) # where it stands, beside the way
 const THING := {truhe = 288, schrein = 197, grab = 129, feuer = 151}
 func come_upon(k: String) -> void:
-	gone_by(); var spot := FIND - Vector2(0, goal); var at := ActorSprite.iso(spot); var c: Color = {truhe = Color("ffcf6a"), schrein = Color("8fd8ff"), grab = Color("c8c0ff"), wanderer = Color("ffe0b0"), feuer = Color("ff9a48"), schmied = Color("7ad0ff"), spieler = Color("ffe08a"), weg = Color.WHITE}[k]
+	gone_by(); var spot := (FIND if k != "feind" else Vector2(5.9, 1.3)) - Vector2(0, goal); var at := ActorSprite.iso(spot); var c: Color = {truhe = Color("ffcf6a"), schrein = Color("8fd8ff"), grab = Color("c8c0ff"), wanderer = Color("ffe0b0"), feuer = Color("ff9a48"), schmied = Color("7ad0ff"), spieler = Color("ffe08a"), weg = Color.WHITE, feind = Color("ff6a3a")}[k]
 	if k == "weg": # two fires, one for each way
 		for i in 2:
 			var p := ActorSprite.iso(Vector2([4.6, 5.9][i], [-1.3, -2.3][i]) - Vector2(0, goal)); var col := Color("ff5a2a") if i else Color("6ab8ff"); var b := tile(THING.feuer, 0, 0, ents, "dungeon"); b.position = p; b.scale = Vector2(1.5, 1.5); stand.append(b)
 			var fl := flame(p - Vector2(0, 14), 1.1, col); top.add_child(fl); var li := light(col, 1.3, 1.6); li.position = p - Vector2(0, 20); ents.add_child(li); var gl := glow(p - Vector2(0, 16), Color(col, 0.4), 0.6); top.add_child(gl); stand += [fl, li, gl]; spark("beam", p, 0.9, col, 1.5)
 		Snd.play("level_up", -10); return
-	if k == "spieler":
+	if k == "feind":
+		var R: Dictionary = Core.rival; var a := ActorSprite.new(); a.set_body(Core.RIVALS[R.k][1]); a.tint = Core.TRAITS[R.t][2].lerp(Color.WHITE, 0.45) * 1.15; a.scale = Vector2.ONE * (1.35 + 0.05 * R.n); a.dir = 7; a.play("stance"); a.pos = spot; a.animate(0); ents.add_child(a); stand.append(a); extra_still.append(a); Snd.play("zorn", -4); shake = 6; spark("smoke", at, 0.9, Color("c8b8a0"), 2.0)
+	elif k == "spieler":
 		var a := ActorSprite.new(); a.set_body("skeleton_mage"); a.tint = Color(1.0, 0.9, 0.7); a.dir = 7; a.play("stance"); a.pos = spot; a.animate(0); ents.add_child(a); stand.append(a); extra_still.append(a)
 	elif k == "schmied":
 		var a := ActorSprite.new(); var L: Array = LOOK[2]; a.layers = L[1].duplicate(); a.layers.erase("head"); a.ref = Db.anims[L[0] + "default_chest"]; a.tint = Color(0.65, 1.05, 1.7); a.modulate = Color(1, 1, 1, 0.88); a.dir = 7; a.play("stance"); a.pos = spot; a.animate(0); ents.add_child(a); stand.append(a); extra_still.append(a)
@@ -754,6 +756,7 @@ func answer(k: String, i: int) -> void:
 		"grab":
 			c = Color("c8c0ff"); spark("rays", at - Vector2(0, 40), 1.2, c, 1.8); Snd.play("shield"); if i: shake = 10; Snd.play("erwachen")
 		"wanderer": Snd.play("inventory_coins")
+		"feind": c = Color("ff6a3a"); if i: spark("smoke", at, 1.0, Color("a89888"), 2.4)
 		"schmied": c = Color("7ad0ff"); Snd.play("schlag"); shake = 7; spray(at - Vector2(0, 26), Color("ffb45a"), 26, 1.8); spark("rays", at - Vector2(0, 24), 1.0, c, 1.6)
 		"spieler": Snd.play("inventory_coins"); spray(at - Vector2(0, 26), c, 16, 1.6)
 		"feuer": c = B.torch; spark("dome" if i == 0 else "beam", at, 1.0, c, 2.0); var f := flame(at - Vector2(0, 16), 1.7 if i else 1.0, c); top.add_child(f); stand.append(f); Snd.play("burn")
