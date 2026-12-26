@@ -694,3 +694,5 @@ Wächter steht offen|Guardian is open
 Nach einer Unterbrechung, dann treffen Fähigkeiten doppelt; sonst sofort|After an interrupt, when skills hit twice as hard; otherwise at once
 Der Wächter ist zäh? Yrsa unterbricht ihn, dann steht er kurz offen. Hebe dafür starke Fähigkeiten auf: „Wächter steht offen“.|The guardian is tough? Yrsa interrupts it, then it stands open for a moment. Save strong skills for that: “Guardian is open”.
 Steht offen!|Stands open!
+%s trägt es jetzt|%s is wearing it now
+liegt in der Tasche|waiting in the bag

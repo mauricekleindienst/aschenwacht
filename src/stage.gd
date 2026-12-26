@@ -425,7 +425,8 @@ func foe_strikes(e: Dictionary) -> void:
 func drop(it: Dictionary) -> void:
 	var c: Color = Core.RARITY[it.r][1]; var at := ActorSprite.iso(Vector2(randf_range(2, 4.6), -goal - randf_range(2.2, 3.8)))
 	var g := glow(at, Color(c, 0.5), 0.2 + it.r * 0.07); top.add_child(g)
-	number(at - Vector2(0, 22), Db.item_name(it), c, it.r >= 3); Snd.play("flying_loot" if it.r < 3 else "level_up", -6)
+	if it.r < 3: number(at - Vector2(0, 22), Db.item_name(it), c, false)
+	if it.r < 3: Snd.play("flying_loot", -6)
 	if it.r >= 3: pillar(at, c); spark("ring", at, 0.9, c, 2.4 if it.r == 4 else 1.5)
 	var tw := g.create_tween(); tw.tween_interval(0.7); tw.tween_property(g, "position", ActorSprite.iso(Vector2(3, 0.5 - goal)), 0.45).set_trans(Tween.TRANS_QUAD); tw.tween_callback(g.queue_free)
 

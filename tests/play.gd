@@ -91,6 +91,7 @@ func _process(dt: float) -> void:
 				"up": Core.shards = 99999; H.over = {}; H.tab = "group"; H.page = 0; H.sel = 0; H.tap_r = Rect2(18, H.y0 + 266, 424, 106); H.tap_t = Hud.TAP; for i in 3: Core.upgrade(Core.worn[0][0])
 				"claim": H.press(Vector2(180, H.y0 + 140))
 				"new": var it: Dictionary = Core.worn[0][1].duplicate(true); it.up = 0; it.il += 6; Core.worn[0][1] = it
+				"find4", "find3": H.over = {}; var it := Core.make_rare(int(w[4])); Core.say({k = "loot", it = it}); Core.take(it)
 				"slay": for f in Core.foes: f.hp = 1.0
 				"bearer": var g: Dictionary = Core.foe("goblin_runner", 2.6, 0.0, 9.0, false); g.flee = 12.0; Core.foes[-1] = g; game.stage.clear_foes(); game.stage.place_foes()
 				"trip": H.over = {k = "trip", h = 3}

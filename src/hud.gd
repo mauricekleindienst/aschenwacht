@@ -29,6 +29,8 @@ var notes: Array = []
 var held: Callable
 var held_t := -1.0
 var flash := 0.0
+var finds := [] # rare finds waiting to be shown
+var find_t := 0.0
 var guide: Guide
 var juice: Juice
 var spots := {} # name -> rectangle, for the guide
@@ -100,8 +102,13 @@ func _process(dt: float) -> void:
 	k = over.get("k", ""); if k != over_was: over_was = k; over_t = 0
 	page_t += dt; over_t += dt; tap_t -= dt; gold_shown = Core.gold if absf(Core.gold - gold_shown) < 1 or Core.gold < gold_shown * 0.5 else lerpf(gold_shown, Core.gold, minf(1, dt * 9))
 	var n := range(12).filter(Core.feat_ready).size(); if n > feats_were and rise == 1: note("Neuer Erfolg! Hol ihn unter Reisen ab.", GOLD)
+	if finds and over.is_empty() and ban[3] > 2.4 and rise == 1:
+		var great: bool = finds[0].r == 4; var was := find_t; find_t += dt; var c: Color = Core.RARITY[finds[0].r][1]; var at := find_spot()
+		if was == 0: Snd.play("fund" if great else "fund_klein", 1 if great else -5)
+		if great and was < WAKE and find_t >= WAKE: juice.burst(at, c, 60, 480); juice.rain(c, 40); game.stage.shake = 9; game.buzz(80); flash = 0.22
+		if find_t > (4.6 if great else 2.4): finds.pop_front(); find_t = 0
 	feats_were = n; odd = not odd # every other picture is enough while nothing moves
-	if odd or hot.is_empty() or tap_t > -0.1 or page_t < 0.35 or over_t < 0.35 or tab_t < 0.4 or flash > 0 or rise < 1 or held_t >= 0: queue_redraw()
+	if odd or hot.is_empty() or finds or tap_t > -0.1 or page_t < 0.35 or over_t < 0.35 or tab_t < 0.4 or flash > 0 or rise < 1 or held_t >= 0: queue_redraw()
 
 func place_of(k: String) -> int: # pages lie side by side
 	var p := k.split(" "); return 0 if p.size() < 4 else NAV.map(func(n): return n[0]).find(p[0]) * 100 + p[1].to_int() + p[2].to_int() + p[3].to_int()
@@ -200,7 +207,7 @@ func _draw() -> void:
 	drawn = true; hot = []; spots = {}; guide.current()
 	draw_rect(Rect2(Vector2.ZERO, Vector2(size.x, y0)), Color(0, 0, 0, game.stage.fade)); draw_texture_rect(Ui.t("vignette"), Rect2(0, 0, size.x, y0 + 30), false)
 	if rise > 0:
-		if rise > 0.6: draw_top(); guide.strip()
+		if rise > 0.6: draw_top(); guide.strip(); draw_find()
 		Ui.panel(self, Rect2(0, y0, size.x, size.y - y0 + 20), 0.36)
 		var k := maxf(0, 1 - page_t / 0.2); lay(Vector2(46 * from_right * k * k, 0)); call("draw_" + tab); lay()
 		if k > 0: draw_rect(Rect2(8, y0 + 8, size.x - 16, 622), Color(0.07, 0.055, 0.045, 0.85 * k * k))
@@ -314,6 +321,44 @@ func draw_group() -> void:
 		0: gear(y)
 		1: for j in 3: skill_row(Rect2(18, y + j * 113, size.x - 36, 106), j)
 		2: talents(y)
+
+# --- a rare find ---------------------------------------------------------------------------------
+const WAKE := 0.78 # so long the light gathers before a legendary piece shows itself
+func reveal(it: Dictionary) -> void:
+	if it.r == 4: finds = finds.filter(func(q): return q.r == 4 or is_same(q, finds[0])) # the great one does not wait for the small ones
+	if finds.size() < 4: finds.append(it)
+func find_spot() -> Vector2:
+	return Vector2(size.x / 2, inset.y + (y0 - inset.y) * 0.44)
+
+func draw_find() -> void:
+	if finds.is_empty() or find_t <= 0 or over: return
+	var it: Dictionary = finds[0]; var great: bool = it.r == 4; var c: Color = Core.RARITY[it.r][1]; var at := find_spot(); var life := 4.6 if great else 2.4; var a := clampf((life - find_t) * 3, 0, 1)
+	var k := find_t - (WAKE if great else 0.0); var wide := size.x * (0.5 if great else 0.36)
+	if k < 0: # it wakes: light runs together and trembles
+		var f := 1 + k / WAKE; draw_circle(at, 190 * f, Color(0, 0, 0, 0.12 * f)); shine(at, 60 + 190 * f, c, 0.5 * f, 6 + int(8 * f))
+		var o := at + Vector2(sin(find_t * 71), cos(find_t * 57)) * 5 * f; for i in 4: draw_circle(o, (12 + 15 * i) * (0.5 + 0.6 * f), Color(c.lerp(Color.WHITE, 0.8 - 0.2 * i), 0.55 - 0.12 * i), true, -1, true)
+		return
+	var high := 118.0 if great else 74.0; var dark := Color(0, 0, 0, (0.72 if great else 0.6) * a); var no := Color(0, 0, 0, 0)
+	draw_rect(Rect2(at - Vector2(wide * 0.45, high), Vector2(wide * 0.9, high * 2)), dark)
+	for q in [-0.45, 0.45]: draw_polygon([at + Vector2(wide * q, -high), at + Vector2(wide * q * 2.22, -high), at + Vector2(wide * q * 2.22, high), at + Vector2(wide * q, high)], [dark, no, no, dark])
+	for v in [-high, high]: for q in [-1.0, 1.0]: draw_polygon([at + Vector2(0, v - 1.5), at + Vector2(wide * q * minf(1, k * 4), v), at + Vector2(0, v + 1.5)], [Color(c, a), Color(c, 0), Color(c, a)])
+	var tile := 104.0 if great else 72.0; var pop := 1 + 0.9 * exp(-k * 9) * cos(k * 16); var p := at + Vector2(0, -38 if great else -24)
+	shine(p, (230.0 if great else 110.0) * minf(1, 0.3 + k * 3), c, 0.62 * a, 14 if great else 9)
+	if a > 0.6: grow_at(p, maxf(0.2, pop)); item_tile(Rect2(p - Vector2(tile, tile) / 2, Vector2(tile, tile)), it); lay()
+	var who := -1; for h in 6: for q in Core.worn[h]: if q != null and is_same(q, it): who = h
+	var say := Db.t("%s trägt es jetzt") % Core.HEROES[who].n if who >= 0 else Db.t("liegt in der Tasche"); var b := minf(1, k * 4) * a
+	if great:
+		label(at + Vector2(0, -98), "Legendär!", 24, Color(c.lerp(Color.WHITE, 0.35), b), Db.font_title, 1); label(at + Vector2(0, 46), Db.item_name(it), 32, Color(c, b), Db.font_title, 1, size.x - 60)
+		if it.leg != "": label(at + Vector2(0, 76), Core.LEGEND[it.leg][1], 21, Color(INK, b), Db.font_text, 1, size.x - 60)
+		label(at + Vector2(0, 104), say, 20, Color(GOOD if who >= 0 else DIM, b), Db.font_text, 1)
+	else: label(at + Vector2(0, 38), Db.item_name(it), 25, Color(c, b), Db.font_title, 1, size.x - 80); label(at + Vector2(0, 63), say, 19, Color(GOOD if who >= 0 else DIM, b), Db.font_text, 1)
+	area(Rect2(at - Vector2(200, high), Vector2(400, high * 2)), func():
+		finds.pop_front(); find_t = 0; if who >= 0 or it in Core.bag: over = {k = "item", it = it, h = who})
+
+func shine(at: Vector2, long: float, c: Color, a: float, n: int) -> void: # rays that turn slowly
+	for i in n:
+		var d := Vector2.from_angle(i * TAU / n + t * 0.35 * (1 if i % 2 else -0.6)); var l := long * (0.7 + 0.3 * sin(i * 2.3 + t * 1.7)); var w := d.orthogonal() * l * 0.085
+		draw_polygon([at, at + d * l + w, at + d * l - w], [Color(c.lerp(Color.WHITE, 0.4), a), Color(c, 0), Color(c, 0)])
 
 func gear(y: float) -> void:
 	var s := Core.stats(sel)

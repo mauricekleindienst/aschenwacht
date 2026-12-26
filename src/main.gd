@@ -18,7 +18,7 @@ func _ready() -> void:
 	if away > 60: back = welcome(away)
 	stage = Stage.new(); add_child(stage)
 	var l := CanvasLayer.new(); add_child(l); hud = Hud.new(); hud.game = self; l.add_child(hud); stage.juice = hud.juice
-	Core.said.connect(func(lines): later += lines); Core.found.connect(func(it): hud.note("%s: %s" % [Db.t(Core.RARITY[it.r][0]), Db.item_name(it)], Core.RARITY[it.r][1]); treasure(it))
+	Core.said.connect(func(lines): later += lines); Core.found.connect(func(it): hud.reveal(it))
 	waiting = back; title()
 	if Core.broken: hud.note(Core.broken, Color("ff9a7a"))
 	Core.events = []; tune(); comfort()
@@ -43,7 +43,7 @@ func buzz(ms: int) -> void:
 
 ## After a save was brought in or everything was deleted.
 func hush() -> void: # forgets what was still to be shown
-	Core.events = []; queue = []; pause = 0; stage.late = []; later = []; hud.bans = []
+	Core.events = []; queue = []; pause = 0; stage.late = []; later = []; hud.bans = []; hud.finds = []; hud.find_t = 0
 
 func restart() -> void:
 	hush(); hud.over = {}; hud.sel = 0; stage.goal = stage.way; stage.clear_foes(); stage.last_biome = -1; stage.scenery(); stage.line_up(); stage.place_foes(); comfort(); Core.save()
@@ -55,10 +55,6 @@ func forget() -> void: # the second yes deletes
 func tell(lines: Array) -> void:
 	if hud.over and hud.over.k == "story": hud.over.lines += lines
 	else: hud.over = {k = "story", lines = lines.duplicate(), i = 0}
-
-func treasure(it: Dictionary) -> void:
-	if it.r < 4: return
-	hud.banner(Db.t("Legendär!"), Db.item_name(it), Core.RARITY[4][1]); hud.juice.burst(Vector2(hud.size.x / 2, hud.inset.y + 210), Core.RARITY[4][1], 60, 480); buzz(80); Snd.play("level_up", 2)
 
 func tune() -> void:
 	if stage.scene >= 0: Snd.music("aschefelder" if stage.scene < 2 else ("schneepass" if stage.scene < 4 else "katakomben")); return
