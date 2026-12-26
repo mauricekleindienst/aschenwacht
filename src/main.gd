@@ -86,7 +86,7 @@ func _process(dt: float) -> void:
 		if e.k == "wave" and hud.land[4] == 0: pause = 1.6 # a look around
 	if Core.meet:
 		if idle > PATIENCE: Core.meet.t = minf(Core.meet.t, 5.0) # nobody is there to answer
-		if stage.stand.is_empty() and stage.scene < 0 and queue.is_empty() and pause <= 0: stage.come_upon(Core.meet.k) # the game was opened in front of it
+		if stage.stand.is_empty() and stage.scene < 0 and queue.is_empty() and stage.late.is_empty() and pause <= 0: stage.come_upon(Core.meet.k) # the game was opened in front of it
 	if later and pause <= 0 and hud.ban[3] > 2.2 and hud.bans.is_empty(): tell(later); later = []
 	if after <= 0: tune()
 	stage.center = Vector2(hud.size.x / 2, hud.y0 * lerpf(0.54, 0.64, hud.rise)); stage.zoom = clampf(hud.y0 / 330.0, 1.4, 2.3)
@@ -142,7 +142,7 @@ func announce(e: Dictionary) -> void:
 		"wipe" when e.has("trek"): buzz(120); hud.banner("Die Karte ist verloren" if e.lord < 0 else "Er steht noch", "Weniger Gefahren oder eine niedrigere Stufe helfen." if e.lord < 0 else "Ein Teil der Fragmente bleibt euch.", Color("ff7a5a"))
 		"wipe" when e.has("lab"): buzz(120); hud.banner("Im Labyrinth gefallen", Db.t("Raum %d von 9. Der Schlüssel ist zerbrochen.") % (e.lab + 1), Color("ff7a5a"))
 		"wipe" when e.has("duel"): buzz(120); hud.banner("Noch zu stark", "Euer Siegel behaltet ihr. Kommt stärker zurück.", Color("ff7a5a"))
-		"wipe": fell = e.boss and Core.record <= Guide.AID_TO; buzz(120); hud.banner("Zurückgeschlagen", Db.t("Ihr kennt ihn jetzt besser: +%d%% Schaden gegen den Wächter.") % e.n if e.boss else "Schmiedet, lernt, ändert eure Taktik.", Color("ff7a5a"))
+		"wipe": fell = e.boss and (Core.record <= Guide.AID_TO or Core.grudge % 3 == 0); buzz(120); hud.banner("Zurückgeschlagen", Db.t("Ihr kennt ihn jetzt besser: +%d%% Schaden gegen den Wächter.") % e.n if e.boss else "Schmiedet, lernt, ändert eure Taktik.", Color("ff7a5a"))
 		"wave":
 			if Core.lab: pass
 			elif Core.trek:

@@ -233,8 +233,8 @@ const LAG := 0.2
 var late: Array = [] # [when, event]
 func show_event(e: Dictionary) -> void:
 	var blow: bool = e.k in ["hit", "react", "hurt", "fall"]; var end: float = late[-1][0] if late else 0.0
-	if blow and late.all(func(q): return q[1].k != "wave"): late.append([maxf(tm + LAG, end), e])
-	elif late and (blow or e.k in ["wave", "party", "join", "adds", "flee", "rise"]): late.append([end + (0.22 if e.k == "wave" else 0.0), e])
+	if blow and late.all(func(q): return not q[1].k in ["wave", "meet"]): late.append([maxf(tm + LAG, end), e])
+	elif late and (blow or e.k in ["wave", "meet", "party", "join", "adds", "flee", "rise"]): late.append([end + {wave = 0.45, meet = 1.0}.get(e.k, 0.0), e]) # first the last blow, then what comes next
 	else: show_now(e)
 
 func later(s: float, f: Callable) -> void:
@@ -290,6 +290,7 @@ func show_now(e: Dictionary) -> void:
 			if e.v > 0 and (e.crit or part > 0.3): thump(2 if part > 0.45 and (e.crit or a.get_meta("foe").elite != "" or a.get_meta("foe").boss) else 1)
 			if e.dead:
 				if a.get_meta("foe").boss: hush_omen()
+				elif foes.all(func(q): return not is_instance_valid(q) or q == a or q.has_meta("dead")): last_blow(a) # the last one of them
 				a.set_meta("dead", true); a.set_meta("slide", Vector2(0.3, -2.6) * (1.6 if e.crit else 0.8) * (0.3 if a.get_meta("foe").boss else 1.0)); a.hop(230.0 if e.crit else 140.0)
 				a.tint = Color.WHITE; for n in a.get_children(): if n is Node2D: n.hide()
 				a.play("critdie" if e.crit and a.ref.has("critdie") else "die", 1.2, true); voice(a, "die"); spoils(a); var big: bool = a.get_meta("foe").boss
@@ -623,9 +624,17 @@ func strike_down(at: Vector2, c: Color) -> void:
 	fx("thunderstrike", at, 0.9); spark("ring", at, 0.3, c, 1.4); spark("scorch", at, 0.9, c, 0.7); spark("flare", at - Vector2(0, 6), 0.25, Color.WHITE, 1.6); shake = maxf(shake, 5)
 	mood = Color(1.5, 1.5, 1.9); get_tree().create_timer(0.05).timeout.connect(func(): mood = Color(0.42, 0.42, 0.85)) # the flash
 
+func last_blow(a: ActorSprite) -> void: # everybody holds their breath for a moment
+	thump(2); hold = maxf(hold, 0.11); spark("ring", a.position, 0.55, Color("fff0d0"), 2.2); spark("flare", a.position - Vector2(0, 26), 0.3, Color("fff0d0"), 1.5)
+const WIND := 0.34 # a common foe draws back before it strikes
+func wind_up(a: ActorSprite, d: Dictionary) -> void:
+	if d.cd > WIND or d.froz > 0 or d.flee > 0 or a.anim != "stance": return
+	if not a.has_meta("wind"): a.set_meta("wind", true); a.knock(Vector2(0.9, -0.45), 0.3 if d.boss else 0.62); a.sq = maxf(a.sq, 0.16)
+	a.tint *= 1 + 0.55 * (1 - d.cd / WIND)
 func foe_strikes(e: Dictionary) -> void:
 	var a := foe_at(e.i)
 	if a == null or not heroes.has(e.h): return
+	a.remove_meta("wind")
 	var id: String = a.layers.body; var ranged: bool = "mage" in id or "archer" in id or id == "wyvern"
 	var anim := ("shoot" if "archer" in id else "cast") if ranged else "swing"
 	if a.anim != "cast" or a.done(): a.play(anim if a.ref.has(anim) else "swing", 1.2, true)
@@ -664,8 +673,12 @@ func life_of(h: int) -> float:
 	for m in Core.team: if m.h == h: return m.max
 	return 1.0
 
+var said := {} # word -> when it last stood there
 func number(at: Vector2, tx: String, c: Color, big: bool, sz := 1.0) -> void:
 	if not Core.opts.numbers and tx[0] in "+0123456789": return
+	if not tx[0] in "+0123456789": # the same word once is enough, however many it is about
+		if tm - said.get(tx, -9.0) < 0.7: return
+		said[tx] = tm
 	var half := Db.font_text.get_string_size(Db.t(tx), HORIZONTAL_ALIGNMENT_LEFT, -1, 26 if big else 18).x * 0.31 * 1.8 * sz * zoom + 6; var x := seen(at).x # stays within the picture
 	at.x += (clampf(x, half, maxf(half, center.x * 2 - half)) - x) / zoom
 	var me := Vector2((half - 6) / 1.8 / zoom + 2, (9 if big else 6) * sz); texts = texts.filter(func(q): return is_instance_valid(q[0]) and q[0].age < 0.62) # a free place above what is still to be read
@@ -944,6 +957,7 @@ func _process(dt: float) -> void:
 		a.pos = a.pos.move_toward(a.get_meta("home") + step_of(a, dt), dt * 12)
 		if a.anim == "hit" and a.t > 0.18 or a.anim not in ["stance", "hit"] and a.done(): a.play("stance")
 		a.tint = Color(0.6, 0.95, 1.7) if d.froz > 0 else (Color(1.5, 0.95, 0.7) if d.burn > 0 else (Color(0.8, 1.3, 0.7) if d.tox > 0 else (Color(1.7, 1.35, 0.7) if d.open > 0 and sin(tm * 14) > 0 else a_tint(d))))
+		wind_up(a, d)
 		if d.flee > 0 and a.anim != "run" and a.anim != "hit": a.play("run", 1.2); a.dir = 3 if fmod(tm, 1.6) < 0.8 else 7
 		if d.flee > 0: a.set_meta("home", SPOTS[foes.find(a) % SPOTS.size()] + Vector2(sin(tm * 2.4) * 0.8, -goal))
 		if d.froz <= 0: a.animate(dt)

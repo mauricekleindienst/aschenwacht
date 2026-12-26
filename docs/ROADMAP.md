@@ -30,6 +30,7 @@
 - [x] 0.29 Weggabelung nach jedem Wächter ab Ebene 31 (sicher oder gefährlich), Schmiedegeist und Knochenspieler
 - [x] 0.30 Zweiter Abstieg: sieben veränderte Regionen von Ebene 71 bis 140, Chronik der Reise
 - [x] 0.31 Verschlossene Seiten mit Bild und Fortschritt, Talentseite mit Sternkarte, leere Tasche zeigt die sicheren Funde
+- [x] 0.32 Gegner holen aus, der letzte Schlag einer Welle hat Gewicht, Hinweis auf das Aschetor nach drei Niederlagen
 - [ ] Test auf echten Geräten (Leistung, Akku, Lesbarkeit, Installation eines Updates); Spieltempo über mehrere Tage mit echten Spielern abstimmen, Musik nach Rückmeldung überarbeiten
 - [ ] Play Store (AAB, ohne eigenen Updater) und iOS über TestFlight; Lizenzfrage CC-BY-SA im App Store klären
 - [ ] 1.0 Nur noch Fehlerbehebung, Texte und Bilder für die Läden

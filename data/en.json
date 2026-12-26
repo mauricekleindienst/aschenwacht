@@ -1528,5 +1528,7 @@
 "Neun Räume ohne Rast. Wer sie besiegt, steigt auf: Jeder Held wählt eine von zwei Klassen.": "Nine rooms without rest. Beat them and you ascend: every hero chooses one of two classes.",
 "Karten führen an Orte jenseits des Abstiegs. Dort liegen die Fragmente, mit denen ihr die alten Herrscher ruft.": "Maps lead to places beyond the descent. There you find the fragments that call the old lords.",
 "Öffnet sich auf Ebene %d. Ihr wart schon auf %d.": "Opens on floor %d. You have reached %d.",
-"sicher in %d Funden": "certain within %d finds"
+"sicher in %d Funden": "certain within %d finds",
+"Das Aschetor hilft weiter": "The Ash Gate can help",
+"+%s Asche, genug für +%d%% Schaden, für immer.": "+%s ash, enough for +%d%% damage, for good."
 }

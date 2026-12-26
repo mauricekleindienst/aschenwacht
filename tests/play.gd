@@ -180,6 +180,7 @@ func _process(dt: float) -> void:
 				"slay": for f in Core.foes: f.hp = 1.0
 				"bats": game.stage.fly()
 				"crash": game.stage.thump(3)
+				"fallgate": Core.grudge = 3; Core.claim_goals(); Core.gold = 0; Core.ash = 0; H.guide.offer_aid()
 				"fallen": Core.goals = 0; Core.lvl[0] += 4; Core.gold += 1e5; H.guide.offer_aid()
 				"last": Core.wave = 2; for f in Core.foes: f.hp = 1.0
 				"bearer": var g: Dictionary = Core.foe("goblin_runner", 2.6, 0.0, 9.0, false); g.flee = 12.0; Core.foes[-1] = g; game.stage.clear_foes(); game.stage.place_foes()
