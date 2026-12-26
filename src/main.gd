@@ -78,7 +78,7 @@ func _process(dt: float) -> void:
 	clock += minf(dt, 0.5) * speed; flow = Engine.time_scale; Juice.flow = flow; dt /= flow; stage.real = dt; Engine.time_scale = stage.tempo(dt) * (PACE * (2 if Core.opts.fast and Core.runs > 0 else 1) if stage.scene < 0 else 1.0)
 	Core.tally["time"] = Core.tally.get("time", 0.0) + dt; after -= dt
 	l.offset = stage.cam * -0.22 * float(Core.opts.shake) if stage.cam.length() > 4 else Vector2.ZERO # a heavy blow is felt down here too
-	if hud.over and hud.over.k in ["story", "title", "intro"] or hud.over and hud.busy() or pause > 0: clock = 0 # the world listens
+	if hud.over and hud.over.k in ["story", "title", "intro", "reborn"] or hud.over and hud.busy() or pause > 0: clock = 0 # the world listens
 	while clock >= Core.TICK: clock -= Core.TICK; Core.tick()
 	queue += Core.events; Core.events = []; pause -= dt
 	while queue and pause <= 0:
@@ -137,8 +137,14 @@ func home(q: Dictionary) -> void:
 	if r: hud.road_book.welcome(q, r)
 
 func gate() -> void:
-	var g := Core.reward(); Core.gate(); hush(); hud.flash = 1.0; hud.tab = "ash"; Snd.play("teleport", 3)
-	stage.goal = stage.way; stage.clear_foes(); stage.last_biome = -1; stage.scenery(); stage.line_up(); stage.place_foes(); stage.shake = 14; hud.banner("Aus der Asche", Db.t("+%s Asche") % Core.short(g), Color("ffb07a"))
+	hud.reborn.begin()
+
+func burn() -> void: # the moment the fire takes them
+	Core.gate(); hush(); hud.flash = 1.0; Snd.play("warcry", -6); buzz(120); Snd.music("sieg", false); after = 7.0
+	stage.goal = stage.way; stage.clear_foes(); stage.last_biome = -1; stage.scenery(); stage.line_up(); stage.place_foes()
+
+func wake() -> void:
+	clock = 0; hud.arrive(); pause = 1.6; Snd.play("inventory_cloth")
 
 func _notification(what: int) -> void:
 	if hud == null: return
@@ -154,6 +160,7 @@ func _notification(what: int) -> void:
 		NOTIFICATION_WM_GO_BACK_REQUEST:
 			if hud.over and hud.over.k == "title": Core.save(); get_tree().quit()
 			elif hud.over and hud.over.k == "intro": leave_prologue()
+			elif hud.over and hud.over.k == "reborn": pass
 			elif hud.over: hud.over = {}
 			elif hud.tab != "group": hud.tab = "group"
 			else: Core.save(); get_tree().quit()

@@ -41,6 +41,7 @@ var atlas: Atlas
 var pages: Pages
 var camp: Camp
 var road_book: Road
+var reborn: Reborn
 var juice: Juice
 var spots := {} # name -> rectangle, for the guide
 var rise := 0.0 # 0 = only the picture, 1 = the panel is up
@@ -66,7 +67,7 @@ const TAP := 0.24
 const OPENS := {trips = 5, ash = 20} # floor from which a tab is there
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; guide = Guide.new(self); craft = Craft.new(self); stars = Starmap.new(self); maze = Maze.new(self); atlas = Atlas.new(self); pages = Pages.new(self); camp = Camp.new(self); road_book = Road.new(self); gold_shown = Core.gold; juice = Juice.new(); add_child(juice)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; guide = Guide.new(self); craft = Craft.new(self); stars = Starmap.new(self); maze = Maze.new(self); atlas = Atlas.new(self); pages = Pages.new(self); camp = Camp.new(self); road_book = Road.new(self); reborn = Reborn.new(self); gold_shown = Core.gold; juice = Juice.new(); add_child(juice)
 
 var land: Array = ["", "", "", GOLD, 9.0] # name, floor, a line, colour, how long it has been there
 func arrive() -> void: # the party enters another region
@@ -102,7 +103,7 @@ func press(p: Vector2) -> void:
 			a[1].call()
 			if a[2]: held = a[1]; held_t = 0.38
 			return
-	if over: if not over.k in ["story", "gift", "title", "intro"]: over = {}
+	if over: if not over.k in ["story", "gift", "title", "intro", "reborn"]: over = {}
 	elif p.y < y0 - 60 and rise == 1: game.stage.touch(p)
 
 func area(r: Rect2, c: Callable, repeat := false) -> void:
@@ -256,7 +257,7 @@ func _draw() -> void:
 		if over_t < 0.14 and rise == 1: draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.66 * (1 - over_t / 0.14)))
 		guide.point(step); return
 	hot = []
-	if not over.k in ["title", "intro"]:
+	if not over.k in ["title", "intro", "reborn"]:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.66 * minf(1, over_t * 7))); var z := 1 - 0.07 * pow(maxf(0, 1 - over_t / 0.15), 2); lay(size / 2 * (1 - z), z)
 	call("card_" + over.k); lay()
 
@@ -277,6 +278,7 @@ func card_stars() -> void: lay(); stars.draw(step)
 func card_craft() -> void: craft.draw(step)
 func card_title() -> void: guide.title()
 func card_intro() -> void: guide.prologue(step)
+func card_reborn() -> void: reborn.card()
 func card_home() -> void: road_book.card()
 func card_path() -> void: guide.path()
 func card_fallen() -> void: guide.fallen()
@@ -324,10 +326,11 @@ func draw_top() -> void:
 		label(Vector2(cx, y + 70), B.n if not Core.trek else Trek.PLACES[Core.trek.m.t - 1][0], 21, DIM, Db.font_text, 1)
 		if Core.lab: maze.pips(y + 94)
 		elif Core.trek: atlas.pips(y + 94)
+		elif Core.known_way(): label(Vector2(cx, y + 96), "Vertrauter Weg", 20, GOOD, Db.font_text, 1)
 		else: for i in 3: draw_circle(Vector2(cx - 18 + i * 18, y + 88), 5, GOLD if i < Core.wave else Color(1, 1, 1, 0.2))
 	if Core.meet: draw_meet(y + 62); return
 	if Core.trek: chip(Rect2(size.x - 150, y + 60, 136, 44), "Aufgeben", false, func(): over = {k = "quit"})
-	if Core.lab: chip(Rect2(size.x - 150, y + 60, 136, 44), "Aufgeben", false, func(): over = {k = "quit"}); if busy(): maze.inside(y + 122); return
+	if Core.lab: chip(Rect2(size.x - 150, y + 60, 136, 44), "Aufgeben", false, func(): over = {k = "quit"}); if busy(): maze.inside(y + 118); return
 	if Core.favor > 0: label(Vector2(16, y + (184 if Core.runs > 0 else 132)), Db.t("Segen %d:%02d") % [int(Core.favor) / 60, int(Core.favor) % 60], 19, Color("ffe08a"))
 	var om := Core.omen()
 	if om: var q := Rect2(size.x - 190, y + 112, 176, 44); chip(q, Core.OMENS[om][0], false, func(): over = {k = "omen", o = om})

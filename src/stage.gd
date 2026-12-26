@@ -224,7 +224,7 @@ func later(s: float, f: Callable) -> void:
 func show_now(e: Dictionary) -> void:
 	match e.k:
 		"wave":
-			if Core.lab: behind = Core.lab.room
+			if Core.lab: behind = Core.lab.get("room", "tuer") # a wave from outside may still be on its way in
 			step_on(); clear_foes(); scenery(); line_up(); place_foes(); var old := stand; stand = []
 			later(3.5, func(): for q in old: if is_instance_valid(q): q.queue_free())
 		"rune":

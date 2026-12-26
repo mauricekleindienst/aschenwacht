@@ -1404,5 +1404,20 @@
 "Seltenheit und Eigenschaften": "Rarity and affixes",
 "Eure Asche reicht für %d× Glutkern: +%d%% Schaden, für immer.": "Your ash buys %d× Ember Core: +%d%% damage, for good.",
 "Mit Asche kauft ihr Segen, die für immer wirken.": "Ash buys blessings that work for good.",
-"Kommt ihr erst noch bis Ebene %d, sind es %s.": "If you reach floor %d first, it will be %s."
+"Kommt ihr erst noch bis Ebene %d, sind es %s.": "If you reach floor %d first, it will be %s.",
+"Was ihr wart, wird Asche.": "What you were turns to ash.",
+"%d Talente": "%d talents",
+"Durchgang %d": "Descent %d",
+"%s Asche": "%s ash",
+"Wählt euren Segen. Er wirkt für immer.": "Choose your blessing. It works for good.",
+"Ihr kennt den Weg: Bis Ebene %d reicht eine Welle je Ebene, und sie zählt dreifach.": "You know the way: down to floor %d one wave per floor is enough, and it counts three times.",
+"Vertrauter Weg": "Familiar way",
+"Raum %d von %d": "Room %d of %d",
+"Der Baumeister wartet": "The Builder is waiting",
+"Danach: der Baumeister": "Next: the Builder",
+"Noch %d Räume bis zum Baumeister": "%d rooms to the Builder",
+"Gaben": "Gifts",
+"Noch keine. Altäre und Klingengänge geben welche.": "None yet. Altars and blade corridors grant them.",
+"Losziehen": "Set out",
+"%s +%d%%": "%s +%d%%"
 }

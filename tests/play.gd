@@ -73,6 +73,9 @@ func _process(dt: float) -> void:
 				"worn": H.over = {k = "item", it = Core.worn[0][0], h = 0}
 				"order": H.over = {k = "order", h = 4, j = 0}
 				"gate": H.over = {k = "gate"}
+				"burn", "reborn": Core.runs = maxi(Core.runs, 0); game.gate(); if w == "reborn": H.reborn.through(); H.reborn.t = 5.0
+				"inside": Core.maze = maxi(Core.maze, 1); Core.keys = 2; H.tab = "trips"; H.road = 4; Core.enter(1); game.stage.show_now({k = "wave"}); Core.lab.gift = {atk = 0.35, dr = 0.12}; Core.lab.step = 4; Core.offer(); Core.team[0].hp *= 0.4; Core.team[1].up = false
+				"again": Core.gate(); H.over = {}; game.wake()
 				"omen": H.over = {k = "omen", o = "sturm"}
 				"update": Upd.info = {version = "0.4.0", notes = "Neu:\n- Zwei weitere Regionen\n- Schnellere Kämpfe\n- Fehler behoben", size = 9.6e7}; Upd.state = "new"; H.over = {k = "update"}
 				"gear", "tact", "tal": H.tab = "group"; H.page = ["gear", "tact", "tal"].find(w); H.sel = [1, 4, 3][H.page]

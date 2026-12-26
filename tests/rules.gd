@@ -337,6 +337,10 @@ func _ready() -> void:
 	Core.boons = {}; Core.refresh(); var atk_a: float = Core.stats(Core.party[0]).atk; Core.boons = {kraft = 5}; Core.refresh(); ok(absf(Core.stats(Core.party[0]).atk / atk_a - pow(1.2, 5)) < 0.01, "Glutkern vervielfacht")
 	Core.boons = {}; Core.gold = 500; var keep_a := [Core.shards, Core.stones.duplicate(), Core.camp.duplicate(), Core.relics.duplicate(), Core.record]; Core.gate()
 	ok(Core.gold == 0 and Core.stage == 1 and keep_a == [Core.shards, Core.stones, Core.camp, Core.relics, Core.record], "Tor nimmt und laesst, was die Karte sagt")
+	setup(40, 40); Core.runs = 0; ok(Core.known_to() == 0 and not Core.known_way(), "Beim ersten Mal kennt keiner den Weg")
+	Core.gate(); ok(Core.known_way() and Core.known_to() == 20, "Danach kennen sie ihn"); Core.cleared(); ok(Core.stage == 2, "Eine Welle reicht")
+	Core.stage = 10; Core.best = 10; ok(not Core.known_way(), "Waechter bleiben Waechter"); Core.stage = 21; Core.best = 21; Core.begin(); Core.cleared(); ok(Core.stage == 21, "Dahinter wieder drei Wellen")
+	Core.stage = 5; Core.best = 9; ok(not Core.known_way(), "Zurueck in die Tiefe gibt es nichts dreifach")
 	for h_t in 6: # everybody brings something else home
 		setup(40, 40); Core.party = [0] if h_t != 0 else [1]; Core.party.append(5 if h_t != 5 else 4); Core.trips = []; Core.stones = {}; Core.runes = {}; var sh_t := Core.shards; ok(Core.send_off(h_t, 1), "Reise von %d" % h_t); Core.trips[0].start -= Core.trip_len(1, h_t) + 1; var q_t := Core.come_home(Core.trips[0])
 		ok(q_t.gold > 0 and q_t.items.size() == (2 if h_t == 3 else 1) and (q_t.shards > 0) == (h_t == 0) and Core.shards >= sh_t + q_t.shards and q_t.stones.values().reduce(func(p, v): return p + v, 0) >= (5 if h_t == 1 else 3) and q_t.runes.values().reduce(func(p, v): return p + v, 0) == (2 if h_t == 4 else 1), "Mitbringsel von %d" % h_t)

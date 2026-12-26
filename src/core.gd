@@ -440,6 +440,11 @@ func skill_power(h: int, j: int) -> float:
 ## What a lost fight against a guardian teaches: 8% more damage against it each time, up to 40%.
 func lesson() -> float:
 	return 1 + LESSON[int(record <= 10)] * mini(grudge, 5) if stage % 10 == 0 and not duel and not lab and not trek else 1.0
+## After the ash gate they know the way: up to half their record one wave is enough, and it counts for three.
+func known_to() -> int:
+	return record / 2 if runs > 0 else 0
+func known_way() -> bool:
+	return stage <= known_to() and stage == best and stage % 10 != 0 and opts.push and not lab and not trek and not duel
 func foe_xp(n: int) -> float:
 	return 4.0 * pow(1.105, n - 1) * (1 + 0.2 * boon("xp")) * (1 + relic(5))
 func foe_gold(n: int) -> float:
@@ -581,7 +586,7 @@ func slain(f: Dictionary, m) -> void:
 		return
 	if f.burn > 0 and fights(1, 0):
 		for q in foes: if q.hp > 0: q.burn = 5.0; q.burn_v = maxf(q.burn_v, f.burn_v)
-	count("kill"); did("beast_" + kind(f.id)); var x := foe_xp(stage) * (14 if f.boss else 1) * (0.5 if trek else 1.0); var g := foe_gold(stage) * (16 if f.boss else 1) * (2 if omen() == "gold" else 1); var bonus := 0.0; var luck := 1.0
+	count("kill"); did("beast_" + kind(f.id)); var x := foe_xp(stage) * (14 if f.boss else 1) * (0.5 if trek else 1.0); var g := foe_gold(stage) * (16 if f.boss else 1) * (2 if omen() == "gold" else 1); var bonus := 0.0; var luck := 1.0; if known_way(): x *= 3; g *= 3
 	for q in team:
 		bonus += aff(q.h, "gold"); if legend(q.h, "greed"): luck = 2.0
 	g *= 1 + bonus; if trek: g *= map_loot(trek.m)
@@ -1099,7 +1104,7 @@ func cleared() -> void:
 	if duel: say({k = "clear", boss = true, clean = false, duel = duel.b}); leave_hall(true); return
 	wave += 1
 	for m in team: if m.up: m.hp = minf(m.max, m.hp + m.max * 0.12)
-	if stage % 10 != 0 and wave < 3:
+	if stage % 10 != 0 and wave < (1 if known_way() else 3):
 		if stage >= MEET_AT and (done("meet") == 0 or rng.randf() < 0.05 * (1 + 0.2 * camp[4])): encounter("truhe" if done("meet") == 0 else MEETS.keys()[rng.randi() % MEETS.size()])
 		else: new_wave()
 		return

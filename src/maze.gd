@@ -17,15 +17,13 @@ func page() -> void:
 		h.label(Vector2(W / 2, h.y0 + 250), "Das Labyrinth", 34, Hud.DIM, Db.font_title, 1); h.para(Vector2(60, h.y0 + 300), W - 120, Db.t("Ab Ebene %d öffnet sich ein Labyrinth mit neun Räumen. Wer es besiegt, steigt auf: Jeder Held wählt eine von zwei Klassen.") % Core.LAB_AT, 23, Hud.DIM); return
 	h.label(Vector2(24, y + 22), "Neun Räume ohne Rast. Der Baumeister wartet dreimal.", 20, Hud.DIM, Db.font_text, 0, W - 240)
 	for i in Core.KEYS_MAX: key(Vector2(W - 36 - i * 34, y + 14), i < Core.keys)
-	var from := maxi(1, Core.maze - 1)
-	for i in 3:
+	var from := maxi(1, Core.maze - 1); if Core.lab: run(Rect2(18, y + 40, W - 36, 270))
+	for i in 0 if Core.lab else 3:
 		var n := from + i; var r := Rect2(18, y + 40 + i * 92, W - 36, 86); var why := Core.lab_why(n); var beaten := n <= Core.maze; Ui.skin(h, "lit" if why == "" else "card", r)
 		Ui.disc(h, r.position + Vector2(46, 43), 32, Ui.t("sp_guard"), Color.WHITE if n <= Core.maze + 1 else Color(0.35, 0.35, 0.4)); h.label(r.position + Vector2(92, 36), Db.t("Labyrinth %d") % n, 24, Color("fff0d0") if n <= Core.maze + 1 else Hud.DIM, Db.font_title); h.label(r.position + Vector2(262, 36), Db.t("wie Ebene %d") % Core.lab_floor(n), 19, Hud.GOOD if Core.best >= Core.lab_floor(n) else Color("ffb07a"))
 		var gain := "Episches Stück, 2 Runen" if beaten else ("2 Aufstiegspunkte je Held, legendäres Stück" if n < 3 else "Legendäres Stück und Asche"); h.label(r.position + Vector2(92, 66), gain, 18, Hud.INK if beaten else Hud.GOLD, Db.font_text, 0, r.size.x - 260)
 		if i == 0: h.mark("lab", r)
-		if Core.lab and Core.lab.n == n:
-			h.label(Vector2(r.end.x - 84, r.get_center().y + 8), "ihr seid darin", 19, Hud.GOLD, Db.font_text, 1); continue
-		h.button(Rect2(r.end.x - 158, r.position.y + 13, 146, 60), "Betreten", why == "" and not Core.lab, func(): go_in(n))
+		h.button(Rect2(r.end.x - 158, r.position.y + 13, 146, 60), "Betreten", why == "", func(): go_in(n))
 	y += 326; var pts := range(6).filter(func(q): return Core.known(q)).map(func(q): return Core.ascent_points(q)).max() as int
 	h.label(Vector2(24, y + 24), "Aufstieg", 26, Hud.INK, Db.font_title); h.label(Vector2(W - 24, y + 22), "Bleibt auch nach dem Aschetor." if Core.maze else "Besiegt erst ein Labyrinth.", 19, Hud.DIM, Db.font_text, 2)
 	for i in 6:
@@ -33,6 +31,20 @@ func page() -> void:
 		h.label(Vector2(q.get_center().x, q.end.y + 20), Ascend.C[i][A[0]][0] if A[0] >= 0 else (Core.HEROES[i].n if on else "–"), 17, Hud.GOLD if A[0] >= 0 else Hud.DIM, Db.font_text, 1, w - 6)
 		if on: h.area(q, func(): open(i)); if Core.ascent_points(i) > 0: h.dot(Vector2(q.end.x - 10, q.position.y + 11))
 	h.mark("ascend", Rect2(15, y + 38, W - 30, 92))
+
+func run(b: Rect2) -> void: # while they are inside: their wounds, their gifts, how far it is to him
+	h.box(b, 0.6); var L: Dictionary = Core.lab; var n: int = Core.team.size(); var w := minf(150, (b.size.x - 24) / n); var x0 := b.get_center().x - w * n / 2
+	h.label(b.position + Vector2(20, 36), Db.t("Raum %d von %d") % [L.step + 1, Core.LAB_LEN], 24, Color("fff0d0"), Db.font_title)
+	var far: int = 2 - L.step % 3; h.label(Vector2(b.end.x - 20, b.position.y + 35), "Der Baumeister wartet" if far == 0 else ("Danach: der Baumeister" if far == 1 else Db.t("Noch %d Räume bis zum Baumeister") % far), 19, Color("ff9a78"), Db.font_text, 2)
+	for i in n:
+		var m: Dictionary = Core.team[i]; var q := Rect2(x0 + w * i + 8, b.position.y + 54, w - 16, 96); var v := clampf(m.hp / m.max, 0, 1); h.face(q, m.h, m.up); Ui.skin(h, "rim", q)
+		Ui.meter(h, Rect2(q.position.x, q.end.y + 6, q.size.x, 14), v if m.up else 0.0, Color("58c850") if v > 0.5 else (Color("e0a030") if v > 0.25 else Color("e04a30")))
+	h.label(b.position + Vector2(20, 206), "Gaben", 21, Hud.GOLD, Db.font_title); var x := b.position.x + 20
+	if L.gift.is_empty(): h.label(b.position + Vector2(20, 240), "Noch keine. Altäre und Klingengänge geben welche.", 19, Hud.DIM, Db.font_text, 0, b.size.x - 40)
+	for k in L.gift:
+		var tx := Db.t("%s +%d%%") % [Db.t(Core.BLESS[k][0]), roundi(L.gift[k] * 100)]; var tw := Db.font_text.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 24
+		if x + tw > b.end.x - 10: break
+		var q := Rect2(x, b.position.y + 218, tw, 36); h.box(q, 0.9); h.label(q.position + Vector2(12, 25), tx, 19, Hud.GOOD); x += tw + 8
 
 func key(c: Vector2, on: bool) -> void:
 	var k := Hud.GOLD if on else Color("45424d"); h.draw_circle(c + Vector2(0, -7), 6, k, false, 3, true); h.draw_line(c + Vector2(0, -1), c + Vector2(0, 14), k, 3, true); for d in [8, 13]: h.draw_line(c + Vector2(0, d), c + Vector2(6, d), k, 3, true)
@@ -48,17 +60,29 @@ func pips(y: float) -> void: # nine rooms, the builder in every third
 
 func inside(y: float) -> void:
 	if Core.lab.at == "fight": return
-	var W := h.size.x; var r := Rect2(16, y, W - 32, 236); Ui.skin(h, "pop", r.grow(5), Color.WHITE, 0.6); var L: Dictionary = Core.lab
+	var W := h.size.x; var r := Rect2(16, y, W - 32, 236 if Core.lab.at == "blade" else 296); Ui.skin(h, "pop", r.grow(5), Color.WHITE, 0.6); var L: Dictionary = Core.lab
 	if L.at == "blade": blades(r); return
 	var altar: bool = L.at == "altar"; var boss: bool = L.doors == ["boss"]; var n: int = L.doors.size(); var w := (r.size.x - 20 - 10 * (n - 1)) / n
 	h.label(Vector2(W / 2, y + 34), "Wählt eine Gabe" if altar else ("Der Baumeister" if boss else "Wählt eine Tür"), 26, Hud.GOLD, Db.font_title, 1)
 	for i in n:
-		var q := Rect2(r.position.x + 10 + (w + 10) * i, y + 48, w, 158); var D: Array = Core.BLESS[L.doors[i]] if altar else Core.ROOMS[L.doors[i]]; h.dip(q); h.plate(q, "btn"); var c := Vector2(q.get_center().x, q.position.y + 48)
-		Ui.disc(h, c, 34, Ui.t("sp_" + ({atk = "cry", hp = "orb", dr = "shield", cdr = "rift", crit = "slash"}[L.doors[i]] if altar else D[2]))); Ui.ring(h, c, 34)
-		h.label(Vector2(c.x, q.position.y + 106), D[0], 20, Color("fff4dc"), Db.font_title, 1, w - 16); var T := h.split_two(D[1], w - 20, 17)
-		for k in T.size(): h.draw_string(Db.font_text, Vector2(q.position.x + 6, q.position.y + 128 + 19 * k), T[k], HORIZONTAL_ALIGNMENT_CENTER, w - 12, 17, Hud.INK)
+		var q := Rect2(r.position.x + 10 + (w + 10) * i, y + 48, w, 218); var k: String = L.doors[i]; var D: Array = Core.BLESS[k] if altar else Core.ROOMS[k]; h.dip(q); h.plate(q, "btn"); var c := Vector2(q.get_center().x, q.position.y + 82)
+		arch(Vector2(c.x, q.position.y + 146), 1.0, GLOW.get(k, Color("6aa8ff")), i)
+		Ui.disc(h, c, 30, Ui.t("sp_" + ({atk = "cry", hp = "orb", dr = "shield", cdr = "rift", crit = "slash"}[k] if altar else D[2]))); Ui.ring(h, c, 30)
+		h.label(Vector2(c.x, q.position.y + 172), D[0], 21, Color("fff4dc"), Db.font_title, 1, w - 16); var T := h.split_two(D[1], w - 20, 17)
+		for l in T.size(): h.draw_string(Db.font_text, Vector2(q.position.x + 6, q.position.y + 192 + 18 * l), T[l], HORIZONTAL_ALIGNMENT_CENTER, w - 12, 17, Hud.INK)
 		h.lay(h.lay_o, h.lay_z); h.area(q, func(): answer(i))
 	Ui.meter(h, Rect2(r.position.x + 14, r.end.y - 22, r.size.x - 28, 9), L.t / 20.0, Color("b8893a"))
+
+const GLOW := {kampf = Color("d8a070"), elite = Color("b070ff"), falle = Color("b8c4d8"), altar = Color("6aa8ff"), rast = Color("70e090"), truhe = Color("ffd060"), boss = Color("ff5030"), atk = Color("ff7a4a"), hp = Color("70e090"), crit = Color("ffd060")}
+func arch(foot: Vector2, k: float, col: Color, n: int) -> void: # a doorway of stone with light behind it
+	var out := PackedVector2Array([foot + Vector2(-62, 0) * k]); var inn := PackedVector2Array([foot + Vector2(-46, 0) * k]); var flick := 0.85 + 0.15 * sin(h.t * (4 + n) + n * 2)
+	for i in 13: var d := Vector2.from_angle(PI + PI * i / 12); out.append(foot + (Vector2(0, -76) + d * 62) * k); inn.append(foot + (Vector2(0, -76) + d * 46) * k)
+	out.append(foot + Vector2(62, 0) * k); inn.append(foot + Vector2(46, 0) * k)
+	h.draw_colored_polygon(out, Color("4a4650")); var C := PackedColorArray(); for p in inn: C.append(Color(col.darkened(0.75).lerp(col, 0.55 * flick * clampf(1 - (foot.y - p.y) / (150 * k), 0, 1)), 1))
+	h.draw_polygon(inn, C); h.pages.shine(foot - Vector2(0, 30) * k, Vector2(150, 150) * k, Color(col, 0.5 * flick))
+	for i in range(1, 13, 2): var d := Vector2.from_angle(PI + PI * i / 12); h.draw_line(foot + (Vector2(0, -76) + d * 47) * k, foot + (Vector2(0, -76) + d * 61) * k, Color("26232c"), 2, true) # the joints
+	for s in [-1, 1]: for i in 3: h.draw_line(foot + Vector2(47 * s, -4 - 24 * i) * k, foot + Vector2(61 * s, -4 - 24 * i) * k, Color("26232c"), 2, true)
+	h.draw_polyline(out, Color(1, 1, 1, 0.14), 2, true); h.draw_polyline(inn, Color(0, 0, 0, 0.6), 3, true)
 
 func answer(i: int) -> void:
 	if Core.lab.at == "altar": Snd.play("rune", -2); Core.take_gift_of(i)
