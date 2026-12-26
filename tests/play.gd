@@ -98,6 +98,7 @@ func _process(dt: float) -> void:
 				"hall": H.tab = "trips"; H.road = 3; Core.relics = [4, 3, 1, 1, 0, 0, 0]
 				"shut0", "shut1", "shut2", "shut3", "shut4": Core.record = [24, 24, 24, 9, 6][int(w[4])]; H.tab = "trips" if int(w[4]) < 3 else "loot"; H.road = 3 + int(w[4]); H.mart = 2 if w[4] == "3" else 1
 				"duel": H.tab = "trips"; H.road = 3; Core.relics = [2, 3, 1, 1, 0, 0, 0]; Core.challenge(0)
+				"hub": H.tab = "trips"; for q in H.guide.steps: Core.seen[q[0]] = 1
 				"feats":
 					for q in H.guide.steps: Core.seen[q[0]] = 1
 					H.tab = "trips"; H.road = 1
@@ -217,8 +218,8 @@ func _process(dt: float) -> void:
 				"last": Core.wave = 2; for f in Core.foes: f.hp = 1.0
 				"bearer": var g: Dictionary = Core.foe("goblin_runner", 2.6, 0.0, 9.0, false); g.flee = 12.0; Core.foes[-1] = g; game.stage.clear_foes(); game.stage.place_foes()
 				"trip": H.over = {k = "trip", h = 3}
-				"away": H.tab = "trips"; Core.trips = []; for q in H.free_heroes().slice(0, 2): Core.trips.append({h = q, k = q % 3, start = Time.get_unix_time_from_system() - 900})
-				"home", "homes": Core.trips = [{h = 3 if w == "home" else 1, k = 2, start = 0.0}]; H.tab = "trips"; game.home(Core.trips[0]); H.road_book.back_t -= 2.4
+				"away": H.tab = "trips"; H.road = 0; Core.trips = []; for q in H.free_heroes().slice(0, 2): Core.trips.append({h = q, k = q % 3, start = Time.get_unix_time_from_system() - 900})
+				"home", "homes": Core.trips = [{h = 3 if w == "home" else 1, k = 2, start = 0.0}]; H.tab = "trips"; H.road = 0; game.home(Core.trips[0]); H.road_book.back_t -= 2.4
 				"trader", "good1", "good3": H.tab = "loot"; H.mart = 1; Core.shop_open(); if w != "trader": H.over = {k = "good", i = int(w[4]) - 1}
 				"camp": H.tab = "loot"; H.mart = 2; Core.gold += 1e5; Core.camp = [1, 2, 0, 5, 0, 1] if A.state == "late" else Core.camp
 				"camps": H.tab = "loot"; H.mart = 2; Core.gold = 5e3; Core.party = [0, 1]; Core.trips = []; Core.camp = range(6).map(func(i): return Core.CAMP[i][2]); H.camp.sel = 0

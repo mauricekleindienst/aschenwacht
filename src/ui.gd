@@ -49,6 +49,24 @@ static func disc(ci: CanvasItem, c: Vector2, r: float, tx: Texture2D, col := Col
 		p.append(c + d * r); uv.append(Vector2(0.5, 0.5) + d * 0.5)
 	ci.draw_polygon(p, [col], uv, tx)
 
+## Discs, rims and their shine. All of them come from one picture, so that any number in a row costs a single call.
+static var round_t: ImageTexture
+static func rounds() -> ImageTexture: # cells of 128: rim, shine, disc; then a small disc of 32
+	if round_t == null:
+		var I := Image.create(416, 128, false, Image.FORMAT_RGBA8)
+		for y in 128: for x in 128:
+			var d := Vector2(x - 63.5, y - 63.5); var l := d.length(); if l > 64: continue
+			var up := clampf((-d.y / maxf(l, 1) - 0.25) * 2.2, 0, 1)
+			I.set_pixel(x, y, Color(1, 1, 1, clampf(4.6 - absf(l - 57), 0, 1))); I.set_pixel(x + 128, y, Color(1, 1, 1, clampf(2.4 - absf(l - 51), 0, 1) * up)); I.set_pixel(x + 256, y, Color(1, 1, 1, clampf(60.5 - l, 0, 1)))
+		for y in 32: for x in 32: I.set_pixel(x + 384, y, Color(1, 1, 1, clampf(15.0 - Vector2(x - 15.5, y - 15.5).length(), 0, 1)))
+		round_t = ImageTexture.create_from_image(I)
+	return round_t
+static func spot(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
+	var big := r > 14; var s := r * (64 / 60.0 if big else 16 / 14.5); ci.draw_texture_rect_region(rounds(), Rect2(c - Vector2(s, s), Vector2(s, s) * 2), Rect2(256, 0, 128, 128) if big else Rect2(384, 0, 32, 32), col)
+static func rim(ci: CanvasItem, c: Vector2, r: float, col: Color, gleam := 0.0) -> void: # `r` = the middle of the metal
+	var s := r * 64 / 57.0; var b := Rect2(c - Vector2(s, s), Vector2(s, s) * 2); ci.draw_texture_rect_region(rounds(), b, Rect2(0, 0, 128, 128), col)
+	if gleam > 0: ci.draw_texture_rect_region(rounds(), b, Rect2(128, 0, 128, 128), Color(1, 1, 1, gleam))
+
 static func ring(ci: CanvasItem, c: Vector2, r: float, col := Color.WHITE) -> void:
 	var s := r / 0.845
 	ci.draw_texture_rect(t("ring"), Rect2(c - Vector2(s, s), Vector2(s, s) * 2), false, col)

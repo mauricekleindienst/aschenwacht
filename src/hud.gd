@@ -19,7 +19,7 @@ var sel := 0
 var page := 0 # of the party tab: gear, tactics, talents
 var more := 0
 var mart := 0 # of the loot tab: bag, trader, camp
-var road := 0 # of the journeys tab: out, feats, beasts
+var road := -1 # of the journeys tab: -1 = the crossroads, then the places of Journey.PLACES
 var hot: Array = []
 var over := {} # open card: {k = story | back | item | order | trip, ...}
 var t := 0.0
@@ -39,6 +39,7 @@ var stars: Starmap
 var maze: Maze
 var night: Night
 var spoils: Spoils
+var journey: Journey
 var atlas: Atlas
 var pages: Pages
 var camp: Camp
@@ -71,7 +72,7 @@ const TAP := 0.24
 const OPENS := {trips = 5, ash = 20} # floor from which a tab is there
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; guide = Guide.new(self); craft = Craft.new(self); stars = Starmap.new(self); maze = Maze.new(self); night = Night.new(self); spoils = Spoils.new(self); atlas = Atlas.new(self); pages = Pages.new(self); camp = Camp.new(self); desk = Desk.new(self); road_book = Road.new(self); reborn = Reborn.new(self); pact = Pact.new(self); gold_shown = Core.gold; juice = Juice.new(); add_child(juice)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; guide = Guide.new(self); craft = Craft.new(self); stars = Starmap.new(self); maze = Maze.new(self); night = Night.new(self); spoils = Spoils.new(self); journey = Journey.new(self); atlas = Atlas.new(self); pages = Pages.new(self); camp = Camp.new(self); desk = Desk.new(self); road_book = Road.new(self); reborn = Reborn.new(self); pact = Pact.new(self); gold_shown = Core.gold; juice = Juice.new(); add_child(juice)
 
 var land: Array = ["", "", "", GOLD, 9.0] # name, floor, a line, colour, how long it has been there
 func arrive() -> void: # the party enters another region
@@ -414,13 +415,15 @@ func draw_nav() -> void:
 		var d := false
 		match n[0]:
 			"group": d = range(6).any(func(h): return Core.known(h) and todo(h))
-			"trips": d = night_waits() or hall_open() or can_rise() or maps_wait() or range(Core.FEATS.size()).any(Core.feat_ready) or Core.tasks.any(func(q): return q.have >= q.n) or Core.trips.any(func(q): return Core.trip_left(q) <= 0) or (free_heroes().size() > 0 and Core.trips.size() < Core.trip_slots())
+			"trips": d = range(6).any(func(j): return journey.open(j) and journey.waits(j))
 			"ash": d = Core.BOONS.keys().any(func(k): return Core.boon(k) < Core.BOONS[k][4] and Core.ash >= Core.boon_cost(k))
 			"more": d = Upd.state in ["new", "ready"]
 		mark("nav_" + n[0], Rect2(w * i + 6, y, w - 12, 96))
 		if locked: area(Rect2(w * i, y - 4, w, 108), func(): note(Db.t("%s öffnet sich auf Ebene %d.") % [Db.t(n[1]), OPENS[n[0]]])); continue
 		if d: dot(c + Vector2(32, -20))
-		area(Rect2(w * i, y - 4, w, 108), func(): tab = n[0])
+		area(Rect2(w * i, y - 4, w, 108), func():
+			if n[0] == "trips": road = -1
+			tab = n[0])
 
 # --- the party ---------------------------------------------------------------------------------
 func draw_group() -> void:
@@ -630,7 +633,8 @@ func clock(s: float) -> String:
 	var m := ceili(s / 60); return (Db.t("%d Std") % (m / 60) + (Db.t(" %d Min") % (m % 60) if m % 60 else "")) if m >= 60 else Db.t("%d Min") % m
 
 func draw_trips() -> void:
-	segs(y0 + 14, ["Unterwegs", "Erfolge", "Nacht", "Halle", "Labyrinth", "Karten"], road, func(i): road = i, ([1] if range(Core.FEATS.size()).any(Core.feat_ready) else []) + ([2] if night_waits() else []) + ([3] if hall_open() else []) + ([4] if can_rise() else []) + ([5] if maps_wait() else [])); for i in 6: mark("road%d" % i, Rect2(18 + (size.x - 36) / 6 * i, y0 + 14, (size.x - 36) / 6, 50))
+	if road < 0: journey.hub(); return
+	journey.head()
 	match road:
 		0: draw_out()
 		1: draw_feats()

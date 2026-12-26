@@ -25,17 +25,16 @@ func shine(c: Vector2, s: Vector2, col: Color) -> void:
 
 ## A round picture in a metal rim; `v` fills the rim from below like a clock, below 0 the rim is whole.
 func medal(c: Vector2, r: float, pic: Texture2D, on: bool, rim: Color, v := -1.0) -> void:
-	h.draw_circle(c + Vector2(0, 4), r + 6, Color(0, 0, 0, 0.5), true, -1, true); h.draw_circle(c, r + 5, Color("1a1820"), true, -1, true)
+	Ui.spot(h, c + Vector2(0, 4), r + 6, Color(0, 0, 0, 0.5)); Ui.spot(h, c, r + 5, Color("1a1820"))
 	if pic: Ui.disc(h, c, r - 1, pic, Color.WHITE if on else Color(0.34, 0.33, 0.4))
-	h.draw_arc(c, r + 2, 0, TAU, 48, rim.darkened(0.62) if v >= 0 else rim.darkened(0.15), 5, true)
-	if v > 0: h.draw_arc(c, r + 2, PI / 2, PI / 2 + TAU * minf(v, 1), 48, rim, 5, true)
-	h.draw_arc(c, r - 2, PI * 1.1, PI * 1.9, 20, Color(1, 1, 1, 0.28 if on else 0.1), 2, true)
+	Ui.rim(h, c, r + 2, rim if v >= 1 else (rim.darkened(0.62) if v >= 0 else rim.darkened(0.15)), 0.28 if on else 0.1)
+	if v > 0 and v < 1: h.draw_arc(c, r + 2, PI / 2, PI / 2 + TAU * v, 48, rim, 5, true)
 
 func chosen(c: Vector2, r: float) -> void: # what the words below talk about
 	var k := maxf(0, 1 - (h.t - since) / 0.25); h.draw_arc(c, r + 9 + 16 * k * k, 0, TAU, 48, Color(1, 0.93, 0.78, 0.9), 2.5, true)
 
 func pips(c: Vector2, r: float, n: int, of := 5) -> void: # ranks, hanging from the rim
-	for k in of: var p := c + Vector2.from_angle(PI / 2 + (of - 1) * 0.17 - k * 0.34) * (r + 3); h.draw_circle(p, 6.5, Color("0e0c12"), true, -1, true); h.draw_circle(p, 4.5, Hud.GOLD if k < n else Color("4a4656"), true, -1, true)
+	for k in of: var p := c + Vector2.from_angle(PI / 2 + (of - 1) * 0.17 - k * 0.34) * (r + 3); Ui.spot(h, p, 7, Color("0e0c12")); Ui.spot(h, p, 4.8, Hud.GOLD if k < n else Color("4a4656"))
 
 ## The words about a new choice slide in; `still()` puts the paper straight again.
 func glide(from := 34.0) -> void:

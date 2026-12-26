@@ -33,16 +33,20 @@ func blaze(f: Vector2, k: float) -> void:
 
 ## The sky over the fire. The hours climb from the left and sink to the right, where one day it may get light again.
 func sky(r: Rect2, now: int) -> void:
+	dusk(r, now)
+	hours(r, now)
+func dusk(r: Rect2, now := 0) -> void: # the sky, the stars and the hills
 	var a := Color("0a0d22"); var b := Color("2a2348"); var d := Color("8a4a3a").lerp(b, 0.25 if now >= Core.DAWN - 2 else 0.6)
 	h.draw_polygon([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)], [a, a.lightened(0.04), d, b])
-	for i in 46: # the same stars every night
-		var p := r.position + Vector2(fposmod(i * 137.5, 1000) / 1000 * r.size.x, fposmod(i * 61.8 + i * i * 3.1, 100) / 100 * r.size.y * 0.72); h.draw_circle(p, 1.0 + 0.8 * float(i % 5 == 0), Color(1, 1, 1, 0.25 + 0.3 * absf(sin(h.t * 0.6 + i * 1.7))))
+	for i in (46 if r.size.x > 500 else 18): # the same stars every night
+		var p := r.position + Vector2(fposmod(i * 137.5, 1000) / 1000 * r.size.x, fposmod(i * 61.8 + i * i * 3.1, 100) / 100 * r.size.y * 0.72); Ui.spot(h, p, 1.0 + 0.8 * float(i % 5 == 0), Color(1, 1, 1, 0.25 + 0.3 * absf(sin(h.t * 0.6 + i * 1.7))))
 	h.road_book.ridge(r, 0.86, r.size.y * 0.30, 110, 40, Color("1c1a36")); h.road_book.ridge(r, 0.95, r.size.y * 0.24, 70, 260, Color("12111f"))
+func hours(r: Rect2, now: int) -> void:
 	var c := Vector2(r.get_center().x, r.end.y + 44); var R := Vector2(r.size.x * 0.455, r.size.y * 0.98)
 	for i in Core.DAWN:
 		var n := i + 1; var p := c + Vector2.from_angle(PI + PI * (0.10 + 0.80 * i / (Core.DAWN - 1))) * R; var held := n <= Core.longest; var great := n % 5 == 0; var s := 8.5 if great else 5.5
 		if great: h.pages.shine(p, Vector2(54, 54), Color(1, 0.7, 0.3, 0.5 if held else 0.16))
-		h.draw_circle(p, s + 2, Color(0, 0, 0, 0.6), true, -1, true); h.draw_circle(p, s, Hud.GOLD if held else (Color("6d6a90") if great else Color("4a4870")), true, -1, true)
+		Ui.spot(h, p, s + 2.5, Color(0, 0, 0, 0.6)); Ui.spot(h, p, s + 0.3, Hud.GOLD if held else (Color("6d6a90") if great else Color("4a4870")))
 		if n == now: h.draw_circle(p, s + 6 + 1.5 * sin(h.t * 4), Color("fff0c8"), false, 2.5, true)
 		if great or n == now: h.label(p + Vector2(0, 34 if n < Core.DAWN else -18), str(n), 19, Color("fff0d0") if held or n == now else Color("8a88a8"), Db.font_text, 1)
 

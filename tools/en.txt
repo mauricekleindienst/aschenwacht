@@ -595,7 +595,7 @@ Was du nicht brauchst, zerlegst du. Splitter braucht die Schmiede.|Salvage what 
 Wer nicht kämpft, geht auf Reisen und bringt Gold und Funde mit, auch wenn das Spiel zu ist.|Those not fighting go on journeys and bring back gold and finds, even while the game is closed.
 Drei kleine Ziele nebenbei. Ist eines erfüllt, kommt ein neues.|Three small goals on the side. When one is done, a new one follows.
 Ziele|Goals
-Zwölf Reihen mit je fünf Zielen. Sie zählen über das Aschetor hinaus.|Twelve rows of five goals each. They keep counting beyond the Ash Gate.
+Zwanzig Reihen mit je fünf Zielen. Sie zählen über das Aschetor hinaus.|Twenty rows of five goals each. They keep counting beyond the Ash Gate.
 Lohn|Reward
 Leuchtet eine Karte, tippe darauf: Splitter, bei höheren Zielen auch Asche.|When a card lights up, tap it: shards, and ash for higher goals.
 Arten|Kinds
@@ -1605,3 +1605,27 @@ Gastfreund|Good Host
 Begegnungen am Weg|Meetings on the road
 Feuerwächter|Fire Keeper
 Nachtwache|Night Watch
+Öffnet auf Ebene %d|Opens on floor %d
+%d Aufträge erfüllt|%d tasks done
+Ein Auftrag erfüllt|A task is done
+%s: noch %s|%s: %s left
+Zwei unterwegs, noch %s|Two on the road, %s left
+Alle Helden kämpfen|All heroes are fighting
+%d zum Abholen|%d to collect
+%d von 100 erreicht|%d of 100 reached
+Morgen wieder|Again tomorrow
+Eine Fackel liegt bereit|One torch is ready
+%d Fackeln liegen bereit|%d torches are ready
+Ein Siegel übrig|One seal left
+%d Siegel übrig|%d seals left
+Eure Helden können aufsteigen|Your heroes can ascend
+Kein Schlüssel|No key
+Ein Schlüssel|One key
+%d Schlüssel|%d keys
+Atlaspunkte frei|Atlas points to spend
+Keine Karte|No map
+Eine Karte|One map
+%d Karten|%d maps
+Orte|Places
+Sechs Orte. Unter jedem Bild steht, was dort gerade wartet. Ein roter Punkt heißt: Es gibt etwas zu holen oder zu tun.|Six places. Under each picture you see what waits there. A red dot means there is something to collect or to do.
+Je tiefer ihr kommt, desto mehr Orte öffnen sich.|The deeper you go, the more places open.

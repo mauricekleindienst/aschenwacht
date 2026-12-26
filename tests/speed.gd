@@ -1,7 +1,7 @@
 extends Node
 ## What a picture costs the processor in the thick of a fight, part by part. Run it in a tiny window, so that filling pixels hardly counts:
 ## godot --rendering-driver opengl3 --resolution 72x157 --disable-vsync res://tests/speed.tscn
-const PARTS := ["alles", "ohne Menue", "ohne Kampf", "sparsam", "Lager"]
+const PARTS := ["alles", "ohne Menue", "ohne Kampf", "sparsam", "Lager", "Reisen", "Erfolge"]
 var game: Node
 var part := 0
 var t := 0.0
@@ -51,3 +51,5 @@ func _process(dt: float) -> void:
 	if part == PARTS.size(): Core.opts.eco = false; game.comfort(); Engine.max_fps = 0; game.hud.visible = true; game.stage.visible = true; game.hud.tab = "group"; Core.party = [0, 1, 4, 5]; tour = true; go_on(); return
 	game.hud.visible = part != 1; game.stage.visible = part != 2; Core.opts.eco = part == 3; game.comfort(); Engine.max_fps = 0
 	if part == 4: game.hud.tab = "loot"; game.hud.mart = 2; Core.party = [0, 1]; Core.trips = []; Core.gold = 1e9; Core.camp = range(6).map(func(i): return Core.CAMP[i][2])
+	if part == 6: game.hud.road = 1
+	if part == 5: game.hud.tab = "trips"; game.hud.road = -1; Core.party = [0, 1, 2, 4]
