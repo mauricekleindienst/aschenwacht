@@ -1,0 +1,164 @@
+class_name Pages extends RefCounted
+## The quiet pages: feats, kinds of foes, hall of guardians, gate of ash, collection. Pictures to touch first, words below.
+const FEAT_PIC := {kill = "stahl", boss = "fire_k", record = "rift", react = "nova", brk = "storm", skill = "t0", up = "fireball", salvage = "quake", legend = "bounty", trip = "jagd_n", task = "codex", gate = "whirl", maze = "wall_n", trek = "lance", lord = "echo", craft = "frost_k"}
+const BOON_PIC := {kraft = "stahl_n", herz = "wall_k", gold = "bounty", xp = "codex", fund = "guard", gut = "jagd_k", pfad = "rift", nacht = "blitz_k"}
+const LEG_PIC := {echo = "blitz_n", thorns = "quake", leech = "stahl", phoenix = "cry", giant = "slash", swift = "jagd_n", chill = "nova", greed = "bounty"}
+const RIM := [Color("5c5868"), Color("b8763e"), Color("c8ccd8"), Color("ffca52"), Color("ff8a3a"), Color("d07aff")] # by rank
+static var light: GradientTexture2D
+var h: Hud
+var feat := 0
+var kind := 0
+var foe := 0
+var leg := "echo"
+var since := -9.0 # when the choice last changed
+var home := Vector2.ZERO
+
+func _init(hud: Hud) -> void:
+	h = hud
+
+## A soft light, wide and flat or round.
+func shine(c: Vector2, s: Vector2, col: Color) -> void:
+	if light == null:
+		var g := Gradient.new(); g.set_color(0, Color.WHITE); g.set_color(1, Color(1, 1, 1, 0)); g.add_point(0.45, Color(1, 1, 1, 0.42))
+		light = GradientTexture2D.new(); light.gradient = g; light.fill = GradientTexture2D.FILL_RADIAL; light.fill_from = Vector2(0.5, 0.5); light.fill_to = Vector2(1, 0.5); light.width = 128; light.height = 128
+	h.draw_texture_rect(light, Rect2(c - s / 2, s), false, col)
+
+## A round picture in a metal rim; `v` fills the rim from below like a clock, below 0 the rim is whole.
+func medal(c: Vector2, r: float, pic: Texture2D, on: bool, rim: Color, v := -1.0) -> void:
+	h.draw_circle(c + Vector2(0, 4), r + 6, Color(0, 0, 0, 0.5), true, -1, true); h.draw_circle(c, r + 5, Color("1a1820"), true, -1, true)
+	if pic: Ui.disc(h, c, r - 1, pic, Color.WHITE if on else Color(0.34, 0.33, 0.4))
+	h.draw_arc(c, r + 2, 0, TAU, 48, rim.darkened(0.62) if v >= 0 else rim.darkened(0.15), 5, true)
+	if v > 0: h.draw_arc(c, r + 2, PI / 2, PI / 2 + TAU * minf(v, 1), 48, rim, 5, true)
+	h.draw_arc(c, r - 2, PI * 1.1, PI * 1.9, 20, Color(1, 1, 1, 0.28 if on else 0.1), 2, true)
+
+func chosen(c: Vector2, r: float) -> void: # what the words below talk about
+	var k := maxf(0, 1 - (h.t - since) / 0.25); h.draw_arc(c, r + 9 + 16 * k * k, 0, TAU, 48, Color(1, 0.93, 0.78, 0.9), 2.5, true)
+
+func pips(c: Vector2, r: float, n: int, of := 5) -> void: # ranks, hanging from the rim
+	for k in of: var p := c + Vector2.from_angle(PI / 2 + (of - 1) * 0.17 - k * 0.34) * (r + 3); h.draw_circle(p, 6.5, Color("0e0c12"), true, -1, true); h.draw_circle(p, 4.5, Hud.GOLD if k < n else Color("4a4656"), true, -1, true)
+
+## The words about a new choice slide in; `still()` puts the paper straight again.
+func glide(from := 34.0) -> void:
+	home = h.lay_o; var k := maxf(0, 1 - (h.t - since) / 0.22); h.lay(home + Vector2(from * k * k * k, 0) * h.lay_z, h.lay_z)
+func still() -> void:
+	h.lay(home, h.lay_z)
+
+# --- feats -------------------------------------------------------------------------------------
+func feats() -> void:
+	var y := h.y0 + 76; var w := (h.size.x - 36) / 4; var all := 0; var ash := 0; var rise := 100.0
+	for i in 16:
+		var F: Array = Core.FEATS[i]; var g: int = Core.feats.get(F[2], 0); var c := Vector2(18 + w * (i % 4 + 0.5), y + 38 + rise * (i / 4)); var ready := Core.feat_ready(i); var r := Rect2(c - Vector2(w / 2, 38), Vector2(w, rise)).grow(-1)
+		if ready: var q := Core.feat_gift(i); all += q[0]; ash += q[1]; shine(c, Vector2(150, 150) * (1 + 0.08 * sin(h.t * 4 + i)), Color(1, 0.62, 0.2, 0.75))
+		h.dip(r); medal(c, 30, Ui.t("sp_" + FEAT_PIC[F[2]]), ready or g > 0 or Core.done(F[2]) > 0, Hud.GOLD if ready else RIM[mini(5, g + 1)], 1.0 if ready or g == 5 else float(Core.done(F[2])) / F[3][g])
+		if i == feat: chosen(c, 30)
+		pips(c, 30, g); h.label(c + Vector2(0, 57), F[0], 18, Color("fff0d0") if ready else (Hud.INK if i == feat else Hud.DIM), Db.font_title, 1, w - 6); h.lay(h.lay_o, h.lay_z)
+		h.area(r, func(): turn(); feat = i; if Core.claim_feat(i): got(6))
+	var F: Array = Core.FEATS[feat]; var g: int = Core.feats.get(F[2], 0); var b := Rect2(18, y + 406, h.size.x - 36, 134); h.box(b, 0.62 if all else 0.4); glide(); var x := b.position.x + 20; var wide := b.size.x - (256 if all else 40)
+	h.label(Vector2(x, b.position.y + 34), F[0], 25, Hud.GOLD, Db.font_title, 0, wide); h.label(Vector2(x, b.position.y + 63), F[1], 21, Hud.INK, Db.font_text, 0, wide - 150)
+	h.label(Vector2(x + wide, b.position.y + 63), "%s / %s" % [Core.short(Core.done(F[2])), Core.short(F[3][mini(g, 4)])], 21, Hud.GOOD if g == 5 else Hud.INK, Db.font_text, 2)
+	Ui.meter(h, Rect2(x, b.position.y + 74, wide, 14), 1.0 if g == 5 else float(Core.done(F[2])) / F[3][g], Hud.GOLD)
+	var q := Core.feat_gift(feat); h.label(Vector2(x, b.position.y + 116), "Alles erreicht" if g == 5 else Db.t("Belohnung: %d Splitter") % q[0] + (Db.t(", %d Asche") % q[1] if q[1] else ""), 20, Hud.GOOD if g == 5 else Hud.DIM, Db.font_text, 0, wide)
+	still()
+	if all: h.button(Rect2(b.end.x - 220, b.position.y + 26, 206, 82), "Alle abholen", true, func():
+		var n := 0; for i in 16: while Core.claim_feat(i): n += 1
+		if n: got(14), Db.t("+%d Splitter") % all)
+
+func turn() -> void:
+	since = h.t; Snd.play("inventory_cloth")
+
+func got(n: int) -> void:
+	Snd.play("inventory_gem"); h.cheer(Hud.GOLD, 20 + n); h.juice.send(h.tap_r.get_center(), Vector2(30, h.inset.y + 70), Juice.SHARD, n)
+
+# --- kinds of foes -----------------------------------------------------------------------------
+func beasts() -> void:
+	var y := h.y0 + 78; var w := (h.size.x - 36) / 3
+	for i in 6:
+		var B: Array = Core.BEASTS[i]; var n := Core.done("beast_" + B[0]); var k := Core.rank(B[0]); var r := Rect2(18 + w * (i % 3), y + 208 * (i / 3), w, 208).grow(-4); h.dip(r); h.box(r, 0.6 if i == kind else 0.4)
+		var f := Vector2(r.get_center().x, r.position.y + 128)
+		if n: shine(f - Vector2(0, 34), Vector2(230, 170), Color(1, 0.5, 0.2, 0.3)); shine(f, Vector2(150, 40), Color(0, 0, 0, 0.8)); h.beast(B[2], f + Vector2(0, 8), 116, 2.3, h.t if i == kind else 0.0)
+		else: h.label(f - Vector2(0, 14), "?", 60, Color("4a4656"), Db.font_title, 1)
+		h.label(Vector2(f.x, r.position.y + 162), B[1] if n else "Unbekannt", 21, Color("fff0d0") if n else Hud.DIM, Db.font_title, 1, w - 24); h.lay(h.lay_o, h.lay_z)
+		if k: h.label(Vector2(r.end.x - 12, r.position.y + 30), "+%d%%" % (k * 3), 22, Hud.GOLD, Db.font_text, 2)
+		for j in 5: h.draw_circle(Vector2(f.x + (j - 2) * 20, r.position.y + 180), 6, Color("0e0c12"), true, -1, true); h.draw_circle(Vector2(f.x + (j - 2) * 20, r.position.y + 180), 4.5, Hud.GOLD if j < k else Color("4a4656"), true, -1, true)
+		h.area(r, func(): turn(); kind = i)
+	var B: Array = Core.BEASTS[kind]; var n := Core.done("beast_" + B[0]); var k := Core.rank(B[0]); var b := Rect2(22, y + 420, h.size.x - 44, 118); h.box(b); glide(); var x := b.position.x + 20
+	if n == 0: h.label(b.get_center() + Vector2(0, 8), "Diese Art ist euch noch nicht begegnet.", 21, Hud.DIM, Db.font_text, 1, b.size.x - 40); still(); return
+	h.label(Vector2(x, b.position.y + 32), Core.HABITS[B[0]], 21, Hud.INK, Db.font_text, 0, b.size.x - 40)
+	Ui.meter(h, Rect2(x, b.position.y + 48, b.size.x - 40, 15), 1.0 if k == 5 else float(n) / Core.RANKS[k], Color("d0502c"))
+	h.label(Vector2(x, b.position.y + 95), "Jeder Rang: +3% Schaden gegen diese Art", 20, Hud.DIM, Db.font_text, 0, 440); h.label(Vector2(b.end.x - 20, b.position.y + 95), Core.short(n) + ("" if k == 5 else " / " + Core.short(Core.RANKS[k])), 21, Hud.INK, Db.font_text, 2); still()
+
+# --- hall of the guardians ---------------------------------------------------------------------
+func hall() -> void:
+	if Core.record < Core.HALL_AT:
+		h.label(Vector2(h.size.x / 2, h.y0 + 250), "Halle der Wächter", 34, Hud.DIM, Db.font_title, 1); h.para(Vector2(60, h.y0 + 300), h.size.x - 120, Db.t("Ab Ebene %d fordert ihr besiegte Wächter erneut heraus. Jeder Sieg bringt Kraft, die für immer bleibt.") % Core.HALL_AT, 23, Hud.DIM); return
+	var y := h.y0 + 76; var w := (h.size.x - 36) / 7; var left := Core.seals_left()
+	for b in 7:
+		var r := Rect2(18 + w * b, y, w, 112).grow(-3); var open := Core.beaten(b); h.dip(r); Ui.skin(h, "slot4" if b == foe else "slot0", r)
+		if open: h.beast(Core.BIOMES[b].boss, Vector2(r.get_center().x, r.end.y - 28), 66); h.label(Vector2(r.get_center().x, r.end.y - 9), "+%d%%" % roundi(Core.relic(b) * 100), 19, Hud.GOLD if Core.relics[b] else Hud.DIM, Db.font_text, 1)
+		else: h.label(Vector2(r.get_center().x, r.get_center().y + 10), str(10 * (b + 1)), 28, Color("5a5666"), Db.font_title, 1)
+		h.lay(h.lay_o, h.lay_z); h.area(r, func(): turn(); foe = b)
+		if open and left > 0 and not Core.duel and Core.duel_floor(b, Core.relics[b] + 1) <= Core.best: h.dot(r.position + Vector2(r.size.x - 10, 10))
+	var R: Array = Core.RELICS[foe]; var n: int = Core.relics[foe]; var q := Rect2(18, y + 120, h.size.x - 36, 420); h.box(q); h.mark("hall", q); var at := Vector2(q.position.x + 168, q.position.y + 290); var col: Color = Core.BIOMES[foe].torch
+	shine(at - Vector2(0, 110), Vector2(400, 400), Color(col, 0.5)); shine(at + Vector2(0, 4), Vector2(290, 74), Color(0, 0, 0, 0.9))
+	if not Core.beaten(foe): h.label(at - Vector2(0, 70), "?", 120, Color("4a4656"), Db.font_title, 1); h.para(Vector2(q.position.x + 340, q.position.y + 150), q.size.x - 370, Db.t("Wartet auf Ebene %d") % (10 * (foe + 1)), 25, Hud.DIM); return
+	glide(-60); h.beast(Core.BIOMES[foe].boss, at + Vector2(0, 14), 250, 2.4, h.t - since + 1.3); still(); glide()
+	var x := q.position.x + 340; var wide := q.end.x - x - 20; var deep := Core.duel_floor(foe, n + 1); var hard := Hud.GOOD if deep <= Core.best else (Color("ffb07a") if deep <= Core.best + 10 else Color("ff7a5a"))
+	h.label(Vector2(x, q.position.y + 50), Core.BIOMES[foe].bn, 34, Color("fff0d0"), Db.font_title, 0, wide); h.label(Vector2(x, q.position.y + 82), Db.t("Rang %d, wie Ebene %d") % [n + 1, deep], 22, hard, Db.font_text, 0, wide)
+	h.label(Vector2(x, q.position.y + 138), R[0], 25, Hud.GOLD, Db.font_title, 0, wide); h.label(Vector2(x, q.position.y + 170), Db.t("Jetzt: +%d%% %s") % [roundi(Core.relic(foe) * 100), Db.t(R[1])], 22, Hud.INK, Db.font_text, 0, wide)
+	h.label(Vector2(x, q.position.y + 200), Db.t("Nach dem Sieg: +%d%%") % roundi(Core.relic(foe) * 100 + R[2] * 100), 22, Hud.GOOD, Db.font_text, 0, wide); h.label(Vector2(x, q.position.y + 230), "Bleibt für immer", 20, Hud.DIM, Db.font_text, 0, wide)
+	still(); h.label(Vector2(x, q.position.y + 278), "Siegel", 21, Hud.DIM)
+	for i in Core.SEALS * 2: var c := Vector2(x + 96 + i * 34, q.position.y + 271); h.draw_circle(c, 13, Color("0e0c12"), true, -1, true); h.draw_circle(c, 11, Color("e04a2a") if i < left else Color("2c2934"), true, -1, true); if i < left: h.draw_circle(c, 6, Color("ff9a6a"), false, 2, true)
+	var br := Rect2(q.position.x + 20, q.end.y - 92, q.size.x - 40, 74)
+	if Core.duel: h.label(br.get_center() + Vector2(0, 8), "Kampf läuft", 24, Hud.GOLD, Db.font_title, 1)
+	else: h.button(br, "Fordern", left > 0, func():
+		if Core.seals_left() < 1: h.note("Morgen gibt es neue Siegel.")
+		elif Core.challenge(foe): Snd.play("warcry"), "Kostet ein Siegel" if left > 0 else "Morgen gibt es neue Siegel")
+
+# --- the gate of ash ---------------------------------------------------------------------------
+func ash() -> void:
+	var W := h.size.x; var g := Core.reward(); var top := Rect2(18, h.y0 + 14, W - 36, 190); h.box(top); var c := Vector2(110, h.y0 + 112)
+	if g > 0: shine(c, Vector2(230, 230) * (1 + 0.05 * sin(h.t * 2.4)), Color(1, 0.4, 0.12, 0.8))
+	medal(c, 66, Ui.t("sp_whirl"), g > 0, Color("ff8a3a") if g else RIM[0])
+	h.label(Vector2(210, h.y0 + 52), "Aschetor", 30, Color("fff0d0"), Db.font_title); h.label(Vector2(W - 36, h.y0 + 50), Db.t("Asche: %s") % Core.short(Core.ash), 24, Color("ffb07a"), Db.font_text, 2)
+	h.para(Vector2(210, h.y0 + 80), W - 246, "Beginne von vorn und werde mit Asche für immer stärker. Ausrüstung kühlt ab.", 20, Hud.DIM, 2)
+	h.button(Rect2(208, h.y0 + 122, W - 244, 72), "Durch das Tor gehen", g > 0, func(): if Core.reward() > 0: h.over = {k = "gate"}, Db.t("+%s Asche") % Core.short(g) if g else "ab Ebene 30 in diesem Durchgang")
+	var i := 0; var w := (W - 36) / 2
+	for k in Core.BOONS:
+		var P: Array = Core.BOONS[k]; var r := Rect2(18 + w * (i % 2), h.y0 + 210 + 95 * (i / 2), w, 95).grow(-4); i += 1; h.dip(r); var n := Core.boon(k)
+		var full: bool = n >= P[4]; var can: bool = not full and Core.ash >= Core.boon_cost(k); h.box(r, 0.62 if can else 0.42); var m := r.position + Vector2(47, 43)
+		if can: shine(m, Vector2(120, 120), Color(1, 0.5, 0.2, 0.5))
+		medal(m, 30, Ui.t("sp_" + BOON_PIC[k]), can or n > 0, Color("ff8a3a") if can else RIM[3 if full else 0]); h.draw_circle(m + Vector2(24, 24), 14, Color("0e0c12"), true, -1, true); h.label(m + Vector2(24, 31), str(n), 19, Hud.GOLD if n else Hud.DIM, Db.font_text, 1, 24)
+		h.label(r.position + Vector2(92, 36), P[0], 21, Color("fff0d0") if can or full else Hud.DIM, Db.font_title, 0, r.size.x - 158); h.label(r.position + Vector2(92, 64), P[1], 20, Hud.INK if can or full else Hud.DIM, Db.font_text, 0, r.size.x - 104)
+		h.label(Vector2(r.end.x - 14, r.position.y + 36), "voll" if full else Core.short(Core.boon_cost(k)), 24, Hud.GOOD if full else (Color("ffb07a") if can else Color("8a7060")), Db.font_text, 2)
+		h.lay(h.lay_o, h.lay_z); h.area(r, func(): if Core.buy_boon(k): Snd.play("inventory_gem"); h.cheer(Color("ff8a4a"), 28))
+	h.label(Vector2(W / 2, h.y0 + 612), Db.t("Rekord: Ebene %d   ·   Durchgänge: %d") % [Core.record, Core.runs], 20, Hud.DIM, Db.font_text, 1)
+
+# --- collection --------------------------------------------------------------------------------
+func legends() -> void: # every kind of legendary, found or not
+	var r := h.card(900, "Sammlung"); var x := r.position.x + 20; var W := r.size.x - 40; var y := r.position.y + 84; var mid := r.get_center().x
+	h.label(Vector2(mid, y), Db.t("Jede gefundene Art: +%d%% Schaden für alle, für immer. Zusammen +%d%%.") % [roundi(Core.COLLECT * 100), roundi(Core.COLLECT * 100 * Core.legends())], 20, Hud.DIM, Db.font_text, 1, W); y += 40
+	var L := Core.LEGEND.keys()
+	for row in [["Überall zu finden", 4, L.slice(0, 4)], ["", 4, L.slice(4, 8)], ["Waffen der Helden", 6, Core.HEIR], ["Kronen der Herrscher", 4, Core.CROWNS]]:
+		if row[0]: h.label(Vector2(x, y), row[0], 21, Hud.GOLD, Db.font_title); y += 16
+		var w: float = W / row[1]; var s := 40.0
+		for i in row[2].size():
+			var k: String = row[2][i]; var n := Core.done("leg_" + k); var c := Vector2(x + w * (i + 0.5), y + s + 6); var q := Rect2(c - Vector2(w / 2, s + 8), Vector2(w, s * 2 + 16))
+			if n: shine(c, Vector2(150, 150), Color(1, 0.55, 0.15, 0.55))
+			h.dip(q); medal(c, s, null if k in Core.CROWNS else Ui.t("sp_" + LEG_PIC[k]) if k in LEG_PIC else null, n > 0, Core.RARITY[4][1] if n else RIM[0])
+			if k in Core.CROWNS: h.atlas.glyph(12, Rect2(c - Vector2(24, 24), Vector2(48, 48)), Color(Trek.LORDS[i].tint * Core.RARITY[4][1] if n else Color("5a5666")))
+			elif k in Core.HEIR: portrait(c, s - 1, i, n > 0)
+			if k == leg: chosen(c, s)
+			if n > 1: h.draw_circle(c + Vector2(30, 28), 15, Color("0e0c12"), true, -1, true); h.label(c + Vector2(30, 35), str(n), 19, Hud.GOLD, Db.font_text, 1, 26)
+			h.lay(h.lay_o, h.lay_z); h.area(q, func(): turn(); leg = k)
+		y += s * 2 + (24 if row[0] == "Überall zu finden" else 46)
+	var n := Core.done("leg_" + leg); var b := Rect2(x, y - 20, W, 142); h.box(b, 0.62 if n else 0.4); glide(); var T: String = Core.LEGEND[leg][0]
+	h.label(b.position + Vector2(20, 38), T, 25, Core.RARITY[4][1] if n else Hud.DIM, Db.font_title, 0, W - 250); h.label(Vector2(b.end.x - 20, b.position.y + 37), Db.t("%d× gefunden") % n if n else "Noch nicht gefunden", 20, Hud.INK if n else Hud.DIM, Db.font_text, 2)
+	h.para(b.position + Vector2(20, 74), W - 40, Core.LEGEND[leg][1], 22, Hud.INK, 2)
+	if leg in Core.CROWNS: h.label(b.position + Vector2(20, 128), Db.t("Trägt nur: %s") % Db.t(Trek.LORDS[Core.CROWNS.find(leg)].n), 20, Hud.GOLD)
+	elif leg in Core.HEIR: h.label(b.position + Vector2(20, 128), Db.t("Nur für %s") % Core.HEROES[Core.HEIR.find(leg)].n, 20, Hud.GOLD)
+	still(); h.button(Rect2(r.position.x + 150, r.end.y - 86, r.size.x - 300, 64), "Weiter", true, func(): h.over = {})
+
+func portrait(c: Vector2, r: float, i: int, on: bool) -> void:
+	var tx := Ui.t("por_" + Hud.FACE[i]); var s := tx.get_size(); var p := PackedVector2Array(); var uv := PackedVector2Array(); var m: Vector2 = Hud.CROP[i] + Vector2(110, 110)
+	for j in 40: var d := Vector2.from_angle(TAU * j / 40); p.append(c + d * r); uv.append((m + d * 105) / s)
+	h.draw_polygon(p, [Color.WHITE if on else Color(0.3, 0.29, 0.34)], uv, tx)

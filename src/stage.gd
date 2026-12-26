@@ -35,7 +35,6 @@ var center := Vector2(360, 330)
 var zoom := 1.75
 var tm := 0.0
 var extra_still: Array = [] # somebody who stands there and breathes
-var lane := 0
 var react_t := 0.0
 var mark_node := Node2D.new()
 var hold := 0.0 # the picture stops for a moment when a blow lands hard
@@ -510,12 +509,18 @@ func bolt(p: Vector2, q: Vector2, c: Color) -> void:
 func spark(m: String, at: Vector2, life: float, c: Color, r := 1.0) -> void:
 	var s := Spark.make(m, at, life, c); s.r = r; (ground if m in ["ring", "scorch", "frost"] else top).add_child(s)
 
+var texts: Array = [] # words and numbers in the air: node, half size
 func number(at: Vector2, tx: String, c: Color, big: bool) -> void:
 	if not Core.opts.numbers and tx[0] in "+0123456789": return
-	lane = (lane + 1) % 4; at += Vector2([0, 9, -9, 4][lane], -11 * lane) # keeps numbers of one moment apart
-	var half := Db.font_text.get_string_size(Db.t(tx), HORIZONTAL_ALIGNMENT_LEFT, -1, 26 if big else 18).x * 0.31 * 1.45 * zoom + 6; var x := seen(at).x # stays within the picture
+	var half := Db.font_text.get_string_size(Db.t(tx), HORIZONTAL_ALIGNMENT_LEFT, -1, 26 if big else 18).x * 0.31 * 1.8 * zoom + 6; var x := seen(at).x # stays within the picture
 	at.x += (clampf(x, half, maxf(half, center.x * 2 - half)) - x) / zoom
-	var s := Spark.make("text", at, 0.8, c); s.text = tx if tx[0] in "+0123456789" else Db.t(tx); s.big = big; s.wide = half; top.add_child(s)
+	var me := Vector2((half - 6) / 1.8 / zoom + 2, 9 if big else 6); texts = texts.filter(func(q): return is_instance_valid(q[0]) and q[0].age < 0.62) # a free place above what is still to be read
+	for i in 7:
+		var hit := texts.filter(func(q): return absf(q[0].position.x - at.x) < q[1].x + me.x and absf(q[0].position.y - at.y) < q[1].y + me.y)
+		if hit.is_empty(): break
+		if i == 6: return
+		at.y = hit[0][0].position.y - hit[0][1].y - me.y - 1
+	var s := Spark.make("text", at, 0.8, c); s.text = tx if tx[0] in "+0123456789" else Db.t(tx); s.big = big; s.wide = half; top.add_child(s); texts.append([s, me])
 
 const FIND := Vector2(4.9, -2.6) # where it stands, beside the way
 const THING := {truhe = 288, schrein = 197, grab = 129, feuer = 151}

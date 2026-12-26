@@ -682,7 +682,6 @@ Fordern|Challenge
 Morgen gibt es neue Siegel.|New seals arrive tomorrow.
 Besiegte Wächter könnt ihr in ihrer Halle erneut fordern. Jeder Sieg stärkt ein Relikt, das auch das Aschetor übersteht.|You can challenge beaten guardians again in their hall. Every win strengthens a relic that survives even the Ash Gate.
 Besiegte Wächter warten hier, in jedem Rang zehn Ebenen stärker. Ab Rang 3 haben sie eine Eigenart. Eure Reise steht so lange still.|Beaten guardians wait here, ten floors stronger with every rank. From rank 3 on they have a trait. Your journey pauses meanwhile.
-Siegel|Seals
 Nur ein Sieg kostet ein Siegel. Jeden Tag kommen drei dazu, sechs könnt ihr aufheben.|Only a win costs a seal. Three new ones arrive every day, and you can keep six.
 Relikte|Relics
 Jeder Sieg stärkt ein Relikt. Es wirkt für alle Helden und bleibt auch nach dem Aschetor.|Every win strengthens a relic. It works for all heroes and stays even after the Ash Gate.
@@ -1257,3 +1256,24 @@ Steinmetz|Stonemason
 Steine benutzt|Stones used
 Dazu sein legendäres Stück:|And his legendary item:
 Dazu %s und sein legendäres Stück:|And %s and his legendary item:
+Alles erreicht|All reached
+Belohnung: %d Splitter|Reward: %d shards
+Alle abholen|Collect all
+Unbekannt|Unknown
+Diese Art ist euch noch nicht begegnet.|You have not met this kind yet.
+Jeder Rang: +3% Schaden gegen diese Art|Each rank: +3% damage against this kind
+Jetzt: +%d%% %s|Now: +%d%% %s
+Nach dem Sieg: +%d%%|After a win: +%d%%
+Bleibt für immer|Stays for ever
+Siegel|Seals
+Kostet ein Siegel|Costs one seal
+Morgen gibt es neue Siegel|New seals tomorrow
+Asche: %s|Ash: %s
+Beginne von vorn und werde mit Asche für immer stärker. Ausrüstung kühlt ab.|Start over and grow stronger for ever with ash. Equipment cools down.
+Rekord: Ebene %d   ·   Durchgänge: %d|Record: floor %d   ·   Runs: %d
+Überall zu finden|Found anywhere
+Waffen der Helden|Weapons of the heroes
+Kronen der Herrscher|Crowns of the lords
+%d× gefunden|Found %d×
+Trägt nur: %s|Carried only by: %s
+Nur für %s|Only for %s

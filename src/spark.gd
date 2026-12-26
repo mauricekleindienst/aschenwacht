@@ -47,6 +47,19 @@ func disc(rad: float, c: Color) -> void:
 	p.remove_at(p.size() - 1) # the closing point would break the triangulation
 	draw_colored_polygon(p, c)
 
+## Glowing ground: light that fades outwards and cracks that run thin, all in one call.
+func burn(rad: float, c: Color) -> void:
+	var p := PackedVector2Array(); var q := PackedColorArray(); var ix := PackedInt32Array(); var hot := c.lerp(Color(1, 0.95, 0.8), 0.35)
+	p.append(Vector2.ZERO); q.append(Color(c, c.a * 0.5))
+	for i in 24: p.append(ActorSprite.iso(Vector2.from_angle(TAU * i / 24) * rad)); q.append(Color(c, 0)); ix.append_array([0, 1 + i, 1 + (i + 1) % 24])
+	for i in 7:
+		var w := i * TAU / 7 + position.x * 0.37; var at := Vector2.ZERO; var wide_was := 0.13
+		for j in 4:
+			var to := Vector2.from_angle(w + sin(position.y + i * 3.1 + j * 2.0) * 0.24) * rad * (0.2 + 0.22 * j) * (0.78 + 0.22 * sin(i * 5.0)); var n := (to - at).orthogonal().normalized() * minf(1, rad / 2); var wd := 0.09 * (1 - j / 3.0); var b := p.size(); var a0 := c.a * (0.85 - 0.25 * j); var a1 := c.a * (0.6 - 0.2 * j)
+			for v in [at + n * wide_was, at - n * wide_was, to - n * wd, to + n * wd]: p.append(ActorSprite.iso(v))
+			q.append_array([Color(hot, a0), Color(hot, a0), Color(hot, a1), Color(hot, a1)]); ix.append_array([b, b + 1, b + 2, b, b + 2, b + 3]); at = to; wide_was = wd
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), ix, p, q)
+
 func _draw() -> void:
 	var k := clampf(age / life, 0, 1)
 	match mode:
@@ -110,11 +123,7 @@ func _draw() -> void:
 			if q.distance_to(b) > 3: draw_polygon([b, q + n, q - n], [Color(col, 0), Color(col, 0.75), Color(col, 0.75)]); draw_polygon([b.lerp(q, 0.4), q + n * 0.45, q - n * 0.45], [Color(1, 1, 1, 0), Color(1, 1, 0.8, 0.9), Color(1, 1, 0.8, 0.9)])
 			draw_circle(q, 9 * r, Color(col, 0.9)); draw_circle(q, 5 * r, Color(1, 1, 0.85))
 		"scorch", "frost": # what stays on the ground for a while
-			var e := minf(1, k * 9); disc(r * e, Color(col, 0.22)); disc(r * e * 0.6, Color(col, 0.2)); var l := PackedVector2Array() # all cracks in one call
-			for i in 9:
-				var w := i * TAU / 9 + position.x * 0.37; var q := Vector2.ZERO
-				for j in 3: var p := ActorSprite.iso(Vector2.from_angle(w + sin(position.y + i * 3.1 + j * 2.0) * 0.3) * r * e * (0.4 + 0.3 * j) * (0.75 + 0.25 * sin(i * 5.0))); l.append(q); l.append(p); q = p
-			draw_multiline(l, Color(col.lerp(Color.WHITE, 0.3), 0.75), 2.0)
+			var e := minf(1, k * 9); burn(r * e, col); if mode == "frost": disc(r * e * 0.75, Color(col, 0.12))
 		"beam": # light from above, like a blade
 			var w := 13 * r * sin(PI * minf(0.97, 0.12 + k * 0.88)); var top := Vector2(0, -330); var a := 1 - k * k
 			draw_polygon([top + Vector2(-w * 0.4, 0), top + Vector2(w * 0.4, 0), Vector2(w, -8), Vector2(0, 5), Vector2(-w, -8)], [Color(col, 0), Color(col, 0), Color(col, 0.6 * a), Color(col, 0.8 * a), Color(col, 0.6 * a)])

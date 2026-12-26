@@ -93,10 +93,10 @@ func piece(r: Rect2) -> void:
 	for k in ks:
 		var t := Core.tier(k, it.af[k]); var fresh: bool = glow > 0 and before.get(k) != it.af[k]
 		if fresh: h.draw_rect(Rect2(r.position.x + 6, y - 22, r.size.x - 12, 29), Color(TIER_C[t - 1], 0.3 * minf(1, glow)))
-		h.label(Vector2(x, y), ["Präfix", "Suffix"][Core.AFFIX[k][3]], 16, Hud.GOOD if Core.held(it, k) else Hud.DIM)
+		h.label(Vector2(x, y), ["Präfix", "Suffix"][Core.AFFIX[k][3]], 18, Hud.GOOD if Core.held(it, k) else Hud.DIM)
 		h.label(Vector2(x + 66, y), h.percent(k, it.af[k]), 22, Color("fff4dc") if fresh else Color("a8c4ff"), Db.font_text, 0, 330)
-		if it.get("bench", "") == k: h.label(Vector2(e - 50, y), "Werkbank", 16, Hud.GOLD, Db.font_text, 2)
-		elif Core.held(it, k): h.label(Vector2(e - 50, y), "gehalten", 16, Hud.GOOD, Db.font_text, 2)
+		if it.get("bench", "") == k: h.label(Vector2(e - 50, y), "Werkbank", 18, Hud.GOLD, Db.font_text, 2)
+		elif Core.held(it, k): h.label(Vector2(e - 50, y), "gehalten", 18, Hud.GOOD, Db.font_text, 2)
 		h.label(Vector2(e, y), "T%d" % t, 22, TIER_C[t - 1], Db.font_title, 2); y += 31
 	for n in maxi(0, Core.ROOM[it.r] - it.af.size()):
 		if it.get("sealed", false): break
@@ -123,7 +123,7 @@ func carve(b: Rect2) -> void:
 		var q := Rect2(x + n * (b.size.x + 8) / 2, y + 32, b.size.x / 2 - 4, 58); var has: bool = n < it.get("so", 0); var r: String = it.get("ru", [])[n] if n < it.get("ru", []).size() else ""
 		Ui.skin(h, "card" if has else "off", q); if has: glyph(q.position + Vector2(30, 29), r, 21)
 		h.label(q.position + Vector2(62, 26 if r else 36), "%s %s" % [Db.t(Core.RUNES[r.left(-1)][0]), roman(int(r.right(1)))] if r else ("Leere Fassung" if has else "Keine Fassung"), 20, Core.RUNES[r.left(-1)][3] if r else Hud.DIM, Db.font_text, 0, q.size.x - 72)
-		if r: h.label(q.position + Vector2(62, 48), "Antippen zum Herausnehmen", 15, Hud.DIM, Db.font_text, 0, q.size.x - 72); h.area(q, func(): if Core.free_rune(it, n): Snd.play("inventory_gem"))
+		if r: h.label(q.position + Vector2(62, 48), "Antippen zum Herausnehmen", 18, Hud.DIM, Db.font_text, 0, q.size.x - 72); h.area(q, func(): if Core.free_rune(it, n): Snd.play("inventory_gem"))
 	var s := (b.size.x - 5 * 6) / 6; var i := 0
 	for k in Core.RUNES:
 		var l := Core.best_rune(k); var q := Rect2(Vector2(x, y + 102) + Vector2(i % 6 * (s + 6), i / 6 * 84), Vector2(s, 78))
