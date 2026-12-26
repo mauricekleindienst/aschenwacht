@@ -161,10 +161,10 @@ const MASTER_AT := 40
 const FORGET := 4 # shards for taking back one talent
 const MASTERY := [
 	[["Bollwerk", "Schildwall heilt Bran um 25% seines Lebens."], ["Henker", "Besiegt Richtspruch einen Gegner, ist er gleich wieder bereit."]],
-	[["Weltenbrand", "Stirbt ein brennender Gegner, greift der Brand auf alle über."], ["Glutlanze", "Feuerball trifft Wächter doppelt so hart."]],
+	[["Weltenbrand", "Brennende explodieren im Tod: 400% Angriff und Brand für alle anderen."], ["Glutlanze", "Feuerball trifft Wächter dreimal so hart."]],
 	[["Schutzengel", "Heilung heilt auch alle anderen um ein Drittel."], ["Zorn des Lichts", "Segen gibt 50% statt 30% mehr Schaden."]],
 	[["Seuche", "Giftpfeil vergiftet alle Gegner."], ["Meisterschuss", "Gezielter Schuss trifft Wächter 70% härter."]],
-	[["Tiefkalt", "Gefrorene Gegner erleiden 25% mehr Schaden."], ["Splitterregen", "Eislanze trifft alle gefrorenen Gegner."]],
+	[["Tiefkalt", "Frostnova friert 1 s länger. Gefrorene und Verlangsamte erleiden 35% mehr."], ["Splitterregen", "Auf Frostnova folgt sofort Eislanze auf alle Gefrorenen, halb so stark."]],
 	[["Dauerregen", "Gewitter schlägt zwölfmal ein."], ["Überspannung", "Geschockte erleiden 35% statt 20% mehr Schaden."]]]
 ## Kept through every new beginning: name, text, first price, growth, maximum
 const BOONS := {kraft = ["Glutkern", "+20% Schaden", 2, 1.32, 999], herz = ["Herz der Wacht", "+20% Leben", 2, 1.32, 999], gold = ["Opferstock", "+25% Gold", 1, 1.35, 999], xp = ["Alte Lehren", "+20% Erfahrung", 2, 1.4, 999],
@@ -670,7 +670,7 @@ func hurt(i: int, v: float, m, el: String, skill := false, sure := false, meets 
 		elif wrath("pack") and alive() > 1: v *= 0.33
 		elif wrath("stone") and f.open <= 0: v *= 0.67
 	if f.shock > 0: v *= 1.35 if fights(5, 1) else 1.2
-	if f.froz > 0 and fights(4, 0): v *= 1.25
+	if (f.froz > 0 or f.slow > 0) and fights(4, 0): v *= 1.35
 	if f.hp <= 0: return
 	if f.ward > 0: # the bulwark takes it all, reactions tear it down three times as fast
 		f.ward -= v * (WARD_REACT if reacting else 1.0); say({k = "ward", v = v, i = i}); if f.ward <= 0: unward(f)
@@ -694,11 +694,12 @@ const EARLY := [16, 26, 36, 46, 58, 70, 84, 98] # with these foes the first part
 func slain(f: Dictionary, m) -> void:
 	f.gone = true
 	if f.has("rival"): rival_dead()
+	if f.burn > 0 and fights(1, 0): # a burning foe goes off, everywhere they fight
+		say({k = "boom", i = foes.find(f)}); var by: float = team.filter(func(q): return q.h == 1)[0].st.atk
+		for i in foes.size(): if foes[i].hp > 0: foes[i].burn = 5.0; foes[i].burn_v = maxf(foes[i].burn_v, f.burn_v); hurt(i, by * 4.0, null, "feuer")
 	if duel or lab or night: # the hall pays with its relics, the labyrinth after each room, the night when they go home
 		count("kill"); if m != null: hasten(m, gain(m.h, "eile"))
 		return
-	if f.burn > 0 and fights(1, 0):
-		for q in foes: if q.hp > 0: q.burn = 5.0; q.burn_v = maxf(q.burn_v, f.burn_v)
 	count("kill"); did("beast_" + kind(f.id)); var x := foe_xp(stage) * (14 if f.boss else 1) * (0.5 if trek else 1.0); var g := foe_gold(stage) * (16 if f.boss else 1) * (2 if omen() == "gold" else 1) * (1 - sworn("arm")); var bonus := 0.0; var luck := 1.0; if known_way(): x *= 3; g *= 3
 	x *= f.worth * (1 + prize("xp")); g *= f.worth * (1 + prize("gold"))
 	for q in team:
@@ -847,9 +848,9 @@ func act(m: Dictionary, j: int) -> void:
 				if n == 0: a *= 1.6
 			if m.h == 0 and t.hp < t.max * 0.35: a *= 2
 			if m.h == 1 and t.burn > 0: a *= 2.5
-			if m.h == 4 and t.froz > 0: a *= 2.5
+			if m.h == 4 and t.froz > 0: a *= 1.25 if M == 1 else 2.5
 			if m.h == 4 and M == 1:
-				for i in foes.size(): if i != f and foes[i].froz > 0: hurt(i, m.st.atk * K[4] * pw * 2.5, m, el, true)
+				for i in foes.size(): if i != f and foes[i].froz > 0: hurt(i, m.st.atk * K[4] * pw * 1.25, m, el, true)
 			hurt(f, a, m, el, true)
 			if m.h == 0 and M == 1 and t.hp <= 0: m.sk[j] = 0.0
 		"aim": hurt(f, a * (1.7 if M == 1 and foes[f].boss else 1.0), m, el, true, true)
@@ -858,12 +859,13 @@ func act(m: Dictionary, j: int) -> void:
 			for i in foes.size(): if foes[i].hp > 0 and (n < K[5] or heir): hurt(i, a, m, el, true); n += 1
 			if heir: for i in foes.size(): if foes[i].hp > 0: hurt(i, a * 0.6, m, el, true)
 		"all", "freeze":
-			if m.h == 1 and j == 0 and M == 1 and foes[0].boss: a *= 2
+			if m.h == 1 and j == 0 and M == 1 and foes[0].boss: a *= 3
 			for i in foes.size():
 				hurt(i, a, m, el, true); var t: Dictionary = foes[i]
 				if m.h == 1: ignite(t, m)
-				elif K[3] == "freeze": chill(t, 1.6 + 0.3 * T)
+				elif K[3] == "freeze": chill(t, 1.6 + 0.3 * T + float(M == 0))
 				else: t.slow = 5.0
+			if K[3] == "freeze" and M == 1: m.sk[1] = 0.0; m.cd = minf(m.cd, 0.4) # while they still stand frozen
 		"many":
 			if heir and m.h == 5: haste = maxf(haste, 3.0)
 			for q in (12 if m.h == 5 and j == 2 and M == 0 else (9 if heir and m.h == 3 else (7 if heir and m.h == 5 else int(K[5])))):

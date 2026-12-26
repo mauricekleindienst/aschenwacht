@@ -500,9 +500,9 @@ Schildwall heilt Bran um 25% seines Lebens.|Shield Wall heals Bran for 25% of hi
 Henker|Executioner
 Besiegt Richtspruch einen Gegner, ist er gleich wieder bereit.|If Verdict defeats a foe, it is ready again at once.
 Weltenbrand|World Blaze
-Stirbt ein brennender Gegner, greift der Brand auf alle über.|When a burning foe dies, the fire spreads to all.
+Brennende explodieren im Tod: 400% Angriff und Brand für alle anderen.|Burning foes explode as they die: 400% attack and fire to all others.
 Glutlanze|Ember Lance
-Feuerball trifft Wächter doppelt so hart.|Fireball hits guardians twice as hard.
+Feuerball trifft Wächter dreimal so hart.|Fireball hits guardians three times as hard.
 Schutzengel|Guardian Angel
 Heilung heilt auch alle anderen um ein Drittel.|Heal also heals everyone else for a third.
 Zorn des Lichts|Wrath of Light
@@ -512,9 +512,9 @@ Giftpfeil vergiftet alle Gegner.|Poison Arrow poisons all foes.
 Meisterschuss|Master Shot
 Gezielter Schuss trifft Wächter 70% härter.|Aimed Shot hits guardians 70% harder.
 Tiefkalt|Deep Cold
-Gefrorene Gegner erleiden 25% mehr Schaden.|Frozen foes take 25% more damage.
+Frostnova friert 1 s länger. Gefrorene und Verlangsamte erleiden 35% mehr.|Frost Nova holds 1 s longer. Frozen and slowed foes take 35% more.
 Splitterregen|Rain of Shards
-Eislanze trifft alle gefrorenen Gegner.|Ice Lance hits all frozen foes.
+Auf Frostnova folgt sofort Eislanze auf alle Gefrorenen, halb so stark.|Frost Nova is followed by an Ice Lance on all frozen foes, at half power.
 Dauerregen|Steady Rain
 Gewitter schlägt zwölfmal ein.|Thunderstorm strikes twelve times.
 Überspannung|Surge

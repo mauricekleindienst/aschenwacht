@@ -237,7 +237,7 @@ func tempo(dt: float) -> float:
 const LAG := 0.2
 var late: Array = [] # [when, event]
 func show_event(e: Dictionary) -> void:
-	var blow: bool = e.k in ["hit", "react", "hurt", "fall"]; var end: float = late[-1][0] if late else 0.0
+	var blow: bool = e.k in ["hit", "react", "hurt", "fall", "boom"]; var end: float = late[-1][0] if late else 0.0
 	if blow and late.all(func(q): return not q[1].k in ["wave", "meet"]): late.append([maxf(tm + LAG, end), e])
 	elif late and (blow or e.k in ["wave", "meet", "party", "join", "adds", "flee", "rise"]): late.append([end + {wave = 0.45, meet = 1.0}.get(e.k, 0.0), e]) # first the last blow, then what comes next
 	else: show_now(e)
@@ -302,6 +302,8 @@ func show_now(e: Dictionary) -> void:
 				a.play("critdie" if e.crit and a.ref.has("critdie") else "die", 1.2, true); voice(a, "die"); spoils(a); var big: bool = a.get_meta("foe").boss
 				a.landed = func(): spark("smoke", a.position, 0.9, Color("d8c8b8"), a.scale.x * (2.2 if big else 1.0)); Snd.play("schlag", 0 if big else -13); if big: thump(3, Vector2(0, 1))
 			elif a.anim == "stance" and a.ref.has("hit") and not a.get_meta("foe").boss: a.play("hit", 1.4, true)
+		"boom":
+			if e.i >= 0 and e.i < foes.size() and is_instance_valid(foes[e.i]): var p: Vector2 = foes[e.i].position; fx("blast", p, 1.0); spark("ring", p, 0.4, Color("ff9a4a"), 2.2); spray(p - Vector2(0, 20), Color("ffb060"), 12, 1.6); thump(1); Snd.play("burn", -6)
 		"react":
 			var a := foe_at(e.i)
 			if a:
@@ -310,6 +312,9 @@ func show_now(e: Dictionary) -> void:
 		"hurt":
 			if not heroes.has(e.h): return
 			var part := clampf(e.v / life_of(e.h), 0, 1); var a: ActorSprite = heroes[e.h]; a.struck(0.25 + 2 * part); a.knock(Vector2(-0.9, 0.45), 0.6 + 2 * part); wound(a, e.h, part)
+			if a.anim == "stance": # behind the shield, or it goes through them
+				if Core.team.any(func(q): return q.h == e.h and q.wall > 0): a.play("block", 0.16, true)
+				elif part > 0.08: a.play("hit", 0.55, true)
 			if part > 0.16: thump(2 if part > 0.32 else 1, Vector2(-0.9, 0.45)); juice.get_parent().pain = maxf(juice.get_parent().pain, minf(1, part * 2.4))
 			if part > 0.16 or randf() < 0.5: number(a.position - Vector2(randf_range(-10, 10), 58), Core.short(e.v), Color("ff7a6a"), part > 0.32, 0.9 + part)
 		"heal": if heroes.has(e.h): number(heroes[e.h].position - Vector2(0, 62), "+" + Core.short(e.v), Color("8affa0"), false); spark("motes", heroes[e.h].position - Vector2(0, 10), 0.6, Color("8affa0"), 0.9)
@@ -688,6 +693,10 @@ func strike_down(at: Vector2, c: Color) -> void:
 
 func last_blow(a: ActorSprite) -> void: # everybody holds their breath for a moment
 	thump(2); hold = maxf(hold, 0.11); spark("ring", a.position, 0.55, Color("fff0d0"), 2.2); spark("flare", a.position - Vector2(0, 26), 0.3, Color("fff0d0"), 1.5)
+	later(0.34, cheer.bind(a.position))
+func cheer(at: Vector2) -> void: # the wave is beaten: whoever stands nearest raises the weapon, the others join in
+	var up: Array = heroes.values().filter(func(q): return is_instance_valid(q) and q.anim != "die" and q.anim != "run"); up.sort_custom(func(p, q): return p.position.distance_to(at) < q.position.distance_to(at))
+	for i in up.size(): later(0.01 + i * 0.09, func(): if is_instance_valid(up[i]) and up[i].anim == "stance": up[i].hop(150 if i == 0 else 90); if i == 0: up[i].play("cast", 0.62, true))
 const WIND := 0.34 # a common foe draws back before it strikes
 func wind_up(a: ActorSprite, d: Dictionary) -> void:
 	if d.cd > WIND or d.froz > 0 or d.flee > 0 or a.anim != "stance": return
@@ -746,11 +755,14 @@ func number(at: Vector2, tx: String, c: Color, big: bool, sz := 1.0) -> void:
 	var roof: float = juice.get_parent().inset.y + 62 + (108 if Core.foes.is_empty() else (236 if Core.foes[0].has("rival") else (190 if Core.foes[0].boss else 108))) # the words at the top stay readable
 	var low := seen(at).y < roof; if low: at.y += (roof - seen(at).y) / zoom
 	var me := Vector2((half - 6) / 1.8 / zoom + 2, (9 if big else 6) * sz); texts = texts.filter(func(q): return is_instance_valid(q[0]) and q[0].age < 0.62) # a free place above what is still to be read
+	var taken := texts.map(func(q): return [q[0].position, q[1]])
+	for a in foes: # the names of champions keep their place
+		if is_instance_valid(a) and not a.has_meta("dead") and a.get_meta("foe").elite != "" and not a.get_meta("foe").has("rival") and not a.get_meta("foe").boss: taken.append([a.position + Vector2(0, -69 - a.lift) * a.scale.y + Vector2(0, 13), Vector2(Db.font_title.get_string_size(Db.t(Core.TRAITS[a.get_meta("foe").elite][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x * 0.3 * a.scale.x + 2, 6 * a.scale.y + 13)]) # words rise: what starts below would cross it
 	for i in 7:
-		var hit := texts.filter(func(q): return absf(q[0].position.x - at.x) < q[1].x + me.x and absf(q[0].position.y - at.y) < q[1].y + me.y)
+		var hit := taken.filter(func(q): return absf(q[0].x - at.x) < q[1].x + me.x and absf(q[0].y - at.y) < q[1].y + me.y)
 		if hit.is_empty(): break
 		if i == 6: return
-		at.y = hit[0][0].position.y + (hit[0][1].y + me.y + 1) * (1 if low else -1)
+		at.y = hit[0][0].y + (hit[0][1].y + me.y + 1) * (1 if low else -1)
 	var s := Spark.make("text", at, 0.8, c); s.text = tx if tx[0] in "+0123456789" else Db.t(tx); s.big = big; s.size = sz; s.wide = half; top.add_child(s); texts.append([s, me])
 
 const FIND := Vector2(4.9, -2.6) # where it stands, beside the way

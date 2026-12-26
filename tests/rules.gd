@@ -327,6 +327,16 @@ func _ready() -> void:
 	var bolt_w: float = blow_w.call(5, 0, "sturm", "leg", 1) / blow_w.call(5, 0, "", "leg", 1); ok(absf(bolt_w - 1.75) < 0.1, "sieben Spruenge %.2f" % bolt_w)
 	var night_w: float = blow_w.call(3, 2, "nacht", "set", 1) / blow_w.call(3, 2, "-", "set", 1); ok(night_w > 1.6 and night_w < 1.95, "Nachtjagd trifft noch einmal %.2f" % night_w)
 	setup(61, 60, [0]); Core.walk = 0; Core.worn[0][2] = {s = 2, h = -1, il = 60, r = 4, up = 0, af = {}, leg = "swift", n = "", id = 0, set = ""}; Core.refresh(); Core.foes = [Core.foe("skeleton", 1e6, 0.0, 1.9, false)]; Core.team[0].sk = [9.0, 9.0, 9.0]; Core.team[0].cd = 0.0; Core.tick(); ok(absf(Core.team[0].sk[0] - 8.6) < 0.01, "der Jagd: ein Angriff %.2f" % Core.team[0].sk[0])
+	var three := func(h: int, i: int) -> void: # one hero with this mastery before three foes that stand
+		setup(61, 60, [h]); Core.master[h] = i; Core.begin(); Core.walk = 0; Core.foes = []; Core.events = []
+		for q in 3: Core.foes.append(Core.foe("skeleton", 1e6, 0.0, 1.9, false))
+	three.call(1, 0); var atk_v: float = Core.team[0].st.atk; Core.foes[0].burn = 3.0; Core.foes[0].hp = 1.0; var was_v: float = Core.foes[1].hp; Core.hurt(0, 10.0, null, "stahl"); ok(Core.foes[1].burn > 0 and absf((was_v - Core.foes[1].hp) / atk_v - 4) < 0.01, "Brennende explodieren %.2f" % ((was_v - Core.foes[1].hp) / atk_v))
+	Core.duel = {}; three.call(1, 1); Core.foes[0].burn = 3.0; Core.foes[0].hp = 1.0; was_v = Core.foes[1].hp; Core.hurt(0, 10.0, null, "stahl"); ok(Core.foes[1].hp == was_v and Core.foes[1].burn <= 0, "nur mit dieser Meisterschaft")
+	for i_v in 2: three.call(4, i_v); Core.act(Core.team[0], 0); ok(Core.foes[1].froz > (2.5 if i_v == 0 else 1.5) and (i_v == 0 or Core.foes[1].froz < 2.5), "Frostnova haelt %d" % i_v)
+	ok(Core.team[0].sk[1] <= 0 and Core.team[0].cd <= 0.4, "die Lanze folgt sofort"); was_v = Core.foes[2].hp; for t_v in 5: Core.tick()
+	ok(Core.foes[2].hp < was_v and Core.foes[2].froz > 0, "und trifft alle Gefrorenen")
+	three.call(4, 0); Core.team[0].st.crit = 0.0; Core.foes[0].slow = 0.0; var cold_v := [0.0, 0.0]; for i_v in 400: for q_v in 2: Core.foes[0].slow = 9.0 * q_v; was_v = Core.foes[0].hp; Core.hurt(0, 100.0, Core.team[0], "eis"); cold_v[q_v] += was_v - Core.foes[0].hp
+	ok(absf(cold_v[1] / cold_v[0] - 1.35) < 0.03, "Tiefkalt %.2f" % (cold_v[1] / cold_v[0]))
 	setup(61, 110)
 	Core.team[0].quiet = 3; Core.team[1].shots = 2; Core.begin(); ok(Core.team[0].quiet == 3 and Core.team[1].shots == 2, "gezaehlte Faehigkeiten gelten ueber die Ebene hinaus")
 	Core.stage = 68
