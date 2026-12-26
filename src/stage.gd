@@ -287,7 +287,7 @@ func darken(c: Color, t: float) -> void:
 func burst(e: Dictionary, a: ActorSprite, K: Array, c: Color, el: String) -> void:
 	var up: Array = range(foes.size()).filter(func(i): return foe_at(i) != null)
 	var t := foe_at(e.i); var mid := Vector2.ZERO; for i in up: mid += foes[i].position / up.size()
-	var few: bool = Core.opts.eco or top.get_child_count() > 70 # keeps it light when much is going on
+	var few: bool = Core.opts.eco or tight or top.get_child_count() > 70 # keeps it light when much is going on
 	match "%d%d" % [e.h, e.j]:
 		"00": # Spalter: one wide cut and a crack in the ground
 			if t:
@@ -382,7 +382,7 @@ func omen() -> void:
 		"bury": for h in back_row(): sign_of("warn", heroes[h].position, red, 1.0)
 
 func unleash(e: Dictionary) -> void:
-	hush_omen(); var a := foe_at(0); var c := OMEN[Core.biome()]; var us := ActorSprite.iso(Vector2(3.0, 0.2 - goal)); var few: bool = Core.opts.eco
+	hush_omen(); var a := foe_at(0); var c := OMEN[Core.biome()]; var us := ActorSprite.iso(Vector2(3.0, 0.2 - goal)); var few: bool = Core.opts.eco or tight
 	shake = 14; Snd.play({slam = "quake", breath = "burn", adds = "warcry", freeze = "freeze", drain = "timestop", bury = "quake"}[e.m])
 	if a: a.play("swing", 1.0, true); a.knock(Vector2(-0.9, 0.45), 1.6)
 	match e.m:
@@ -460,16 +460,31 @@ func tile(id: int, x: float, y: float, to: Node2D) -> Sprite2D:
 	s.region_rect = Rect2(a[0], a[1], a[2], a[3]); s.centered = false; s.offset = Vector2(-a[4], -a[5]); s.position = ActorSprite.iso(Vector2(x + 0.5, y + 0.5))
 	to.add_child(s); return s
 
+## A row of the floor in few pieces: every piece is one call to the graphics chip instead of one for each tile.
+func strips(lay: Array, y: int) -> Array:
+	var out := []; var tex := Db.tex("tiles_" + B.t); var T: Dictionary = Db.tiles[B.t]; var big := tex.get_size()
+	for i in range(0, lay.size(), 6):
+		var pt := PackedVector2Array(); var uv := PackedVector2Array(); var co := PackedColorArray(); var ix := PackedInt32Array(); var x0: int = lay[i][1]
+		for p in lay.slice(i, i + 6):
+			var a: Array = T[str(p[0])]; var at := ActorSprite.iso(Vector2(p[1] - x0, 0)) - Vector2(a[4], a[5]); var n := pt.size()
+			for c in [Vector2.ZERO, Vector2(1, 0), Vector2.ONE, Vector2(0, 1)]: pt.append(at + c * Vector2(a[2], a[3])); uv.append((Vector2(a[0], a[1]) + c * Vector2(a[2], a[3])) / big); co.append(p[2])
+			for q in [0, 1, 2, 0, 2, 3]: ix.append(n + q)
+		var ar := []; ar.resize(Mesh.ARRAY_MAX); ar[Mesh.ARRAY_VERTEX] = pt; ar[Mesh.ARRAY_TEX_UV] = uv; ar[Mesh.ARRAY_COLOR] = co; ar[Mesh.ARRAY_INDEX] = ix
+		var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+		var s := MeshInstance2D.new(); s.mesh = m; s.texture = tex; s.position = ActorSprite.iso(Vector2(x0 + 0.5, y + 0.5)); ground.add_child(s); out.append(s)
+	return out
+
 func build_row(y: int) -> void:
 	if B.t in ["grassland", "snowplains"]: open_row(y); return
 	var D: bool = B.t == "dungeon"; var R := RandomNumberGenerator.new(); R.seed = y * 7919 + last_biome
 	var one := func(a: Array): return a[R.randi() % a.size()]
 	var n: Array = []
+	var lay := []
 	for x in range(-1, WIDE + 2):
 		var id: int = one.call([16, 17, 18, 19] if D else range(16, 32))
 		if R.randf() < (0.2 if D else 0.05): id = R.randi_range(36, 47) if D else R.randi_range(48, 55)
-		var s := tile(id, x, y, ground); var k := 1.0 - 0.28 * int(x <= 0) - 0.4 * int(x >= WIDE); s.self_modulate = Color(k, k, k); n.append(s)
-	var torch := posmod(y, 5) == 0
+		var k := 1.0 - 0.28 * int(x <= 0) - 0.4 * int(x >= WIDE); lay.append([id, x, Color(k, k, k)])
+	n.append_array(strips(lay, y)); var torch := posmod(y, 5) == 0
 	n.append(tile((102 if torch else (one.call([98, 104, 106, 100]) if R.randf() < 0.2 else one.call([64, 68]))) if D else one.call([64, 68, 96, 100, 112]), -1, y, ents))
 	n.append(tile(82 if D else one.call([66, 70]), WIDE + 1, y, ents)); n[-1].self_modulate = Color(0.45, 0.42, 0.5)
 	if torch:
@@ -535,10 +550,11 @@ func open_row(y: int) -> void:
 	var G: bool = B.t == "grassland"; var R := RandomNumberGenerator.new(); R.seed = y * 7919 + last_biome
 	var one := func(a: Array): return a[R.randi() % a.size()]
 	var n: Array = []
+	var lay := []
 	for x in range(-5, WIDE + 4):
 		var path := x >= 2 and x <= 4 and R.randf() < 0.75
-		var s := tile(one.call(range(32, 48) if path else range(16, 32)), x, y, ground); var k := clampf(1.0 - 0.17 * maxf(0, 1 - x) - 0.10 * maxf(0, x - 5), 0.16, 1.0) * (1.0 if G else 0.8); s.self_modulate = Color(k, k, k); n.append(s)
-	var fire := posmod(y, 6) == 0 and scene < 0
+		var id: int = one.call(range(32, 48) if path else range(16, 32)); var k := clampf(1.0 - 0.17 * maxf(0, 1 - x) - 0.10 * maxf(0, x - 5), 0.16, 1.0) * (1.0 if G else 0.8); lay.append([id, x, Color(k, k, k)])
+	n.append_array(strips(lay, y)); var fire := posmod(y, 6) == 0 and scene < 0
 	for x in [-1, -2, -4]: # the edge of the wood
 		if x == -1 and (fire or R.randf() < 0.3): continue
 		if x < -1 and R.randf() < 0.35: continue
@@ -561,7 +577,11 @@ func weather() -> void:
 	air.initial_velocity_min = 18; air.initial_velocity_max = 42 if snow else 30; air.scale_amount_min = 0.8; air.scale_amount_max = 2.2 if snow else 1.7; air.color = Color(0.9, 0.95, 1.0, 0.55) if snow else Color(1.0, 0.55, 0.2, 0.55)
 	add_child(air)
 
+var tight := false # the device does not keep up: fewer extras, until the next start
+var slow := 0.0
 func _process(dt: float) -> void:
+	if not tight and not Core.opts.eco: slow = maxf(0, slow + (dt if dt > 0.027 and dt < 0.2 else -dt * 2)); tight = slow > 6
+	if tight and ActorSprite.soft: ActorSprite.soft = false
 	tm += dt
 	if hold > 0: hold -= dt; dt *= 0.12
 	if scene >= 0: play_act(dt)
@@ -593,7 +613,7 @@ func _process(dt: float) -> void:
 		var ec: float = a.get_meta("echo", 0.0)
 		if ec > 0:
 			a.set_meta("echo", ec - dt)
-			if int(ec / 0.05) != int((ec - dt) / 0.05) and not Core.opts.eco:
+			if int(ec / 0.05) != int((ec - dt) / 0.05) and not Core.opts.eco and not tight:
 				var g := a.echo(Color(Core.EL[Core.HEROES[h].el], 0.4)); top.add_child(g); var tw := g.create_tween(); tw.tween_property(g, "modulate:a", 0.0, 0.25); tw.tween_callback(g.queue_free)
 	for a in foes:
 		if not is_instance_valid(a) or a.has_meta("dead"): continue

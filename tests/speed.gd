@@ -1,0 +1,32 @@
+extends Node
+## What a picture costs the processor in the thick of a fight, part by part. Run it in a tiny window, so that filling pixels hardly counts:
+## godot --rendering-driver opengl3 --resolution 72x157 --disable-vsync res://tests/speed.tscn
+const PARTS := ["alles", "ohne Menue", "ohne Kampf", "sparsam"]
+var game: Node
+var part := 0
+var t := 0.0
+var L: Array = []
+var calls := 0.0
+var last := 0
+var many := 0.0
+func _ready() -> void:
+	Core.persist = false; Core.rng.seed = 7; seed(7); Core.reset_all(); Upd.api = "http://127.0.0.1:9/"; Db.testing = true
+	Core.record = 58; Core.best = 58; Core.stage = 58; Core.party = [0, 1, 4, 5]; Core.goals = 99
+	for i in range(1, 80): Core.heard[i] = true
+	for k in ["fight", "level", "goal", "edda", "tactic", "order", "talent", "forge", "focus", "trips", "gate", "hall", "open", "master"]: Core.seen[k] = 1
+	for h in 6: Core.lvl[h] = 57; Core.spend(h)
+	for i in 60: Core.take(Core.make(2.5))
+	Core.begin(); game = load("res://src/main.tscn").instantiate(); add_child(game); game.enter()
+	Engine.max_fps = 0
+
+func _process(dt: float) -> void:
+	for f in Core.foes: f.max = 1e15; f.hp = 1e15 # the fight never ends, and everybody casts
+	for m in Core.team: m.hp = m.max; for j in 3: m.sk[j] = minf(m.sk[j], 3.0)
+	var now := Time.get_ticks_usec(); t += dt
+	if t > 1.0 and last: L.append((now - last) / 1000.0); calls += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+	last = now
+	if t < 7: return
+	L.sort(); print("TEMPO %-12s Mitte %.2f ms, langsamste 5%% ab %.2f ms, laengstes %.1f ms, Zeichenaufrufe %d, Knoten %d" % [PARTS[part], L[L.size() / 2], L[int(L.size() * 0.95)], L[-1], calls / L.size(), get_tree().get_node_count()])
+	many = maxf(many, calls / L.size()); part += 1; t = 0; L = []; calls = 0; last = 0
+	if part >= PARTS.size(): print("TEMPO ok" if many < 550 else "FEHLER zu viele Zeichenaufrufe"); get_tree().quit(); return
+	game.hud.visible = part != 1; game.stage.visible = part != 2; Core.opts.eco = part == 3; game.comfort(); Engine.max_fps = 0

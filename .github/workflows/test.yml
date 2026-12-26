@@ -21,6 +21,8 @@ jobs:
         run: GFX=--headless LIMIT=200 tools/run.sh balance hours=4 seed=1
       - name: Oberfläche, zufällige Berührungen auf Englisch
         run: GFX="--rendering-driver opengl3 --audio-driver Dummy --resolution 270x480 --fixed-fps 10" LIMIT=400 xvfb-run -a -s "-screen 0 720x1280x24" tools/run.sh play state=late lang=en monkey=1 time=90 every=999
+      - name: Zeichenaufwand im dichten Kampf
+        run: GFX="--rendering-driver opengl3 --audio-driver Dummy --resolution 72x157 --disable-vsync" LIMIT=120 xvfb-run -a -s "-screen 0 720x1280x24" tools/run.sh speed
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 20

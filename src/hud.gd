@@ -33,7 +33,9 @@ var guide: Guide
 var juice: Juice
 var spots := {} # name -> rectangle, for the guide
 var rise := 0.0 # 0 = only the picture, 1 = the panel is up
-var step := 0.0
+var step := 0.0 # time since the last picture
+var drawn := true
+var odd := false
 var page_was := ""
 var page_t := 9.0
 var over_was := ""
@@ -91,14 +93,15 @@ func _process(dt: float) -> void:
 		var sa := DisplayServer.get_display_safe_area(); var win := DisplayServer.window_get_size()
 		if win.x > 0: inset = Vector4(0, sa.position.y, 0, maxi(0, win.y - sa.end.y)) * (size.x / win.x)
 	y0 = size.y - inset.w - 740
-	rise = move_toward(rise, 0.0 if over and over.k in ["title", "intro"] else 1.0, dt * 1.5); y0 = lerpf(size.y + 16, y0, ease(rise, -2.4)); step = dt
+	rise = move_toward(rise, 0.0 if over and over.k in ["title", "intro"] else 1.0, dt * 1.5); y0 = lerpf(size.y + 16, y0, ease(rise, -2.4)); step = dt + (0.0 if drawn else step); drawn = false
 	var k := "%s %d %d %d" % [tab, page, road, more]; if k != page_was: from_right = 1.0 if place_of(k) > place_of(page_was) else -1.0; page_was = k; page_t = 0
 	if tab != tab_was: tab_was = tab; tab_t = 0
 	tab_t += dt
 	k = over.get("k", ""); if k != over_was: over_was = k; over_t = 0
 	page_t += dt; over_t += dt; tap_t -= dt; gold_shown = Core.gold if absf(Core.gold - gold_shown) < 1 or Core.gold < gold_shown * 0.5 else lerpf(gold_shown, Core.gold, minf(1, dt * 9))
 	var n := range(12).filter(Core.feat_ready).size(); if n > feats_were and rise == 1: note("Neuer Erfolg! Hol ihn unter Reisen ab.", GOLD)
-	feats_were = n; queue_redraw()
+	feats_were = n; odd = not odd # every other picture is enough while nothing moves
+	if odd or hot.is_empty() or tap_t > -0.1 or page_t < 0.35 or over_t < 0.35 or tab_t < 0.4 or flash > 0 or rise < 1 or held_t >= 0: queue_redraw()
 
 func place_of(k: String) -> int: # pages lie side by side
 	var p := k.split(" "); return 0 if p.size() < 4 else NAV.map(func(n): return n[0]).find(p[0]) * 100 + p[1].to_int() + p[2].to_int() + p[3].to_int()
@@ -194,7 +197,7 @@ func item_tile(r: Rect2, it, empty := "") -> void:
 	if it.leg != "" or it.get("set", "") != "": draw_circle(Vector2(r.end.x - 11, r.position.y + 11), 5, c if it.leg != "" else GOOD)
 
 func _draw() -> void:
-	hot = []; spots = {}; guide.current()
+	drawn = true; hot = []; spots = {}; guide.current()
 	draw_rect(Rect2(Vector2.ZERO, Vector2(size.x, y0)), Color(0, 0, 0, game.stage.fade)); draw_texture_rect(Ui.t("vignette"), Rect2(0, 0, size.x, y0 + 30), false)
 	if rise > 0:
 		if rise > 0.6: draw_top(); guide.strip()

@@ -24,13 +24,15 @@ static func make(m: String, at: Vector2, l: float, c: Color) -> Spark:
 	s.material = unshaded if m in ["text", "warn", "cone"] else additive
 	return s
 
+var still := false
 func _process(dt: float) -> void:
 	age += dt
 	if age >= life:
 		if on_end.is_valid(): on_end.call()
 		queue_free()
 	elif mode == "text": position.y -= dt * (70 * (1 - age / life))
-	queue_redraw()
+	if mode in ["scorch", "frost"]: modulate.a = 1 - age / life; if age > life * 0.13 and still: return # it lies there and only fades
+	still = age > life * 0.13; queue_redraw()
 
 func ellipse(rad: float, n := 40) -> PackedVector2Array:
 	var p := PackedVector2Array()
@@ -53,8 +55,10 @@ func _draw() -> void:
 			var d := pts[0]; var n := d.orthogonal().normalized() * 74 * r; var far := d * 1.25
 			draw_colored_polygon([Vector2.ZERO, far - n, far + n], Color(col, 0.16)); draw_colored_polygon([Vector2.ZERO, (far - n) * k, (far + n) * k], Color(col, 0.26)); draw_polyline([far - n, Vector2.ZERO, far + n], Color(col, 0.85), 2.0, true)
 		"gather": # strength runs together in somebody
+			var l := PackedVector2Array(); var lc := PackedColorArray()
 			for i in 26:
-				var f := fmod(i * 0.618 + age * (0.7 + k * 1.3), 1.0); var w := i * 2.4 + f * 1.6; var q := Vector2(cos(w), sin(w) * 0.8) * 86 * r * (1 - f); draw_line(q, q * (1.12 + 0.12 * k), Color(col, f * (0.35 + 0.65 * k)), 2.4)
+				var f := fmod(i * 0.618 + age * (0.7 + k * 1.3), 1.0); var w := i * 2.4 + f * 1.6; var q := Vector2(cos(w), sin(w) * 0.8) * 86 * r * (1 - f); l.append(q); l.append(q * (1.12 + 0.12 * k)); lc.append(Color(col, f * (0.35 + 0.65 * k)))
+			draw_multiline_colors(l, lc, 2.4)
 			for i in 3: draw_circle(Vector2.ZERO, (5 + 7 * i) * r * (0.3 + k) * (1 + 0.12 * sin(age * 22)), Color(col, 0.2 * k))
 		"thread": # life is drawn out: from pts to here
 			for p in pts:
@@ -100,14 +104,14 @@ func _draw() -> void:
 			for i in 9: var a := i * 2.1 + position.x; draw_circle(Vector2(cos(a) * 16 * r * (0.5 + k) + sin(k * 5 + i) * 4, sin(a) * 7 * r - k * (26 + 7 * i)), (3.4 - 0.2 * i) * (1 - k) + 0.4, Color(col, (1 - k) * 0.7))
 		"comet": # falls out of the sky, tail first thin then wide
 			var q := pts[0].lerp(pts[1], k * k); var b := pts[0].lerp(pts[1], maxf(0, k * k - 0.45)); var n := (pts[1] - pts[0]).orthogonal().normalized() * 9 * r
-			draw_polygon([b, q + n, q - n], [Color(col, 0), Color(col, 0.75), Color(col, 0.75)]); draw_polygon([b.lerp(q, 0.4), q + n * 0.45, q - n * 0.45], [Color(1, 1, 1, 0), Color(1, 1, 0.8, 0.9), Color(1, 1, 0.8, 0.9)])
+			if q.distance_to(b) > 3: draw_polygon([b, q + n, q - n], [Color(col, 0), Color(col, 0.75), Color(col, 0.75)]); draw_polygon([b.lerp(q, 0.4), q + n * 0.45, q - n * 0.45], [Color(1, 1, 1, 0), Color(1, 1, 0.8, 0.9), Color(1, 1, 0.8, 0.9)])
 			draw_circle(q, 9 * r, Color(col, 0.9)); draw_circle(q, 5 * r, Color(1, 1, 0.85))
 		"scorch", "frost": # what stays on the ground for a while
-			var e := minf(1, k * 9); var f := 1 - k; disc(r * e, Color(col, 0.22 * f)); disc(r * e * 0.6, Color(col, 0.2 * f))
+			var e := minf(1, k * 9); disc(r * e, Color(col, 0.22)); disc(r * e * 0.6, Color(col, 0.2)); var l := PackedVector2Array() # all cracks in one call
 			for i in 9:
-				var w := i * TAU / 9 + position.x * 0.37; var p := PackedVector2Array([Vector2.ZERO])
-				for j in 3: p.append(ActorSprite.iso(Vector2.from_angle(w + sin(position.y + i * 3.1 + j * 2.0) * 0.3) * r * e * (0.4 + 0.3 * j) * (0.75 + 0.25 * sin(i * 5.0))))
-				draw_polyline(p, Color(col.lerp(Color.WHITE, 0.4 * f), 0.75 * f), 1.6, true)
+				var w := i * TAU / 9 + position.x * 0.37; var q := Vector2.ZERO
+				for j in 3: var p := ActorSprite.iso(Vector2.from_angle(w + sin(position.y + i * 3.1 + j * 2.0) * 0.3) * r * e * (0.4 + 0.3 * j) * (0.75 + 0.25 * sin(i * 5.0))); l.append(q); l.append(p); q = p
+			draw_multiline(l, Color(col.lerp(Color.WHITE, 0.3), 0.75), 2.0)
 		"beam": # light from above, like a blade
 			var w := 13 * r * sin(PI * minf(0.97, 0.12 + k * 0.88)); var top := Vector2(0, -330); var a := 1 - k * k
 			draw_polygon([top + Vector2(-w * 0.4, 0), top + Vector2(w * 0.4, 0), Vector2(w, -8), Vector2(0, 5), Vector2(-w, -8)], [Color(col, 0), Color(col, 0), Color(col, 0.6 * a), Color(col, 0.8 * a), Color(col, 0.6 * a)])
@@ -128,8 +132,10 @@ func _draw() -> void:
 		"rays": # a crown of light behind somebody
 			for i in 10: var d := Vector2.from_angle(i * TAU / 10 + age * 0.5); var n := d.orthogonal() * 3.2; var l := (34 + 10 * (i % 2)) * r * minf(1, k * 5); draw_polygon([n, d * l, -n], [Color(col, 0.5 * (1 - k)), Color(col, 0), Color(col, 0.5 * (1 - k))])
 		"flakes": # driven snow
+			var l := PackedVector2Array(); var lc := PackedColorArray()
 			for i in 34:
-				var f := fmod(i * 0.618 + age * (0.9 + 0.3 * sin(i)), 1.0); var w := i * 2.4 + age * 5; var q := Vector2(cos(w) * 92 * (0.25 + 0.75 * fmod(i * 0.37, 1.0)), sin(w) * 38 * (0.25 + 0.75 * fmod(i * 0.37, 1.0)) - 80 * (1 - f)) * r; var v := Vector2(-sin(w) * 9, cos(w) * 4 + 5); draw_line(q, q - v, Color(col, minf(1, minf(k * 6, (1 - k) * 4)) * sin(PI * f) * 0.9), 2.0)
+				var f := fmod(i * 0.618 + age * (0.9 + 0.3 * sin(i)), 1.0); var w := i * 2.4 + age * 5; var q := Vector2(cos(w) * 92 * (0.25 + 0.75 * fmod(i * 0.37, 1.0)), sin(w) * 38 * (0.25 + 0.75 * fmod(i * 0.37, 1.0)) - 80 * (1 - f)) * r; var v := Vector2(-sin(w) * 9, cos(w) * 4 + 5); l.append(q); l.append(q - v); lc.append(Color(col, minf(1, minf(k * 6, (1 - k) * 4)) * sin(PI * f) * 0.9))
+			draw_multiline_colors(l, lc, 2.0)
 		"text":
 			var fs := 26 if big else 18
 			var sc := 1.0 + (0.7 if big else 0.5) * maxf(0, 1 - age * 7)
