@@ -7,6 +7,8 @@
 - [x] 0.8 Neue Figurenbewegung, Treffer im Takt der Waffe, Auftritt der Wächter, Befehl „Wächter steht offen“
 - [x] 0.8.1 bis 0.8.9 Eigene Wirkung für jede Fähigkeit, Schläge und zweite Phase der Wächter, eigene Kampfweise je Gegnerart, seltene Funde, lebendige Menüs, halbierter Zeichenaufwand, gemessener Ton, besserer Einstieg
 - [x] 0.9 Begegnungen unterwegs mit zwei Möglichkeiten, der Segen
-- [ ] 0.9.x Test auf echten Geräten (Leistung, Akku, Lesbarkeit, Installation eines Updates); Spieltempo über mehrere Tage mit echten Spielern abstimmen, Musik nach Rückmeldung überarbeiten
-- [ ] 0.9.x Play Store (AAB, ohne eigenen Updater) und iOS über TestFlight; Lizenzfrage CC-BY-SA im App Store klären
+- [x] 0.9.1 Sechs Waffen, die eine Fähigkeit verändern, und die Sammlung
+- [x] 0.10 Werkstatt: Präfixe und Suffixe in fünf Rängen, 13 Steine, Werkbank, Schutz einer Seite, Verderben
+- [ ] 0.10.x Test auf echten Geräten (Leistung, Akku, Lesbarkeit, Installation eines Updates); Spieltempo über mehrere Tage mit echten Spielern abstimmen, Musik nach Rückmeldung überarbeiten
+- [ ] 0.10.x Play Store (AAB, ohne eigenen Updater) und iOS über TestFlight; Lizenzfrage CC-BY-SA im App Store klären
 - [ ] 1.0 Nur noch Fehlerbehebung, Texte und Bilder für die Läden

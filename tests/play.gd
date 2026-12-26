@@ -100,6 +100,11 @@ func _process(dt: float) -> void:
 				"nimm": Core.choose(1)
 				"gut": Core.choose(0)
 				"legends": H.over = {k = "legends"}; for k in ["echo", "leech", "beben", "komet", "sturm"]: Core.tally["leg_" + k] = 1 + k.length() % 3
+				"craft", "bench", "smith", "herz", "ring": # the workshop with some of every stone
+					for k in Core.STONES: Core.stones[k] = 7 + k.length()
+					H.craft.open(Core.worn[0][2 if w == "ring" else 0], 0); H.craft.tab = {ring = 1, craft = 0, bench = 1, smith = 2, herz = 0}[w]
+					if w == "herz": H.craft.pick = "herz"; H.craft.sure = true
+				"apply": H.over = {k = "craft"}; H.craft.before = H.craft.it.af.duplicate(); H.craft.done(Core.use_stone(H.craft.pick, H.craft.it))
 				"heirs": # everybody carries his own, among foes that do not fall
 					for h in 6: var it: Dictionary = Core.worn[h][0]; it.r = 4; it.leg = Core.HEIR[h]; it.set = ""; it.n = Core.WARES[0][h][2] + " " + Core.LEGEND[it.leg][0]
 					for f in Core.foes: f.max = 1e15; f.hp = 1e15

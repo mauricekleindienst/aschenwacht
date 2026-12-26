@@ -32,6 +32,7 @@ var flash := 0.0
 var finds := [] # rare finds waiting to be shown
 var find_t := 0.0
 var guide: Guide
+var craft: Craft
 var juice: Juice
 var spots := {} # name -> rectangle, for the guide
 var rise := 0.0 # 0 = only the picture, 1 = the panel is up
@@ -56,7 +57,7 @@ const TAP := 0.24
 const OPENS := {trips = 5, ash = 20} # floor from which a tab is there
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; guide = Guide.new(self); gold_shown = Core.gold; juice = Juice.new(); add_child(juice)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; guide = Guide.new(self); craft = Craft.new(self); gold_shown = Core.gold; juice = Juice.new(); add_child(juice)
 
 func banner(a: String, b: String, c := GOLD) -> void:
 	if ban[3] < 2.2: bans.append([a, b, c, 0.0]); bans = bans.slice(-3) # one after the other
@@ -222,6 +223,7 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.66 * minf(1, over_t * 7))); var z := 1 - 0.07 * pow(maxf(0, 1 - over_t / 0.15), 2); lay(size / 2 * (1 - z), z)
 	call("card_" + over.k); lay()
 
+func card_craft() -> void: craft.draw(step)
 func card_title() -> void: guide.title()
 func card_intro() -> void: guide.prologue(step)
 func card_path() -> void: guide.path()
@@ -456,6 +458,7 @@ func head(a: String, b: String) -> void:
 
 func draw_loot() -> void:
 	head("Beute", "Zahl links: Gegenstandsstufe. Punkt oben: legendär, in Grün Teil eines Sets. Tippe auf ein Stück für mehr.")
+	var wr := Rect2(size.x - 18 - 212 - 178, y0 + 11, 170, 42); chip(wr, "Werkstatt", Core.stones.values().any(func(n): return n > 0), func(): craft.open()); mark("craft", wr)
 	chip(Rect2(size.x - 18 - 212, y0 + 11, 212, 42), Db.t("Sammlung %d/%d") % [Core.legends(), Core.LEGEND.size()], Core.legends() > 0, func(): over = {k = "legends"})
 	var w := (size.x - 36) / 8
 	for i in Core.BAG + 2:
@@ -726,8 +729,10 @@ func card_item() -> void:
 	var h: int = over.h if worn else (it.h if it.s < 2 else maxi(0, Core.wearer(it))); if over.has("who"): h = over.who
 	var old = Core.worn[h][it.s] if not worn else null; var rows: int = maxi(it.af.size(), old.af.size() if old != null else 0) + (3 if it.leg != "" or old != null and old.leg != "" else 0)
 	if it.get("set", "") != "" or old != null and old.get("set", "") != "": rows += 3 if worn else 5
-	var r := card((302 if worn else 340) + 29 * rows + (84 if it.s == 2 and not worn else 0), Db.item_name(it), Core.RARITY[it.r][1])
+	var r := card((376 if worn else 414) + 29 * rows + (84 if it.s == 2 and not worn else 0), Db.item_name(it), Core.RARITY[it.r][1])
 	label(Vector2(size.x / 2, r.position.y + 82), Db.t("%s, %s%s, Stufe %d%s") % [Db.t(Core.RARITY[it.r][0]), Db.t(Core.SLOTS[it.s]), Db.t(" für %s") % Core.HEROES[it.h].n if it.s < 2 else "", it.il, Db.t(", geschmiedet +%d") % it.up if it.up else ""], 20, DIM, Db.font_text, 1, r.size.x - 40)
+	var low := r.end.y - 74; var piece: Dictionary = it
+	button(Rect2(r.position.x + 24, r.end.y - 86, r.size.x - 48, 62), "Werkstatt", true, func(): craft.open(piece, h))
 	var half := r.size.x / 2 if not worn else r.size.x
 	for c in (1 if worn else 2):
 		var q = it if c == 0 else old; var x := r.position.x + 28 + c * half; var y := r.position.y + 118
@@ -736,11 +741,11 @@ func card_item() -> void:
 		y += 32
 		for l in item_lines(q, h): y += para(Vector2(x, y), half - 48, l[0], 21, l[1], 3) + 5
 	if not worn:
-		var d := Core.worth(it) / maxf(1.0, Core.worth(old)) - 1; label(Vector2(size.x / 2, r.end.y - (206 if it.s == 2 else 122)), Db.t("%s%d%% gegenüber jetzt") % ["+" if d >= 0 else "", roundi(d * 100)], 24, GOOD if d >= 0 else Color("ff8a7a"), Db.font_text, 1)
+		var d := Core.worth(it) / maxf(1.0, Core.worth(old)) - 1; label(Vector2(size.x / 2, low - (206 if it.s == 2 else 122)), Db.t("%s%d%% gegenüber jetzt") % ["+" if d >= 0 else "", roundi(d * 100)], 24, GOOD if d >= 0 else Color("ff8a7a"), Db.font_text, 1)
 		if it.s == 2: # rings fit everybody
-			for i in 6: if Core.known(i): var c := Vector2(size.x / 2 + (i - 2.5) * 84, r.end.y - 142); face(Rect2(c - Vector2(30, 32), Vector2(60, 64)), i, i == h); area(Rect2(c - Vector2(40, 34), Vector2(80, 68)), func(): over.who = i)
-		button(Rect2(r.position.x + 24, r.end.y - 96, 262, 70), "Anlegen", true, func(): if Core.wear(it, h): Snd.play("inventory_metal"); over = {})
-		button(Rect2(r.end.x - 286, r.end.y - 96, 262, 70), "Zerlegen", true, func(): if Core.salvage(it): Snd.play("inventory_metal"); over = {}, Db.t("+%d Splitter") % [1, 2, 5, 14, 40][it.r])
+			for i in 6: if Core.known(i): var c := Vector2(size.x / 2 + (i - 2.5) * 84, low - 142); face(Rect2(c - Vector2(30, 32), Vector2(60, 64)), i, i == h); area(Rect2(c - Vector2(40, 34), Vector2(80, 68)), func(): over.who = i)
+		button(Rect2(r.position.x + 24, low - 96, 262, 70), "Anlegen", true, func(): if Core.wear(it, h): Snd.play("inventory_metal"); over = {})
+		button(Rect2(r.end.x - 286, low - 96, 262, 70), "Zerlegen", true, func(): if Core.salvage(it): Snd.play("inventory_metal"); over = {}, Db.t("+%d Splitter") % [1, 2, 5, 14, 40][it.r])
 	else:
 		var full: bool = it.up >= 10; var can: bool = not full and Core.gold >= Core.upgrade_gold(it) and Core.shards >= Core.upgrade_shards(it)
-		button(Rect2(r.position.x + 24, r.end.y - 100, r.size.x - 48, 76), "Voll geschmiedet" if full else Db.t("Schmieden auf +%d") % (it.up + 1), can, func(): if Core.upgrade(it): Snd.play("inventory_metal"); cheer(Color("ffb45a"), 22), "" if full else Db.t("%s Gold, %d Splitter") % [Core.short(Core.upgrade_gold(it)), Core.upgrade_shards(it)], true)
+		button(Rect2(r.position.x + 24, low - 100, r.size.x - 48, 76), "Voll geschmiedet" if full else Db.t("Schmieden auf +%d") % (it.up + 1), can, func(): if Core.upgrade(it): Snd.play("inventory_metal"); cheer(Color("ffb45a"), 22), "" if full else Db.t("%s Gold, %d Splitter") % [Core.short(Core.upgrade_gold(it)), Core.upgrade_shards(it)], true)

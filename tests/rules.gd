@@ -107,6 +107,29 @@ func _ready() -> void:
 	Core.reset_all(); Core.begin(); Core.walk = 0; Core.rng.seed = 3 # the first foe leaves a blade, the fifth something to wear
 	for i in 5: Core.foes = [Core.foe("skeleton", 1.0, 1.0, 1.9, false)]; Core.hurt(0, 1e9, null, "stahl"); if i == 0: ok(Core.worn[0][0] != null and Core.worn[0][0].r == 1, "erste Klinge")
 	ok(Core.worn[0][1] != null, "erste Ruestung")
+	# the workshop: no stone may break the rules of a_w piece, whatever the order
+	setup(60, 60); Core.record = 60; Core.best = 60; var bad_w := ""; var outs_w := {}
+	for n_w in 400:
+		var it_w := Core.make([1.0, 30.0][n_w % 2], 1 + n_w % 80); Core.bag = [it_w]
+		for q_w in 25:
+			for k_w in Core.STONES: Core.stones[k_w] = 9
+			var k_w: String = Core.STONES.keys()[Core.rng.randi() % Core.STONES.size()]; var was_w := it_w.duplicate(true); var why_w := Core.refuses(k_w, it_w)
+			if k_w == "herz" and q_w < 22: continue
+			if q_w % 6 == 5: Core.hold_side(it_w, ["pre", "suf"][Core.rng.randi() % 2]); was_w = it_w.duplicate(true); why_w = Core.refuses(k_w, it_w)
+			if q_w % 7 == 6: Core.bench(it_w, Core.AFFIX.keys()[Core.rng.randi() % Core.AFFIX.size()]); was_w = it_w.duplicate(true); why_w = Core.refuses(k_w, it_w)
+			var out_w := Core.use_stone(k_w, it_w); outs_w[k_w + out_w] = 1
+			if (out_w == "") != (why_w != "") or out_w == "" and it_w != was_w: bad_w = "%s abgelehnt %s" % [k_w, why_w]
+			if not it_w.get("sealed", false) and (it_w.af.size() > Core.ROOM[it_w.r] or maxi(Core.side(it_w, 0), Core.side(it_w, 1)) > ceili(Core.ROOM[it_w.r] / 2.0)): bad_w = "%s zu voll %s" % [k_w, it_w]
+			for a_w in it_w.af: if not Core.fits(it_w, a_w) or it_w.af[a_w] <= 0: bad_w = "%s passt nicht %s" % [k_w, it_w]
+			if out_w != "" and was_w.get("hold", "") != "" and k_w in ["wirr", "tilg", "kraft", "leben", "eile", "schaerfe"]: for a_w in was_w.af: if Core.held(was_w, a_w) and it_w.af.get(a_w) != was_w.af[a_w]: bad_w = "%s nahm Geschuetztes %s" % [k_w, a_w]
+			if out_w != "" and k_w == "richt": for a_w in it_w.af: if Core.tier(a_w, it_w.af[a_w]) != Core.tier(a_w, was_w.af[a_w]): bad_w = "Richtstein aenderte den Rang"
+		if Core.read(JSON.stringify(Core.pack(), "", false, true)).is_empty(): bad_w = "Spielstand %s" % it_w
+		if bad_w: break
+	ok(bad_w == "", "Werkstatt: " + bad_w); ok(outs_w.has("herzmehr") and outs_w.has("herzstark") and outs_w.has("herzmacht") and outs_w.has("herzwirr") and outs_w.has("herznichts"), "Aschenherz kennt fuenf Ausgaenge: %s" % [outs_w.keys()])
+	var pet_w := Core.make_rare(2); pet_w.il = 20; pet_w.up = 3; Core.bag = [pet_w]; Core.gold = 1e30; Core.shards = 100000; var w0_w := Core.worth(pet_w); ok(Core.raise(pet_w) and pet_w.il == Core.best and pet_w.up == 3 and Core.worth(pet_w) > w0_w * 2 and not Core.raise(pet_w), "Stueck auf Ebene bringen")
+	pet_w.s = 0; pet_w.h = 0; pet_w.set = ""; Core.worn[0][0] = pet_w; Core.bag = []; Core.opts.auto = true; var rich_w := Core.make_rare(4); rich_w.s = 0; rich_w.h = 0; rich_w.il = 90; Core.take(rich_w); ok(Core.worn[0][0] == pet_w and rich_w in Core.bag, "Bearbeitetes bleibt angelegt")
+	rich_w = Core.make_rare(2); rich_w.s = 0; rich_w.h = 0; rich_w.il = 95; Core.take(rich_w); ok(Core.worn[0][0] == pet_w and pet_w.il == 95 and not rich_w in Core.bag, "tiefere Funde lassen Bearbeitetes wachsen")
+	Core.stones = {}; ok(Core.use_stone("wirr", pet_w) == "" and not Core.bench(pet_w, "gold"), "ohne Steine nichts")
 	# heirlooms change a skill, and what was found counts for ever
 	var blow := func(h: int, j: int, on: bool, times := 1) -> Array:
 		setup(25, 60, [h, 0 if h else 1]); Core.walk = 0; Core.rng.seed = 5; Core.foes = []; for i in 5: Core.foes.append(Core.foe("skeleton", 1e6, 1.0, 1.9, false))

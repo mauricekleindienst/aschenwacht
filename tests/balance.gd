@@ -1,7 +1,20 @@
 extends Node
 ## The game played by a sensible person, without pictures. args: hours=, seed=, loops=<look at the game every n seconds>
+func work() -> void: # a player who uses every stone with some sense
+	for it in Core.bag.duplicate():
+		var h := Core.wearer(it)
+		if h >= 0 and Core.worth(it) > Core.worth(Core.worn[h][it.s]) * 1.15: Core.wear(it, h)
+	for h in Core.party: for it in Core.worn[h]:
+		if it == null: continue
+		if Core.best - it.il >= 6: Core.raise(it)
+		for k in ["funke", "krone", "laeuter", "fuege"]: Core.use_stone(k, it)
+		for n in 6:
+			if it.af.values().size() and it.af.keys().filter(func(a): return Core.tier(a, it.af[a]) <= 3 and not a in ["gold", "xp", "heal"]).size() >= Core.ROOM[it.r] - 1: Core.use_stone("richt", it); break
+			for k in ["wandel", "wirr", "kraft", "schaerfe", "eile", "leben"]: if Core.use_stone(k, it) != "": break
+		if it.s == 0 and it.get("bench", "") == "": Core.bench(it, "atk")
+
 func _ready() -> void:
-	var hours := 6.0; var look := 45.0; var lazy := false; Core.rng.seed = 5
+	var hours := 6.0; var look := 45.0; var lazy := false; var craft := false; Core.rng.seed = 5
 	for s in OS.get_cmdline_user_args():
 		var v := float(s.get_slice("=", 1))
 		match s.get_slice("=", 0):
@@ -9,6 +22,7 @@ func _ready() -> void:
 			"seed": Core.rng.seed = int(v)
 			"look": look = v
 			"lazy": lazy = v > 0
+			"craft": craft = v > 0
 			"hp", "atk", "boss", "early", "bite": Core.tune[s.get_slice("=", 0)] = v
 	Core.persist = false; Core.quiet = true; Core.reset_all()
 	var t := 0.0; var next := 0.0; var last := 1; var last_t := 0.0; var run_t := 0.0; var mark := {}; var wipes := 0; var was := true; var leg := 0; var walls := {}
@@ -22,6 +36,7 @@ func _ready() -> void:
 			if Core.read(JSON.stringify(Core.pack(), "", false, true)).is_empty(): print("FEHLER Spielstand nicht lesbar nach %.0f s: " % t, Core.pack()); get_tree().quit(1); return
 			if not lazy: # the lazy player only watches
 				for h in 6: Core.spend(h)
+				if craft: work()
 				Core.forge_all(); Core.claim_goals()
 			for i in 3: if i < Core.tasks.size(): Core.claim(i)
 			if Core.best > last: last = Core.best; last_t = t
@@ -34,4 +49,4 @@ func _ready() -> void:
 					got = false
 					for k in ["kraft", "herz", "xp", "pfad", "gold", "fund", "gut"]: if Core.buy_boon(k): got = true
 	for h in 6: for it in Core.worn[h]: if it != null and it.leg != "": leg += 1
-	print("Niederlagen bis zum Waechter: ", walls); print("BALANCE ok: Rekord %d, Neuanfaenge %d, Niederlagen %d, Legendaere getragen %d" % [Core.record, Core.runs, wipes, leg]); get_tree().quit()
+	print("Niederlagen bis zum Waechter: ", walls); print("BALANCE ok: Rekord %d, Neuanfaenge %d, Niederlagen %d, Legendaere getragen %d, Steine %d, bearbeitet %d, nachgezogen %d" % [Core.record, Core.runs, wipes, leg, Core.done("stone"), Core.done("craft"), Core.done("raise")]); get_tree().quit()
