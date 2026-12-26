@@ -211,7 +211,7 @@ func bench(b: Rect2) -> void:
 		before = it.af.duplicate(); if Core.bench(it, wish): done("neu"), why)
 
 func forge(b: Rect2) -> void:
-	var y := b.position.y; var full: bool = it.up >= 10
+	var y := b.position.y; var full: bool = it.up >= Core.top_up()
 	h.button(Rect2(b.position.x, y, b.size.x, 76), "Voll geschmiedet" if full else Db.t("Schmieden auf +%d") % (it.up + 1), not full and Core.gold >= Core.upgrade_gold(it) and Core.shards >= Core.upgrade_shards(it), func(): if Core.upgrade(it): Snd.play("inventory_metal"); h.cheer(Color("ffb45a"), 22), "" if full else Db.t("%s Gold, %d Splitter") % [Core.short(Core.upgrade_gold(it)), Core.upgrade_shards(it)], true)
 	h.para(Vector2(b.position.x, y + 104), b.size.x, "Jeder Schlag macht den Grundwert 8% stärker.", 19, Hud.DIM, 1); y += 134
 	var deep: bool = it.il >= Core.best

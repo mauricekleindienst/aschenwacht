@@ -1278,3 +1278,55 @@ Kronen der Herrscher|Crowns of the lords
 %d× gefunden|Found %d×
 Trägt nur: %s|Carried only by: %s
 Nur für %s|Only for %s
+Großer Amboss|Great Anvil
+Schmieden bis +%d|Forge up to +%d
+Übungsplatz|Training Yard
+Wer nicht kämpft, lernt %d%% mit|Those not fighting learn %d%%
+Stall|Stable
+Reisen dauern %d%% kürzer|Journeys take %d%% less time
+Steinbruch|Quarry
+%d%% Chance auf einen zweiten Stein|%d%% chance of a second stone
+Wachturm|Watchtower
+Begegnungen und Schatzträger %d%% häufiger|Encounters and treasure bearers %d%% more often
+Vorratskeller|Storage Cellar
+Beute ohne euch hält länger: +%d Std|Loot while away lasts longer: +%d h
+Tasche|Bag
+Händler|Trader
+Lager|Camp
+Ware|Goods
+Sechs Dinge, alle für Gold. Neue bringt Skrit nach vier Stunden und nach jedem neu besiegten Wächter.|Six things, all for gold. Skrit brings new ones after four hours and after every guardian you beat for the first time.
+Glücksgriff|Lucky Dip
+Ihr wählt, was es ist und für wen. Wie gut es ist, zeigt sich erst danach. Auch Legendäres ist dabei.|You choose what it is and for whom. How good it is only shows afterwards. Even legendaries are among them.
+Ausbauen|Building
+Was ihr hier baut, bleibt für immer, auch nach dem Aschetor.|What you build here stays forever, even after the Gate of Ash.
+Preise|Prices
+Jede Stufe kostet so viel, wie Gegner in einer bestimmten Tiefe fallen lassen. Wartet ihr, bis ihr tiefer seid, wird sie leicht.|Each level costs what foes at a certain depth drop. Wait until you are deeper and it becomes easy.
+Ein Händler! Er verkauft Steine, Splitter und Ausrüstung für Gold.|A trader! He sells stones, shards and gear for gold.
+Euer Lager kann wachsen. Was ihr mit Gold baut, bleibt auch nach dem Aschetor.|Your camp can grow. What you build with gold stays even after the Gate of Ash.
+Alles ehrlich gefunden. Fast alles.|All honestly found. Almost all.
+Gold ist schwer. Gebt es mir.|Gold is heavy. Give it to me.
+Für euch mache ich einen Preis!|For you I make a price!
+Aus der Tiefe, noch warm.|From the deep, still warm.
+Fragt nicht, wem das gehörte.|Do not ask whose it was.
+ab Ebene %d|from floor %d
+Karte|Map
+Skrit, ein Goblin mit einem großen Sack, verkauft Steine, Splitter und Ausrüstung für Gold.|Skrit, a goblin with a big sack, sells stones, shards and gear for gold.
+Skrit, Händler|Skrit, Trader
+Neue Ware in %s|New goods in %s
+Neue Ware|New goods
+Verkauft|Sold
+Was es ist, wisst ihr. Wie gut, zeigt sich.|You know what it is. How good, you will see.
+Für die Schmiede und die Werkstatt.|For the forge and the workshop.
+Öffnet das Labyrinth.|Opens the labyrinth.
+Führt an einen Ort jenseits des Abstiegs.|Leads to a place beyond the descent.
+Zurück|Back
+Kaufen|Buy
+Davon habt ihr genug|You have enough of these
+Baut mit Gold ein Lager aus. Was dort steht, bleibt für immer, auch nach dem Aschetor.|Build up a camp with gold. What stands there stays forever, even after the Gate of Ash.
+Fertig gebaut|Fully built
+Bauen|Build
+Dafür fehlt Gold.|Not enough gold.
+%d× %s|%d× %s
+%s Gold|%s gold
+Dann: %s|Then: %s
+Rune: %s|Rune: %s

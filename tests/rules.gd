@@ -302,4 +302,24 @@ func _ready() -> void:
 		if not Core.trek: break
 		Core.tick()
 	ok(Core.trophies[2] == 0 and Core.frags[2] == 2 and Core.stage == 68, "Herrscher verloren: %s" % str(Core.frags)); Core.reset_all(); Core.quiet = false
+	# gold: the trader and the camp
+	Core.reset_all(); Core.quiet = true; Core.gold = 1e30; ok(not Core.shop_open() and not Core.build(0) and Core.try_luck(0, 0).is_empty(), "Haendler und Lager erst spaeter")
+	setup(65, 60); Core.shards = 0; ok(Core.shop_open() and Core.shop.goods.size() == 6, "sechs Waren")
+	for n_g in 60: # every kind of good, bought once and only once
+		Core.stock(); Core.keys = 0; Core.gold = 0.0; ok(not Core.buy(0), "ohne Gold nichts"); Core.gold = 1e30
+		var sh_g := Core.read(JSON.stringify(Core.pack(), "", false, true)); if n_g < 8: ok(not sh_g.is_empty() and Core.apply(sh_g) >= 0 and Core.shop.goods.size() == 6, "Haendler gespeichert"); Core.gold = 1e30
+		for i_g in 6:
+			var g0_g: Dictionary = Core.shop.goods[i_g].duplicate(); var h0_g := [Core.stones.duplicate(), Core.shards, Core.runes.duplicate(), Core.keys, Core.maps.size()]; ok(Core.buy(i_g) and not Core.buy(i_g), "einmal kaufen " + g0_g.k)
+			ok(g0_g.k == "gear" or h0_g != [Core.stones, Core.shards, Core.runes, Core.keys, Core.maps.size()], "Ware kommt an: " + g0_g.k)
+		Core.maps = []
+	var again1 := Core.again_cost(); Core.gold = 1e30; ok(Core.restock() and Core.again_cost() > again1 * 1.6 and not Core.shop.goods[0].sold, "neue Ware wird teurer")
+	for s_g in 3: var l_g := Core.try_luck(2, s_g); ok(l_g.s == s_g and (s_g == 2 or l_g.h == 2), "Glueck wie gewuenscht")
+	for i_g in 6:
+		Core.gold = 1e30; var n_b := 0; while Core.build(i_g): n_b += 1
+		ok(n_b == Core.CAMP[i_g][2], "Lager %d hat ein Ende" % i_g)
+	ok(Core.top_up() == 15 and is_equal_approx(Core.yard_share(), 1.0) and Core.away_limit() == 12 * 3600.0 and Core.trip_len(0) < 1200, "Lager wirkt")
+	Core.stones = {}; for n_g in 1000: Core.find_stone(); ok(true, ""); var many_g: int = Core.stones.values().reduce(func(p, q): return p + q, 0) if n_g == 999 else 1300; ok(many_g > 1250 and many_g < 1550, "Steinbruch: %d" % many_g)
+	Core.worn[0][0] = {s = 0, h = 0, il = 60, r = 1, up = 10, af = {}, leg = "", n = "", id = 1}; Core.gold = 1e30; Core.shards = 1000000; ok(Core.upgrade(Core.worn[0][0]) and Core.worn[0][0].up == 11, "Schmieden ueber zehn")
+	var cs_g := Core.read(JSON.stringify(Core.pack(), "", false, true)); ok(not cs_g.is_empty(), "Lager gespeichert"); cs_g.camp[0] = 9.0; ok(not Core.sound(cs_g), "Lager zu hoch"); cs_g.erase("camp"); cs_g.erase("shop"); ok(Core.sound(cs_g) and Core.apply(cs_g) >= 0 and Core.camp[0] == 0, "alter Stand ohne Lager")
+	Core.camp = [2, 1, 0, 0, 0, 0]; Core.gate(); ok(Core.camp[0] == 2 and Core.gold == 0 and Core.shop.is_empty(), "Lager uebersteht das Tor"); Core.reset_all(); Core.quiet = false
 	print("REGELN ok" if bad == 0 else "REGELN %d Fehler" % bad); get_tree().quit(bad)

@@ -144,6 +144,13 @@ const RECLASS := 60 # shards for another class
 const TRIPS := [["Streifzug", 1800, "Etwas Gold"], ["Erkundung", 7200, "Gold und ein Fund"], ["Weite Reise", 28800, "Viel Gold, seltene Funde"]]
 const TASKS := {kill = ["Besiege %d Gegner", 120], boss = ["Besiege %d Wächter", 1], react = ["Löse %d Reaktionen aus", 40], skill = ["Setze %d Fähigkeiten ein", 100], up = ["Schmiede %d-mal", 5], salvage = ["Zerlege %d Stücke", 8], craft = ["Bearbeite %d-mal ein Stück mit Steinen", 5], brk = ["Unterbrich Wächter %d-mal", 3], heal = ["Heile %d-mal", 25]}
 const BAG := 30
+## What gold builds in the camp and what stays through the gate: name, what it does, levels, floor whose gold pays the first one, what a level adds.
+const CAMP := [["Großer Amboss", "Schmieden bis +%d", 5, 20, 1], ["Übungsplatz", "Wer nicht kämpft, lernt %d%% mit", 4, 12, 10], ["Stall", "Reisen dauern %d%% kürzer", 5, 14, 8],
+	["Steinbruch", "%d%% Chance auf einen zweiten Stein", 5, 16, 8], ["Wachturm", "Begegnungen und Schatzträger %d%% häufiger", 5, 18, 20], ["Vorratskeller", "Beute ohne euch hält länger: +%d Std", 4, 13, 1]]
+const CAMP_STEP := 16 # floors between two levels
+const CAMP_AT := 12
+const SHOP_AT := 8 # floor from which the trader is there
+const SHOP_FOR := 14400.0 # seconds until new goods come
 ## Achievements: name, what to do, what is counted, five goals.
 const FEATS := [["Grabräuber", "Gegner besiegt", "kill", [100, 1000, 10000, 100000, 1000000]], ["Wächterfall", "Wächter besiegt", "boss", [1, 10, 50, 250, 1000]], ["Tiefgänger", "Tiefste Ebene", "record", [10, 30, 60, 100, 200]],
 	["Alchemist", "Reaktionen ausgelöst", "react", [50, 500, 5000, 50000, 500000]], ["Störenfried", "Wächter unterbrochen", "brk", [1, 10, 50, 250, 1000]], ["Meister der Künste", "Fähigkeiten eingesetzt", "skill", [100, 1000, 10000, 100000, 1000000]],
@@ -250,7 +257,7 @@ func _ready() -> void:
 func reset_all() -> void:
 	duel = {}; lab = {}; trek = {}; maps = []; atlas = []; for i in Trek.PLACES.size(): atlas.append(0)
 	gifts = {}; frags = [0, 0, 0, 0, 0, 0]; trophies = [0, 0, 0, 0]; keys = 0; maze = 0; ascent = [[-1, []], [-1, []], [-1, []], [-1, []], [-1, []], [-1, []]]; relics = [0, 0, 0, 0, 0, 0, 0]; seals = {day = 0, n = 0}
-	gold = 0; shards = 0; ash = 0; stage = 1; best = 1; record = 1; runs = 0; party = [0]; lvl = [1, 1, 1, 1, 1, 1]; xp = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+	camp = [0, 0, 0, 0, 0, 0]; shop = {}; gold = 0; shards = 0; ash = 0; stage = 1; best = 1; record = 1; runs = 0; party = [0]; lvl = [1, 1, 1, 1, 1, 1]; xp = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 	stones = {}; runes = {}; bag = []; boons = {}; trips = []; tasks = []; tasks_done = 0; tally = {}; feats = {}; daily = {day = 0, n = 0}; heard = {}; opts.push = true; seen = {}; goals = 0; grudge = 0; favor = 0; pity = [0, 0]; rate = 0; retry = 0; master = [-1, -1, -1, -1, -1, -1]
 	tree = [[], [], [], [], [], []]; grown = [null, null, null, null, null, null]; worn = range(6).map(func(_h): return [null, null, null])
 	orders = SKILLS.map(func(s): return s.map(func(k): return k[6]))
@@ -264,7 +271,76 @@ func boon_cost(k: String) -> int:
 func known(h: int) -> bool:
 	return record >= HEROES[h].at
 func away_limit() -> float:
-	return (8 + 2 * boon("nacht")) * 3600.0
+	return (8 + 2 * boon("nacht") + camp[5]) * 3600.0
+
+# --- what gold is for: the trader and the camp ---------------------------------------------------
+var camp := [0, 0, 0, 0, 0, 0]
+var shop := {} # {t = when the goods came, n = how often new ones were asked for, goods = [{k, n, c, p, it, sold}]}
+func coin(kills: float, floor_n: int) -> float: # what so many foes of a floor drop, before any luck
+	return kills * 3.0 * pow(1.13, floor_n - 1)
+func yard_share() -> float: # what those learn who do not fight
+	return 0.6 + 0.1 * camp[1]
+func top_up() -> int:
+	return 10 + camp[0]
+func camp_v(i: int, n: int) -> int: # what the text says at a level
+	return n * CAMP[i][4] + [10, 60, 0, 0, 0, 0][i]
+func camp_cost(i: int) -> float:
+	return coin(400, CAMP[i][3] + CAMP_STEP * camp[i])
+func build(i: int) -> bool:
+	if record < CAMP_AT or camp[i] >= CAMP[i][2] or gold < camp_cost(i): return false
+	gold -= camp_cost(i); camp[i] += 1; did("camp"); refresh(); save(); return true
+
+func shop_floor() -> int: # stones and keys are as good after the gate as before
+	return maxi(best, record - 20)
+func shop_left() -> float:
+	return clampf(SHOP_FOR - (Time.get_unix_time_from_system() - shop.get("t", 0.0)), 0, SHOP_FOR)
+func stock() -> void:
+	var g: Array = []; var some: Array = STONES.keys()
+	for i in 2:
+		var it := make(3.0, best)
+		while it.r < 2: it = make(3.0, best)
+		g.append({k = "gear", n = "", c = 1, p = [0, 0, 40, 150, 800][it.r], it = it, sold = false})
+	for i in 2:
+		var k: String = some[rng.randi() % some.size()]; some.erase(k); var w: float = STONES[k][2]; var c := 3 if w >= 10 else 1
+		g.append({k = "stone", n = k, c = c, p = roundi(clampf(350 / w, 14, 350) * c), sold = false})
+	g.append({k = "shards", n = "", c = 8 + record / 3, p = 18, sold = false})
+	var rare := ["rune"] if record >= RUNES_AT else []
+	if record >= LAB_AT: rare.append("key")
+	if record >= MAP_AT: rare.append("map")
+	if rare.is_empty(): g.append({k = "stone", n = some[0], c = 1, p = roundi(clampf(350 / STONES[some[0]][2], 14, 350)), sold = false})
+	else: var k: String = rare[rng.randi() % rare.size()]; g.append({k = k, n = RUNES.keys()[rng.randi() % RUNES.size()] if k == "rune" else "", c = 1, p = {rune = 80, key = 220, map = 130}[k], sold = false})
+	shop = {t = Time.get_unix_time_from_system(), n = 0, goods = g}
+func shop_open() -> bool: # brings new goods when it is time
+	if record < SHOP_AT: return false
+	if shop.is_empty() or shop_left() <= 0: stock()
+	return true
+func good_cost(i: int) -> float:
+	return coin(shop.goods[i].p, best if shop.goods[i].k == "gear" else shop_floor())
+func buy(i: int) -> bool:
+	if not shop_open() or i >= shop.goods.size(): return false
+	var g: Dictionary = shop.goods[i]; var c := good_cost(i)
+	if g.sold or gold < c or g.k == "key" and keys >= KEYS_MAX or g.k == "map" and maps.size() >= MAPS_MAX: return false
+	gold -= c; g.sold = true; did("buy")
+	match g.k:
+		"gear": var it: Dictionary = g.it; g.erase("it"); take(it)
+		"stone": stones[g.n] = int(stones.get(g.n, 0)) + g.c
+		"shards": shards += g.c
+		"rune": runes[g.n + "1"] = int(runes.get(g.n + "1", 0)) + 1
+		"key": keys += 1
+		"map": find_map(0)
+	save(); return true
+func again_cost() -> float:
+	return coin(15 * pow(1.7, shop.get("n", 0)), shop_floor())
+func restock() -> bool:
+	if not shop_open() or gold < again_cost(): return false
+	gold -= again_cost(); var n: int = shop.n + 1; var t0: float = shop.t; stock(); shop.n = n; shop.t = t0; save(); return true
+func luck_cost() -> float:
+	return coin(12, best)
+func try_luck(h: int, s: int) -> Dictionary: # a covered piece of a chosen kind; what it is shows afterwards
+	if not shop_open() or gold < luck_cost() or not known(h): return {}
+	gold -= luck_cost(); did("luck"); var it := make(1.5, best)
+	while it.s != s or s < 2 and it.h != h: it = make(1.5, best)
+	take(it); save(); return it
 func points(h: int) -> int:
 	return lvl[h] / 2 - tree[h].size()
 func xp_need(l: int) -> float:
@@ -398,7 +474,7 @@ func new_wave() -> void:
 		for i in mini(3 + (stage + wave) % 3, 1 + stage): foes.append(foe(B.foes[(i * i + wave + stage) % 3], rng.randf_range(0.85, 1.15), 1.0, 1.9, false))
 		foes.sort_custom(func(p, q): return int(far(p.id)) < int(far(q.id))) # bows and staffs stand behind
 		var x := rng.randf()
-		if stage >= 5 and x < 0.03: # somebody with a full sack, in a hurry
+		if stage >= 5 and x < 0.03 * (1 + 0.2 * camp[4]): # somebody with a full sack, in a hurry
 			var g := foe("goblin_runner", 2.6, 0.0, 9.0, false); g.flee = FLEES; foes[-1] = g; say({k = "bearer"})
 		elif stage >= 7 and x < 0.17: crown(foes[rng.randi() % foes.size()])
 	for m in team: m.rose = m.rose and not lab and not trek; m.wall = maxf(m.wall, gain(m.h, "schild"))
@@ -500,7 +576,7 @@ func slain(f: Dictionary, m) -> void:
 		bonus += aff(q.h, "gold"); if legend(q.h, "greed"): luck = 2.0
 	g *= 1 + bonus; if trek: g *= map_loot(trek.m)
 	gold += g; rate += g / 60.0
-	for h in 6: if known(h): learn(h, x * (1.0 if h in party else 0.6) * (1 + aff(h, "xp")))
+	for h in 6: if known(h): learn(h, x * (1.0 if h in party else yard_share()) * (1 + aff(h, "xp")))
 	if m != null and legend(m.h, "swift"): for j in 3: m.sk[j] -= 0.6
 	if m != null: hasten(m, gain(m.h, "eile"))
 	if not f.boss and rng.randf() < 0.025: find_stone()
@@ -513,7 +589,7 @@ func slain(f: Dictionary, m) -> void:
 		count("elite"); gold += foe_gold(stage) * 4; shards += 1 + stage / 25; drop(2.0); if rng.randf() < 0.5: find_stone()
 		if rng.randf() < 0.12: find_rune()
 		if not trek and record >= MAP_AT and rng.randf() < 0.05: find_map((stage - 58) / 4)
-		for h in 6: if known(h): learn(h, foe_xp(stage) * 2.5 * (1.0 if h in party else 0.6))
+		for h in 6: if known(h): learn(h, foe_xp(stage) * 2.5 * (1.0 if h in party else yard_share()))
 	if f.flee > 0: count("bearer"); gold += foe_gold(stage) * 25; shards += 4 + stage / 12; drop(4.0); find_stone(2)
 	if f.boss:
 		count("boss"); shards += 3 + stage / 10
@@ -1014,12 +1090,13 @@ func cleared() -> void:
 	wave += 1
 	for m in team: if m.up: m.hp = minf(m.max, m.hp + m.max * 0.12)
 	if stage % 10 != 0 and wave < 3:
-		if stage >= MEET_AT and (done("meet") == 0 or rng.randf() < 0.05): encounter("truhe" if done("meet") == 0 else MEETS.keys()[rng.randi() % MEETS.size()])
+		if stage >= MEET_AT and (done("meet") == 0 or rng.randf() < 0.05 * (1 + 0.2 * camp[4])): encounter("truhe" if done("meet") == 0 else MEETS.keys()[rng.randi() % MEETS.size()])
 		else: new_wave()
 		return
 	var clean: bool = stage % 10 == 0 and stage >= best and team.all(func(m): return m.up)
 	say({k = "clear", boss = stage % 10 == 0, clean = clean})
 	if stage % 10 == 0: grudge = 0
+	if stage % 10 == 0 and stage >= best and record >= SHOP_AT: stock() # word gets around
 	if clean: shards += 5 + stage / 5 # nobody fell: twice the spoils
 	if opts.push or (stage + 1) % 10 != 0: stage += 1
 	best = maxi(best, stage)
@@ -1045,7 +1122,7 @@ func choose(i: int) -> void:
 		["truhe", 0]: gold += foe_gold(stage) * 15; shards += 2 + stage / 20
 		["truhe", 1], ["schrein", 1]: drop(5.0)
 		["schrein", 0], ["feuer", 1]: favor = FAVOR
-		["grab", 0]: for h in 6: if known(h): learn(h, foe_xp(stage) * 14 * (1.0 if h in party else 0.6))
+		["grab", 0]: for h in 6: if known(h): learn(h, foe_xp(stage) * 14 * (1.0 if h in party else yard_share()))
 		["grab", 1]:
 			drop(5.0); for m in team: m.hp = maxf(1, m.hp * 0.5) if m.up else m.hp
 		["wanderer", 0]: shards += 3 + stage / 15
@@ -1231,7 +1308,7 @@ func upgrade_gold(it: Dictionary) -> float:
 func upgrade_shards(it: Dictionary) -> int:
 	return ceili((it.r + 1) * (it.up + 1) * 0.6)
 func upgrade(it: Dictionary) -> bool:
-	if it.up >= 10 or gold < upgrade_gold(it) or shards < upgrade_shards(it): return false
+	if it.up >= top_up() or gold < upgrade_gold(it) or shards < upgrade_shards(it): return false
 	gold -= upgrade_gold(it); shards -= upgrade_shards(it); it.up += 1; count("up"); refresh(); return true
 
 ## Spends gold and shards on whatever the party wears, cheapest first.
@@ -1239,7 +1316,7 @@ func forge_all() -> int:
 	var n := 0
 	while n < 200:
 		var b = null
-		for h in party: for it in worn[h]: if it != null and it.up < 10 and (b == null or upgrade_gold(it) < upgrade_gold(b)): b = it
+		for h in party: for it in worn[h]: if it != null and it.up < top_up() and (b == null or upgrade_gold(it) < upgrade_gold(b)): b = it
 		if b == null or not upgrade(b): break
 		n += 1
 	return n
@@ -1296,6 +1373,7 @@ func title(it: Dictionary) -> void:
 func find_stone(n := 1) -> void:
 	if record < STONES_AT: return
 	var sum := 0.0; for k in STONES: sum += STONES[k][2]
+	for i in n: if rng.randf() < 0.08 * camp[3]: n += 1
 	for i in n:
 		var x := rng.randf() * sum
 		for k in STONES:
@@ -1425,13 +1503,15 @@ func raise(it: Dictionary) -> bool:
 	gold -= raise_gold(it); shards -= raise_shards(it); it.il = best; it.keep = true; title(it); did("raise"); refresh(); save(); return true
 
 # --- journeys and tasks ------------------------------------------------------------------------
+func trip_len(k: int) -> float:
+	return TRIPS[k][1] * (1 - 0.08 * camp[2])
 func trip_slots() -> int:
 	return 1 if record < 31 else 2
 func send_off(h: int, k: int) -> bool:
 	if h in party or not known(h) or away(h) or trips.size() >= trip_slots(): return false
 	trips.append({h = h, k = k, start = Time.get_unix_time_from_system()}); save(); return true
 func trip_left(t: Dictionary) -> float:
-	return maxf(0, TRIPS[t.k][1] - (Time.get_unix_time_from_system() - t.start))
+	return maxf(0, trip_len(t.k) - (Time.get_unix_time_from_system() - t.start))
 func come_home(t: Dictionary) -> Dictionary: # {gold, items}
 	if not t in trips or trip_left(t) > 0: return {}
 	var g: float = foe_gold(maxi(1, record - 3)) * [150, 700, 3200][t.k]; gold += g; did("trip"); trips.erase(t); var got: Array = []
@@ -1510,7 +1590,7 @@ func buy_boon(k: String) -> bool:
 ## Levels, talents, gold and depth burn away. What is worn stays, but only as strong as the new beginning.
 func gate() -> void:
 	leave_hall(false); leave_lab(); leave_trek(true)
-	did("gate"); ash += reward(); runs += 1; gold = 0; lvl = [1, 1, 1, 1, 1, 1]; xp = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]; tree = [[], [], [], [], [], []]; grown = [null, null, null, null, null, null]
+	did("gate"); ash += reward(); runs += 1; gold = 0; shop = {}; lvl = [1, 1, 1, 1, 1, 1]; xp = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]; tree = [[], [], [], [], [], []]; grown = [null, null, null, null, null, null]
 	stage = 1 + 5 * boon("pfad"); best = stage; opts.push = true; retry = 0; grudge = 0
 	for h in 6: lvl[h] = maxi(1, stage / 2)
 	for h in 6: for it in worn[h]: if it != null: it.il = mini(it.il, stage + 4 + it.r * 3)
@@ -1528,13 +1608,13 @@ func catch_up(sec: float) -> Dictionary:
 	if total > n:
 		got = maxf(0, gold - half) / (n - n / 2) * (total - n) * 0.75; gold += got # playing yourself pays more
 		var x := foe_xp(stage) * (total - n) * TICK * 0.45
-		for h in 6: if known(h): learn(h, x * (1.0 if h in party else 0.6))
+		for h in 6: if known(h): learn(h, x * (1.0 if h in party else yard_share()))
 		for i in mini(40, int((total - n) * TICK / 240)): take(make(1.0)); find_stone()
 		for i in mini(4000, (total - n) / 40): tick() # with the new strength
 	quiet = false; events = []
 	return {sec = sec, gold = gold - g, stages = stage - s, levels = lvl[party[0]] - l, items = bag.size() - b}
 
-const KEYS := ["stones", "runes", "gold", "shards", "ash", "stage", "best", "record", "runs", "party", "lvl", "xp", "tree", "master", "orders", "worn", "bag", "boons", "trips", "tasks", "tasks_done", "opts", "retry", "tally", "feats", "daily", "goals", "favor", "seen", "grudge", "pity", "relics", "seals", "keys", "maze", "ascent", "maps", "atlas", "gifts", "frags", "trophies"]
+const KEYS := ["stones", "runes", "gold", "shards", "ash", "stage", "best", "record", "runs", "party", "lvl", "xp", "tree", "master", "orders", "worn", "bag", "boons", "trips", "tasks", "tasks_done", "opts", "retry", "tally", "feats", "daily", "goals", "favor", "seen", "grudge", "pity", "relics", "seals", "keys", "maze", "ascent", "maps", "atlas", "gifts", "frags", "trophies", "camp", "shop"]
 func base() -> int: # the floor of the descent, wherever they fight right now
 	return duel.back if duel else (lab.back if lab else (trek.back if trek else stage))
 func pack() -> Dictionary:
@@ -1602,12 +1682,14 @@ func sound(d: Dictionary) -> bool:
 	for k in ["lvl", "xp", "orders", "worn"]: if d[k].size() != 6: return false
 	var item := func(it) -> bool:
 		if not it is Dictionary: return false
-		if not (num.call(it.get("s"), 0, 2) and num.call(it.get("r"), 0, 4) and num.call(it.get("il"), 0, 1e6) and num.call(it.get("up"), 0, 10) and num.call(it.get("h"), -1, 5) and (it.s == 2 or it.h >= 0)): return false
+		if not (num.call(it.get("s"), 0, 2) and num.call(it.get("r"), 0, 4) and num.call(it.get("il"), 0, 1e6) and num.call(it.get("up"), 0, 15) and num.call(it.get("h"), -1, 5) and (it.s == 2 or it.h >= 0)): return false
 		if not (it.get("af") is Dictionary and it.get("leg") is String and it.get("n") is String and (it.leg == "" or LEGEND.has(it.leg)) and it.get("set", "") is String and (it.get("set", "") == "" or SETS.has(it.set))): return false
 		if not (it.get("keep", false) is bool and it.get("sealed", false) is bool and it.get("hold", "") in ["", "pre", "suf"] and (it.get("bench", "") is String and (it.get("bench", "") == "" or AFFIX.has(it.bench)))): return false
 		if not (num.call(it.get("so", 0.0), 0, 2) and it.get("ru", []) is Array and it.get("ru", []).size() <= it.get("so", 0.0) and it.get("ru", []).all(rune_ok)): return false
 		for a in it.af: if not AFFIX.has(a) or not num.call(it.af[a], 0, 5): return false
 		return true
+	if d.has("camp") and not (d.camp is Array and d.camp.size() == 6 and range(6).all(func(i): return num.call(d.camp[i], 0, CAMP[i][2]))): return false
+	if d.has("shop") and not (d.shop is Dictionary and (d.shop.is_empty() or num.call(d.shop.get("t"), 0, 1e12) and num.call(d.shop.get("n"), 0, 1000) and d.shop.get("goods") is Array and d.shop.goods.size() <= 8 and d.shop.goods.all(func(g): return g is Dictionary and g.get("k") in ["gear", "stone", "shards", "rune", "key", "map"] and g.get("sold") is bool and num.call(g.get("c"), 1, 1e6) and num.call(g.get("p"), 1, 1e5) and g.get("n") is String and (g.k != "stone" or STONES.has(g.n)) and (g.k != "rune" or RUNES.has(g.n)) and (g.k != "gear" or g.sold or item.call(g.get("it")))))): return false
 	for h in 6:
 		if not num.call(d.lvl[h], 1, 1e6) or not num.call(d.xp[h], 0, 1e300): return false
 		for part in [["orders", 3, 8]]:
@@ -1650,7 +1732,7 @@ func load_save() -> float:
 func apply(d: Dictionary) -> float:
 	duel = {}; lab = {}; trek = {}; maps = []; atlas = []; for i in Trek.PLACES.size(): atlas.append(0)
 	gifts = {}; frags = [0, 0, 0, 0, 0, 0]; trophies = [0, 0, 0, 0]; keys = 0; maze = 0; ascent = [[-1, []], [-1, []], [-1, []], [-1, []], [-1, []], [-1, []]]; relics = [0, 0, 0, 0, 0, 0, 0]; seals = {day = 0, n = 0}
-	stones = {}; runes = {}; tally = {}; feats = {}; daily = {day = 0, n = 0}; seen = {}; goals = 0; grudge = 0; favor = 0; pity = [0, 0]
+	camp = [0, 0, 0, 0, 0, 0]; shop = {}; stones = {}; runes = {}; tally = {}; feats = {}; daily = {day = 0, n = 0}; seen = {}; goals = 0; grudge = 0; favor = 0; pity = [0, 0]
 	for k in KEYS:
 		if not d.has(k) or k in ["gold", "opts", "xp", "retry", "favor"]: continue
 		set(k, whole(d[k]))

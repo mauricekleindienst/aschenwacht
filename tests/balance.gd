@@ -15,6 +15,14 @@ func work() -> void: # a player who uses every stone with some sense
 		Core.use_stone("bohr", it); for k in ["wucht", "hast", "gabel", "sturm", "hall", "bresche", "glut"]: if Core.best_rune(k): Core.set_rune(it, k + str(Core.best_rune(k)))
 		if it.s == 0 and it.get("bench", "") == "": Core.bench(it, "atk")
 
+func trade() -> void: # first the camp, then goods that are worth it, and luck with what is left over
+	for i in 6: Core.build(i)
+	if not Core.shop_open(): return
+	for i in Core.shop.goods.size():
+		var g: Dictionary = Core.shop.goods[i]
+		if not g.sold and Core.good_cost(i) < Core.gold * 0.5 and (g.k != "gear" or Core.wearer(g.it) >= 0): Core.buy(i)
+	while Core.gold > Core.luck_cost() * 8: Core.try_luck(Core.party[Core.rng.randi() % Core.party.size()], Core.rng.randi() % 3)
+
 func deep() -> void: # classes, the labyrinth, maps and lords as soon as they are a fair fight
 	if Core.lab:
 		if Core.lab.at == "door":
@@ -34,7 +42,7 @@ func deep() -> void: # classes, the labyrinth, maps and lords as soon as they ar
 	for i in Core.maps.size(): if Trek.floor_of(Core.maps[i].t) + Core.maps[i].af.size() <= Core.best: Core.open_map(i); return
 
 func _ready() -> void:
-	var hours := 6.0; var look := 45.0; var lazy := false; var craft := false; var far := false; var side := 0.0; Core.rng.seed = 5
+	var hours := 6.0; var look := 45.0; var lazy := false; var craft := false; var buys := false; var far := false; var side := 0.0; Core.rng.seed = 5
 	for s in OS.get_cmdline_user_args():
 		var v := float(s.get_slice("=", 1))
 		match s.get_slice("=", 0):
@@ -44,6 +52,7 @@ func _ready() -> void:
 			"lazy": lazy = v > 0
 			"craft": craft = v > 0
 			"deep": far = v > 0
+			"trade": buys = v > 0
 			"hp", "atk", "boss", "early", "bite": Core.tune[s.get_slice("=", 0)] = v
 	Core.persist = false; Core.quiet = true; Core.reset_all()
 	var t := 0.0; var next := 0.0; var last := 1; var last_t := 0.0; var run_t := 0.0; var mark := {}; var wipes := 0; var was := true; var leg := 0; var walls := {}
@@ -61,6 +70,7 @@ func _ready() -> void:
 				for h in 6: Core.spend(h)
 				if craft: work()
 				Core.forge_all(); Core.claim_goals()
+				if buys: trade()
 			for i in 3: if i < Core.tasks.size(): Core.claim(i)
 			if Core.best > last: last = Core.best; last_t = t
 			for m in [2, 5, 10, 11, 20, 21, 30, 31, 40, 50, 60, 70, 80, 100, 120, 150, 200]:
@@ -73,4 +83,5 @@ func _ready() -> void:
 					for k in ["kraft", "herz", "xp", "pfad", "gold", "fund", "gut"]: if Core.buy_boon(k): got = true
 	for h in 6: for it in Core.worn[h]: if it != null and it.leg != "": leg += 1
 	print("Niederlagen bis zum Waechter: ", walls); if far: print("Nebenher %.0f min, Labyrinth %d, Karten %d von %d gefunden, Atlas %s, Herrscher %s, Fragmente %s" % [side / 60, Core.maze, Core.done("trek"), Core.done("map"), Core.atlas, Core.trophies, Core.frags])
+	print("Lager %s, gekauft %d, Glueck %d" % [Core.camp, Core.done("buy"), Core.done("luck")])
 	print("BALANCE ok: Rekord %d, Neuanfaenge %d, Niederlagen %d, Legendaere getragen %d, Steine %d, bearbeitet %d, nachgezogen %d" % [Core.record, Core.runs, wipes, leg, Core.done("stone"), Core.done("craft"), Core.done("raise")]); get_tree().quit()
