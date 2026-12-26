@@ -88,6 +88,9 @@ func _process(dt: float) -> void:
 				"explain": H.over = {k = "explain", p = "group1"}
 				"elite": Core.foes[0].flee = 0.0; Core.crown(Core.foes[mini(1, Core.foes.size() - 1)]); game.stage.clear_foes(); game.stage.place_foes(); Core.aim(mini(1, Core.foes.size() - 1))
 				"cast": for f in Core.foes: f.max = 1e15; f.hp = 1e15
+				"up": Core.shards = 99999; H.over = {}; H.tab = "group"; H.page = 0; H.sel = 0; H.tap_r = Rect2(18, H.y0 + 266, 424, 106); H.tap_t = Hud.TAP; for i in 3: Core.upgrade(Core.worn[0][0])
+				"claim": H.press(Vector2(180, H.y0 + 140))
+				"new": var it: Dictionary = Core.worn[0][1].duplicate(true); it.up = 0; it.il += 6; Core.worn[0][1] = it
 				"slay": for f in Core.foes: f.hp = 1.0
 				"bearer": var g: Dictionary = Core.foe("goblin_runner", 2.6, 0.0, 9.0, false); g.flee = 12.0; Core.foes[-1] = g; game.stage.clear_foes(); game.stage.place_foes()
 				"trip": H.over = {k = "trip", h = 3}

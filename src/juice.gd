@@ -8,6 +8,7 @@ var bits: Array = [] # [place, speed, age, life, colour, size]
 var rings: Array = [] # [place, age, colour, size]
 var fly: Array = [] # [from, bend, to, age, life, icon]
 var pulse := 0.0 # the gold counter jumps when a coin arrives
+var pulse_s := 0.0 # and the shards
 var coins: Node2D
 
 func _ready() -> void:
@@ -27,12 +28,12 @@ func send(from: Vector2, to: Vector2, icon: int, n := 1) -> void:
 	for i in n: if fly.size() < 36: fly.append([from + Vector2(randf_range(-14, 14), randf_range(-14, 14)), Vector2(randf_range(-130, 130), randf_range(20, 130)), to, -0.05 * i, randf_range(0.6, 0.85), icon])
 
 func _process(dt: float) -> void:
-	pulse = maxf(0, pulse - dt * 5)
+	pulse = maxf(0, pulse - dt * 5); pulse_s = maxf(0, pulse_s - dt * 5)
 	for b in bits: b[2] += dt; b[0] += b[1] * dt; b[1].y += 520 * dt; b[1] *= 1 - 1.6 * dt
 	for r in rings: r[1] += dt
 	for f in fly:
 		f[3] += dt
-		if f[3] >= f[4]: pulse = 1.0 if f[5] == COIN else pulse; if randf() < 0.5: Snd.play("inventory_coins", -16)
+		if f[3] >= f[4]: pulse = 1.0 if f[5] == COIN else pulse; pulse_s = 1.0 if f[5] == SHARD else pulse_s; if randf() < 0.5: Snd.play("inventory_coins", -16)
 	bits = bits.filter(func(b): return b[2] < b[3]); rings = rings.filter(func(r): return r[1] < 0.45); fly = fly.filter(func(f): return f[3] < f[4])
 	queue_redraw(); coins.queue_redraw()
 

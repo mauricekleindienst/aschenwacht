@@ -42,6 +42,13 @@ var tap_r := Rect2()
 var tap_t := 0.0
 var gold_shown := 0.0
 var feats_were := 99
+var lay_o := Vector2.ZERO # how everything drawn is shifted and scaled right now
+var lay_z := 1.0
+var tab_was := "group"
+var tab_t := 9.0
+var from_right := 1.0
+var vals := {} # numbers on their way to a new value: name -> [shown, aim, change, age, last seen]
+const TAP := 0.24
 const OPENS := {trips = 5, ash = 20} # floor from which a tab is there
 
 func _ready() -> void:
@@ -61,7 +68,7 @@ func _input(e: InputEvent) -> void:
 func press(p: Vector2) -> void:
 	for i in range(hot.size() - 1, -1, -1):
 		if hot[i][0].has_point(p):
-			var a: Array = hot[i]; if a[0].size.y < 200: tap_r = a[0]; tap_t = 0.16; Snd.play("inventory_cloth", -9)
+			var a: Array = hot[i]; if a[0].size.y < 200: tap_r = a[0]; tap_t = TAP; Snd.play("inventory_cloth", -9)
 			hot = [] # one touch per picture: the next one may look different
 			a[1].call()
 			if a[2]: held = a[1]; held_t = 0.38
@@ -79,17 +86,37 @@ func _process(dt: float) -> void:
 	notes = notes.filter(func(n): return n[2] > 0)
 	if held_t >= 0:
 		held_t -= dt
-		if held_t < 0: held_t = 0.09; held.call()
+		if held_t < 0: held_t = 0.09; tap_t = maxf(tap_t, TAP * 0.7); held.call()
 	if OS.has_feature("mobile"):
 		var sa := DisplayServer.get_display_safe_area(); var win := DisplayServer.window_get_size()
 		if win.x > 0: inset = Vector4(0, sa.position.y, 0, maxi(0, win.y - sa.end.y)) * (size.x / win.x)
 	y0 = size.y - inset.w - 740
 	rise = move_toward(rise, 0.0 if over and over.k in ["title", "intro"] else 1.0, dt * 1.5); y0 = lerpf(size.y + 16, y0, ease(rise, -2.4)); step = dt
-	var k := "%s %d %d %d" % [tab, page, road, more]; if k != page_was: page_was = k; page_t = 0
+	var k := "%s %d %d %d" % [tab, page, road, more]; if k != page_was: from_right = 1.0 if place_of(k) > place_of(page_was) else -1.0; page_was = k; page_t = 0
+	if tab != tab_was: tab_was = tab; tab_t = 0
+	tab_t += dt
 	k = over.get("k", ""); if k != over_was: over_was = k; over_t = 0
 	page_t += dt; over_t += dt; tap_t -= dt; gold_shown = Core.gold if absf(Core.gold - gold_shown) < 1 or Core.gold < gold_shown * 0.5 else lerpf(gold_shown, Core.gold, minf(1, dt * 9))
 	var n := range(12).filter(Core.feat_ready).size(); if n > feats_were and rise == 1: note("Neuer Erfolg! Hol ihn unter Reisen ab.", GOLD)
 	feats_were = n; queue_redraw()
+
+func place_of(k: String) -> int: # pages lie side by side
+	var p := k.split(" "); return 0 if p.size() < 4 else NAV.map(func(n): return n[0]).find(p[0]) * 100 + p[1].to_int() + p[2].to_int() + p[3].to_int()
+
+func lay(o := Vector2.ZERO, z := 1.0) -> void:
+	lay_o = o; lay_z = z; draw_set_transform(o, 0, Vector2(z, z))
+## What is under the finger gives way and springs back; every dip needs its `lay(lay_o, lay_z)` afterwards.
+func dip(r: Rect2) -> void:
+	if tap_t > 0 and tap_r.is_equal_approx(r): var k := tap_t / TAP; grow_at(r.get_center(), 1 - 0.08 * k * cos((1 - k) * 5.0))
+func grow_at(c: Vector2, q: float) -> void:
+	draw_set_transform(lay_o + c * (1 - q) * lay_z, 0, Vector2(lay_z * q, lay_z * q))
+
+## A number that runs to its new value; `vals[k]` knows by how much and since when.
+func roll(k: String, v: float) -> float:
+	var e: Array = vals.get(k, [])
+	if e.is_empty() or t - e[4] > 0.4: e = [v, v, 0.0, 9.0, t]; vals[k] = e
+	if absf(v - e[1]) > absf(v) * 0.0005: e[2] = v - e[1] + (e[2] if e[3] < 0.5 else 0.0); e[3] = 0.0; e[1] = v
+	e[0] = v if absf(v - e[0]) < absf(v) * 0.002 else lerpf(e[0], v, minf(1, step * 7)); e[3] += step; e[4] = t; return e[0]
 
 ## Something was gained: sparks where the finger was.
 func cheer(c := GOLD, n := 18) -> void:
@@ -128,6 +155,9 @@ func plate(r: Rect2, n: String) -> void:
 	draw_style_box(look(n), r)
 	if n in ["btn", "main", "tabon"]: # light from above
 		var a := r.grow(-4); var c := Color(1, 0.92, 0.75, 0.2 if n == "main" else 0.1); draw_polygon([a.position, Vector2(a.end.x, a.position.y), Vector2(a.end.x, a.position.y + a.size.y * 0.5), Vector2(a.position.x, a.position.y + a.size.y * 0.5)], [c, c, Color(c, 0), Color(c, 0)])
+	if n == "main" and r.size.x > 170 and not Core.opts.eco: # now and then a gleam runs across
+		var k := fmod(t + r.position.y * 0.0045, 4.2) / 0.75
+		if k < 1: var a := r.grow(-3); var x := lerpf(a.position.x + 16, a.end.x - 48, k); var c := Color(1, 0.96, 0.8, 0.34 * sin(PI * k)); draw_polygon([Vector2(x, a.position.y), Vector2(x + 24, a.position.y), Vector2(x + 8, a.end.y), Vector2(x - 16, a.end.y)], [Color(c, c.a * 0.4), c, c, Color(c, c.a * 0.4)])
 
 func segs(y: float, names: Array, cur: int, pick: Callable, dots := []) -> void:
 	var w := (size.x - 36) / names.size()
@@ -138,19 +168,20 @@ func segs(y: float, names: Array, cur: int, pick: Callable, dots := []) -> void:
 		area(r, func(): pick.call(i))
 
 func dot(c: Vector2) -> void:
+	var k := fmod(t * 0.6, 1.0); draw_circle(c, 7 + 9 * k, Color(1, 0.35, 0.15, 0.4 * (1 - k)), false, 2, true)
 	draw_circle(c, 9, Color(0, 0, 0, 0.7), true, -1, true); draw_circle(c, 7, Color("ff4a26"), true, -1, true)
 
 func face(r: Rect2, h: int, bright := true) -> void:
 	draw_rect(r, Color("2b2320")); draw_texture_rect_region(Ui.t("por_" + FACE[h]), r, Rect2(CROP[h], Vector2(220, 220 * r.size.y / r.size.x)), Color.WHITE if bright else Color(0.36, 0.34, 0.36))
 
 func button(r: Rect2, tx: String, on: bool, c: Callable, sub := "", repeat := false) -> void:
-	plate(r, ("btn" if tx in QUIET else "main") if on else "off"); var y := r.get_center().y
+	dip(r); plate(r, ("btn" if tx in QUIET else "main") if on else "off"); var y := r.get_center().y
 	label(Vector2(r.get_center().x, y + (8 if sub == "" else -1)), tx, 24, Color("fff4dc") if on else DIM, Db.font_title, 1, r.size.x - 20)
 	if sub: label(Vector2(r.get_center().x, y + 24), sub, 19, Color("ffe08a") if on else Color("b08a68"), Db.font_text, 1, r.size.x - 20)
-	area(r, c, repeat)
+	lay(lay_o, lay_z); area(r, c, repeat)
 
 func chip(r: Rect2, tx: String, on: bool, c: Callable) -> void:
-	plate(r, "main" if on else "btn"); label(r.get_center() + Vector2(0, 7), tx, 21, Color("fff4dc"), Db.font_text, 1, r.size.x - 14); area(r, c)
+	dip(r); plate(r, "main" if on else "btn"); label(r.get_center() + Vector2(0, 7), tx, 21, Color("fff4dc"), Db.font_text, 1, r.size.x - 14); lay(lay_o, lay_z); area(r, c)
 
 func item_tile(r: Rect2, it, empty := "") -> void:
 	if it == null: draw_style_box(look("off"), r); label(r.get_center() + Vector2(0, 6), empty, 18, DIM, Db.font_text, 1, r.size.x - 8); return
@@ -168,14 +199,18 @@ func _draw() -> void:
 	if rise > 0:
 		if rise > 0.6: draw_top(); guide.strip()
 		Ui.panel(self, Rect2(0, y0, size.x, size.y - y0 + 20), 0.36)
-		draw_set_transform(Vector2(22 * pow(maxf(0, 1 - page_t / 0.16), 2), 0)); call("draw_" + tab); draw_set_transform(Vector2.ZERO); draw_nav()
-	if tap_t > 0: var b := look("tap"); b.bg_color.a = tap_t * 1.6; draw_style_box(b, tap_r)
+		var k := maxf(0, 1 - page_t / 0.2); lay(Vector2(46 * from_right * k * k, 0)); call("draw_" + tab); lay()
+		if k > 0: draw_rect(Rect2(8, y0 + 8, size.x - 16, 622), Color(0.07, 0.055, 0.045, 0.85 * k * k))
+		draw_nav()
+	if tap_t > 0: var b := look("tap"); b.bg_color.a = tap_t * 0.8; draw_style_box(b, tap_r)
 	if flash > 0: draw_rect(Rect2(Vector2.ZERO, size), Color(1, 0.85, 0.6, flash))
-	if not over: guide.point(step); return
+	if not over:
+		if over_t < 0.14 and rise == 1: draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.66 * (1 - over_t / 0.14)))
+		guide.point(step); return
 	hot = []
 	if not over.k in ["title", "intro"]:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.66 * minf(1, over_t * 7))); var z := 1 - 0.07 * pow(maxf(0, 1 - over_t / 0.15), 2); draw_set_transform(size / 2 * (1 - z), 0, Vector2(z, z))
-	call("card_" + over.k); draw_set_transform(Vector2.ZERO)
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.66 * minf(1, over_t * 7))); var z := 1 - 0.07 * pow(maxf(0, 1 - over_t / 0.15), 2); lay(size / 2 * (1 - z), z)
+	call("card_" + over.k); lay()
 
 func card_title() -> void: guide.title()
 func card_intro() -> void: guide.prologue(step)
@@ -186,7 +221,7 @@ func draw_top() -> void:
 	var y := inset.y; var cx := size.x / 2
 	draw_polygon([Vector2(0, 0), Vector2(size.x, 0), Vector2(size.x, y + 150), Vector2(0, y + 150)], [Color(0, 0, 0, 0.75), Color(0, 0, 0, 0.75), Color(0, 0, 0, 0), Color(0, 0, 0, 0)])
 	var gp := 5 * juice.pulse; draw_texture_rect(Db.icon(88), Rect2(14, y + 16, 34, 34).grow(gp), false); label(Vector2(54, y + 43), Core.short(gold_shown), 27 + int(gp * 0.8), GOLD.lerp(Color.WHITE, juice.pulse * 0.6))
-	draw_texture_rect(Db.icon(71), Rect2(14, y + 54, 32, 32), false); label(Vector2(54, y + 79), Core.short(Core.shards), 23, Color("cfe4ff"))
+	var sp := 5 * juice.pulse_s; draw_texture_rect(Db.icon(71), Rect2(14, y + 54, 32, 32).grow(sp), false); label(Vector2(54, y + 79), Core.short(roundf(roll("shards", Core.shards))), 23 + int(sp * 0.8), Color("cfe4ff").lerp(Color.WHITE, juice.pulse_s * 0.6))
 	if Core.runs > 0 or Core.ash > 0: draw_texture_rect(Ui.t("sp_fire"), Rect2(size.x - 46, y + 18, 30, 30), false); label(Vector2(size.x - 54, y + 43), Core.short(Core.ash), 27, Color("ffb07a"), Db.font_text, 2)
 	label(Vector2(cx, y + 42), Db.t("Ebene %d") % Core.stage if not Core.duel else Db.t("Halle, Rang %d") % Core.duel.n, 32, INK, Db.font_title, 1)
 	var B: Dictionary = Core.BIOMES[Core.biome()]
@@ -229,7 +264,8 @@ func draw_nav() -> void:
 	for i in NAV.size():
 		var n: Array = NAV[i]; var on: bool = tab == n[0]; var c := Vector2(w * (i + 0.5), y + 34); var locked: bool = Core.record < OPENS.get(n[0], 0)
 		if on: draw_style_box(look("lit"), Rect2(w * i + 10, y + 4, w - 20, 90))
-		draw_texture_rect(Ui.t("nav_" + n[0]), Rect2(c - Vector2(26, 26), Vector2(52, 52)), false, GOLD if on else (Color("9a8a72") if not locked else Color("4a4036")))
+		var up := sin(PI * minf(1, tab_t / 0.32)) if on else 0.0
+		draw_texture_rect(Ui.t("nav_" + n[0]), Rect2(c - Vector2(26, 26 + 9 * up), Vector2(52, 52)).grow(5 * up), false, GOLD if on else (Color("9a8a72") if not locked else Color("4a4036")))
 		label(c + Vector2(0, 50), Db.t("ab %d") % OPENS[n[0]] if locked else n[1], 21, Color("fff0d0") if on else DIM, Db.font_text, 1, w - 14)
 		var d := false
 		match n[0]:
@@ -279,14 +315,24 @@ func draw_group() -> void:
 func gear(y: float) -> void:
 	var s := Core.stats(sel)
 	for i in 3:
-		var r := Rect2(18, y + i * 113, 424, 106); var it = Core.worn[sel][i]; box(r); item_tile(Rect2(r.position + Vector2(8, 8), Vector2(90, 90)), it)
-		if it == null: label(r.position + Vector2(112, 60), Db.t("%s: noch nichts") % Db.t(Core.SLOTS[i]), 22, DIM, Db.font_text, 0, 300); continue
+		var r := Rect2(18, y + i * 113, 424, 106); var it = Core.worn[sel][i]; dip(r); box(r); var nw := "new%d%d" % [sel, i]; roll(nw, float(it.hash()) if it != null else 0.0); var age: float = vals[nw][3]
+		if age < 0.4: grow_at(r.position + Vector2(53, 53), 1 + 0.3 * pow(1 - age / 0.4, 2))
+		item_tile(Rect2(r.position + Vector2(8, 8), Vector2(90, 90)), it); lay(lay_o, lay_z); dip(r)
+		if age < 0.7: draw_style_box(gleam(0.18 * (1 - age / 0.7)), r)
+		if it == null: label(r.position + Vector2(112, 60), Db.t("%s: noch nichts") % Db.t(Core.SLOTS[i]), 22, DIM, Db.font_text, 0, 300); lay(lay_o, lay_z); continue
 		label(r.position + Vector2(112, 34), Db.item_name(it), 22, Core.RARITY[it.r][1], Db.font_title, 0, 300); label(r.position + Vector2(112, 62), item_lines(it)[0][0], 21, INK, Db.font_text, 0, 300)
-		label(r.position + Vector2(112, 88), "Antippen zum Schmieden" if it.up < 10 else "Voll geschmiedet", 19, DIM, Db.font_text, 0, 300)
+		label(r.position + Vector2(112, 88), "Antippen zum Schmieden" if it.up < 10 else "Voll geschmiedet", 19, DIM, Db.font_text, 0, 300); lay(lay_o, lay_z)
 		area(r, func(): over = {k = "item", it = it, h = sel})
 	var q := Rect2(452, y, size.x - 470, 332); box(q)
-	var L: Array = [["Kraft", Core.short(Core.strength(sel))], ["Angriff", Core.short(s.atk)], ["Leben", Core.short(s.hp)], ["Kritisch", "%d%%" % roundi(s.crit * 100)], ["Schlag alle", ("%.1f s" % s.spd).replace(".", Db.point)], ["Schutz", "%d%%" % roundi(s.dr * 100)]]
-	for i in 6: label(q.position + Vector2(16, 42 + i * 52), L[i][0], 21, DIM); label(Vector2(q.end.x - 16, q.position.y + 42 + i * 52), L[i][1], 24, GOLD if i == 0 else INK, Db.font_text, 2)
+	var L: Array = [["Kraft", Core.strength(sel), Core.short], ["Angriff", s.atk, Core.short], ["Leben", s.hp, Core.short], ["Kritisch", s.crit * 100, func(v): return "%d%%" % roundi(v)], ["Schlag alle", s.spd, func(v): return ("%.1f s" % v).replace(".", Db.point)], ["Schutz", s.dr * 100, func(v): return "%d%%" % roundi(v)]]
+	for i in 6:
+		var k := "st%d%d" % [sel, i]; var v := roll(k, L[i][1]); var at := Vector2(q.end.x - 16, q.position.y + 42 + i * 52); var e: Array = vals[k]; var good: bool = (e[2] > 0) != (i == 4); var c := GOLD if i == 0 else INK
+		var a := maxf(0, 1 - e[3] / 1.5) if e[3] < 1.5 else 0.0
+		label(q.position + Vector2(16, 42 + i * 52), L[i][0], 21, DIM); label(at, L[i][2].call(v), 24 + int(3 * a), c.lerp(GOOD if good else Color("ff8a6a"), minf(1, a * 1.6)), Db.font_text, 2)
+		if a > 0 and i < 3 and absf(e[2]) > absf(e[1]) * 0.004: label(at + Vector2(0, 20 - 4 * a), ("+" if e[2] > 0 else "-") + Core.short(absf(e[2])), 17, Color(GOOD if good else Color("ff8a6a"), minf(1, a * 2)), Db.font_text, 2)
+
+func gleam(a: float) -> StyleBoxFlat:
+	var b := look("tap"); b.bg_color.a = a; return b
 
 func todo(h: int) -> bool: # talents or a mastery to choose
 	return Core.points(h) > 0 or Core.lvl[h] >= Core.MASTER_AT and Core.master[h] < 0
@@ -406,7 +452,7 @@ func draw_feats() -> void:
 		for k in 5: draw_circle(Vector2(r.end.x - 14 - (4 - k) * 14, r.position.y + 21), 5, GOLD if k < g else Color(1, 1, 1, 0.16), true, -1, true)
 		if ready:
 			var q := Core.feat_gift(i); label(r.position + Vector2(14, 60), Db.t("Abholen: %d Splitter") % q[0] + (Db.t(", %d Asche") % q[1] if q[1] else ""), 21, GOLD, Db.font_text, 0, w - 30)
-			area(r, func(): if Core.claim_feat(i): Snd.play("inventory_gem"); cheer(GOLD, 26))
+			area(r, func(): if Core.claim_feat(i): Snd.play("inventory_gem"); cheer(GOLD, 26); juice.send(tap_r.get_center(), Vector2(30, inset.y + 70), Juice.SHARD, 6))
 		else:
 			label(r.position + Vector2(14, 52), F[1], 19, DIM, Db.font_text, 0, 190); label(Vector2(r.end.x - 14, r.position.y + 52), "%s / %s" % [Core.short(Core.done(F[2])), Core.short(F[3][mini(g, 4)])], 19, GOOD if g == 5 else INK, Db.font_text, 2)
 			Ui.meter(self, Rect2(r.position.x + 14, r.position.y + 60, w - 34, 10), 1.0 if g == 5 else float(Core.done(F[2])) / F[3][g], GOLD)
@@ -453,11 +499,11 @@ func draw_ash() -> void:
 	button(Rect2(18, y0 + 112, size.x - 36, 76), "Durch das Tor gehen", g > 0, func(): if Core.reward() > 0: over = {k = "gate"}, Db.t("+%s Asche") % Core.short(g) if g else "ab Ebene 30 in diesem Durchgang")
 	var i := 0
 	for k in Core.BOONS:
-		var P: Array = Core.BOONS[k]; var w := (size.x - 36) / 2; var r := Rect2(18 + w * (i % 2), y0 + 200 + 92 * (i / 2), w, 92).grow(-4); i += 1
+		var P: Array = Core.BOONS[k]; var w := (size.x - 36) / 2; var r := Rect2(18 + w * (i % 2), y0 + 200 + 92 * (i / 2), w, 92).grow(-4); i += 1; dip(r)
 		var full: bool = Core.boon(k) >= P[4]; var can: bool = not full and Core.ash >= Core.boon_cost(k); box(r, 0.62 if can else 0.42)
 		label(r.position + Vector2(14, 32), P[0], 21, Color("fff0d0") if can or full else DIM, Db.font_title, 0, 230); label(r.position + Vector2(14, 62), P[1], 20, INK if can or full else DIM, Db.font_text, 0, 240)
 		label(Vector2(r.end.x - 14, r.position.y + 34), "voll" if full else Core.short(Core.boon_cost(k)), 24, GOOD if full else (Color("ffb07a") if can else Color("8a7060")), Db.font_text, 2)
-		label(Vector2(r.end.x - 14, r.position.y + 64), Db.t("Rang %d") % Core.boon(k), 19, DIM, Db.font_text, 2); area(r, func(): if Core.buy_boon(k): Snd.play("inventory_gem"); cheer(Color("ff8a4a"), 28))
+		label(Vector2(r.end.x - 14, r.position.y + 64), Db.t("Rang %d") % Core.boon(k), 19, DIM, Db.font_text, 2); lay(lay_o, lay_z); area(r, func(): if Core.buy_boon(k): Snd.play("inventory_gem"); cheer(Color("ff8a4a"), 28))
 	label(Vector2(size.x / 2, y0 + 594), Db.t("Asche: %s   ·   Rekord: Ebene %d   ·   Durchgänge: %d") % [Core.short(Core.ash), Core.record, Core.runs], 20, DIM, Db.font_text, 1)
 
 func draw_more() -> void:
