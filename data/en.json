@@ -753,5 +753,22 @@
 "Entfachen": "Kindle It",
 "3 Minuten lang +20% Schaden, doch ein Anführer sieht das Licht": "+20% damage for 3 minutes, but a champion sees the light",
 "Kostet %s Gold": "Costs %s gold",
-"Segen %d:%02d": "Blessing %d:%02d"
+"Segen %d:%02d": "Blessing %d:%02d",
+"des Bebens": "of the Tremor",
+"Spalter trifft alle Gegner, und ein Nachbeben trifft sie noch einmal mit 60%.": "Cleave hits all foes, and an aftershock hits them again for 60%.",
+"des Kometen": "of the Comet",
+"Jeder dritte Feuerball ist ein Komet mit dreifachem Schaden.": "Every third Fireball is a comet with triple damage.",
+"des Morgens": "of the Morning",
+"Heilung verbrennt auch den vordersten Gegner mit 250%.": "Heal also burns the foremost foe for 250%.",
+"des Falken": "of the Falcon",
+"Fächerschuss verschießt neun Pfeile statt fünf.": "Fan Shot looses nine arrows instead of five.",
+"des Gletschers": "of the Glacier",
+"Eislanze durchbohrt bis zu drei Gegner.": "Ice Lance pierces up to three foes.",
+"des Sturms": "of the Storm",
+"Kettenblitz beschleunigt die ganze Gruppe 2 s lang um 35%.": "Chain Lightning speeds up the whole party by 35% for 2 s.",
+"Neu in der Sammlung: +%d%% Schaden für alle": "New in the collection: +%d%% damage for all",
+"Sammlung %d/%d": "Collection %d/%d",
+"Sammlung": "Collection",
+"Jede gefundene Art: +%d%% Schaden für alle, für immer. Zusammen +%d%%.": "Each kind found: +%d%% damage for all, for ever. Together +%d%%.",
+"Noch nicht gefunden": "Not found yet"
 }

@@ -107,6 +107,17 @@ func _ready() -> void:
 	Core.reset_all(); Core.begin(); Core.walk = 0; Core.rng.seed = 3 # the first foe leaves a blade, the fifth something to wear
 	for i in 5: Core.foes = [Core.foe("skeleton", 1.0, 1.0, 1.9, false)]; Core.hurt(0, 1e9, null, "stahl"); if i == 0: ok(Core.worn[0][0] != null and Core.worn[0][0].r == 1, "erste Klinge")
 	ok(Core.worn[0][1] != null, "erste Ruestung")
+	# heirlooms change a skill, and what was found counts for ever
+	var blow := func(h: int, j: int, on: bool, times := 1) -> Array:
+		setup(25, 60, [h, 0 if h else 1]); Core.walk = 0; Core.rng.seed = 5; Core.foes = []; for i in 5: Core.foes.append(Core.foe("skeleton", 1e6, 1.0, 1.9, false))
+		Core.worn[h][0] = {s = 0, h = h, il = 20, r = 4, up = 0, af = {}, leg = Core.HEIR[h] if on else "", set = "", n = "", id = 1}; Core.refresh(); Core.team[0].st.crit = 0.0; Core.haste = 0; for q in times: Core.cast(Core.team[0], j)
+		return Core.foes.map(func(f): return f.max - f.hp)
+	var sum := func(L: Array) -> float: return L.reduce(func(p, q): return p + q, 0.0)
+	for c in [[0, 0, 1, 2.4, 2.9], [1, 0, 3, 1.5, 1.8], [2, 0, 1, 1e3, 1e30], [3, 0, 1, 1.6, 2.0], [4, 1, 1, 2.7, 3.3]]:
+		var on: float = sum.call(blow.call(c[0], c[1], true, c[2])); var off: float = sum.call(blow.call(c[0], c[1], false, c[2])); ok(on > off * c[3] and (off == 0 or on < off * c[4]), "Erbstueck %d: %.2f" % [c[0], on / maxf(1, off)])
+	blow.call(5, 0, true); ok(Core.haste > 1.5, "Erbstueck Sturm"); blow.call(5, 0, false); ok(Core.haste <= 0, "ohne Erbstueck kein Sturm")
+	setup(25, 60); var bare_n: float = Core.stats(0).atk; var lg := Core.make_rare(4); var had_leg: String = lg.leg; Core.bag = []; Core.opts.auto = false; Core.take(lg); ok(Core.legends() == 1 and absf(Core.stats(0).atk / bare_n - 1.02) < 0.001, "Sammlung zaehlt"); Core.opts.auto = true
+	var olds := Core.pack(); olds.tally = {}; var od2 := Core.read(JSON.stringify(olds, "", false, true)); ok(Core.apply(od2) >= 0 and Core.tally.has("leg_" + had_leg), "Sammlung aus altem Stand")
 	# things met on the way: both answers do something, silence takes the first, and time away never waits
 	for k in Core.MEETS: for i in 2:
 		setup(24, 60); Core.quiet = false; Core.gold = 1e9; Core.team[0].hp = Core.team[0].max * 0.6; Core.team[1].up = false; Core.encounter(k); ok(Core.meet.k == k and Core.foes.is_empty(), "Begegnung %s" % k)

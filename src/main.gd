@@ -90,6 +90,7 @@ func announce(e: Dictionary) -> void:
 		"join": hud.banner(Db.t("%s schließt sich an") % Core.HEROES[e.h].n, Core.HEROES[e.h].role, Core.EL[Core.HEROES[e.h].el]); Snd.play("level_up"); hud.note(Db.t("%s wartet unter Gruppe") % Core.HEROES[e.h].n) if not e.h in Core.party else null
 		"champion": hud.note(Db.t("%s in Sicht") % Db.t(Core.TRAITS[e.t][0]), Core.TRAITS[e.t][2]); Snd.play("warcry", -10)
 		"wrath": var W: Array = Core.WRATHS[Core.biome()]; hud.banner(W[0], W[1], Color("ff8a5a")); buzz(60)
+		"relict": hud.note(Db.t("Neu in der Sammlung: +%d%% Schaden für alle") % roundi(Core.COLLECT * 100), Core.RARITY[4][1])
 		"meet": buzz(30)
 		"fate": var W: Array = Core.MEETS[e.m][2][e.i]; hud.banner(W[0], W[1], Color("ffdf9a"))
 		"bearer": Snd.play("inventory_coins", 2); buzz(30)

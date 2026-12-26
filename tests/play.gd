@@ -99,6 +99,10 @@ func _process(dt: float) -> void:
 				"truhe", "schrein", "grab", "wanderer", "feuer": Core.gold += 1e6; Core.encounter(w)
 				"nimm": Core.choose(1)
 				"gut": Core.choose(0)
+				"legends": H.over = {k = "legends"}; for k in ["echo", "leech", "beben", "komet", "sturm"]: Core.tally["leg_" + k] = 1 + k.length() % 3
+				"heirs": # everybody carries his own, among foes that do not fall
+					for h in 6: var it: Dictionary = Core.worn[h][0]; it.r = 4; it.leg = Core.HEIR[h]; it.set = ""; it.n = Core.WARES[0][h][2] + " " + Core.LEGEND[it.leg][0]
+					for f in Core.foes: f.max = 1e15; f.hp = 1e15
 				"zoo": # one of each kind
 					Core.foes = []; for id in ["zombie", "antlion", "goblin", "wyvern_fire", "skeleton_mage"]: Core.foes.append(Core.foe(id, 1.2, 1.0, 1.6, false))
 					Core.foes[0].hp *= 0.4; Core.foes[4].blows = 1; Core.foes[3].blows = 2; Core.walk = 0; game.stage.clear_foes(); game.stage.place_foes()

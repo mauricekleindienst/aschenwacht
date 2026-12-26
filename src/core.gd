@@ -65,7 +65,11 @@ const WARES := [
 const RINGS := ["Silberring", "Goldring", "Saphirring", "Smaragdring", "Rubinring"]
 const AFFIX := {atk = ["Angriff", 0.05, 0.10], hp = ["Leben", 0.06, 0.12], crit = ["Kritische Chance", 0.02, 0.05], critd = ["Kritischer Schaden", 0.10, 0.25], haste = ["Angriffstempo", 0.04, 0.08], dr = ["Schadensminderung", 0.02, 0.05], cdr = ["Schnellere Fähigkeiten", 0.03, 0.07], gold = ["Gold", 0.05, 0.12], xp = ["Erfahrung", 0.05, 0.12]}
 const LEGEND := {echo = ["des Widerhalls", "Fähigkeiten wirken mit 20% Chance doppelt."], thorns = ["der Dornen", "Wirft 80% des erlittenen Schadens zurück."], leech = ["des Blutes", "Heilt um 6% des verursachten Schadens."], phoenix = ["des Phönix", "Steht einmal je Ebene mit halbem Leben wieder auf."],
-	giant = ["des Riesentods", "60% mehr Schaden gegen Wächter."], swift = ["der Jagd", "Jeder Sieg verkürzt alle Abklingzeiten um 0,6 s."], chill = ["des Winters", "Angriffe frieren mit 8% Chance ein."], greed = ["der Gier", "Doppelte Chance auf Beute."]}
+	giant = ["des Riesentods", "60% mehr Schaden gegen Wächter."], swift = ["der Jagd", "Jeder Sieg verkürzt alle Abklingzeiten um 0,6 s."], chill = ["des Winters", "Angriffe frieren mit 8% Chance ein."], greed = ["der Gier", "Doppelte Chance auf Beute."],
+	beben = ["des Bebens", "Spalter trifft alle Gegner, und ein Nachbeben trifft sie noch einmal mit 60%."], komet = ["des Kometen", "Jeder dritte Feuerball ist ein Komet mit dreifachem Schaden."], morgen = ["des Morgens", "Heilung verbrennt auch den vordersten Gegner mit 250%."],
+	falke = ["des Falken", "Fächerschuss verschießt neun Pfeile statt fünf."], gletscher = ["des Gletschers", "Eislanze durchbohrt bis zu drei Gegner."], sturm = ["des Sturms", "Kettenblitz beschleunigt die ganze Gruppe 2 s lang um 35%."]}
+const HEIR := ["beben", "komet", "morgen", "falke", "gletscher", "sturm"] # weapons only one hero can carry, by hero: each changes a skill
+const COLLECT := 0.02 # damage for everybody and for ever, for each kind of legendary found
 ## Champions among the common foes: name, what makes them dangerous, colour
 const TRAITS := {panzer = ["Gepanzerter", "Normale Angriffe richten nur 40% Schaden an. Fähigkeiten durchdringen die Panzerung.", Color("b8c4d8")],
 	raserei = ["Rasender", "Schlägt mehr als doppelt so schnell zu.", Color("ff6a4a")],
@@ -239,10 +243,15 @@ func choose_mastery(h: int, i: int) -> bool:
 func stats(h: int) -> Dictionary:
 	var H: Dictionary = HEROES[h]; var T: Array = talent[h]; var g: float = (1 + 0.1 * (lvl[h] - 1)) * pow(1.028, lvl[h] - 1); var ring: float = main(worn[h][2])
 	var S := {}; for k in SETS: S[k] = suit(h, k)
-	return {set = S, mas = mastery(h), atk = H.atk * g * main(worn[h][0]) * ring * (1 + aff(h, "atk") + 0.06 * T[0]) * pow(1.2, boon("kraft")) * (1 + relic(0)),
+	return {set = S, mas = mastery(h), atk = H.atk * g * main(worn[h][0]) * ring * (1 + aff(h, "atk") + 0.06 * T[0]) * pow(1.2, boon("kraft")) * (1 + relic(0)) * (1 + COLLECT * legends()),
 		hp = H.hp * g * main(worn[h][1]) * ring * (1.2 if S.eid > 1 else 1.0) * (1 + aff(h, "hp") + 0.06 * T[1]) * pow(1.2, boon("herz")) * (1 + relic(1)),
 		crit = minf(0.75, 0.05 + (0.08 if S.nacht > 1 else 0.0) + aff(h, "crit") + 0.015 * T[2]), critd = 1.6 + relic(4) + aff(h, "critd") + (0.15 * T[3] if h == 3 else 0.0), spd = H.spd / (1 + aff(h, "haste")),
 		dr = minf(0.6, aff(h, "dr") + (0.08 if S.eid > 1 else 0.0) + (0.2 if h == 0 else 0.0)), cdr = 1 / (1 + aff(h, "cdr") + (0.12 if S.stille > 1 else 0.0) + (0.05 * T[3] if h == 5 else 0.0))}
+
+func legends() -> int: # how many kinds have been found
+	var n := 0
+	for k in LEGEND: n += int(tally.has("leg_" + k))
+	return n
 
 func strength(h: int) -> float:
 	var s := stats(h); return sqrt(s.atk * (1 + s.crit * (s.critd - 1)) / s.spd * s.hp)
@@ -452,9 +461,15 @@ func cast(m: Dictionary, j: int) -> void:
 	var K: Array = SKILLS[m.h][j]; var f := front(); var pw := skill_power(m.h, j) * (1 + relic(6)); var a: float = m.st.atk * K[4] * pw; var el: String = HEROES[m.h].el; var T: int = talent[m.h][3]; var M: int = m.st.mas
 	if m.st.set.stille > 2: m.calm = true
 	m.sk[j] = K[2] * m.st.cdr; count("skill"); say({k = "skill", h = m.h, j = j, i = f})
+	var heir := legend(m.h, HEIR[m.h]) and j == (1 if m.h == 4 else 0)
+	if heir and m.h == 1: m.shots = m.get("shots", 0) + 1; heir = m.shots % 3 == 0; a *= 3.0 if heir else 1.0
+	if heir: say({k = "heir", h = m.h, i = f})
 	match K[3]:
 		"one":
 			var t: Dictionary = foes[f]
+			if heir:
+				var n := 0
+				for i in foes.size(): if i != f and foes[i].hp > 0 and n < 2: n += 1; hurt(i, a * (2.5 if foes[i].froz > 0 else 1.0), m, el, true)
 			if m.h == 0 and t.hp < t.max * 0.35: a *= 2
 			if m.h == 1 and t.burn > 0: a *= 2.5
 			if m.h == 4 and t.froz > 0: a *= 2.5
@@ -465,7 +480,8 @@ func cast(m: Dictionary, j: int) -> void:
 		"aim": hurt(f, a * (1.7 if M == 1 and foes[f].boss else 1.0), m, el, true, true)
 		"wide":
 			var n := 0
-			for i in foes.size(): if foes[i].hp > 0 and n < K[5]: hurt(i, a, m, el, true); n += 1
+			for i in foes.size(): if foes[i].hp > 0 and (n < K[5] or heir): hurt(i, a, m, el, true); n += 1
+			if heir: for i in foes.size(): if foes[i].hp > 0: hurt(i, a * 0.6, m, el, true)
 		"all", "freeze":
 			if m.h == 1 and j == 0 and M == 1 and foes[0].boss: a *= 2
 			for i in foes.size():
@@ -474,7 +490,8 @@ func cast(m: Dictionary, j: int) -> void:
 				elif K[3] == "freeze": chill(t, 1.6 + 0.3 * T)
 				else: t.slow = 5.0
 		"many":
-			for q in (12 if m.h == 5 and j == 2 and M == 0 else int(K[5])):
+			if heir and m.h == 5: haste = maxf(haste, 2.0)
+			for q in (12 if m.h == 5 and j == 2 and M == 0 else (9 if heir and m.h == 3 else int(K[5]))):
 				var up: Array = range(foes.size()).filter(func(i): return foes[i].hp > 0)
 				if up.is_empty(): break
 				var i: int = up[q % up.size()]; hurt(i, a, m, el, q < up.size()); if m.h == 5: foes[i].shock = 5.0
@@ -487,6 +504,7 @@ func cast(m: Dictionary, j: int) -> void:
 		"haste": haste = K[5] * pw
 		"heal":
 			var w := weakest()
+			if heir and f >= 0: hurt(f, m.st.atk * 2.5 * pw, m, el, true)
 			if w >= 0:
 				mend(team[w], a * (1 + 0.12 * T))
 				if M == 0: for q in team.size(): if q != w: mend(team[q], a * (1 + 0.12 * T) / 3)
@@ -732,7 +750,7 @@ func make(luck: float, il := -1) -> Dictionary:
 	for i in r:
 		var k: String = ks.pop_at(rng.randi() % ks.size()); it.af[k] = snappedf(rng.randf_range(AFFIX[k][1], AFFIX[k][2]) * (1 + 0.1 * r), 0.001)
 	it.n = WARES[s][h][mini(2, il / 20)] if s < 2 else RINGS[r]
-	if r == 4: it.leg = LEGEND.keys()[rng.randi() % LEGEND.size()]; it.n += " " + LEGEND[it.leg][0]
+	if r == 4: it.leg = HEIR[h] if s == 0 and rng.randf() < 0.45 else LEGEND.keys()[rng.randi() % (LEGEND.size() - HEIR.size())]; it.n += " " + LEGEND[it.leg][0]
 	elif r >= 2 and il >= 25 and rng.randf() < 0.3: it.set = SETS.keys()[rng.randi() % SETS.size()]; it.n += " " + SETS[it.set][0]
 	return it
 
@@ -765,7 +783,9 @@ func drop(luck: float) -> void:
 	say({k = "loot", it = it}); take(it)
 
 func take(it: Dictionary) -> void:
-	if it.r == 4: did("legend")
+	if it.r == 4:
+		did("legend"); did("leg_" + it.leg)
+		if done("leg_" + it.leg) == 1: refresh(); say({k = "relict", n = it.leg})
 	var h := wearer(it)
 	if opts.auto and h >= 0: put_on(it, h)
 	elif it.r < opts.scrap and h < 0: scrap_it(it)
@@ -1035,5 +1055,6 @@ func apply(d: Dictionary) -> float:
 	for k in d.heard: heard[int(k)] = true
 	for k in STORY: if k > 51 and k <= record: heard[k] = true # was deeper before these were told
 	if not d.has("tally"): tally = {task = tasks_done, gate = runs} # saves from before 0.5
+	for it in bag + worn[0] + worn[1] + worn[2] + worn[3] + worn[4] + worn[5]: if it != null and it.leg != "" and not tally.has("leg_" + it.leg): tally["leg_" + it.leg] = 1 # found before there was a collection
 	fill_tasks(); begin()
 	return maxf(0, Time.get_unix_time_from_system() - d.time)

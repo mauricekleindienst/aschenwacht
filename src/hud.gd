@@ -456,6 +456,7 @@ func head(a: String, b: String) -> void:
 
 func draw_loot() -> void:
 	head("Beute", "Zahl links: Gegenstandsstufe. Punkt oben: legendär, in Grün Teil eines Sets. Tippe auf ein Stück für mehr.")
+	chip(Rect2(size.x - 18 - 212, y0 + 11, 212, 42), Db.t("Sammlung %d/%d") % [Core.legends(), Core.LEGEND.size()], Core.legends() > 0, func(): over = {k = "legends"})
 	var w := (size.x - 36) / 8
 	for i in Core.BAG + 2:
 		var r := Rect2(18 + w * (i % 8), y0 + 112 + 84 * (i / 8), w - 5, 79)
@@ -622,6 +623,18 @@ func draw_more() -> void:
 func card(h: float, title: String, c := GOLD) -> Rect2:
 	var r := Rect2(36, (size.y - h) / 2, size.x - 72, h); Ui.panel(self, r, 0.6); label(Vector2(size.x / 2, r.position.y + 52), title, 31, c, Db.font_title, 1, r.size.x - 50)
 	area(r, func(): pass); return r
+
+func card_legends() -> void: # every kind of legendary, found or not
+	var r := card(1010, "Sammlung"); label(Vector2(size.x / 2, r.position.y + 82), Db.t("Jede gefundene Art: +%d%% Schaden für alle, für immer. Zusammen +%d%%.") % [roundi(Core.COLLECT * 100), roundi(Core.COLLECT * 100 * Core.legends())], 19, DIM, Db.font_text, 1, r.size.x - 40)
+	var i := 0
+	for k in Core.LEGEND:
+		var L: Array = Core.LEGEND[k]; var n := Core.done("leg_" + k); var q := Rect2(r.position.x + 20, r.position.y + 98 + i * 58, r.size.x - 40, 54); var h := Core.HEIR.find(k); draw_style_box(look("card"), q)
+		if h >= 0: face(Rect2(q.position + Vector2(5, 5), Vector2(42, 44)), h)
+		else: draw_circle(q.position + Vector2(26, 27), 9, Core.RARITY[4][1] if n else Color("4f4030"), true, -1, true)
+		label(q.position + Vector2(58, 23), L[0] if n else "Noch nicht gefunden", 20, Core.RARITY[4][1] if n else DIM, Db.font_title); label(q.position + Vector2(58, 45), L[1], 17, INK if n else Color(DIM, 0.75), Db.font_text, 0, q.size.x - 70)
+		if n > 1: label(Vector2(q.end.x - 10, q.position.y + 23), "%d×" % n, 18, DIM, Db.font_text, 2)
+		i += 1
+	button(Rect2(r.position.x + 150, r.end.y - 84, r.size.x - 300, 62), "Weiter", true, func(): over = {})
 
 func card_story() -> void:
 	var L: Array = over.lines[over.i]; var th := Db.font_text.get_multiline_string_size(L[1], HORIZONTAL_ALIGNMENT_LEFT, size.x - 48 - 264, 27).y; var hh := maxf(262, th + 160)

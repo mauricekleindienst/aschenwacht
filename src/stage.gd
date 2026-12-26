@@ -155,6 +155,7 @@ func show_now(e: Dictionary) -> void:
 		"wave":
 			goal += 5.0; clear_foes(); scenery(); line_up(); place_foes(); var old := stand; stand = []
 			later(3.5, func(): for q in old: if is_instance_valid(q): q.queue_free())
+		"heir": heirloom(e.h, foe_at(e.i))
 		"meet": goal += 5.0; clear_foes(); scenery(); line_up(); come_upon(e.m)
 		"fate": answer(e.m, e.i)
 		"party", "join": line_up()
@@ -375,6 +376,23 @@ func burst(e: Dictionary, a: ActorSprite, K: Array, c: Color, el: String) -> voi
 			for i in up: strike_down(foes[i].position, c)
 			for i in (2 if few else 6): var at := mid + ActorSprite.iso(Vector2(randf_range(-2.6, 2.6), randf_range(-2.2, 2.2))); later(0.14 + i * 0.15, func(): strike_down(at, c))
 	if K[3] in ["heal", "revive", "bless"]: Snd.play("heal", -4)
+
+## The weapons only one hero can carry show that they do more.
+func heirloom(h: int, t: ActorSprite) -> void:
+	if t == null or not heroes.has(h): return
+	var a: ActorSprite = heroes[h]; var c: Color = Core.EL[Core.HEROES[h].el]; var p := t.position; var gold := Color("ffb04a"); worn(a, "rays", 0.8, gold, 1.0)
+	match h:
+		0: later(0.32, func(): shake = maxf(shake, 13); Snd.play("quake", -2); for i in 3: spark("ring", p, 0.5 + i * 0.14, Color("ffc890"), 2.4 + i * 1.6); fx("quake", p, 1.7); spark("scorch", p, 2.0, Color("ff9a50"), 2.6))
+		1: darken(Color(1.0, 0.5, 0.3), 1.2); comet(p, 0.3, 2.1, Color("ff8a38")); later(0.36, func(): shake = maxf(shake, 14); hold = maxf(hold, 0.07); Snd.play("fireball"); Snd.play("quake", -3); spray(p, gold, 24, 2.2))
+		2: spark("beam", p, 0.7, Color("ffe9a0"), 1.6); spark("ring", p, 0.5, Color("ffe9a0"), 2.0); spray(p - Vector2(0, 20), Color("ffe9a0"), 14, 1.5)
+		3:
+			var from := a.position - Vector2(0, 30)
+			for i in 9: var to := p + ActorSprite.iso(Vector2.from_angle(i * 0.7) * randf_range(0.4, 2.2)) - Vector2(0, 16); later(i * 0.035, func(): streak(from, to, gold.lerp(c, 0.4)); spark("flare", to, 0.22, gold, 0.9))
+		4:
+			var from := a.position - Vector2(0, 30); var far := p + (p - from).normalized() * 190 - Vector2(0, 20)
+			for k in 3: streak(from, far, c.lerp(Color.WHITE, k * 0.35))
+			for i in foes.size(): var q := foe_at(i); if q: spark("frost", q.position, 1.5, c, 1.0); spray(q.position - Vector2(0, 20), Color("dff4ff"), 7, 1.2)
+		5: for q in heroes: worn(heroes[q], "swirl", 1.6, Color("d8b0ff"), 1.0); bolt(a.position - Vector2(0, 34), heroes[q].position - Vector2(0, 30), c)
 
 func worn(a: ActorSprite, m: String, life: float, c: Color, r: float) -> void: # light that goes along with somebody
 	var s := Spark.make(m, Vector2(0, -30) if m == "rays" else Vector2.ZERO, life, c); s.r = r; s.show_behind_parent = m == "rays"; a.add_child(s)
