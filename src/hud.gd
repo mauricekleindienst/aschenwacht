@@ -33,6 +33,7 @@ var finds := [] # rare finds waiting to be shown
 var find_t := 0.0
 var guide: Guide
 var craft: Craft
+var stars: Starmap
 var juice: Juice
 var spots := {} # name -> rectangle, for the guide
 var rise := 0.0 # 0 = only the picture, 1 = the panel is up
@@ -57,7 +58,7 @@ const TAP := 0.24
 const OPENS := {trips = 5, ash = 20} # floor from which a tab is there
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; guide = Guide.new(self); craft = Craft.new(self); gold_shown = Core.gold; juice = Juice.new(); add_child(juice)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; guide = Guide.new(self); craft = Craft.new(self); stars = Starmap.new(self); gold_shown = Core.gold; juice = Juice.new(); add_child(juice)
 
 func banner(a: String, b: String, c := GOLD) -> void:
 	if ban[3] < 2.2: bans.append([a, b, c, 0.0]); bans = bans.slice(-3) # one after the other
@@ -66,6 +67,7 @@ func note(tx: String, c := INK) -> void:
 	notes.push_front([tx, c, 3.0]); notes = notes.slice(0, 3)
 
 func _input(e: InputEvent) -> void:
+	if over and over.k == "stars" and stars.input(e): return
 	if not e is InputEventMouseButton or e.button_index != MOUSE_BUTTON_LEFT: return
 	if not e.pressed: held_t = -1; return
 	press(e.position)
@@ -73,7 +75,7 @@ func _input(e: InputEvent) -> void:
 func press(p: Vector2) -> void:
 	for i in range(hot.size() - 1, -1, -1):
 		if hot[i][0].has_point(p):
-			var a: Array = hot[i]; if a[0].size.y < 200: tap_r = a[0]; tap_t = TAP; Snd.play("inventory_cloth", -9)
+			var a: Array = hot[i]; if a[0].size.y < 200 and a[0].size.x > 0: tap_r = a[0]; tap_t = TAP; Snd.play("inventory_cloth", -9)
 			hot = [] # one touch per picture: the next one may look different
 			a[1].call()
 			if a[2]: held = a[1]; held_t = 0.38
@@ -223,6 +225,7 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.66 * minf(1, over_t * 7))); var z := 1 - 0.07 * pow(maxf(0, 1 - over_t / 0.15), 2); lay(size / 2 * (1 - z), z)
 	call("card_" + over.k); lay()
 
+func card_stars() -> void: lay(); stars.draw(step)
 func card_craft() -> void: craft.draw(step)
 func card_title() -> void: guide.title()
 func card_intro() -> void: guide.prologue(step)
@@ -414,17 +417,15 @@ func todo(h: int) -> bool: # talents or a mastery to choose
 
 func talents(y: float) -> void:
 	var H: Dictionary = Core.HEROES[sel]; var pts := Core.points(sel) if Core.known(sel) else 0
-	for i in 4:
-		var r := Rect2(18, y + i * 53, size.x - 36, 49); box(r, 0.6 if pts > 0 else 0.4); var lv: int = Core.talent[sel][i]; var full := i == 3 and lv >= 8
-		label(r.position + Vector2(16, 33), ["Stärke", "Zähigkeit", "Geschick", H.t[0]][i], 22, Color("fff0d0"), Db.font_title, 0, 180)
-		label(r.position + Vector2(206, 32), ["+6% Angriff", "+6% Leben", "+1,5% kritische Chance", H.t[1]][i], 20, INK, Db.font_text, 0, 300)
-		label(Vector2(r.end.x - 96, r.position.y + 34), str(lv), 25, GOLD, Db.font_text, 2)
-		if pts > 0 and not full: chip(Rect2(r.end.x - 78, r.position.y + 3, 70, 43), "+", true, func(): if Core.learn_talent(sel, i): cheer(); Snd.play("inventory_gem", -4))
-		if i == 0: mark("plus", Rect2(r.end.x - 78, r.position.y + 3, 70, 43))
-		else: label(Vector2(r.end.x - 44, r.position.y + 33), "voll" if full else "", 19, DIM, Db.font_text, 1)
-	label(Vector2(24, y + 243), Db.t("%d Punkte frei") % pts if pts != 1 else "1 Punkt frei", 22, GOLD if pts else DIM)
-	if pts: button(Rect2(size.x - 18 - 280, y + 215, 280, 44), "Selbst verteilen", true, func(): Core.spend(sel); cheer(); Snd.play("inventory_gem", -4))
-	else: label(Vector2(size.x - 24, y + 243), "Alle drei Stufen gibt es einen Punkt.", 20, DIM, Db.font_text, 2)
+	var n: int = Core.tree[sel].size(); var r0 := Rect2(18, y, size.x - 36, 128); box(r0); var turns: Array = Core.tree[sel].filter(func(q): return Stars.N[q].k == Stars.TURN); var named: Array = Core.tree[sel].filter(func(q): return Stars.N[q].k == Stars.NAMED)
+	label(r0.position + Vector2(16, 34), Db.t("%d Punkte frei") % pts if pts != 1 else "1 Punkt frei", 25, GOLD if pts else INK, Db.font_title); label(Vector2(r0.end.x - 16, y + 32), Db.t("%d gelernt") % n, 20, DIM, Db.font_text, 2)
+	var sum: Array = []
+	for k in Core.AFFIX: if Core.gain(sel, k) > 0: sum.append(percent(k, Core.gain(sel, k)))
+	draw_multiline_string(Db.font_text, r0.position + Vector2(16, 60), "  ".join(sum) if sum else Db.t("Noch nichts gelernt. Alle zwei Stufen gibt es einen Punkt."), HORIZONTAL_ALIGNMENT_LEFT, r0.size.x - 32, 17, 4, Color("a8c4ff") if sum else DIM)
+	mark("plus", Rect2(18, y + 136, (size.x - 44) * 0.6, 62)); button(Rect2(18, y + 136, (size.x - 44) * 0.6, 62), "Talentbaum", Core.known(sel), func(): stars.open(sel))
+	button(Rect2(26 + (size.x - 44) * 0.6, y + 136, (size.x - 44) * 0.4, 62), "Selbst verteilen", pts > 0, func(): Core.spend(sel); cheer(); Snd.play("stein"))
+	var wide := Db.t("Wendepunkt: %s") % Db.t(Stars.N[turns[0]].n) if turns else (Db.t("Zuletzt: %s") % Db.t(Stars.N[named[-1]].n) if named else ""); if wide: label(Vector2(24, y + 236), wide, 21, GOLD if turns else INK, Db.font_text, 0, size.x - 48)
+	else: label(Vector2(24, y + 236), "Am Rand des Baums warten sechs Wendepunkte.", 20, DIM)
 	var open: bool = Core.known(sel) and Core.lvl[sel] >= Core.MASTER_AT; var h := sel
 	mark("master", Rect2(18, y + 266, size.x - 36, 88))
 	for i in 2: # one of the two, changed at will

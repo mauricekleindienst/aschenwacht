@@ -100,6 +100,20 @@ func _process(dt: float) -> void:
 				"nimm": Core.choose(1)
 				"gut": Core.choose(0)
 				"legends": H.over = {k = "legends"}; for k in ["echo", "leech", "beben", "komet", "sturm"]: Core.tally["leg_" + k] = 1 + k.length() % 3
+				"drag": # a finger pulls the map, two bring it closer, a pull never picks a node
+					H.stars.open(1); var a0: Vector2 = H.stars.at; var z0: float = H.stars.zoom; var c0: Vector2 = H.stars.view().get_center()
+					var press := InputEventMouseButton.new(); press.button_index = MOUSE_BUTTON_LEFT; press.pressed = true; press.position = c0; H.stars.input(press)
+					var pull := InputEventMouseMotion.new(); pull.position = c0 + Vector2(120, 60); H.stars.input(pull)
+					var off := InputEventMouseButton.new(); off.button_index = MOUSE_BUTTON_LEFT; off.position = pull.position; H.stars.input(off)
+					if H.stars.at.distance_to(a0) < 0.5 or H.stars.pick >= 0: print("FEHLER Karte laesst sich nicht ziehen: ", a0, H.stars.at, H.stars.pick)
+					for i in 2: var f1 := InputEventScreenTouch.new(); f1.index = i; f1.pressed = true; f1.position = c0 + Vector2(60 * (i * 2 - 1), 0); H.stars.input(f1)
+					for q in [60, 90]: for i in 2: var f2 := InputEventScreenDrag.new(); f2.index = i; f2.position = c0 + Vector2(q * (i * 2 - 1), 0); H.stars.input(f2)
+					for i in 2: var f3 := InputEventScreenTouch.new(); f3.index = i; H.stars.input(f3)
+					if H.stars.zoom < z0 * 1.2: print("FEHLER Zoom mit zwei Fingern: ", z0, " ", H.stars.zoom)
+				"stars", "far", "turn", "learn": # the tree of talents
+					if w != "learn": H.stars.open(1); if w == "far": H.stars.zoom = 0.42; H.stars.at = Vector2.ZERO
+					if w == "turn": H.stars.look(range(97).filter(func(q): return Stars.N[q].k == Stars.TURN and Stars.N[q].s == 1)[0]); H.stars.at = Stars.N[H.stars.pick].p * 0.8
+					if w == "learn": H.over = {k = "stars"}; Core.lvl[1] = 90; var was := Core.learned(1); Core.learn_node(1, H.stars.pick); H.stars.celebrate(was); H.stars.look(H.stars.pick)
 				"craft", "bench", "smith", "herz", "ring", "runes", "until": # the workshop with some of every stone
 					for k in Core.STONES: Core.stones[k] = 7 + k.length()
 					H.craft.open(Core.worn[0][2 if w == "ring" else 0], 0); H.craft.tab = {ring = 1, craft = 0, bench = 1, smith = 3, herz = 0, runes = 2, until = 0}[w]

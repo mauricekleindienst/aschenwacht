@@ -116,6 +116,7 @@ const SETS := {glut = ["der Glutwacht", "Reaktionen richten 50% mehr Schaden an.
 	stille = ["der Stille", "Fähigkeiten laden 12% schneller.", "Nach jeder Fähigkeit trifft der nächste Angriff mit 250%."]}
 ## One of two masteries per hero, open from level 40, changed at will
 const MASTER_AT := 40
+const FORGET := 4 # shards for taking back one talent
 const MASTERY := [
 	[["Bollwerk", "Schildwall heilt Bran um 25% seines Lebens."], ["Henker", "Besiegt Richtspruch einen Gegner, ist er gleich wieder bereit."]],
 	[["Weltenbrand", "Stirbt ein brennender Gegner, greift der Brand auf alle über."], ["Glutlanze", "Feuerball trifft Wächter doppelt so hart."]],
@@ -172,7 +173,8 @@ var runs := 0
 var party: Array = [0]
 var lvl := [1, 1, 1, 1, 1, 1]
 var xp := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-var talent: Array = []
+var tree: Array = [[], [], [], [], [], []] # learned nodes by hero
+var grown: Array = [null, null, null, null, null, null] # what they add up to
 var orders: Array = []
 var master: Array = [-1, -1, -1, -1, -1, -1] # chosen mastery, -1 = none yet
 var worn: Array = [] # per hero: weapon, armour, ring (or null)
@@ -217,13 +219,14 @@ var rate := 0.0 # gold per second, smoothed
 var rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
+	Stars.build()
 	rng.randomize(); reset_all()
 
 func reset_all() -> void:
 	duel = {}; relics = [0, 0, 0, 0, 0, 0, 0]; seals = {day = 0, n = 0}
 	gold = 0; shards = 0; ash = 0; stage = 1; best = 1; record = 1; runs = 0; party = [0]; lvl = [1, 1, 1, 1, 1, 1]; xp = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 	stones = {}; runes = {}; bag = []; boons = {}; trips = []; tasks = []; tasks_done = 0; tally = {}; feats = {}; daily = {day = 0, n = 0}; heard = {}; opts.push = true; seen = {}; goals = 0; grudge = 0; favor = 0; pity = [0, 0]; rate = 0; retry = 0; master = [-1, -1, -1, -1, -1, -1]
-	talent = range(6).map(func(_h): return [0, 0, 0, 0]); worn = range(6).map(func(_h): return [null, null, null])
+	tree = [[], [], [], [], [], []]; grown = [null, null, null, null, null, null]; worn = range(6).map(func(_h): return [null, null, null])
 	orders = SKILLS.map(func(s): return s.map(func(k): return k[6]))
 	fill_tasks(); begin()
 
@@ -237,7 +240,7 @@ func known(h: int) -> bool:
 func away_limit() -> float:
 	return (8 + 2 * boon("nacht")) * 3600.0
 func points(h: int) -> int:
-	return lvl[h] / 3 - talent[h][0] - talent[h][1] - talent[h][2] - talent[h][3]
+	return lvl[h] / 2 - tree[h].size()
 func xp_need(l: int) -> float:
 	return 26 * pow(1.145, l - 1) + 8 * l
 func omen(n := -1) -> String:
@@ -254,7 +257,7 @@ func main(it) -> float: # how much an item multiplies its value
 	return (pow(1.07, it.il) if it.s < 2 else 1 + 0.03 * sqrt(it.il)) * (1 + (RARITY[it.r][2] - 1) * (1.0 if it.s < 2 else 0.5)) * (1 + 0.08 * it.up)
 
 func aff(h: int, k: String) -> float:
-	var v := 0.0
+	var v := gain(h, k)
 	for it in worn[h]: if it != null: v += it.af.get(k, 0.0)
 	return v
 
@@ -275,12 +278,20 @@ func choose_mastery(h: int, i: int) -> bool:
 	master[h] = i; refresh(); return true
 
 func stats(h: int) -> Dictionary:
-	var H: Dictionary = HEROES[h]; var T: Array = talent[h]; var g: float = (1 + 0.1 * (lvl[h] - 1)) * pow(1.028, lvl[h] - 1); var ring: float = main(worn[h][2])
+	var H: Dictionary = HEROES[h]; var g: float = (1 + 0.1 * (lvl[h] - 1)) * pow(1.028, lvl[h] - 1); var ring: float = main(worn[h][2])
 	var S := {}; for k in SETS: S[k] = suit(h, k)
-	return {rune = [rune_of(h, 0), rune_of(h, 1), rune_of(h, 2)], set = S, mas = mastery(h), fx = {skill = aff(h, "skill"), boss = aff(h, "boss"), react = aff(h, "react"), heal = aff(h, "heal")}, atk = H.atk * g * main(worn[h][0]) * ring * (1 + aff(h, "atk") + 0.06 * T[0]) * pow(1.2, boon("kraft")) * (1 + relic(0)) * (1 + COLLECT * legends()),
-		hp = H.hp * g * main(worn[h][1]) * ring * (1.2 if S.eid > 1 else 1.0) * (1 + aff(h, "hp") + 0.06 * T[1]) * pow(1.2, boon("herz")) * (1 + relic(1)),
-		crit = minf(0.75, 0.05 + (0.08 if S.nacht > 1 else 0.0) + aff(h, "crit") + 0.015 * T[2]), critd = 1.6 + relic(4) + aff(h, "critd") + (0.15 * T[3] if h == 3 else 0.0), spd = H.spd / (1 + aff(h, "haste")),
-		dr = minf(0.6, aff(h, "dr") + (0.08 if S.eid > 1 else 0.0) + (0.2 if h == 0 else 0.0)), cdr = 1 / (1 + aff(h, "cdr") + (0.12 if S.stille > 1 else 0.0) + (0.05 * T[3] if h == 5 else 0.0))}
+	var st := {rune = [rune_of(h, 0), rune_of(h, 1), rune_of(h, 2)], set = S, mas = mastery(h), fx = {skill = aff(h, "skill"), boss = aff(h, "boss"), react = aff(h, "react"), heal = aff(h, "heal")}, atk = H.atk * g * main(worn[h][0]) * ring * (1 + aff(h, "atk")) * pow(1.2, boon("kraft")) * (1 + relic(0)) * (1 + COLLECT * legends()),
+		hp = H.hp * g * main(worn[h][1]) * ring * (1.2 if S.eid > 1 else 1.0) * (1 + aff(h, "hp")) * pow(1.2, boon("herz")) * (1 + relic(1)),
+		crit = minf(0.75, 0.05 + (0.08 if S.nacht > 1 else 0.0) + aff(h, "crit")), critd = 1.6 + relic(4) + aff(h, "critd") + (0.15 * gain(3, "own") if h == 3 else 0.0), spd = H.spd / (1 + aff(h, "haste")),
+		dr = minf(0.6, aff(h, "dr") + (0.08 if S.eid > 1 else 0.0) + (0.2 if h == 0 else 0.0)), cdr = 1 / (1 + aff(h, "cdr") + (0.12 if S.stille > 1 else 0.0) + (0.05 * gain(5, "own") if h == 5 else 0.0))}
+	st.own = gain(h, "own"); st.plain = 1.0
+	if gain(h, "wille"): st.dr = 1 - (1 - st.dr) * 0.65; st.plain *= 0.8; st.fx.skill = (1 + st.fx.skill) * 0.8 - 1
+	if gain(h, "gabe"): st.plain *= 0.85; st.fx.skill = (1 + st.fx.skill) * 0.85 - 1
+	if gain(h, "stille"): st.plain *= 0.4; st.fx.skill = (1 + st.fx.skill) * 1.45 - 1
+	if gain(h, "funke"): st.plain *= 0.85; st.fx.skill = (1 + st.fx.skill) * 0.85 - 1; st.fx.react = (1 + st.fx.react) * 2 - 1
+	if gain(h, "rast"): st.spd /= 1.3; st.cdr *= 1.25
+	if gain(h, "glas"): st.atk *= 1.35; st.hp *= 0.65
+	return st
 
 func rune_of(h: int, s: int) -> Dictionary: # what the runes in one piece do
 	var o := {}
@@ -403,7 +414,7 @@ func hurt(i: int, v: float, m, el: String, skill := false, sure := false) -> voi
 		v *= (1 + 0.03 * f.lore) * ((1.5 if fights(2, 1) else 1.3) if bless > 0 else 1.0) * (1.2 if favor > 0 else 1.0) * rng.randf_range(0.92, 1.08)
 		if f.boss: v *= lesson() * ((2.0 if skill else 1.5) if f.open > 0 else 1.0) # an interrupted guardian stands open
 		if f.boss: v *= (1 + m.st.fx.boss) * (1.6 if legend(m.h, "giant") else 1.0)
-		if skill: v *= 1 + m.st.fx.skill
+		v *= 1 + m.st.fx.skill if skill else m.st.plain
 		crit = sure or rng.randf() < m.st.crit
 		if crit: v *= m.st.critd
 		if skill:
@@ -505,6 +516,7 @@ func breaker() -> bool: # whether somebody could interrupt a guardian at all
 
 func cast(m: Dictionary, j: int) -> void:
 	var R: Dictionary = m.st.rune[j]; var f := front(); act(m, j)
+	if gain(m.h, "gabe"): for q in team: mend(q, q.max * 0.03, false)
 	if R.is_empty() or f < 0: return
 	var t: Dictionary = foes[f]; say({k = "rune", h = m.h, i = f, n = R.keys()})
 	if R.has("gabel"): for i in foes.size(): if i != f and foes[i].hp > 0: hurt(i, m.st.atk * R.gabel, m, HEROES[m.h].el, true)
@@ -517,7 +529,7 @@ func cast(m: Dictionary, j: int) -> void:
 		if R.has("gift"): t.tox = maxf(t.tox, 5.0); t.tox_v = maxf(t.tox_v, m.st.atk * R.gift)
 
 func act(m: Dictionary, j: int) -> void:
-	var K: Array = SKILLS[m.h][j]; var f := front(); var pw := skill_power(m.h, j) * (1 + relic(6)); var a: float = m.st.atk * K[4] * pw; var el: String = HEROES[m.h].el; var T: int = talent[m.h][3]; var M: int = m.st.mas
+	var K: Array = SKILLS[m.h][j]; var f := front(); var pw := skill_power(m.h, j) * (1 + relic(6)); var a: float = m.st.atk * K[4] * pw; var el: String = HEROES[m.h].el; var T := gain(m.h, "own"); var M: int = m.st.mas
 	if m.st.set.stille > 2: m.calm = true
 	var R: Dictionary = m.st.rune[j]; pw *= 1 + R.get("wucht", 0.0); a *= (1 + R.get("wucht", 0.0)) * (1 + R.get("bresche", 0.0) * float(f >= 0 and foes[f].boss))
 	m.sk[j] = K[2] * m.st.cdr * (1 - R.get("hast", 0.0)); count("skill"); say({k = "skill", h = m.h, j = j, i = f})
@@ -574,7 +586,7 @@ func act(m: Dictionary, j: int) -> void:
 			for q in team: mend(q, a * (1 + 0.12 * T))
 
 func ignite(t: Dictionary, m: Dictionary) -> void:
-	t.burn = 5.0; t.burn_v = maxf(t.burn_v, m.st.atk * 0.22 * (1 + 0.2 * talent[1][3]))
+	t.burn = 5.0; t.burn_v = maxf(t.burn_v, m.st.atk * 0.22 * (1 + 0.2 * gain(1, "own")))
 
 func chill(t: Dictionary, s: float) -> void:
 	if omen() == "frost": s *= 0.5
@@ -790,16 +802,59 @@ func toggle_party(h: int) -> String:
 func lead(h: int) -> void:
 	if h in party: party.erase(h); party.push_front(h); begin(); say({k = "party"})
 
-func learn_talent(h: int, i: int) -> bool:
-	if points(h) <= 0 or (i == 3 and talent[h][3] >= 8): return false
-	talent[h][i] += 1; refresh(); return true
+## The tree of talents. Learning a far node learns the way to it.
+func learned(h: int) -> Dictionary:
+	var o := {}
+	for n in tree[h]: o[n] = true
+	return o
+func gain(h: int, k: String) -> float:
+	if grown[h] == null:
+		var o := {}
+		for n in tree[h]:
+			for g in Stars.N[n].g: o[g] = o.get(g, 0.0) + Stars.N[n].g[g]
+			if Stars.N[n].has("key"): o[Stars.N[n].key] = 1.0
+		grown[h] = o
+	return grown[h].get(k, 0.0)
+func learn_node(h: int, n: int) -> bool:
+	var w := Stars.way(learned(h), h, n)
+	if w.is_empty() or w.size() > points(h): return false
+	tree[h] += w; grown[h] = null; refresh(); return true
+func can_forget(h: int, n: int) -> bool: # nothing may lose its way back to the start
+	if not n in tree[h]: return false
+	if n == 0 and tree[h].count(0) > 1: return true
+	var have := learned(h); have.erase(n); var seen_n := {}; var q: Array = [Stars.starts[h]]
+	while q:
+		for m in Stars.L[q.pop_back()]: if have.has(m) and not seen_n.has(m): seen_n[m] = true; q.append(m)
+	return seen_n.size() == have.size()
+func forget(h: int, n: int) -> bool: # costs a few shards
+	if not can_forget(h, n) or shards < FORGET: return false
+	shards -= FORGET; tree[h].erase(n); grown[h] = null; refresh(); return true
+func forget_all(h: int) -> bool:
+	if tree[h].is_empty() or shards < FORGET * 5: return false
+	shards -= FORGET * 5; tree[h] = []; grown[h] = null; refresh(); return true
 
-func spend(h: int) -> void: # sensible for everybody: special first, then strength and toughness in turn
+const WEIGHT := {atk = 1.0, hp = 0.85, skill = 0.6, boss = 0.3, react = 0.3, heal = 0.15, crit = 1.0, critd = 0.35, haste = 0.9, cdr = 0.8, dr = 1.3, own = 0.03}
+func spend(h: int) -> void: # sensible for everybody: always the way that brings most for each point; turning points are left to the player
 	if lvl[h] >= MASTER_AT and master[h] < 0: choose_mastery(h, 0)
-	while points(h) > 0:
-		if talent[h][3] < 8 and talent[h][3] * 3 <= talent[h][0] + talent[h][1]: learn_talent(h, 3)
-		elif h == 0: learn_talent(h, 1 if talent[h][1] <= talent[h][0] else 0)
-		else: learn_talent(h, [0, 1, 0, 2][(talent[h][0] + talent[h][1] + talent[h][2]) % 4])
+	var pts := points(h)
+	while pts > 0:
+		var have := learned(h); var best_n := 0; var best_v := -1.0; var from := {}; var val := {}; var far_n := {}; var q: Array = have.keys(); q.append(Stars.starts[h])
+		for n in q: from[n] = -1; val[n] = 0.0; far_n[n] = 0
+		while q:
+			var n: int = q.pop_front()
+			for m in Stars.L[n]:
+				if from.has(m) or Stars.N[m].k == Stars.TURN: continue
+				var v := 0.0; for g in Stars.N[m].g: v += Stars.N[m].g[g] * WEIGHT[g] * (4.0 if g == "heal" and h == 2 else 1.0)
+				from[m] = n; far_n[m] = far_n[n] + 1; val[m] = val[n] + v; q.append(m)
+				if far_n[m] <= pts and val[m] / far_n[m] > best_v: best_v = val[m] / far_n[m]; best_n = m
+		if best_v < 0: # nothing new in reach
+			if not have.has(0): return
+			for i in pts: tree[h].append(0)
+			break
+		var w: Array = []; var n := best_n
+		while from[n] != -1: w.push_front(n); n = from[n]
+		tree[h] += w; pts -= w.size()
+	grown[h] = null; refresh()
 
 # --- things ------------------------------------------------------------------------------------
 func make(luck: float, il := -1) -> Dictionary:
@@ -1167,7 +1222,7 @@ func buy_boon(k: String) -> bool:
 ## Levels, talents, gold and depth burn away. What is worn stays, but only as strong as the new beginning.
 func gate() -> void:
 	leave_hall(false)
-	did("gate"); ash += reward(); runs += 1; gold = 0; lvl = [1, 1, 1, 1, 1, 1]; xp = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]; talent = range(6).map(func(_h): return [0, 0, 0, 0])
+	did("gate"); ash += reward(); runs += 1; gold = 0; lvl = [1, 1, 1, 1, 1, 1]; xp = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]; tree = [[], [], [], [], [], []]; grown = [null, null, null, null, null, null]
 	stage = 1 + 5 * boon("pfad"); best = stage; opts.push = true; retry = 0; grudge = 0
 	for h in 6: lvl[h] = maxi(1, stage / 2)
 	for h in 6: for it in worn[h]: if it != null: it.il = mini(it.il, stage + 4 + it.r * 3)
@@ -1191,7 +1246,7 @@ func catch_up(sec: float) -> Dictionary:
 	quiet = false; events = []
 	return {sec = sec, gold = gold - g, stages = stage - s, levels = lvl[party[0]] - l, items = bag.size() - b}
 
-const KEYS := ["stones", "runes", "gold", "shards", "ash", "stage", "best", "record", "runs", "party", "lvl", "xp", "talent", "master", "orders", "worn", "bag", "boons", "trips", "tasks", "tasks_done", "opts", "retry", "tally", "feats", "daily", "goals", "favor", "seen", "grudge", "pity", "relics", "seals"]
+const KEYS := ["stones", "runes", "gold", "shards", "ash", "stage", "best", "record", "runs", "party", "lvl", "xp", "tree", "master", "orders", "worn", "bag", "boons", "trips", "tasks", "tasks_done", "opts", "retry", "tally", "feats", "daily", "goals", "favor", "seen", "grudge", "pity", "relics", "seals"]
 func pack() -> Dictionary:
 	var d := {v = 1, time = Time.get_unix_time_from_system(), heard = heard.keys()}
 	for k in KEYS: d[k] = get(k)
@@ -1228,13 +1283,14 @@ func read(tx: String) -> Dictionary: # {} unless the text is a save that this ve
 ## Every value must have the shape the game relies on; a damaged or tampered save is refused as a whole.
 func sound(d: Dictionary) -> bool:
 	for k in ["gold", "shards", "ash", "stage", "best", "record", "runs", "tasks_done", "retry", "time"]: if not d.get(k) is float or is_nan(d[k]) or is_inf(d[k]) or d[k] < (-10.0 if k == "retry" else 0.0) or k in ["stage", "best", "record"] and d[k] > 1e5: return false
-	for k in ["party", "lvl", "xp", "talent", "orders", "worn", "bag", "trips", "tasks", "heard"]: if not d.get(k) is Array: return false
+	for k in ["party", "lvl", "xp", "orders", "worn", "bag", "trips", "tasks", "heard"]: if not d.get(k) is Array: return false
 	for k in ["boons", "opts"]: if not d.get(k) is Dictionary: return false
 	var num := func(v, lo: float, hi: float) -> bool: return v is float and v >= lo and v <= hi
 	if d.has("favor") and not num.call(d.favor, 0, FAVOR): return false
 	var rune_ok := func(r) -> bool: return r is String and RUNES.has(r.left(-1)) and r.right(1) in ["1", "2", "3", "4", "5"]
 	if d.has("stones") and not (d.stones is Dictionary and d.stones.keys().all(func(k): return STONES.has(k) and num.call(d.stones[k], 0, 1e9))): return false
 	if d.has("runes") and not (d.runes is Dictionary and d.runes.keys().all(func(k): return rune_ok.call(k) and num.call(d.runes[k], 0, 1e9))): return false
+	if d.has("tree") and not (d.tree is Array and d.tree.size() == 6 and d.tree.all(func(q): return q is Array and q.size() < 1e5 and q.all(func(n): return num.call(n, 0, Stars.N.size() - 1) and n == floorf(n)))): return false
 	if d.has("grudge") and not num.call(d.grudge, 0, 1e6): return false
 	if d.has("pity") and not (d.pity is Array and d.pity.size() == 2 and d.pity.all(func(v): return num.call(v, 0, 1000))): return false
 	if d.has("relics") and not (d.relics is Array and d.relics.size() == 7 and d.relics.all(func(v): return num.call(v, 0, 1000))): return false
@@ -1244,7 +1300,7 @@ func sound(d: Dictionary) -> bool:
 	if d.stage < 1 or d.best < d.stage and d.best < 1 or d.party.is_empty() or d.party.size() > 4: return false
 	if d.has("master") and not (d.master is Array and d.master.size() == 6 and d.master.all(func(v): return num.call(v, -1, 1))): return false
 	for h in d.party: if not num.call(h, 0, 5) or d.party.count(h) > 1: return false
-	for k in ["lvl", "xp", "talent", "orders", "worn"]: if d[k].size() != 6: return false
+	for k in ["lvl", "xp", "orders", "worn"]: if d[k].size() != 6: return false
 	var item := func(it) -> bool:
 		if not it is Dictionary: return false
 		if not (num.call(it.get("s"), 0, 2) and num.call(it.get("r"), 0, 4) and num.call(it.get("il"), 0, 1e6) and num.call(it.get("up"), 0, 10) and num.call(it.get("h"), -1, 5) and (it.s == 2 or it.h >= 0)): return false
@@ -1255,7 +1311,7 @@ func sound(d: Dictionary) -> bool:
 		return true
 	for h in 6:
 		if not num.call(d.lvl[h], 1, 1e6) or not num.call(d.xp[h], 0, 1e300): return false
-		for part in [["talent", 4, 1e6], ["orders", 3, 8]]:
+		for part in [["orders", 3, 8]]:
 			if not d[part[0]][h] is Array or d[part[0]][h].size() != part[1]: return false
 			for v in d[part[0]][h]: if not num.call(v, 0, part[2]): return false
 		if not d.worn[h] is Array or d.worn[h].size() != 3: return false
@@ -1301,6 +1357,8 @@ func apply(d: Dictionary) -> float:
 	favor = d.get("favor", 0.0); gold = d.gold; xp = d.xp; retry = d.retry
 	for k in d.opts: if opts.has(k): opts[k] = whole(d.opts[k], k in ["sfx", "music"])
 	if not d.has("seen") and record >= 10: for k in ["fight", "level", "edda", "tactic", "order", "talent", "forge"]: seen[k] = 1 # played before there was a guide
+	grown = [null, null, null, null, null, null]
+	if not d.has("tree"): tree = [[], [], [], [], [], []]; for h in 6: spend(h) # talents from before there was a tree
 	if not d.has("master"): master = [-1, -1, -1, -1, -1, -1]
 	for it in bag: if not it.has("set"): it.set = ""
 	for h in 6: for it in worn[h]: if it != null and not it.has("set"): it.set = ""

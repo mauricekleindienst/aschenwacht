@@ -58,7 +58,21 @@ func _ready() -> void:
 	Core.opts.auto = true; Core.opts.scrap = 1
 	# party, talents, journeys, tasks, gate
 	setup(35, 12); ok(Core.toggle_party(3) != "", "Gruppe voll"); Core.toggle_party(4); ok(Core.toggle_party(3) == "" and 3 in Core.party, "Wechsel"); Core.lead(3); ok(Core.party[0] == 3 and Core.team[0].h == 3, "nach vorn")
-	Core.spend(0); ok(Core.points(0) == 0 and not Core.learn_talent(0, 0), "Talente")
+	Core.spend(0); ok(Core.points(0) == 0 and not Core.learn_node(0, 0) or Core.tree[0].has(0), "Talente")
+	var reach := {}; var qs: Array = [0]
+	while qs: for mn in Stars.L[qs.pop_back()]: if not reach.has(mn): reach[mn] = 1; qs.append(mn)
+	ok(Stars.N.size() == 97 and reach.size() == 97, "Baum haengt zusammen: %d von %d" % [reach.size(), Stars.N.size()])
+	for h_t in 6:
+		Core.lvl[h_t] = 60; Core.tree[h_t] = []; Core.grown[h_t] = null; Core.spend(h_t); var ln: Array = Core.tree[h_t].duplicate()
+		ok(ln.size() == 30 and Core.points(h_t) == 0 and ln.all(func(n): return ln.count(n) == 1), "Selbst verteilt %d: %s" % [h_t, ln])
+		Core.shards = 1000; for n_t in ln: Core.forget(h_t, n_t)
+		var hv := Core.learned(h_t); for n_t in Core.tree[h_t]: ok(Stars.way({}, h_t, n_t).size() > 0 and Stars.L[n_t].any(func(m): return hv.has(m) or m == Stars.starts[h_t]), "kein loser Knoten")
+		ok(Core.forget_all(h_t) and Core.points(h_t) == 30, "alles vergessen"); var turn: int = range(97).filter(func(n): return Stars.N[n].k == Stars.TURN and Stars.N[n].s == h_t)[0]
+		var b4 := Core.stats(h_t); ok(Core.learn_node(h_t, turn) and Core.stats(h_t) != b4 and Core.tree[h_t].size() == Stars.way({}, h_t, turn).size(), "Wendepunkt %d" % h_t)
+	var old_t: Dictionary = Core.pack().duplicate(true); old_t.erase("tree"); old_t.talent = [[3, 2, 1, 4], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+	old_t = Core.read(JSON.stringify(old_t, "", false, true)); ok(not old_t.is_empty(), "alter Stand gilt"); Core.apply(old_t); ok(Core.tree[0].size() == Core.lvl[0] / 2, "alte Talente werden zum Baum: %s" % [Core.tree[0]])
+	var bad_t: Dictionary = Core.pack().duplicate(true); bad_t.tree[2] = [999]; ok(not Core.read(JSON.stringify(Core.pack(), "", false, true)).is_empty() and Core.read(JSON.stringify(bad_t, "", false, true)).is_empty(), "falscher Knoten faellt auf")
+	Core.lvl[0] = 300; Core.spend(0); ok(Core.points(0) == 0 and Core.tree[0].count(0) > 1, "Herz nimmt den Rest"); Core.lvl[0] = 9; Core.tree = [[], [], [], [], [], []]; Core.grown = [null, null, null, null, null, null]; Core.spend(0)
 	ok(not Core.send_off(0, 0) and Core.send_off(4, 0) and not Core.send_off(4, 1), "Reise"); ok(Core.toggle_party(4) != "", "unterwegs"); ok(Core.come_home(Core.trips[0]).is_empty(), "noch nicht da"); Core.trips[0].start -= 1801; var g := Core.gold; var tr: Dictionary = Core.trips[0]; ok(Core.come_home(tr).gold > 0 and Core.come_home(tr).is_empty() and Core.gold > g and Core.trips.is_empty(), "Heimkehr")
 	Core.tasks[0].have = Core.tasks[0].n; ok(Core.claim(0) and Core.tasks.size() == 3 and not Core.claim(2), "Auftrag")
 	Core.best = 60; Core.worn[0][0] = b; b.il = 60; var r := Core.reward(); Core.gate(); ok(Core.ash == r and r > 0 and Core.stage == 1 and Core.lvl[0] == 1 and Core.worn[0][0].il < 10 and Core.record == 35, "Aschetor"); ok(Core.buy_boon("kraft") and Core.stats(0).atk > 0, "Gabe")

@@ -7,7 +7,7 @@ func limit(st: int, l: int, way: Dictionary) -> float:
 		var k := sqrt(lo * hi); var won := 0
 		for i in 15:
 			Core.reset_all(); Core.quiet = true; Core.opts.push = true; Core.rng.seed = i * 31 + 5; Core.record = st; Core.best = st; Core.stage = st; Core.party = [0, 1, 2, 4]
-			for h in 6: Core.lvl[h] = l; Core.talent[h] = [0, 0, 0, 0]; Core.spend(h)
+			for h in 6: Core.lvl[h] = l; Core.tree[h] = []; Core.grown[h] = null; Core.spend(h)
 			for h in 6: for s in 3: Core.worn[h][s] = {s = s, h = h, il = st - 5, r = 1, up = 0, af = {}, leg = "", n = "", id = 0, set = ""}
 			for h in way: if h >= 0: Core.orders[h] = way[h].duplicate()
 			Core.begin(); Core.foes[0].max *= k; Core.foes[0].hp = Core.foes[0].max
