@@ -16,13 +16,23 @@ static func nine(ci: CanvasItem, n: String, r: Rect2, m: float, k := 1.0, c := C
 			if dx[x + 1] > dx[x] and dy[y + 1] > dy[y]:
 				ci.draw_texture_rect_region(tx, Rect2(dx[x], dy[y], dx[x + 1] - dx[x], dy[y + 1] - dy[y]), Rect2(sx[x], sy[y], sx[x + 1] - sx[x], sy[y + 1] - sy[y]), c)
 
-## Stone panel with a bronze frame.
-static func panel(ci: CanvasItem, r: Rect2, shade := 0.55, thin := false) -> void:
-	ci.draw_texture_rect(t("stone"), r, true, Color(shade, shade * 0.94, shade * 0.9))
-	for i in 5: # darker towards the rim
-		ci.draw_rect(r.grow(-i * 7 - 3), Color(0, 0, 0, 0.13 - i * 0.022), false, 8)
-	if thin: nine(ci, "frame_thin", r.grow(5), 19)
-	else: nine(ci, "frame", r.grow(8), 24, 1.25)
+const SKIN := ["card", "lit", "btn", "main", "off", "pop", "tabon", "pick", "rail", "fill", "slot0", "slot1", "slot2", "slot3", "slot4", "trough", "rim"]
+## A surface from the painted sheet (tools/build_skin.py). Corners keep their size, everything else stretches.
+static func skin(ci: CanvasItem, n: String, r: Rect2, c := Color.WHITE, k := 0.5) -> void:
+	var i := SKIN.find(n); if i < 0: return
+	var m := 40.0; k = minf(k, minf(r.size.x, r.size.y) / 96.0); var M := m * k; var o := Vector2(i % 4, i / 4) * 96; var tx := t("skin")
+	var sx := [0.0, m, 96 - m, 96.0]; var dx := [r.position.x, r.position.x + M, r.end.x - M, r.end.x]; var dy := [r.position.y, r.position.y + M, r.end.y - M, r.end.y]
+	for y in 3: for x in 3: if dx[x + 1] > dx[x] and dy[y + 1] > dy[y]: ci.draw_texture_rect_region(tx, Rect2(dx[x], dy[y], dx[x + 1] - dx[x], dy[y + 1] - dy[y]), Rect2(o + Vector2(sx[x], sx[y]), Vector2(sx[x + 1] - sx[x], sx[y + 1] - sx[y])), c)
+
+## The dark wall behind the lower half, with a lit edge.
+static func wall(ci: CanvasItem, r: Rect2) -> void:
+	var e := r.position.y; var w := r.size.x; var g := Color("ffc56a")
+	ci.draw_polygon([Vector2(0, e - 26), Vector2(w, e - 26), Vector2(w, e), Vector2(0, e)], [Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.7), Color(0, 0, 0, 0.7)]); ci.draw_texture_rect(t("wall"), r, false)
+	for s in [-1, 1]: ci.draw_polygon([Vector2(w / 2, e), Vector2(w / 2 + s * w * 0.52, e), Vector2(w / 2 + s * w * 0.52, e + 2), Vector2(w / 2, e + 2)], [g, Color(g, 0.12), Color(g, 0.12), g])
+	for q in [[9.0, Color("0a090d")], [7.0, g], [4.0, Color("8a3d10")]]: ci.draw_colored_polygon([Vector2(w / 2 - q[0], e + 1), Vector2(w / 2, e + 1 - q[0]), Vector2(w / 2 + q[0], e + 1), Vector2(w / 2, e + 1 + q[0])], q[1])
+
+static func panel(ci: CanvasItem, r: Rect2, _shade := 0.55, _thin := false) -> void:
+	skin(ci, "pop", r.grow(6), Color.WHITE, 0.62)
 
 ## Wooden plate with pointed metal ends.
 static func plate(ci: CanvasItem, r: Rect2, n := "btn", c := Color.WHITE) -> void:
@@ -49,9 +59,5 @@ static func medal(ci: CanvasItem, c: Vector2, r: float, pic: String, on := true,
 	ring(ci, c, r, rim if on else rim.darkened(0.45))
 
 static func meter(ci: CanvasItem, r: Rect2, v: float, c: Color) -> void:
-	ci.draw_rect(r, Color(0.02, 0.015, 0.02, 0.92))
-	var f := Rect2(r.position + Vector2(2, 2), Vector2((r.size.x - 4) * clampf(v, 0, 1), r.size.y - 4))
-	if f.size.x > 0.5:
-		ci.draw_polygon([f.position, Vector2(f.end.x, f.position.y), f.end, Vector2(f.position.x, f.end.y)], [c.lightened(0.25), c.lightened(0.25), c.darkened(0.45), c.darkened(0.45)])
-		ci.draw_rect(Rect2(f.position, Vector2(f.size.x, 2)), Color(1, 1, 1, 0.25))
-	nine(ci, "frame_thin", r.grow(6), 19, 0.9)
+	r = r.grow(1); skin(ci, "rail", r); r = r.grow(-2); var w := r.size.x * clampf(v, 0, 1)
+	if w >= 1: skin(ci, "fill", Rect2(r.position, Vector2(maxf(w, r.size.y * 0.7), r.size.y)), c)

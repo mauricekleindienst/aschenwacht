@@ -293,8 +293,6 @@
 "Taktik": "Tactics",
 "Talente": "Talents",
 "%s: noch nichts": "%s: nothing yet",
-"Antippen zum Schmieden": "Tap to forge",
-"Voll geschmiedet": "Fully forged",
 "Kraft": "Power",
 "Kritisch": "Critical",
 "Schlag alle": "Strikes every",
@@ -955,5 +953,6 @@
 "Rastlos": "Restless",
 "Greift 30% schneller an. Fähigkeiten brauchen 25% länger.": "Attacks 30% faster. Skills take 25% longer.",
 "Glasklinge": "Glass Blade",
-"Richtet 35% mehr Schaden an, hat aber 35% weniger Leben.": "Deals 35% more damage but has 35% less health."
+"Richtet 35% mehr Schaden an, hat aber 35% weniger Leben.": "Deals 35% more damage but has 35% less health.",
+"Voll geschmiedet": "Fully forged"
 }

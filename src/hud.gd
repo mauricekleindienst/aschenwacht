@@ -7,9 +7,9 @@ const FACE := ["hroald", "hedda", "tamir", "sigga", "jorun", "neria"]
 const CROP := [Vector2(50, 40), Vector2(53, 30), Vector2(50, 15), Vector2(85, 45), Vector2(58, 62), Vector2(14, 55)] # where the faces are
 const QUIET := ["Alles löschen", "Löschen", "Behalten", "Code einfügen", "Geschichte lesen", "Anleitung neu starten", "Zerlegen", "Alles zerlegen", "Später", "Abbrechen", "Bleiben", "Tauschen", "Verschmelzen"]
 const NAV := [["group", "Gruppe"], ["loot", "Beute"], ["trips", "Reisen"], ["ash", "Aschetor"], ["more", "Mehr"]]
-const INK := Color("e9dcc2")
-const DIM := Color("a3937a")
-const GOLD := Color("ffd24a")
+const INK := Color("ece7dd")
+const DIM := Color("a09baa")
+const GOLD := Color("ffca52")
 const GOOD := Color("9dff8a")
 const WHO := {marta = "Marta, Älteste der Wacht", hedda = "Hedda, Schmiedin", anselm = "Anselm, Siechenmönch", roderik = "Roderik, alter Hauptmann", ysra = "Ysra, Hüterin der Asche"}
 var game: Node
@@ -50,6 +50,7 @@ var gold_shown := 0.0
 var feats_were := 99
 var lay_o := Vector2.ZERO # how everything drawn is shifted and scaled right now
 var lay_z := 1.0
+var firm := false # writing on a bright button
 var tab_was := "group"
 var tab_t := 9.0
 var from_right := 1.0
@@ -105,7 +106,7 @@ func _process(dt: float) -> void:
 	k = over.get("k", ""); if k != over_was: over_was = k; over_t = 0
 	page_t += dt; over_t += dt; tap_t -= dt; gold_shown = Core.gold if absf(Core.gold - gold_shown) < 1 or Core.gold < gold_shown * 0.5 else lerpf(gold_shown, Core.gold, minf(1, dt * 9))
 	var n := range(12).filter(Core.feat_ready).size(); if n > feats_were and rise == 1: note("Neuer Erfolg! Hol ihn unter Reisen ab.", GOLD)
-	if finds and over.is_empty() and ban[3] > 2.4 and rise == 1:
+	if finds and over.is_empty() and Core.meet.is_empty() and ban[3] > 2.4 and rise == 1:
 		var great: bool = finds[0].r == 4; var was := find_t; find_t += dt; var c: Color = Core.RARITY[finds[0].r][1]; var at := find_spot()
 		if was == 0: Snd.play("fund" if great else "fund_klein", 1 if great else -5); if great: Snd.duck(2.2)
 		if great and was < WAKE and find_t >= WAKE: juice.burst(at, c, 60, 480); juice.rain(c, 40); game.stage.shake = 9; game.buzz(80); flash = 0.22
@@ -144,7 +145,7 @@ func label(p: Vector2, tx: String, fs: int, c := INK, f: Font = Db.font_text, al
 	if w > 0: # shrink long words instead of letting them run out
 		while fs > 14 and f.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w: fs -= 1
 	p.x -= f.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x * [0.0, 0.5, 1.0][align]
-	draw_string_outline(f, p, tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0, 0, 0, c.a * 0.8)); draw_string(f, p, tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)
+	draw_string_outline(f, p, tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5 if firm or p.y < y0 and not over else 3, Color(0.3, 0.12, 0.02, c.a * 0.95) if firm else Color(0, 0, 0, c.a * (0.8 if p.y < y0 and not over else 0.5))); draw_string(f, p, tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)
 
 func para(p: Vector2, w: float, tx: String, fs: int, c := INK, lines := -1) -> float:
 	tx = Db.t(tx)
@@ -162,45 +163,52 @@ static func look(n: String) -> StyleBoxFlat:
 	return looks[n]
 
 func box(r: Rect2, shade := 0.42) -> void:
-	draw_style_box(look("lit" if shade > 0.55 else "card"), r)
+	Ui.skin(self, "lit" if shade > 0.55 else "card", r)
 
 func plate(r: Rect2, n: String) -> void:
-	draw_style_box(look(n), r)
-	if n in ["btn", "main", "tabon"]: # light from above
-		var a := r.grow(-4); var c := Color(1, 0.92, 0.75, 0.2 if n == "main" else 0.1); draw_polygon([a.position, Vector2(a.end.x, a.position.y), Vector2(a.end.x, a.position.y + a.size.y * 0.5), Vector2(a.position.x, a.position.y + a.size.y * 0.5)], [c, c, Color(c, 0), Color(c, 0)])
+	Ui.skin(self, n, r.grow(2))
 	if n == "main" and r.size.x > 170 and not Core.opts.eco: # now and then a gleam runs across
 		var k := fmod(t + r.position.y * 0.0045, 4.2) / 0.75
 		if k < 1: var a := r.grow(-3); var x := lerpf(a.position.x + 16, a.end.x - 48, k); var c := Color(1, 0.96, 0.8, 0.34 * sin(PI * k)); draw_polygon([Vector2(x, a.position.y), Vector2(x + 24, a.position.y), Vector2(x + 8, a.end.y), Vector2(x - 16, a.end.y)], [Color(c, c.a * 0.4), c, c, Color(c, c.a * 0.4)])
 
 func segs(y: float, names: Array, cur: int, pick: Callable, dots := []) -> void:
-	var w := (size.x - 36) / names.size()
+	var w := (size.x - 36) / names.size(); Ui.skin(self, "trough", Rect2(18, y, size.x - 36, 50))
 	for i in names.size():
-		var r := Rect2(18 + w * i, y, w, 50).grow_individual(-3, 0, -3, 0); plate(r, "tabon" if i == cur else "tab")
-		label(r.get_center() + Vector2(0, 8), names[i], 23, Color("fff0d0") if i == cur else DIM, Db.font_text, 1, r.size.x - 12)
-		if i in dots: dot(Vector2(r.end.x - 9, r.position.y + 9))
+		var r := Rect2(18 + w * i, y, w, 50)
+		if i == cur: mark_tab(r)
+		label(r.get_center() + Vector2(0, 8), names[i], 23, Color("fff2d8") if i == cur else DIM, Db.font_text, 1, r.size.x - 22)
+		if i in dots: dot(Vector2(r.end.x - 13, r.position.y + 13))
 		area(r, func(): pick.call(i))
+func mark_tab(r: Rect2) -> void: # light from below, no box
+	var a := r.grow_individual(-3, -2, -3, -2); draw_texture_rect_region(Ui.t("skin"), a, Rect2(196, 96, 88, 96)); var y := r.end.y - 4; var c := Color("ffcf7a")
+	for s in [-1, 1]: var m := r.get_center().x; draw_polygon([Vector2(m, y - 1.5), Vector2(m + s * r.size.x * 0.42, y), Vector2(m, y + 1.5)], [c, Color(c, 0), c])
 
 func dot(c: Vector2) -> void:
-	var k := fmod(t * 0.6, 1.0); draw_circle(c, 7 + 9 * k, Color(1, 0.35, 0.15, 0.4 * (1 - k)), false, 2, true)
-	draw_circle(c, 9, Color(0, 0, 0, 0.7), true, -1, true); draw_circle(c, 7, Color("ff4a26"), true, -1, true)
+	draw_circle(c, 7.5, Color(0, 0, 0, 0.8), true, -1, true); draw_circle(c, 5.5, Color("ff5a2e").lerp(Color("ffb070"), 0.35 + 0.35 * sin(t * 3)), true, -1, true)
 
 func face(r: Rect2, h: int, bright := true) -> void:
 	draw_rect(r, Color("2b2320")); draw_texture_rect_region(Ui.t("por_" + FACE[h]), r, Rect2(CROP[h], Vector2(220, 220 * r.size.y / r.size.x)), Color.WHITE if bright else Color(0.36, 0.34, 0.36))
 
 func button(r: Rect2, tx: String, on: bool, c: Callable, sub := "", repeat := false) -> void:
-	dip(r); plate(r, ("btn" if tx in QUIET else "main") if on else "off"); var y := r.get_center().y
-	label(Vector2(r.get_center().x, y + (8 if sub == "" else -1)), tx, 24, Color("fff4dc") if on else DIM, Db.font_title, 1, r.size.x - 20)
-	if sub: label(Vector2(r.get_center().x, y + 24), sub, 19, Color("ffe08a") if on else Color("b08a68"), Db.font_text, 1, r.size.x - 20)
-	lay(lay_o, lay_z); area(r, c, repeat)
+	var n := ("btn" if tx in QUIET else "main") if on else "off"; dip(r); plate(r, n); firm = n == "main"; var y := r.get_center().y
+	label(Vector2(r.get_center().x, y + (8 if sub == "" else -1)), tx, 24, Color("fff8e8") if on else DIM, Db.font_title, 1, r.size.x - 20)
+	if sub: label(Vector2(r.get_center().x, y + 24), sub, 19, Color("fff0c0") if firm else (Color("ffe08a") if on else Color("a08a80")), Db.font_text, 1, r.size.x - 20)
+	firm = false; lay(lay_o, lay_z); area(r, c, repeat)
 
 func chip(r: Rect2, tx: String, on: bool, c: Callable) -> void:
-	dip(r); plate(r, "main" if on else "btn"); label(r.get_center() + Vector2(0, 7), tx, 21, Color("fff4dc"), Db.font_text, 1, r.size.x - 14); lay(lay_o, lay_z); area(r, c)
+	if tx in ["ja", "nein"]: toggle(r, on, c); return
+	dip(r); plate(r, "main" if on else "btn"); firm = on; label(r.get_center() + Vector2(0, 7), tx, 21, Color("fff8e8"), Db.font_text, 1, r.size.x - 14); firm = false; lay(lay_o, lay_z); area(r, c)
+
+## A switch: the knob slides over when it is touched.
+func toggle(r: Rect2, on: bool, c: Callable) -> void:
+	var q := Rect2(r.get_center() - Vector2(36, 17), Vector2(72, 34)); var k := roll("sw%d_%d" % [r.position.x, r.position.y], 1.0 if on else 0.0)
+	Ui.skin(self, "rail", q); if k > 0.02: Ui.skin(self, "fill", q.grow(-3), Color(1, 0.62, 0.2, k * 0.9))
+	var at := Vector2(lerpf(q.position.x + 17, q.end.x - 17, k), q.get_center().y); draw_circle(at + Vector2(0, 2), 15, Color(0, 0, 0, 0.6), true, -1, true); draw_circle(at, 14, Color("8c8898").lerp(Color("fff0cc"), k), true, -1, true); draw_circle(at, 10, Color("a5a1b2").lerp(Color("ffd98a"), k), true, -1, true)
+	area(r, c)
 
 func item_tile(r: Rect2, it, empty := "") -> void:
-	if it == null: draw_style_box(look("off"), r); label(r.get_center() + Vector2(0, 6), empty, 18, DIM, Db.font_text, 1, r.size.x - 8); return
-	var c: Color = Core.RARITY[it.r][1]; var b := look("tile%d" % it.r) if looks.has("tile%d" % it.r) else null
-	if b == null: b = look("card").duplicate(); b.bg_color = Color("15100d").lerp(c, 0.2); b.border_color = c.darkened(0.15); looks["tile%d" % it.r] = b
-	draw_style_box(b, r)
+	if it == null: Ui.skin(self, "off", r); label(r.get_center() + Vector2(0, 6), empty, 18, DIM, Db.font_text, 1, r.size.x - 8); return
+	var c: Color = Core.RARITY[it.r][1]; Ui.skin(self, "slot%d" % it.r, r)
 	var s := minf(r.size.x, r.size.y) - 20; draw_texture_rect(Db.item_icon(it), Rect2(r.get_center() - Vector2(s, s) / 2 - Vector2(0, 5), Vector2(s, s)), false)
 	label(Vector2(r.position.x + 7, r.end.y - 7), str(int(it.il)), 18, INK)
 	if it.up > 0: label(Vector2(r.end.x - 6, r.end.y - 7), "+%d" % it.up, 18, GOLD, Db.font_text, 2)
@@ -210,10 +218,12 @@ func _draw() -> void:
 	drawn = true; hot = []; spots = {}; guide.current()
 	draw_rect(Rect2(Vector2.ZERO, Vector2(size.x, y0)), Color(0, 0, 0, game.stage.fade)); draw_texture_rect(Ui.t("vignette"), Rect2(0, 0, size.x, y0 + 30), false)
 	if rise > 0:
-		if rise > 0.6: draw_top(); guide.strip(); draw_find()
-		Ui.panel(self, Rect2(0, y0, size.x, size.y - y0 + 20), 0.36)
+		if rise > 0.6:
+			draw_top(); guide.strip()
+			if Core.meet.is_empty(): draw_find()
+		Ui.wall(self, Rect2(0, y0, size.x, size.y - y0 + 20))
 		var k := maxf(0, 1 - page_t / 0.2); lay(Vector2(46 * from_right * k * k, 0)); call("draw_" + tab); lay()
-		if k > 0: draw_rect(Rect2(8, y0 + 8, size.x - 16, 622), Color(0.07, 0.055, 0.045, 0.85 * k * k))
+		if k > 0: draw_rect(Rect2(8, y0 + 8, size.x - 16, 622), Color(0.09, 0.085, 0.1, 0.85 * k * k))
 		draw_nav()
 	if tap_t > 0: var b := look("tap"); b.bg_color.a = tap_t * 0.8; draw_style_box(b, tap_r)
 	if flash > 0: draw_rect(Rect2(Vector2.ZERO, size), Color(1, 0.85, 0.6, flash))
@@ -234,7 +244,7 @@ func card_explain() -> void: guide.explain()
 
 func draw_meet(y: float) -> void: # something in the way, two answers, and time runs
 	var M: Array = Core.MEETS[Core.meet.k]; var k := clampf((Core.MEET_FOR - Core.meet.t) * 4, 0, 1); var r := Rect2(16, y - 14 * (1 - k), size.x - 32, 218)
-	draw_style_box(look("card"), r); label(Vector2(size.x / 2, r.position.y + 36), M[0], 28, GOLD, Db.font_title, 1, r.size.x - 30); label(Vector2(size.x / 2, r.position.y + 68), M[1], 21, INK, Db.font_text, 1, r.size.x - 30)
+	Ui.skin(self, "pop", r.grow(5), Color.WHITE, 0.6); label(Vector2(size.x / 2, r.position.y + 36), M[0], 28, GOLD, Db.font_title, 1, r.size.x - 30); label(Vector2(size.x / 2, r.position.y + 68), M[1], 21, INK, Db.font_text, 1, r.size.x - 30)
 	for i in 2:
 		var W: Array = M[2][i]; var w := (r.size.x - 42) / 2; var q := Rect2(r.position.x + 14 + (w + 14) * i, r.position.y + 86, w, 100); var can: bool = Core.gold >= Core.price(i); dip(q); plate(q, "btn" if can else "off")
 		label(Vector2(q.get_center().x, q.position.y + 34), W[0], 23, Color("fff4dc") if can else DIM, Db.font_title, 1, w - 16)
@@ -294,17 +304,17 @@ func draw_top() -> void:
 			break
 	mark("stage", Rect2(4, y + 4, size.x - 8, y0 - y - 70)); mark("level", Rect2(cx - 130, y + 6, 260, 96))
 	var key := tab + str({group = page, trips = road}.get(tab, "")); if tab != "more": # what this screen is about
-		var c := Vector2(38, y0 - 84); draw_circle(c, 21, Color("a27b43"), true, -1, true); draw_circle(c, 19, Color("2a1f16"), true, -1, true); label(c + Vector2(0, 9), "?", 26, GOLD, Db.font_title, 1)
+		var c := Vector2(38, y0 - 84); draw_circle(c, 21, Color("6d6a78"), true, -1, true); draw_circle(c, 19, Color("1a1920"), true, -1, true); label(c + Vector2(0, 9), "?", 26, GOLD, Db.font_title, 1)
 		area(Rect2(c - Vector2(34, 28), Vector2(72, 58)), func(): over = {k = "explain", p = key})
 
 func draw_nav() -> void:
 	var y := y0 + 632; var w := size.x / NAV.size()
-	draw_rect(Rect2(6, y - 4, size.x - 12, 106 + inset.w), Color(0, 0, 0, 0.45)); draw_rect(Rect2(6, y - 4, size.x - 12, 2), Color("6b5638"))
+	draw_rect(Rect2(0, y - 4, size.x, 130 + inset.w), Color(0.02, 0.018, 0.03, 0.62)); draw_rect(Rect2(0, y - 4, size.x, 1), Color(1, 1, 1, 0.1))
 	for i in NAV.size():
 		var n: Array = NAV[i]; var on: bool = tab == n[0]; var c := Vector2(w * (i + 0.5), y + 34); var locked: bool = Core.record < OPENS.get(n[0], 0)
-		if on: draw_style_box(look("lit"), Rect2(w * i + 10, y + 4, w - 20, 90))
+		if on: mark_tab(Rect2(w * i + 4, y - 2, w - 8, 98))
 		var up := sin(PI * minf(1, tab_t / 0.32)) if on else 0.0
-		draw_texture_rect(Ui.t("nav_" + n[0]), Rect2(c - Vector2(26, 26 + 9 * up), Vector2(52, 52)).grow(5 * up), false, GOLD if on else (Color("9a8a72") if not locked else Color("4a4036")))
+		draw_texture_rect(Ui.t("nav_" + n[0]), Rect2(c - Vector2(26, 26 + 9 * up), Vector2(52, 52)).grow(5 * up), false, Color("ffd98a") if on else (Color("8f8a9a") if not locked else Color("45424d")))
 		label(c + Vector2(0, 50), Db.t("ab %d") % OPENS[n[0]] if locked else n[1], 21, Color("fff0d0") if on else DIM, Db.font_text, 1, w - 14)
 		var d := false
 		match n[0]:
@@ -325,7 +335,7 @@ func draw_group() -> void:
 		var r := Rect2(15 + w * h, y0 + 14, w, 122).grow_individual(-4, 0, -4, 0); var p := Rect2(r.position, Vector2(r.size.x, 92))
 		face(p, h, fights)
 		draw_polygon([Vector2(p.position.x, p.end.y - 40), Vector2(p.end.x, p.end.y - 40), p.end, Vector2(p.position.x, p.end.y)], [Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.85), Color(0, 0, 0, 0.85)])
-		draw_rect(p, Color("ffe0a0") if h == sel else Color("6b5638"), false, 3 if h == sel else 2)
+		Ui.skin(self, "rim", p); if h == sel: Ui.skin(self, "pick", p.grow(2))
 		label(Vector2(p.get_center().x, p.end.y - 10), Db.t("Stufe %d") % Core.lvl[h] if have else Db.t("ab %d") % H.at, 19, INK if have else DIM, Db.font_text, 1, w - 14)
 		label(Vector2(r.get_center().x, r.end.y - 5), H.n, 21, Core.EL[H.el] if fights else DIM, Db.font_text, 1, w - 8)
 		if fights:
@@ -390,24 +400,27 @@ func shine(at: Vector2, long: float, c: Color, a: float, n: int) -> void: # rays
 		draw_polygon([at, at + d * l + w, at + d * l - w], [Color(c.lerp(Color.WHITE, 0.4), a), Color(c, 0), Color(c, 0)])
 
 func gear(y: float) -> void:
-	var s := Core.stats(sel)
+	var s := Core.stats(sel); var H: Dictionary = Core.HEROES[sel]; var el: Color = Core.EL[H.el]
+	var p := Rect2(18, y, 214, 224); face(p, sel, Core.known(sel)); draw_polygon([p.position + Vector2(0, 110), Vector2(p.end.x, p.position.y + 110), p.end, Vector2(p.position.x, p.end.y)], [Color(el, 0), Color(el, 0), Color(el.darkened(0.45), 0.55), Color(el.darkened(0.45), 0.55)]); Ui.skin(self, "rim", p)
+	var q := Rect2(18, y + 232, 214, 98); Ui.skin(self, "trough", q); label(Vector2(q.get_center().x, q.position.y + 30), "Kraft", 19, DIM, Db.font_text, 1); stat("st%d0" % sel, Core.strength(sel), Core.short, Vector2(q.get_center().x, q.position.y + 72), 40, GOLD, Db.font_title)
 	for i in 3:
-		var r := Rect2(18, y + i * 113, 424, 106); var it = Core.worn[sel][i]; dip(r); box(r); var nw := "new%d%d" % [sel, i]; roll(nw, float(it.hash()) if it != null else 0.0); var age: float = vals[nw][3]
-		if age < 0.4: grow_at(r.position + Vector2(53, 53), 1 + 0.3 * pow(1 - age / 0.4, 2))
-		item_tile(Rect2(r.position + Vector2(8, 8), Vector2(90, 90)), it); lay(lay_o, lay_z); dip(r)
+		var r := Rect2(242, y + i * 82, size.x - 260, 78); var it = Core.worn[sel][i]; dip(r); Ui.skin(self, "card", r); var nw := "new%d%d" % [sel, i]; roll(nw, float(it.hash()) if it != null else 0.0); var age: float = vals[nw][3]
+		if age < 0.4: grow_at(r.position + Vector2(39, 39), 1 + 0.3 * pow(1 - age / 0.4, 2))
+		item_tile(Rect2(r.position + Vector2(2, 1), Vector2(76, 76)), it); lay(lay_o, lay_z); dip(r)
 		if age < 0.7: draw_style_box(gleam(0.18 * (1 - age / 0.7)), r)
-		mark("gear%d" % i, r)
-		if it == null: label(r.position + Vector2(112, 60), Db.t("%s: noch nichts") % Db.t(Core.SLOTS[i]), 22, DIM, Db.font_text, 0, 300); lay(lay_o, lay_z); continue
-		label(r.position + Vector2(112, 34), Db.item_name(it), 22, Core.RARITY[it.r][1], Db.font_title, 0, 300); label(r.position + Vector2(112, 62), item_lines(it)[0][0], 21, INK, Db.font_text, 0, 300)
-		label(r.position + Vector2(112, 88), "Antippen zum Schmieden" if it.up < 10 else "Voll geschmiedet", 19, DIM, Db.font_text, 0, 300); lay(lay_o, lay_z)
+		mark("gear%d" % i, r); var w := r.size.x - 126
+		if it == null: label(r.position + Vector2(92, 47), Db.t("%s: noch nichts") % Db.t(Core.SLOTS[i]), 21, DIM, Db.font_text, 0, w); lay(lay_o, lay_z); continue
+		label(r.position + Vector2(92, 35), Db.item_name(it), 21, Core.RARITY[it.r][1], Db.font_title, 0, w); label(r.position + Vector2(92, 62), item_lines(it)[0][0], 20, INK, Db.font_text, 0, w)
+		var c := Vector2(r.end.x - 22, r.get_center().y); draw_polyline([c + Vector2(-4, -8), c + Vector2(4, 0), c + Vector2(-4, 8)], DIM, 3, true); lay(lay_o, lay_z)
 		area(r, func(): over = {k = "item", it = it, h = sel})
-	var q := Rect2(452, y, size.x - 470, 332); box(q)
-	var L: Array = [["Kraft", Core.strength(sel), Core.short], ["Angriff", s.atk, Core.short], ["Leben", s.hp, Core.short], ["Kritisch", s.crit * 100, func(v): return "%d%%" % roundi(v)], ["Schlag alle", s.spd, func(v): return ("%.1f s" % v).replace(".", Db.point)], ["Schutz", s.dr * 100, func(v): return "%d%%" % roundi(v)]]
-	for i in 6:
-		var k := "st%d%d" % [sel, i]; var v := roll(k, L[i][1]); var at := Vector2(q.end.x - 16, q.position.y + 42 + i * 52); var e: Array = vals[k]; var good: bool = (e[2] > 0) != (i == 4); var c := GOLD if i == 0 else INK
-		var a := maxf(0, 1 - e[3] / 1.5) if e[3] < 1.5 else 0.0
-		label(q.position + Vector2(16, 42 + i * 52), L[i][0], 21, DIM); label(at, L[i][2].call(v), 24 + int(3 * a), c.lerp(GOOD if good else Color("ff8a6a"), minf(1, a * 1.6)), Db.font_text, 2)
-		if a > 0 and i < 3 and absf(e[2]) > absf(e[1]) * 0.004: label(at + Vector2(0, 20 - 4 * a), ("+" if e[2] > 0 else "-") + Core.short(absf(e[2])), 17, Color(GOOD if good else Color("ff8a6a"), minf(1, a * 2)), Db.font_text, 2)
+	q = Rect2(242, y + 248, size.x - 260, 82); Ui.skin(self, "trough", q); var pct := func(v): return "%d%%" % roundi(v)
+	var L: Array = [["Angriff", s.atk, Core.short], ["Leben", s.hp, Core.short], ["Kritisch", s.crit * 100, pct], ["Schlag alle", s.spd, func(v): return ("%.1f s" % v).replace(".", Db.point)], ["Schutz", s.dr * 100, pct]]
+	for i in 5: var x := q.position.x + 8 + (q.size.x - 16) / 5 * (i + 0.5); stat("st%d%d" % [sel, i + 1], L[i][1], L[i][2], Vector2(x, q.position.y + 40), 24, INK, Db.font_text, i == 3); label(Vector2(x, q.position.y + 66), L[i][0], 17, DIM, Db.font_text, 1, 82)
+
+## A number that swells and turns green or red for a moment when it changes.
+func stat(k: String, to: float, how: Callable, p: Vector2, fs: int, c: Color, f: Font, less := false) -> void:
+	var v := roll(k, to); var e: Array = vals[k]; var a := maxf(0, 1 - e[3] / 1.5) if e[3] < 1.5 else 0.0
+	label(p, how.call(v), fs + int(fs * 0.14 * a), c.lerp(GOOD if (e[2] > 0) != less else Color("ff8a6a"), minf(1, a * 1.6)), f, 1)
 
 func gleam(a: float) -> StyleBoxFlat:
 	var b := look("tap"); b.bg_color.a = a; return b
@@ -429,7 +442,7 @@ func talents(y: float) -> void:
 	var open: bool = Core.known(sel) and Core.lvl[sel] >= Core.MASTER_AT; var h := sel
 	mark("master", Rect2(18, y + 266, size.x - 36, 88))
 	for i in 2: # one of the two, changed at will
-		var M: Array = Core.MASTERY[sel][i]; var on: bool = open and Core.master[sel] == i; var r := Rect2(18, y + 266 + i * 45, size.x - 36, 42); draw_style_box(look("lit" if on else "card"), r)
+		var M: Array = Core.MASTERY[sel][i]; var on: bool = open and Core.master[sel] == i; var r := Rect2(18, y + 266 + i * 45, size.x - 36, 42); Ui.skin(self, "lit" if on else "card", r)
 		label(r.position + Vector2(16, 28), M[0], 20, GOLD if on else (Color("fff0d0") if open else DIM), Db.font_title, 0, 180)
 		label(r.position + Vector2(196, 28), M[1], 18, INK if open else DIM, Db.font_text, 0, r.size.x - 206 if open else r.size.x - 320)
 		if open: area(r, func(): if Core.choose_mastery(h, i): cheer(Color("9fe4ff"), 26); Snd.play("level_up", -8))
@@ -506,7 +519,7 @@ func draw_hall() -> void:
 	if Core.record < Core.HALL_AT:
 		label(Vector2(size.x / 2, y0 + 250), "Halle der Wächter", 34, DIM, Db.font_title, 1); para(Vector2(60, y0 + 300), size.x - 120, Db.t("Ab Ebene %d fordert ihr besiegte Wächter erneut heraus. Jeder Sieg bringt Kraft, die für immer bleibt.") % Core.HALL_AT, 23, DIM); return
 	var left := Core.seals_left(); label(Vector2(24, y0 + 98), "Jeder Sieg kostet ein Siegel und stärkt ein Relikt für immer.", 21, DIM, Db.font_text, 0, size.x - 230)
-	for i in Core.SEALS * 2: draw_circle(Vector2(size.x - 34 - i * 27, y0 + 91), 10, Color("6b5638"), true, -1, true); draw_circle(Vector2(size.x - 34 - i * 27, y0 + 91), 8, Color("e04a2a") if i < left else Color("1c1511"), true, -1, true)
+	for i in Core.SEALS * 2: draw_circle(Vector2(size.x - 34 - i * 27, y0 + 91), 10, Color("4a4754"), true, -1, true); draw_circle(Vector2(size.x - 34 - i * 27, y0 + 91), 8, Color("e04a2a") if i < left else Color("1c1511"), true, -1, true)
 	for b in 7:
 		var R: Array = Core.RELICS[b]; var n: int = Core.relics[b]; var r := Rect2(18, y0 + 112 + 71 * b, size.x - 36, 67); var open := Core.beaten(b); var deep := Core.duel_floor(b, n + 1); box(r, 0.5 if open else 0.3)
 		if not open: label(r.get_center() + Vector2(0, 8), Db.t("Wartet auf Ebene %d") % (10 * (b + 1)), 21, DIM, Db.font_text, 1); continue
@@ -632,9 +645,9 @@ func card_legends() -> void: # every kind of legendary, found or not
 	var r := card(1010, "Sammlung"); label(Vector2(size.x / 2, r.position.y + 82), Db.t("Jede gefundene Art: +%d%% Schaden für alle, für immer. Zusammen +%d%%.") % [roundi(Core.COLLECT * 100), roundi(Core.COLLECT * 100 * Core.legends())], 19, DIM, Db.font_text, 1, r.size.x - 40)
 	var i := 0
 	for k in Core.LEGEND:
-		var L: Array = Core.LEGEND[k]; var n := Core.done("leg_" + k); var q := Rect2(r.position.x + 20, r.position.y + 98 + i * 58, r.size.x - 40, 54); var h := Core.HEIR.find(k); draw_style_box(look("card"), q)
+		var L: Array = Core.LEGEND[k]; var n := Core.done("leg_" + k); var q := Rect2(r.position.x + 20, r.position.y + 98 + i * 58, r.size.x - 40, 54); var h := Core.HEIR.find(k); Ui.skin(self, "card", q)
 		if h >= 0: face(Rect2(q.position + Vector2(5, 5), Vector2(42, 44)), h)
-		else: draw_circle(q.position + Vector2(26, 27), 9, Core.RARITY[4][1] if n else Color("4f4030"), true, -1, true)
+		else: draw_circle(q.position + Vector2(26, 27), 9, Core.RARITY[4][1] if n else Color("3a3844"), true, -1, true)
 		label(q.position + Vector2(58, 23), L[0] if n else "Noch nicht gefunden", 20, Core.RARITY[4][1] if n else DIM, Db.font_title); label(q.position + Vector2(58, 45), L[1], 17, INK if n else Color(DIM, 0.75), Db.font_text, 0, q.size.x - 70)
 		if n > 1: label(Vector2(q.end.x - 10, q.position.y + 23), "%d×" % n, 18, DIM, Db.font_text, 2)
 		i += 1
@@ -651,7 +664,7 @@ func card_story() -> void:
 func card_gift() -> void:
 	var r := card(520, "Tägliche Gabe"); var day: int = Core.daily.n % 7; var w := (r.size.x - 40) / 4
 	for i in 7:
-		var q := Rect2(r.position.x + 20 + w * (i % 4) + (w / 2 if i > 3 else 0.0), r.position.y + 78 + 134 * (i / 4), w, 130).grow(-4); var G: Array = Core.GIFTS[i]; draw_style_box(look("lit" if i == day else "card"), q)
+		var q := Rect2(r.position.x + 20 + w * (i % 4) + (w / 2 if i > 3 else 0.0), r.position.y + 78 + 134 * (i / 4), w, 130).grow(-4); var G: Array = Core.GIFTS[i]; Ui.skin(self, "lit" if i == day else "card", q)
 		label(Vector2(q.get_center().x, q.position.y + 26), Db.t("Tag %d") % (i + 1), 20, GOLD if i == day else DIM, Db.font_text, 1)
 		draw_texture_rect(Db.icon(71 if G[0] == "shards" else 30), Rect2(q.get_center() - Vector2(24, 26), Vector2(48, 48)), false, Color.WHITE if G[0] == "shards" else Core.RARITY[G[1]][1])
 		label(Vector2(q.get_center().x, q.end.y - 12), "geholt" if i < day else (str(G[1] + Core.record / 4) if G[0] == "shards" else Core.RARITY[G[1]][0]), 20, INK if i >= day else GOOD, Db.font_text, 1, w - 14)
@@ -707,7 +720,7 @@ func card_trip() -> void:
 	var free := free_heroes(); var r := card(480, "Wohin geht die Reise?")
 	if free.is_empty(): over = {}; return
 	for i in free.size():
-		var c := Vector2(size.x / 2 + (i - (free.size() - 1) / 2.0) * 110, r.position.y + 116); face(Rect2(c - Vector2(38, 44), Vector2(76, 84)), free[i], over.h == free[i]); draw_rect(Rect2(c - Vector2(38, 44), Vector2(76, 84)), Color("ffe0a0") if over.h == free[i] else Color("6b5638"), false, 3); label(c + Vector2(0, 64), Core.HEROES[free[i]].n, 20, INK, Db.font_text, 1); area(Rect2(c - Vector2(50, 44), Vector2(100, 110)), func(): over.h = free[i])
+		var c := Vector2(size.x / 2 + (i - (free.size() - 1) / 2.0) * 110, r.position.y + 116); face(Rect2(c - Vector2(38, 44), Vector2(76, 84)), free[i], over.h == free[i]); draw_rect(Rect2(c - Vector2(38, 44), Vector2(76, 84)), Color("ffe0a0") if over.h == free[i] else Color("4a4754"), false, 3); label(c + Vector2(0, 64), Core.HEROES[free[i]].n, 20, INK, Db.font_text, 1); area(Rect2(c - Vector2(50, 44), Vector2(100, 110)), func(): over.h = free[i])
 	for k in 3:
 		var q := Rect2(r.position.x + 22, r.position.y + 200 + k * 86, r.size.x - 44, 78); box(q, 0.65); label(q.position + Vector2(18, 34), Core.TRIPS[k][0], 24, Color("fff0d0"), Db.font_title); label(q.position + Vector2(18, 62), Core.TRIPS[k][2], 19, INK); label(Vector2(q.end.x - 18, q.position.y + 46), clock(Core.TRIPS[k][1]), 22, GOLD, Db.font_text, 2)
 		area(q, func(): if Core.send_off(over.h, k): Snd.play("inventory_cloth"); over = {})

@@ -57,7 +57,7 @@ func draw(dt: float) -> void:
 	pieces(x, y, w); piece(Rect2(x, y + 86, w, 306))
 	for i in 4:
 		var q := Rect2(x + i * (w + 8) / 4, y + 402, (w + 8) / 4 - 8, 46)
-		h.draw_style_box(Hud.look("tabon" if tab == i else "tab"), q); h.label(q.get_center() + Vector2(0, 8), ["Steine", "Werkbank", "Runen", "Schmiede"][i], 22, Color("fff0d0") if tab == i else Hud.DIM, Db.font_text, 1, q.size.x - 10)
+		Ui.skin(h, "tabon" if tab == i else "tab", q); h.label(q.get_center() + Vector2(0, 8), ["Steine", "Werkbank", "Runen", "Schmiede"][i], 22, Color("fff0d0") if tab == i else Hud.DIM, Db.font_text, 1, q.size.x - 10)
 		h.area(q, func(): tab = i; sure = false; said = "")
 	var b := Rect2(x, y + 460, w, r.end.y - 20 - y - 460)
 	match tab:
@@ -67,7 +67,7 @@ func draw(dt: float) -> void:
 		3: forge(b)
 
 func pieces(x: float, y: float, w: float) -> void:
-	var s := (w - 7 * 7) / 8; h.face(Rect2(x, y, s, 74), who); h.draw_rect(Rect2(x, y, s, 74), Hud.GOLD, false, 2)
+	var s := (w - 7 * 7) / 8; h.face(Rect2(x, y, s, 74), who); Ui.skin(h, "rim", Rect2(x, y, s, 74))
 	h.label(Vector2(x + s - 5, y + 70), ">", 24, Hud.GOLD, Db.font_title, 2)
 	h.area(Rect2(x, y, s, 74), func():
 		for n in range(1, 7):
@@ -80,11 +80,11 @@ func pieces(x: float, y: float, w: float) -> void:
 	for i in 7:
 		var q := Rect2(x + (i + 1) * (s + 7), y, s, 74); h.item_tile(q, L[i], Core.SLOTS[i] if i < 3 else "")
 		if L[i] == null: continue
-		if is_same(L[i], it): h.draw_rect(q.grow(2), Color("fff0c8"), false, 3)
+		if is_same(L[i], it): Ui.skin(h, "pick", q.grow(2))
 		var t = L[i]; h.area(q, func(): put(t))
 
 func piece(r: Rect2) -> void:
-	h.draw_style_box(Hud.look("card"), r); var c: Color = Core.RARITY[it.r][1]; var x := r.position.x + 16; var e := r.end.x - 16; var y := r.position.y + 32
+	Ui.skin(h, "card", r); var c: Color = Core.RARITY[it.r][1]; var x := r.position.x + 16; var e := r.end.x - 16; var y := r.position.y + 32
 	if glow > 0: h.draw_rect(r.grow(-2), Color(c, 0.16 * minf(1, glow)))
 	h.label(Vector2(x, y), Db.item_name(it), 25, c, Db.font_title, 0, r.size.x - 180); if it.get("keep", false): h.label(Vector2(e, y), "geschützt", 18, Hud.GOOD, Db.font_text, 2)
 	h.label(Vector2(x, y + 28), Db.t("%s, Stufe %d, %s") % [Db.t(Core.RARITY[it.r][0]), it.il, h.item_lines(it)[0][0]], 19, Hud.DIM, Db.font_text, 0, r.size.x - 32)
@@ -121,13 +121,13 @@ func carve(b: Rect2) -> void:
 	h.label(Vector2(x, y + 18), Db.t("Verändert %s von %s") % [Db.t(K[0]), Core.HEROES[who].n], 21, Hud.INK, Db.font_text, 0, b.size.x)
 	for n in 2: # the sockets
 		var q := Rect2(x + n * (b.size.x + 8) / 2, y + 32, b.size.x / 2 - 4, 58); var has: bool = n < it.get("so", 0); var r: String = it.get("ru", [])[n] if n < it.get("ru", []).size() else ""
-		h.draw_style_box(Hud.look("card" if has else "off"), q); if has: glyph(q.position + Vector2(30, 29), r, 21)
+		Ui.skin(h, "card" if has else "off", q); if has: glyph(q.position + Vector2(30, 29), r, 21)
 		h.label(q.position + Vector2(62, 26 if r else 36), "%s %s" % [Db.t(Core.RUNES[r.left(-1)][0]), roman(int(r.right(1)))] if r else ("Leere Fassung" if has else "Keine Fassung"), 20, Core.RUNES[r.left(-1)][3] if r else Hud.DIM, Db.font_text, 0, q.size.x - 72)
 		if r: h.label(q.position + Vector2(62, 48), "Antippen zum Herausnehmen", 15, Hud.DIM, Db.font_text, 0, q.size.x - 72); h.area(q, func(): if Core.free_rune(it, n): Snd.play("inventory_gem"))
 	var s := (b.size.x - 5 * 6) / 6; var i := 0
 	for k in Core.RUNES:
 		var l := Core.best_rune(k); var q := Rect2(Vector2(x, y + 102) + Vector2(i % 6 * (s + 6), i / 6 * 84), Vector2(s, 78))
-		h.draw_style_box(Hud.look("lit" if rune == k else ("card" if l else "off")), q); if rune == k: h.draw_rect(q, Color("fff0c8"), false, 2)
+		Ui.skin(h, "lit" if rune == k else ("card" if l else "off"), q); if rune == k: Ui.skin(h, "pick", q)
 		glyph(q.get_center() - Vector2(0, 4), k + "1", 25, l > 0); if l: h.label(Vector2(q.end.x - 7, q.end.y - 7), roman(l), 18, Hud.INK, Db.font_text, 2)
 		h.area(q, func(): rune = k); i += 1
 	y += 296; var at := maxi(1, Core.best_rune(rune)); var R: Array = Core.RUNES[rune]
@@ -153,7 +153,7 @@ func stones(b: Rect2) -> void:
 	var s := (b.size.x - 6 * 6) / 7; var i := 0
 	for k in Core.STONES:
 		var n: int = Core.stones.get(k, 0); var q := Rect2(b.position + Vector2(i % 7 * (s + 6), i / 7 * 84), Vector2(s, 78)); var fits := Core.refuses(k, it) == ""
-		h.draw_style_box(Hud.look("lit" if pick == k else ("card" if fits else "off")), q); gem(q.get_center() - Vector2(0, 7), k, 46, fits); if pick == k: h.draw_rect(q, Color("fff0c8"), false, 2)
+		Ui.skin(h, "lit" if pick == k else ("card" if fits else "off"), q); gem(q.get_center() - Vector2(0, 7), k, 46, fits); if pick == k: Ui.skin(h, "pick", q)
 		h.label(Vector2(q.end.x - 7, q.end.y - 7), str(n) if n < 1000 else Core.short(n), 19, Hud.INK if n else Hud.DIM, Db.font_text, 2)
 		h.area(q, func(): pick = k; sure = false; said = ""); i += 1
 	var S: Array = Core.STONES[pick]; var y := b.position.y + 200; var no := Core.refuses(pick, it)
@@ -196,7 +196,7 @@ func bench(b: Rect2) -> void:
 	var L := [0, 0]
 	for k in ks:
 		var s: int = Core.AFFIX[k][3]; var q := Rect2(b.position + Vector2(s * (w + 8), 28 + L[s] * 40), Vector2(w, 36)); L[s] += 1; var no := Core.bench_why(it, k); var ok := no in ["", "Dafür fehlen Steine."]
-		h.draw_style_box(Hud.look("lit" if wish == k else "card"), q); h.label(q.position + Vector2(12, 25), Core.AFFIX[k][0], 19, Hud.INK if ok else Color(Hud.DIM, 0.7), Db.font_text, 0, w - 130)
+		Ui.skin(h, "lit" if wish == k else "card", q); h.label(q.position + Vector2(12, 25), Core.AFFIX[k][0], 19, Hud.INK if ok else Color(Hud.DIM, 0.7), Db.font_text, 0, w - 130)
 		h.label(Vector2(q.end.x - 10, q.position.y + 25), ("%.0f–%.0f%%" % [Core.AFFIX[k][2] * Core.SPAN[t] * 100, Core.AFFIX[k][2] * Core.SPAN[t + 1] * 100]), 18, Hud.DIM, Db.font_text, 2); h.area(q, func(): wish = k)
 	var y := b.position.y + 28 + 7 * 40 + 6; var why := Core.bench_why(it, wish)
 	h.label(Vector2(b.position.x, y + 18), "Eine Seite vor dem nächsten Stein schützen", 18, Hud.DIM, Db.font_text, 0, 380); cost(Vector2(b.end.x - 212, y + 20), Core.HOLD)

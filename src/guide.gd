@@ -134,7 +134,7 @@ func prologue(dt: float) -> void:
 ## The strip above the panel: what comes next, or a reward that waits.
 func strip() -> void:
 	var r := Rect2(14, h.y0 - 54, h.size.x - 28, 44); h.spots.goal = r; var i := Core.goals; var G: Array = Core.GOALS[mini(i, Core.GOALS.size() - 1)]
-	var ready := Core.goal_ready(); h.draw_style_box(Hud.look("lit" if ready else "card"), r)
+	var ready := Core.goal_ready(); Ui.skin(h, "lit" if ready else "card", r)
 	if ready:
 		h.label(Vector2(r.get_center().x, r.position.y + 30), Db.t("Meilenstein erreicht: %s") % Db.t(G[1]), 22, Hud.GOLD.lerp(Color.WHITE, 0.3 + 0.3 * sin(h.t * 5)), Db.font_text, 1, r.size.x - 40)
 	elif i >= Core.GOALS.size(): h.label(Vector2(r.get_center().x, r.position.y + 30), Db.t("Rekord: Ebene %d") % Core.record, 21, Hud.INK, Db.font_text, 1)
@@ -149,9 +149,9 @@ func path() -> void:
 	first = clampi(first, 0, Core.GOALS.size() - 7)
 	for j in 7:
 		var i := first + j; var G: Array = Core.GOALS[i]; var q := Rect2(r.position.x + 22, r.position.y + 102 + j * 84, r.size.x - 44, 78); var got := i < Core.goals; var there: bool = Core.record >= G[0]
-		h.draw_style_box(Hud.look("lit" if there and not got else "card"), q); var c := q.position + Vector2(40, 39)
-		if j < 6: h.draw_line(c + Vector2(0, 28), c + Vector2(0, 56), Hud.GOLD if there else Color("4f4030"), 4)
-		h.draw_circle(c, 27, Hud.GOLD if there else Color("4f4030"), true, -1, true); h.draw_circle(c, 24, Color("2a1d10") if not got else Color("7a5a1c"), true, -1, true)
+		Ui.skin(h, "lit" if there and not got else "card", q); var c := q.position + Vector2(40, 39)
+		if j < 6: h.draw_line(c + Vector2(0, 28), c + Vector2(0, 56), Hud.GOLD if there else Color("3a3844"), 4)
+		h.draw_circle(c, 27, Hud.GOLD if there else Color("3a3844"), true, -1, true); h.draw_circle(c, 24, Color("2a1d10") if not got else Color("7a5a1c"), true, -1, true)
 		h.label(c + Vector2(0, 8), str(G[0]), 23, Color("fff0d0") if there else Hud.DIM, Db.font_text, 1)
 		h.label(q.position + Vector2(82, 32), G[1], 22, Color("fff0d0") if there else Hud.INK, Db.font_title, 0, q.size.x - 200); h.label(q.position + Vector2(82, 60), G[2], 19, Hud.DIM, Db.font_text, 0, q.size.x - 200)
 		var p := Vector2(q.end.x - 54, q.position.y + 30); var R: Array = G[3]

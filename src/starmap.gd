@@ -119,15 +119,15 @@ func put(c: Vector2, r: float, x: int, col: Color) -> void:
 
 func frame() -> void:
 	var y := h.inset.y + 14; var w := h.size.x; var pts := Core.points(who)
-	h.draw_rect(Rect2(0, 0, w, view().position.y), Color("0e0b12e8")); h.draw_line(Vector2(0, view().position.y), Vector2(w, view().position.y), Color("6b5638"), 2)
+	h.draw_rect(Rect2(0, 0, w, view().position.y), Color("0e0b12e8")); h.draw_line(Vector2(0, view().position.y), Vector2(w, view().position.y), Color("4a4754"), 2)
 	for i in 6:
-		var q := Rect2(16 + i * 78, y, 70, 74); if not Core.known(i): h.draw_style_box(Hud.look("off"), q); continue
-		h.face(q, i, i == who); h.draw_rect(q, Hud.GOLD if i == who else Color("4f4030"), false, 2); if Core.points(i) > 0: h.dot(q.position + Vector2(62, 9))
+		var q := Rect2(16 + i * 78, y, 70, 74); if not Core.known(i): Ui.skin(h, "off", q); continue
+		h.face(q, i, i == who); Ui.skin(h, "rim", q); Ui.skin(h, "pick" if i == who else "", q.grow(2)); if Core.points(i) > 0: h.dot(q.position + Vector2(62, 9))
 		h.area(q, func(): show(i))
 	h.label(Vector2(16, y + 106), Db.t("%d Punkte frei") % pts if pts != 1 else "1 Punkt frei", 23, Hud.GOLD if pts else Hud.DIM); h.label(Vector2(w - 16, y + 106), "Alle zwei Stufen gibt es einen Punkt.", 18, Hud.DIM, Db.font_text, 2)
 	h.button(Rect2(w - 16 - 210, y, 210, 74), "Fertig", true, func(): h.over = {})
 	var v := view(); for i in 2: h.chip(Rect2(w - 70, v.end.y - 128 + i * 62, 56, 54), ["+", "–"][i], false, func(): nearer(1.3 if i == 0 else 1 / 1.3))
-	var b := Rect2(0, v.end.y, w, h.size.y - v.end.y); h.draw_rect(b, Color("0e0b12f2")); h.draw_line(b.position, Vector2(w, b.position.y), Color("6b5638"), 2); y = b.position.y
+	var b := Rect2(0, v.end.y, w, h.size.y - v.end.y); h.draw_rect(b, Color("0e0b12f2")); h.draw_line(b.position, Vector2(w, b.position.y), Color("4a4754"), 2); y = b.position.y
 	if pick < 0:
 		h.label(Vector2(w / 2, y + 44), "Tippe auf einen Knoten. Du lernst dann den ganzen Weg dorthin.", 21, Hud.INK, Db.font_text, 1, w - 40)
 		h.label(Vector2(w / 2, y + 74), "Große Knoten bringen viel, die sechs äußeren verändern den Kampf.", 19, Hud.DIM, Db.font_text, 1, w - 40)
