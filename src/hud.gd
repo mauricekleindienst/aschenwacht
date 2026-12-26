@@ -104,7 +104,7 @@ func _process(dt: float) -> void:
 	var n := range(12).filter(Core.feat_ready).size(); if n > feats_were and rise == 1: note("Neuer Erfolg! Hol ihn unter Reisen ab.", GOLD)
 	if finds and over.is_empty() and ban[3] > 2.4 and rise == 1:
 		var great: bool = finds[0].r == 4; var was := find_t; find_t += dt; var c: Color = Core.RARITY[finds[0].r][1]; var at := find_spot()
-		if was == 0: Snd.play("fund" if great else "fund_klein", 1 if great else -5)
+		if was == 0: Snd.play("fund" if great else "fund_klein", 1 if great else -5); if great: Snd.duck(2.2)
 		if great and was < WAKE and find_t >= WAKE: juice.burst(at, c, 60, 480); juice.rain(c, 40); game.stage.shake = 9; game.buzz(80); flash = 0.22
 		if find_t > (4.6 if great else 2.4): finds.pop_front(); find_t = 0
 	feats_were = n; odd = not odd # every other picture is enough while nothing moves

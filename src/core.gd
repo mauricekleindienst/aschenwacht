@@ -36,7 +36,7 @@ const BIOMES := [
 const MOVES := [["Grabhieb", "slam"], ["Säureatem", "breath"], ["Ruf der Meute", "adds"], ["Feuersturm", "breath"], ["Totenstille", "freeze"], ["Seelenernte", "drain"], ["Lawine", "bury"]]
 ## What a guardian becomes below half his life, from floor 20 on: name, what changes, kind
 const WRATHS := [["Knochenpanzer", "Normale Angriffe richten nur noch halben Schaden an. Fähigkeiten dringen durch.", "bone"], ["Blutrausch", "Er schlägt ein Drittel schneller zu.", "fast"],
-	["Leitstier", "Solange Helfer leben, erleidet er nur ein Drittel des Schadens. Tippt sie zuerst an!", "pack"], ["Weißglut", "Seine großen Schläge kommen viel schneller.", "often"], ["Grabeskälte", "Eure Fähigkeiten laden langsamer nach.", "cold"],
+	["Leitstier", "Seine Helfer schützen ihn. Fallen alle, steht er offen!", "pack"], ["Weißglut", "Seine großen Schläge kommen viel schneller.", "often"], ["Grabeskälte", "Eure Fähigkeiten laden langsamer nach.", "cold"],
 	["Seelenfluch", "Heilung wirkt nur noch halb so stark.", "curse"], ["Steinhaut", "Er erleidet ein Drittel weniger Schaden, außer er steht offen.", "stone"]]
 const STORY := {
 	1: [["marta", "Das Feuer der Wacht ist erloschen, Bran. Seitdem kommen sie aus den Gräbern."], ["marta", "Steig hinab und bring uns Glut zurück. Du wirst unterwegs nicht allein bleiben."]],
@@ -380,6 +380,8 @@ func slain(f: Dictionary, m) -> void:
 	g *= 1 + bonus; gold += g; rate += g / 60.0
 	for h in 6: if known(h): learn(h, x * (1.0 if h in party else 0.6) * (1 + aff(h, "xp")))
 	if m != null and legend(m.h, "swift"): for j in 3: m.sk[j] -= 0.6
+	if not f.boss and foes[0].boss and foes[0].hp > 0 and alive() == 1 and MOVES[biome()][1] == "adds": # his pack is gone
+		foes[0].open = 5.0; say({k = "alone"})
 	if habit(f) == "antlion":
 		say({k = "burst", i = foes.find(f)}); for q in team: if q.up: wound(q, f.atk * 0.8, -1); break
 	if f.elite == "glut": for q in team: wound(q, f.atk * 1.6, -1)

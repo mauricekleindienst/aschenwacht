@@ -10,7 +10,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/godot
-      - run: python3 tools/build_text.py --check
+      - run: python3 tools/build_text.py --check && python3 -c "import json, os; a = set(json.load(open('data/loud.json'))); b = {f[:-4] for f in os.listdir('assets/sfx') if f.endswith('.ogg')}; assert a == b, a ^ b"
       - name: Regeln und Spielstand
         run: GFX=--headless LIMIT=400 tools/run.sh rules
       - name: Updater

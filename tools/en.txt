@@ -701,7 +701,8 @@ Normale Angriffe richten nur noch halben Schaden an. Fähigkeiten dringen durch.
 Blutrausch|Blood Frenzy
 Er schlägt ein Drittel schneller zu.|He strikes a third faster.
 Leitstier|Lead Bull
-Solange Helfer leben, erleidet er nur ein Drittel des Schadens. Tippt sie zuerst an!|While helpers live, he takes only a third of the damage. Tap them first!
+Seine Helfer schützen ihn. Fallen alle, steht er offen!|His helpers shield him. Once all fall, he stands open!
+Ohne Rudel!|Without his pack!
 Weißglut|White Heat
 Seine großen Schläge kommen viel schneller.|His great blows come much faster.
 Grabeskälte|Chill of the Grave

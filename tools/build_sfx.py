@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Own sounds of the game, computed: python3 tools/build_sfx.py -> assets/sfx/fund*.ogg"""
+"""Own sounds of the game, computed: python3 tools/build_sfx.py -> assets/sfx (then run tools/build_loud.py)"""
 import subprocess, wave, os
 import numpy as np
 R = 44100
@@ -38,5 +38,38 @@ def epic():
     for i, f in enumerate((440, 659.3, 880)): put(x, bell(f, int(1.6 * R), 1.0), i * .09, .4 - i * .05)
     return hall(x, 1.2, .28)
 
+def noise(n, lo, hi):  # a band of breath
+    X = np.fft.rfft(rng.normal(size=n)); q = np.fft.rfftfreq(n, 1 / R); X *= np.exp(-(np.log(np.maximum(q, 1) / np.sqrt(lo * hi)) / np.log(hi / lo) * 2) ** 2); x = np.fft.irfft(X, n); return x / np.abs(x).max()
+
+def swept(f0, f1, n, shape=1.0):
+    k = np.linspace(0, 1, n) ** shape; return np.sin(2 * np.pi * np.cumsum(f0 * (f1 / f0) ** k) / R)
+
+def mending():  # a dark little chord that breathes in
+    x = np.zeros(int(1.3 * R)); n = int(.9 * R); t = np.arange(n) / R
+    for i, f in enumerate((311.1, 370, 466.2)): put(x, np.sin(2 * np.pi * f * t + 3 * np.sin(2 * np.pi * 5.5 * t) * .2) * np.sin(np.pi * t / t[-1]) ** 1.5, i * .05, .3)
+    put(x, noise(n, 1500, 5000) * np.sin(np.pi * t / t[-1]) ** 2, 0, .1); return hall(x, .9, .3)
+
+def rising():  # earth moves, a groan climbs out of it
+    n = int(1.1 * R); t = np.arange(n) / R; k = t / t[-1]; e = np.minimum(1, t / .08) * np.exp(-t * 2.2)
+    f = 62 + 46 * k + 5 * np.sin(2 * np.pi * 9 * t); ph = 2 * np.pi * np.cumsum(f) / R; g = sum(np.sin(ph * m) / m for m in range(1, 14))
+    X = np.fft.rfft(g); q = np.fft.rfftfreq(n, 1 / R); X *= .15 + np.exp(-((q - 480) / 160) ** 2) + .6 * np.exp(-((q - 950) / 200) ** 2); g = np.fft.irfft(X, n)
+    x = g / np.abs(g).max() * e * .8 + noise(n, 250, 1800) * e * .3 * (rng.random(n) > .4); return hall(x, .7, .25)
+
+def bursting():  # wet and short
+    n = int(.6 * R); t = np.arange(n) / R; x = noise(n, 300, 2600) * np.exp(-t * 17) + swept(260, 48, n, .4) * np.exp(-t * 11) * .9
+    for _ in range(9): m = int(.05 * R); u = np.arange(m) / R; f = rng.uniform(500, 1300); put(x, np.sin(2 * np.pi * (f * u + f * 5 * u ** 2)) * np.exp(-u * 70), .05 + rng.random() * .3, .3)
+    return x
+
+def wing():  # past from right to left, with wind behind it
+    n = int(.9 * R); t = np.arange(n) / R; k = t / t[-1]; e = np.exp(-((k - .42) / .17) ** 2)
+    lo = noise(n, 180, 700); hi = noise(n, 900, 4200); return (lo + hi * e * .8) * e + swept(170, 85, n) * e * .25
+
+def wrath():  # the fight turns: a blow, low brass, and the ground answers
+    n = int(2.2 * R); t = np.arange(n) / R; x = np.sin(2 * np.pi * np.cumsum(38 + 90 * np.exp(-t * 18)) / R) * np.exp(-t * 3.2)
+    for f in (73.4, 110, 155.6): # a fifth and a tritone, bright at first, dark later
+        ph = 2 * np.pi * f * (1 + .004 * np.sin(2 * np.pi * 5 * t)) * t; x += sum(np.sin(ph * m) / m * np.exp(-t * m * .35) for m in range(1, 16)) * np.minimum(1, t / .05) * np.exp(-t * 1.5) * .22
+    return hall(x + noise(n, 60, 400) * np.exp(-t * 4) * .5, 1.6, .3)
+
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 save('fund', legend()); save('fund_klein', epic())
+save('heilung', mending()); save('erwachen', rising()); save('platzen', bursting()); save('schwinge', wing()); save('zorn', wrath())

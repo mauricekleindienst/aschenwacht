@@ -10,6 +10,7 @@ func _ready() -> void:
 	for s in OS.get_cmdline_user_args(): A[s.get_slice("=", 0)] = s.get_slice("=", 1)
 	Core.persist = false; Core.rng.seed = 7; seed(7); DirAccess.remove_absolute(Core.SAVE); Core.reset_all(); Core.opts.lang = A.lang; Upd.api = "http://127.0.0.1:9/"; Db.testing = true
 	if A.state != "new": prepare(int(A.stage) if A.stage else {mid = 24, late = 47}[A.state])
+	for k in ["sfx", "music"]: if A.has(k): Core.opts[k] = float(A[k]) # one of them alone, for measuring
 	game = load("res://src/main.tscn").instantiate(); add_child(game)
 	if A.state != "new" and not "title" in A.show and A.monkey != "1": game.enter()
 func prepare(st: int) -> void:
@@ -93,6 +94,8 @@ func _process(dt: float) -> void:
 				"new": var it: Dictionary = Core.worn[0][1].duplicate(true); it.up = 0; it.il += 6; Core.worn[0][1] = it
 				"find4", "find3": H.over = {}; var it := Core.make_rare(int(w[4])); Core.say({k = "loot", it = it}); Core.take(it)
 				"wrath": Core.walk = 0; for f in Core.foes: f.max = 1e15; f.hp = 4.9e14
+				"pack": # the third guardian with one last helper
+					Core.walk = 0; Core.foes[0].max = 1e15; Core.foes[0].hp = 4e14; Core.foes[0].wrath = true; Core.next_move = 9.0; var z := Core.foe("zombie", 0.4, 1.0, 1.9, false); z.rose = true; Core.foes.append(z); Core.focus = 1; game.stage.place_foes(1)
 				"zoo": # one of each kind
 					Core.foes = []; for id in ["zombie", "antlion", "goblin", "wyvern_fire", "skeleton_mage"]: Core.foes.append(Core.foe(id, 1.2, 1.0, 1.6, false))
 					Core.foes[0].hp *= 0.4; Core.foes[4].blows = 1; Core.foes[3].blows = 2; Core.walk = 0; game.stage.clear_foes(); game.stage.place_foes()

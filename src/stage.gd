@@ -160,19 +160,19 @@ func show_now(e: Dictionary) -> void:
 		"foe": foe_strikes(e)
 		"care": # a staff mends another one
 			var a := foe_at(e.i); var b := foe_at(e.j)
-			if a and b: a.play("cast" if a.ref.has("cast") else "swing", 1.2, true); streak(a.position - Vector2(0, 40), b.position - Vector2(0, 26), Color("7dff9a")); spark("motes", b.position - Vector2(0, 8), 0.8, Color("7dff9a"), 1.1); spark("ring", b.position, 0.4, Color("7dff9a"), 1.0)
+			if a and b: a.play("cast" if a.ref.has("cast") else "swing", 1.2, true); streak(a.position - Vector2(0, 40), b.position - Vector2(0, 26), Color("7dff9a")); spark("motes", b.position - Vector2(0, 8), 0.8, Color("7dff9a"), 1.1); spark("ring", b.position, 0.4, Color("7dff9a"), 1.0); Snd.play("heilung", -3)
 		"risen":
 			var a := foe_at(e.i)
-			if a: a.sq = 0.4; a.sq_v = -6.0; a.hop(150); spark("smoke", a.position, 0.9, Color("9ab87a"), 1.4); spark("ring", a.position, 0.5, Color("a8d070"), 1.3); number(a.position - Vector2(0, 62), "Steht wieder auf!", Color("b8e08a"), false)
+			if a: a.sq = 0.4; a.sq_v = -6.0; a.hop(150); spark("smoke", a.position, 0.9, Color("9ab87a"), 1.4); spark("ring", a.position, 0.5, Color("a8d070"), 1.3); number(a.position - Vector2(0, 62), "Steht wieder auf!", Color("b8e08a"), false); Snd.play("erwachen", -3)
 		"burst":
 			if e.i >= 0 and e.i < foes.size() and is_instance_valid(foes[e.i]):
 				var a: ActorSprite = foes[e.i]; var c := Color("ff8a3a") if "fire" in a.layers.body else (Color("9fdcff") if "ice" in a.layers.body else Color("b4f04a"))
-				spark("cloud", a.position, 0.9, c, 1.2); spark("scorch", a.position, 1.6, c, 0.9); spray(a.position - Vector2(0, 10), c, 14, 1.5); Snd.play("antlion_die", -2)
+				spark("cloud", a.position, 0.9, c, 1.2); spark("scorch", a.position, 1.6, c, 0.9); spray(a.position - Vector2(0, 10), c, 14, 1.5); Snd.play("platzen", -3)
 		"sweep": # swoops over all of them
 			var a := foe_at(e.i)
 			if a:
 				var c := Color("ff7a2a") if "fire" in a.layers.body else (Color("7fc8ff") if "water" in a.layers.body else Color("c9b0ff")); var us := ActorSprite.iso(Vector2(3.0, 0.2 - goal)); a.play("swing", 1.0, true); a.hop(170)
-				var s := Spark.make("jet", a.position - Vector2(0, 40), 0.6, c); s.pts = [us - Vector2(0, 14) - s.position]; s.r = 0.62; top.add_child(s); Snd.play("burn", -8)
+				var s := Spark.make("jet", a.position - Vector2(0, 40), 0.6, c); s.pts = [us - Vector2(0, 14) - s.position]; s.r = 0.62; top.add_child(s); Snd.play("schwinge", -2)
 		"hit":
 			var a := foe_at(e.i)
 			if a == null: return
@@ -196,10 +196,13 @@ func show_now(e: Dictionary) -> void:
 		"fall": if heroes.has(e.h): heroes[e.h].play("die", 1.0, true); Snd.play("male_die" if e.h in [0, 2] else "male_hit", -3)
 		"froz": if heroes.has(e.h): spark("ring", heroes[e.h].position, 0.6, Color("7fd4ff"), 1.4); Snd.play("freeze")
 		"windup": omen()
+		"alone": # the last of his helpers is gone
+			var a := foe_at(0)
+			if a: number(a.position - Vector2(0, 50), "Ohne Rudel!", Color("ffd24a"), true); spark("ring", a.position, 0.6, Color("ffd24a"), 2.6); worn(a, "swirl", 1.0, Color("ffd24a"), 1.6); shake = 6; Snd.play("shield")
 		"wrath": # below half his life he changes
 			hush_omen(); var a := foe_at(0); var c := OMEN[Core.biome()]
 			if a:
-				a.play("cast" if a.ref.has("cast") else "swing", 0.7, true); a.sq_v -= 9.0; a.hop(200); shake = 16; hold = maxf(hold, 0.12); darken(c.lerp(Color(0.5, 0.5, 0.6), 0.6), 1.6); Snd.play("quake"); Snd.play("warcry", 1)
+				a.play("cast" if a.ref.has("cast") else "swing", 0.7, true); a.sq_v -= 9.0; a.hop(200); shake = 16; hold = maxf(hold, 0.12); darken(c.lerp(Color(0.5, 0.5, 0.6), 0.6), 1.6); Snd.play("zorn"); Snd.duck(1.4)
 				for i in 3: var r := 2.4 + i * 1.5; later(i * 0.11, func(): if is_instance_valid(a): spark("ring", a.position, 0.7, c, r))
 				spark("scorch", a.position, 2.6, c, 2.4); spray(a.position - Vector2(0, 40), c, 26, 2.4); worn(a, "rays", 1.6, c, 2.2)
 				var f := flame(Vector2.ZERO, 2.0 / a.scale.y, c); f.show_behind_parent = true; f.modulate.a = 0.55; a.add_child(f) # it stays on him until the end
