@@ -90,7 +90,7 @@ func point(dt: float) -> void:
 	if S and rest == S[0]:
 		if not h.over: sign_of()
 		shown = ""; return
-	if S.is_empty() or h.over or h.ban[3] < 1.6 or h.land[4] < 3.6 or h.game.stage.gate >= 0 or h.rise < 1: shown = ""; return
+	if S.is_empty() or h.over or h.spoils.at > 0 or h.finds and not h.busy() or h.ban[3] < 1.6 or h.land[4] < 3.6 or h.game.stage.gate >= 0 or h.rise < 1: shown = ""; return
 	var name: String = S[3].call()
 	if not h.spots.has(name): return
 	if shown != S[0] + name: shown = S[0] + name; age = 0
