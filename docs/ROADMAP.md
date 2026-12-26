@@ -24,6 +24,7 @@
 - [x] 0.23 Lager als sichtbarer Ort, der mitwächst; Aschetor zeigt, was verbrennt und was bleibt
 - [x] 0.24 Aschetor als Szene mit Segenswahl, vertrauter Weg nach dem Neubeginn, Labyrinthtüren und Übersicht darin
 - [x] 0.25 Bollwerk als letzte Phase der Wächter, Horden und Kolosse, zweiter Schlag für zurückkehrende Wächter
+- [x] 0.26 Beute: Vergleich mit Zahlen, Bestes anlegen, Kraftgewinn beim Fund
 - [ ] Test auf echten Geräten (Leistung, Akku, Lesbarkeit, Installation eines Updates); Spieltempo über mehrere Tage mit echten Spielern abstimmen, Musik nach Rückmeldung überarbeiten
 - [ ] Play Store (AAB, ohne eigenen Updater) und iOS über TestFlight; Lizenzfrage CC-BY-SA im App Store klären
 - [ ] 1.0 Nur noch Fehlerbehebung, Texte und Bilder für die Läden

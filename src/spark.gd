@@ -63,6 +63,7 @@ func burn(rad: float, c: Color) -> void:
 
 func _draw() -> void:
 	var k := clampf(age / life, 0, 1)
+	# shots use places in the world, which grow with every floor: draw_primitive needs no triangulation, which fails for thin shapes far out
 	match mode:
 		"warn":
 			disc(r, Color(col, 0.16))
@@ -113,15 +114,15 @@ func _draw() -> void:
 			for i in 15:
 				var q := lerpf(tail, head, i / 14.0); var a: float = pts[0].x + turn * (q - 0.5) * 3.2; var d := Vector2.from_angle(a) * Vector2(1, 0.72); var f := i / 14.0; var c := Color(col.lerp(Color.WHITE, 0.7 * f), f * f * 0.85 * (1 - k * k))
 				p.append(d * 33 * r); w.append(d * (33 - 11 * sin(PI * minf(0.98, 0.15 + f * 0.8))) * r); cp.append(c); cw.append(Color(c, c.a * 0.15))
-			if head - tail > 0.05: for i in 14: draw_polygon([p[i], p[i + 1], w[i + 1], w[i]], [cp[i], cp[i + 1], cw[i + 1], cw[i]])
+			if head - tail > 0.05: for i in 14: draw_primitive([p[i], p[i + 1], w[i + 1], w[i]], [cp[i], cp[i + 1], cw[i + 1], cw[i]], [])
 		"streak": # follows the shot, thin at its tail
 			var q := pts[0].lerp(pts[1], minf(1, k * 2.1)); var p := pts[0].lerp(pts[1], clampf(k * 2.1 - 0.55, 0, 0.96)); var n := (pts[1] - pts[0]).orthogonal().normalized() * 2.6 * (1 - k)
-			if q.distance_to(p) > 2 and n.length() > 0.25: draw_polygon([p, q + n, q - n], [Color(col, 0), Color(col.lerp(Color.WHITE, 0.4), 0.7 * (1 - k)), Color(col.lerp(Color.WHITE, 0.4), 0.7 * (1 - k))])
+			if q.distance_to(p) > 2 and n.length() > 0.25: draw_primitive([p, q + n, q - n], [Color(col, 0), Color(col.lerp(Color.WHITE, 0.4), 0.7 * (1 - k)), Color(col.lerp(Color.WHITE, 0.4), 0.7 * (1 - k))], [])
 		"smoke": # ash that rises from the fallen
 			for i in 9: var a := i * 2.1 + position.x; draw_circle(Vector2(cos(a) * 16 * r * (0.5 + k) + sin(k * 5 + i) * 4, sin(a) * 7 * r - k * (26 + 7 * i)), (3.4 - 0.2 * i) * (1 - k) + 0.4, Color(col, (1 - k) * 0.7))
 		"comet": # falls out of the sky, tail first thin then wide
 			var q := pts[0].lerp(pts[1], k * k); var b := pts[0].lerp(pts[1], maxf(0, k * k - 0.45)); var n := (pts[1] - pts[0]).orthogonal().normalized() * 9 * r
-			if q.distance_to(b) > 3: draw_polygon([b, q + n, q - n], [Color(col, 0), Color(col, 0.75), Color(col, 0.75)]); draw_polygon([b.lerp(q, 0.4), q + n * 0.45, q - n * 0.45], [Color(1, 1, 1, 0), Color(1, 1, 0.8, 0.9), Color(1, 1, 0.8, 0.9)])
+			if q.distance_to(b) > 3: draw_primitive([b, q + n, q - n], [Color(col, 0), Color(col, 0.75), Color(col, 0.75)], []); draw_primitive([b.lerp(q, 0.4), q + n * 0.45, q - n * 0.45], [Color(1, 1, 1, 0), Color(1, 1, 0.8, 0.9), Color(1, 1, 0.8, 0.9)], [])
 			draw_circle(q, 9 * r, Color(col, 0.9)); draw_circle(q, 5 * r, Color(1, 1, 0.85))
 		"scorch", "frost": # what stays on the ground for a while
 			var e := minf(1, k * 9); burn(r * e, col); if mode == "frost": disc(r * e * 0.75, Color(col, 0.12))

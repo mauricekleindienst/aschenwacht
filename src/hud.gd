@@ -418,9 +418,10 @@ func draw_group() -> void:
 
 # --- a rare find ---------------------------------------------------------------------------------
 const WAKE := 0.78 # so long the light gathers before a legendary piece shows itself
+var gains: Array = [] # [piece, how much stronger it made its bearer]
 func reveal(it: Dictionary) -> void:
 	if it.r == 4: finds = finds.filter(func(q): return q.r == 4 or is_same(q, finds[0])) # the great one does not wait for the small ones
-	if finds.size() < 4: finds.append(it)
+	if finds.size() < 4: finds.append(it); gains = gains.slice(-6); gains.append([it, Core.gain_now])
 func find_spot() -> Vector2:
 	return Vector2(size.x / 2, inset.y + (y0 - inset.y) * 0.44)
 
@@ -440,7 +441,8 @@ func draw_find() -> void:
 	shine(p, (230.0 if great else 110.0) * minf(1, 0.3 + k * 3), c, 0.62 * a, 14 if great else 9)
 	if a > 0.6: grow_at(p, maxf(0.2, pop)); item_tile(Rect2(p - Vector2(tile, tile) / 2, Vector2(tile, tile)), it); lay()
 	var who := -1; for h in 6: for q in Core.worn[h]: if q != null and is_same(q, it): who = h
-	var say := Db.t("%s trägt es jetzt") % Core.HEROES[who].n if who >= 0 else Db.t("liegt in der Tasche"); var b := minf(1, k * 4) * a
+	var say := Db.t("%s trägt es jetzt") % Core.HEROES[who].n if who >= 0 else Db.t("liegt in der Tasche"); for q in gains: if is_same(q[0], it) and q[1] >= 0.005 and who >= 0: say = Db.t("%s trägt es jetzt: +%d%% Kraft") % [Core.HEROES[who].n, roundi(q[1] * 100 * minf(1, maxf(0, k) * 1.6))]
+	var b := minf(1, k * 4) * a
 	if great:
 		label(at + Vector2(0, -98), "Legendär!", 24, Color(c.lerp(Color.WHITE, 0.35), b), Db.font_title, 1); label(at + Vector2(0, 46), Db.item_name(it), 32, Color(c, b), Db.font_title, 1, size.x - 60)
 		if it.leg != "": label(at + Vector2(0, 76), Core.LEGEND[it.leg][1], 21, Color(INK, b), Db.font_text, 1, size.x - 60)
@@ -529,8 +531,12 @@ func draw_loot() -> void:
 	segs(y0 + 14, ["Tasche", "Händler", "Lager"], mart, func(i): mart = i, ([1] if camp.news() else []) + ([2] if camp.can() else []))
 	for i in 3: var sw := (size.x - 36) / 3; mark("mart%d" % i, Rect2(18 + sw * i, y0 + 14, sw, 50))
 	if mart: camp.trader() if mart == 1 else camp.place(); return
-	var half := (size.x - 44) / 2; var wr := Rect2(18, y0 + 420, half, 54); chip(wr, "Werkstatt", Core.stones.values().any(func(n): return n > 0), func(): craft.open()); mark("craft", wr)
+	var L := Core.better(); var half := (size.x - 52) / 3; var wr := Rect2(18, y0 + 420, half, 54); chip(wr, "Werkstatt", Core.stones.values().any(func(n): return n > 0), func(): craft.open()); mark("craft", wr)
 	chip(Rect2(26 + half, y0 + 420, half, 54), Db.t("Sammlung %d/%d") % [Core.legends(), Core.LEGEND.size()], Core.legends() > 0, func(): over = {k = "legends"})
+	chip(Rect2(34 + half * 2, y0 + 420, half, 54), Db.t("Bestes anlegen (%d)") % L.size() if L else "Bestes angelegt", not L.is_empty(), func():
+		var was: float = Core.party.reduce(func(q, h): return q + Core.strength(h), 0.0); var n := Core.wear_best()
+		var up := roundi((Core.party.reduce(func(q, h): return q + Core.strength(h), 0.0) / maxf(was, 1) - 1) * 100)
+		if n: cheer(GOOD, 30); Snd.play("inventory_metal"); note(Db.t("%d Stücke angelegt, Gruppe +%d%% Kraft") % [n, up] if up > 0 else Db.t("%d Stücke angelegt") % n, GOOD))
 	var w := (size.x - 36) / 8
 	for i in Core.BAG + 2:
 		var r := Rect2(18 + w * (i % 8), y0 + 76 + 84 * (i / 8), w - 5, 79)
@@ -773,18 +779,30 @@ func card_item() -> void:
 	var h: int = over.h if worn else (it.h if it.s < 2 else maxi(0, Core.wearer(it))); if over.has("who"): h = over.who
 	var old = Core.worn[h][it.s] if not worn else null; var rows: int = maxi(it.af.size(), old.af.size() if old != null else 0) + (3 if it.leg != "" or old != null and old.leg != "" else 0)
 	if it.get("set", "") != "" or old != null and old.get("set", "") != "": rows += 3 if worn else 5
-	var r := card((376 if worn else 414) + 29 * rows + (84 if it.s == 2 and not worn else 0), Db.item_name(it), Core.RARITY[it.r][1])
+	var D: Array = [] if worn else Core.compare(it, h)
+	var r := card((376 if worn else 414 + 104 + 32 * D.size()) + 29 * rows + (84 if it.s == 2 and not worn else 0), Db.item_name(it), Core.RARITY[it.r][1])
 	label(Vector2(size.x / 2, r.position.y + 82), Db.t("%s, %s%s, Stufe %d%s") % [Db.t(Core.RARITY[it.r][0]), Db.t(Core.SLOTS[it.s]), Db.t(" für %s") % Core.HEROES[it.h].n if it.s < 2 else "", it.il, Db.t(", geschmiedet +%d") % it.up if it.up else ""], 20, DIM, Db.font_text, 1, r.size.x - 40)
 	var low := r.end.y - 74; var piece: Dictionary = it
 	button(Rect2(r.position.x + 24, r.end.y - 86, r.size.x - 48, 62), "Werkstatt", true, func(): craft.open(piece, h))
 	var half := r.size.x / 2 if not worn else r.size.x
 	for c in (1 if worn else 2):
 		var q = it if c == 0 else old; var x := r.position.x + 28 + c * half; var y := r.position.y + 118
-		if not worn: label(Vector2(x, y), "Dieses Stück" if c == 0 else Db.t("Trägt %s") % Core.HEROES[h].n, 19, DIM)
+		if not worn: # both pieces side by side, the new one in the light
+			var tl := Rect2(x, y - 8, 88, 88); if c == 0: pages.shine(tl.get_center(), Vector2(210, 210), Color(Core.RARITY[it.r][1], 0.5))
+			item_tile(tl, q); label(Vector2(x + 100, y + 30), "Neu" if c == 0 else "Jetzt", 23, GOOD if c == 0 else DIM, Db.font_title); label(Vector2(x + 100, y + 58), Core.HEROES[h].n, 20, INK)
+			y += 104
 		if q == null: label(Vector2(x, y + 34), "nichts", 22, DIM); continue
 		y += 32
 		for l in item_lines(q, h): y += para(Vector2(x, y), half - 48, l[0], 21, l[1], 3) + 5
 	if not worn:
+		var top := low - (206 if it.s == 2 else 122) - 34 - 32 * D.size()
+		for i in D.size(): # what it does to the numbers of the one who wears it
+			var up: bool = D[i][2] > D[i][1]; var c := GOOD if up else Color("ff8a7a")
+			var f := func(v: float) -> String: return "%d%%" % roundi(v * 100) if D[i][3] else Core.short(v)
+			var ly := top + 26 + 32 * i; var cx := size.x / 2
+			draw_rect(Rect2(r.position.x + 24, ly - 23, r.size.x - 48, 29), Color(1, 1, 1, 0.045)); label(Vector2(r.position.x + 38, ly), D[i][0], 21, INK); label(Vector2(cx + 50, ly), f.call(D[i][1]), 21, DIM, Db.font_text, 2)
+			draw_polyline([Vector2(cx + 66, ly - 7), Vector2(cx + 88, ly - 7)], c, 2.5, true); draw_colored_polygon([Vector2(cx + 86, ly - 13), Vector2(cx + 96, ly - 7), Vector2(cx + 86, ly - 1)], c); label(Vector2(cx + 108, ly), f.call(D[i][2]), 21, c)
+			label(Vector2(r.end.x - 38, ly), "%+d%%" % roundi((D[i][2] - D[i][1]) * 100 if D[i][3] else (D[i][2] / maxf(1, D[i][1]) - 1) * 100), 21, c, Db.font_text, 2)
 		var d := Core.worth(it) / maxf(1.0, Core.worth(old)) - 1; label(Vector2(size.x / 2, low - (206 if it.s == 2 else 122)), Db.t("%s%d%% gegenüber jetzt") % ["+" if d >= 0 else "", roundi(d * 100)], 24, GOOD if d >= 0 else Color("ff8a7a"), Db.font_text, 1)
 		if it.s == 2: # rings fit everybody
 			for i in 6: if Core.known(i): var c := Vector2(size.x / 2 + (i - 2.5) * 84, low - 142); face(Rect2(c - Vector2(30, 32), Vector2(60, 64)), i, i == h); area(Rect2(c - Vector2(40, 34), Vector2(80, 68)), func(): over.who = i)

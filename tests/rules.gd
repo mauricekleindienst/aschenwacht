@@ -349,6 +349,11 @@ func _ready() -> void:
 	setup(60, 60); Core.begin(); Core.walk = 0; wb = Core.foes[0]; wb.wrath = true; wb.hp = wb.max * 0.19; Core.guardian(); var hp_t: float = Core.team[0].hp; wb.ward_t = 0.01; Core.guardian(); ok(Core.team[0].hp < hp_t and wb.ward <= 0 and wb.open <= 0, "Sonst trifft der Schlag")
 	setup(30, 60); Core.begin(); Core.walk = 0; Core.foes[0].wrath = true; Core.foes[0].hp = Core.foes[0].max * 0.1; Core.guardian(); ok(Core.foes[0].ward <= 0, "Vor Ebene 40 kein Bollwerk")
 	setup(80, 80); Core.begin(); var mv_a := Core.move_no(); Core.foes[0].struck = 1; ok(Core.move_no() != mv_a, "Zurueckgekehrte kennen einen zweiten Schlag")
+	setup(40, 40); Core.bag = []; Core.opts.auto = false; for i_b in 25: Core.bag.append(Core.make(3.0))
+	var sum_b := 0.0; for h_b in 6: for q_b in Core.worn[h_b]: sum_b += Core.worth(q_b)
+	var want_b := Core.better().size(); var ring_b: Dictionary = Core.bag[0]; var h_c: int = ring_b.h if ring_b.s < 2 else 0; var old_b = Core.worn[h_c][ring_b.s]; Core.compare(ring_b, h_c); ok(is_same(Core.worn[h_c][ring_b.s], old_b) if old_b != null else Core.worn[h_c][ring_b.s] == null, "Vergleichen aendert nichts")
+	var n_b := Core.wear_best(); var sum_c := 0.0; for h_b in 6: for q_b in Core.worn[h_b]: sum_c += Core.worth(q_b)
+	ok(want_b == 0 or n_b > 0 and sum_c > sum_b, "Bestes anlegen macht staerker"); ok(Core.better().is_empty() and Core.wear_best() == 0, "Danach ist nichts Besseres uebrig"); Core.opts.auto = true
 	for h_t in 6: # everybody brings something else home
 		setup(40, 40); Core.party = [0] if h_t != 0 else [1]; Core.party.append(5 if h_t != 5 else 4); Core.trips = []; Core.stones = {}; Core.runes = {}; var sh_t := Core.shards; ok(Core.send_off(h_t, 1), "Reise von %d" % h_t); Core.trips[0].start -= Core.trip_len(1, h_t) + 1; var q_t := Core.come_home(Core.trips[0])
 		ok(q_t.gold > 0 and q_t.items.size() == (2 if h_t == 3 else 1) and (q_t.shards > 0) == (h_t == 0) and Core.shards >= sh_t + q_t.shards and q_t.stones.values().reduce(func(p, v): return p + v, 0) >= (5 if h_t == 1 else 3) and q_t.runes.values().reduce(func(p, v): return p + v, 0) == (2 if h_t == 4 else 1), "Mitbringsel von %d" % h_t)

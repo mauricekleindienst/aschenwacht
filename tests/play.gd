@@ -56,6 +56,7 @@ func _process(dt: float) -> void:
 		elif H.over and H.over.k == "path": tap(H.spots.reward.get_center())
 		elif H.over: tap(H.hot[-1][0].get_center() if H.over.k in ["story", "gift"] or H.hot.size() < 3 else H.hot[2][0].get_center())
 		elif H.guide.shown: tap(H.hot[0][0].get_center())
+	if A.has("far") and t < 5 and t + dt >= 0.5 and game.stage.goal < 3000: game.stage.goal += 4000; game.stage.way = game.stage.goal; Core.begin() # as far out as after many hours
 	if A.has("go") and int(t / 15) != int((t - dt) / 15): # somebody who looks in now and then
 		if H.over: H.over = {}
 		Core.forge_all(); if Core.goal_ready(): Core.claim_goals()

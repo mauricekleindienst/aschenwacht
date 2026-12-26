@@ -1318,6 +1318,21 @@ func wearer(it: Dictionary) -> int: # for whom an item would help most, -1 = nob
 			if worth(it) > worth(worn[h][2]) and q > bv and not breaks(it, h): bv = q; b = h
 	return b
 
+## What would change for a hero: [name, now, then, is it a share].
+func compare(it: Dictionary, h: int) -> Array:
+	var old = worn[h][it.s]; var a := stats(h); worn[h][it.s] = it; var b := stats(h); worn[h][it.s] = old
+	return [["Angriff", a.atk, b.atk, false], ["Leben", a.hp, b.hp, false], ["Kritisch", a.crit, b.crit, true], ["Schutz", a.dr, b.dr, true]].filter(func(q): return absf(q[2] - q[1]) > (0.0005 if q[3] else 0.001 * q[1]))
+
+func better() -> Array: # what lies in the bag and would help somebody
+	return bag.filter(func(it): var h := wearer(it); return h >= 0 and not (worn[h][it.s] != null and worn[h][it.s].get("keep", false)))
+func wear_best() -> int: # one touch, and everybody wears the best there is
+	var n := 0
+	while n < 60:
+		var L := better(); if L.is_empty(): break
+		L.sort_custom(func(p, q): return worth(p) > worth(q)); put_on(L[0], wearer(L[0])); n += 1
+	if n: save()
+	return n
+
 func drop(luck: float) -> void:
 	var it := make(luck); pity[0] += 1; pity[1] += 1 # bad luck ends: epic after 25, legendary after 100 finds without one
 	if pity[1] >= 100: it = make_rare(4)
@@ -1326,6 +1341,7 @@ func drop(luck: float) -> void:
 	if it.r == 4: pity[1] = 0
 	say({k = "loot", it = it}); take(it)
 
+var gain_now := 0.0 # how much stronger the last find made its bearer
 func take(it: Dictionary) -> void:
 	if it.r == 4:
 		did("legend"); did("leg_" + it.leg)
@@ -1335,10 +1351,12 @@ func take(it: Dictionary) -> void:
 			var own = w[it.s]
 			if own != null and own.get("keep", false) and own.il < it.il: own.il = it.il; title(own); scrap_it(it); refresh(); say({k = "grown", n = own.n}); return
 	var h := wearer(it)
-	if opts.auto and h >= 0 and not (worn[h][it.s] != null and worn[h][it.s].get("keep", false)): put_on(it, h)
+	if opts.auto and h >= 0 and not (worn[h][it.s] != null and worn[h][it.s].get("keep", false)):
+		var was := strength(h); put_on(it, h); gain_now = strength(h) / maxf(was, 1) - 1
 	elif it.r < opts.scrap and h < 0: scrap_it(it)
 	else: bag.append(it)
 	if not quiet and it.r >= 3: found.emit(it)
+	gain_now = 0.0
 	while bag.size() > BAG: # full: the least useful piece goes to the forge
 		var w := 0
 		var use := func(q: Dictionary) -> float: return q.r * 100 + q.il + (1e6 if q.get("keep", false) else 0.0)

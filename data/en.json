@@ -1424,5 +1424,12 @@
 "Tippt darauf. Reaktionen zählen dreifach.": "Tap it. Reactions count three times.",
 "Bollwerk zerbrochen!": "Bulwark broken!",
 "Ein Koloss versperrt den Weg": "A colossus bars the way",
-"Eine Horde stürmt heran": "A horde rushes in"
+"Eine Horde stürmt heran": "A horde rushes in",
+"%s trägt es jetzt: +%d%% Kraft": "%s wears it now: +%d%% power",
+"Bestes anlegen (%d)": "Equip best (%d)",
+"Bestes angelegt": "Best equipped",
+"%d Stücke angelegt, Gruppe +%d%% Kraft": "%d pieces equipped, party +%d%% power",
+"%d Stücke angelegt": "%d pieces equipped",
+"Neu": "New",
+"Jetzt": "Now"
 }
