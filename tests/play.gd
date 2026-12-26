@@ -93,6 +93,9 @@ func _process(dt: float) -> void:
 				"new": var it: Dictionary = Core.worn[0][1].duplicate(true); it.up = 0; it.il += 6; Core.worn[0][1] = it
 				"find4", "find3": H.over = {}; var it := Core.make_rare(int(w[4])); Core.say({k = "loot", it = it}); Core.take(it)
 				"wrath": Core.walk = 0; for f in Core.foes: f.max = 1e15; f.hp = 4.9e14
+				"zoo": # one of each kind
+					Core.foes = []; for id in ["zombie", "antlion", "goblin", "wyvern_fire", "skeleton_mage"]: Core.foes.append(Core.foe(id, 1.2, 1.0, 1.6, false))
+					Core.foes[0].hp *= 0.4; Core.foes[4].blows = 1; Core.foes[3].blows = 2; Core.walk = 0; game.stage.clear_foes(); game.stage.place_foes()
 				"slay": for f in Core.foes: f.hp = 1.0
 				"bearer": var g: Dictionary = Core.foe("goblin_runner", 2.6, 0.0, 9.0, false); g.flee = 12.0; Core.foes[-1] = g; game.stage.clear_foes(); game.stage.place_foes()
 				"trip": H.over = {k = "trip", h = 3}

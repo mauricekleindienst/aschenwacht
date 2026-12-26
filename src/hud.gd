@@ -512,9 +512,10 @@ func draw_beasts() -> void:
 	for i in 6:
 		var B: Array = Core.BEASTS[i]; var n := Core.done("beast_" + B[0]); var k := Core.rank(B[0]); var r := Rect2(18, y0 + 106 + 84 * i, size.x - 36, 78); box(r)
 		if n > 0: beast(B[2], r.position + Vector2(52, 66))
-		label(r.position + Vector2(106, 34), B[1] if n else "Noch nicht gesehen", 23, Color("fff0d0") if n else DIM, Db.font_title); label(Vector2(r.end.x - 16, r.position.y + 33), Db.t("Rang %d: +%d%%") % [k, k * 3], 21, GOLD if k else DIM, Db.font_text, 2)
+		label(r.position + Vector2(106, 27), B[1] if n else "Noch nicht gesehen", 23, Color("fff0d0") if n else DIM, Db.font_title); label(Vector2(r.end.x - 16, r.position.y + 27), Db.t("Rang %d: +%d%%") % [k, k * 3], 21, GOLD if k else DIM, Db.font_text, 2)
 		if n == 0: continue
-		Ui.meter(self, Rect2(r.position.x + 108, r.position.y + 48, r.size.x - 300, 13), 1.0 if k == 5 else float(n) / Core.RANKS[k], Color("c04a2c")); label(Vector2(r.end.x - 16, r.position.y + 62), Core.short(n) + ("" if k == 5 else " / " + Core.short(Core.RANKS[k])), 20, INK, Db.font_text, 2)
+		label(r.position + Vector2(106, 49), Core.HABITS[B[0]], 18, INK, Db.font_text, 0, r.size.x - 120)
+		Ui.meter(self, Rect2(r.position.x + 108, r.position.y + 58, r.size.x - 300, 11), 1.0 if k == 5 else float(n) / Core.RANKS[k], Color("c04a2c")); label(Vector2(r.end.x - 16, r.position.y + 70), Core.short(n) + ("" if k == 5 else " / " + Core.short(Core.RANKS[k])), 20, INK, Db.font_text, 2)
 
 ## First picture of a creature, standing at a point.
 func beast(id: String, foot: Vector2, high := 70.0) -> void:

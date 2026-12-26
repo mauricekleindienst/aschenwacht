@@ -103,6 +103,15 @@ func _ready() -> void:
 		setup(10 * (reg + 1), 60); Core.begin(); Core.walk = 0; var gu: Dictionary = Core.foes[0]; gu.hp = gu.max * 0.49; Core.guardian(); ok(gu.wrath == (reg > 0), "zweite Phase %d" % reg)
 	setup(30, 60); Core.begin(); var g3: Dictionary = Core.foes[0]; g3.wrath = true; g3.hp = 1e6; Core.hurt(0, 1000.0, null, "stahl")
 	var alone: float = 1e6 - g3.hp; g3.hp = 1e6; Core.foes.append(Core.foe("zombie", 1.0, 1.0, 1.9, false)); Core.hurt(0, 1000.0, null, "stahl"); ok(absf((1e6 - g3.hp) / alone - 0.33) < 0.01, "Helfer schuetzen ihn")
+	# every kind has its own way
+	var wave := func(id: String, n: int) -> void:
+		setup(25, 60); Core.walk = 0; Core.foes = []; for i in n: Core.foes.append(Core.foe(id, 1.0, 1.0, 1.9, false))
+	wave.call("zombie", 1); Core.hurt(0, 1e15, null, "stahl"); ok(Core.foes[0].hp > 0 and Core.foes[0].rose, "steht wieder auf"); Core.hurt(0, 1e15, null, "stahl"); ok(Core.foes[0].hp <= 0, "nur einmal")
+	wave.call("zombie", 1); Core.foes[0].burn = 3.0; Core.hurt(0, 1e15, null, "stahl"); ok(Core.foes[0].hp <= 0, "Feuer haelt ihn unten")
+	wave.call("skeleton_mage", 2); Core.foes[0].hp = Core.foes[0].max * 0.4; Core.foes[1].blows = 1; Core.strike(1); ok(Core.foes[0].hp > Core.foes[0].max * 0.55, "Magier heilt")
+	wave.call("antlion", 1); var before: float = Core.team[0].hp; Core.hurt(0, 1e15, null, "stahl"); ok(Core.team[0].hp < before, "platzt")
+	wave.call("wyvern", 1); Core.foes[0].blows = 2; Core.strike(0); ok(Core.team.all(func(q): return q.hp < q.max), "Ueberflug")
+	ok(Core.BEASTS.all(func(q): return Core.HABITS.has(q[0])), "jede Art beschrieben")
 	for change in [["master", [5, 0, 0, 0, 0, 0]], ["master", 3], ["goals", 999], ["seen", []], ["pity", [1]], ["grudge", -4], ["bag", [{s = 2.0, h = -1.0, il = 5.0, r = 2.0, up = 0.0, af = {}, leg = "", set = "falsch", n = "x", id = 1.0}]]]:
 		var evil := Core.pack(); evil[change[0]] = change[1]; ok(Core.read(JSON.stringify(evil, "", false, true)).is_empty(), "faelschen: %s" % change[0])
 	setup(65, 60); var older := Core.pack(); for k in ["master", "goals", "seen", "pity", "grudge"]: older.erase(k)
@@ -114,11 +123,14 @@ func _ready() -> void:
 	many.call(3); Core.aim(2); ok(Core.front() == 2, "Ziel gewaehlt"); Core.aim(2); ok(Core.front() == 0, "Ziel frei"); Core.aim(1); Core.foes[1].hp = 0; ok(Core.front() == 0, "totes Ziel"); Core.aim(99); Core.aim(-3); ok(Core.focus == -1, "falsches Ziel")
 	for k in Core.TRAITS: # each does what its text says
 		many.call(3); var e: Dictionary = Core.foes[1]; while e.elite != k: Core.crown(e); e.max = Core.foe_hp(21) * 3; e.hp = e.max
+		for q in Core.team: q.hp = q.max # whole again before each one
 		var life: Array = Core.team.map(func(q): return q.hp)
 		match k:
 			"panzer": e.hp = 1e12; Core.rng.seed = 9; Core.hurt(1, 1e6, Core.team[0], "holz"); var soft: float = 1e12 - e.hp; e.hp = 1e12; Core.rng.seed = 9; Core.hurt(1, 1e6, Core.team[0], "holz", true); ok(absf(soft / (1e12 - e.hp) - 0.4) < 0.01, "Panzerung")
 			"blut": e.hp = e.max * 0.5; Core.strike(1); ok(e.hp > e.max * 0.54, "Blutsauger")
-			"glut": Core.hurt(1, 1e15, Core.team[0], "holz"); ok(e.gone and range(life.size()).all(func(i): return Core.team[i].hp < life[i]), "Glutträger")
+			"glut":
+				for _k in 2: Core.hurt(1, 1e15, Core.team[0], "holz") # the undead one gets up once
+				ok(e.gone and Core.team.all(func(q): return q.hp < q.max * 0.999), "Glutträger") # as a share: what he drops may be put on at once
 			"ruf": Core.team = Core.team.slice(0, 1); Core.rng.seed = 4; Core.strike(0); var hard: float = life[0] - Core.team[0].hp; Core.foes[1].hp = 0; Core.team[0].hp = life[0]; Core.rng.seed = 4; Core.strike(0); ok(absf(hard / (life[0] - Core.team[0].hp) - 1.6) < 0.01, "Anführer")
 			"raserei": ok(e.spd < Core.foes[0].spd * 0.7, "Raserei")
 		Core.begin()

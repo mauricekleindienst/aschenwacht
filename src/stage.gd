@@ -158,6 +158,21 @@ func show_now(e: Dictionary) -> void:
 		"atk": act(e.h, "", e.i)
 		"skill": skill(e)
 		"foe": foe_strikes(e)
+		"care": # a staff mends another one
+			var a := foe_at(e.i); var b := foe_at(e.j)
+			if a and b: a.play("cast" if a.ref.has("cast") else "swing", 1.2, true); streak(a.position - Vector2(0, 40), b.position - Vector2(0, 26), Color("7dff9a")); spark("motes", b.position - Vector2(0, 8), 0.8, Color("7dff9a"), 1.1); spark("ring", b.position, 0.4, Color("7dff9a"), 1.0)
+		"risen":
+			var a := foe_at(e.i)
+			if a: a.sq = 0.4; a.sq_v = -6.0; a.hop(150); spark("smoke", a.position, 0.9, Color("9ab87a"), 1.4); spark("ring", a.position, 0.5, Color("a8d070"), 1.3); number(a.position - Vector2(0, 62), "Steht wieder auf!", Color("b8e08a"), false)
+		"burst":
+			if e.i >= 0 and e.i < foes.size() and is_instance_valid(foes[e.i]):
+				var a: ActorSprite = foes[e.i]; var c := Color("ff8a3a") if "fire" in a.layers.body else (Color("9fdcff") if "ice" in a.layers.body else Color("b4f04a"))
+				spark("cloud", a.position, 0.9, c, 1.2); spark("scorch", a.position, 1.6, c, 0.9); spray(a.position - Vector2(0, 10), c, 14, 1.5); Snd.play("antlion_die", -2)
+		"sweep": # swoops over all of them
+			var a := foe_at(e.i)
+			if a:
+				var c := Color("ff7a2a") if "fire" in a.layers.body else (Color("7fc8ff") if "water" in a.layers.body else Color("c9b0ff")); var us := ActorSprite.iso(Vector2(3.0, 0.2 - goal)); a.play("swing", 1.0, true); a.hop(170)
+				var s := Spark.make("jet", a.position - Vector2(0, 40), 0.6, c); s.pts = [us - Vector2(0, 14) - s.position]; s.r = 0.62; top.add_child(s); Snd.play("burn", -8)
 		"hit":
 			var a := foe_at(e.i)
 			if a == null: return

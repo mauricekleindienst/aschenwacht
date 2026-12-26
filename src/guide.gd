@@ -16,7 +16,7 @@ const EXPLAIN := {
 	trips0 = ["Unterwegs", [["Reisen", "Wer nicht kämpft, geht auf Reisen und bringt Gold und Funde mit, auch wenn das Spiel zu ist."], ["Aufträge", "Drei kleine Ziele nebenbei. Ist eines erfüllt, kommt ein neues."]]],
 	trips3 = ["Halle der Wächter", [["Fordern", "Besiegte Wächter warten hier, in jedem Rang zehn Ebenen stärker. Ab Rang 3 haben sie eine Eigenart. Eure Reise steht so lange still."], ["Siegel", "Nur ein Sieg kostet ein Siegel. Jeden Tag kommen drei dazu, sechs könnt ihr aufheben."], ["Relikte", "Jeder Sieg stärkt ein Relikt. Es wirkt für alle Helden und bleibt auch nach dem Aschetor."]]],
 	trips1 = ["Erfolge", [["Ziele", "Zwölf Reihen mit je fünf Zielen. Sie zählen über das Aschetor hinaus."], ["Lohn", "Leuchtet eine Karte, tippe darauf: Splitter, bei höheren Zielen auch Asche."]]],
-	trips2 = ["Bestiarium", [["Arten", "Je mehr ihr von einer Art besiegt, desto härter trefft ihr sie."], ["Ränge", "Fünf Ränge zu je 3% Schaden. Sie bleiben für immer."]]],
+	trips2 = ["Bestiarium", [["Arten", "Je mehr ihr von einer Art besiegt, desto härter trefft ihr sie."], ["Ränge", "Fünf Ränge zu je 3% Schaden. Sie bleiben für immer."], ["Eigenarten", "Ab Ebene 8 kämpft jede Art auf ihre Weise. Tippt Magier zuerst an, sie heilen die anderen."]]],
 	ash = ["Aschetor", [["Neubeginn", "Kommt ihr nicht mehr weiter, geht durch das Tor. Stufen, Talente und Gold verbrennen zu Asche."], ["Asche", "Damit kaufst du Segen, die für immer bleiben. So kommt ihr jedes Mal tiefer."], ["Wann?", "Je tiefer ihr wart, desto mehr Asche. Es lohnt sich, wenn ihr eine Weile feststeckt."]]]}
 var h: Hud
 var steps: Array

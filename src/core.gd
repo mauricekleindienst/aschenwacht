@@ -90,6 +90,10 @@ const FEATS := [["Grabräuber", "Gegner besiegt", "kill", [100, 1000, 10000, 100
 	["Weltenbummler", "Reisen beendet", "trip", [1, 5, 20, 60, 200]], ["Pflichtbewusst", "Aufträge erfüllt", "task", [3, 15, 50, 150, 500]], ["Aus der Asche", "Durch das Tor gegangen", "gate", [1, 3, 8, 20, 50]]]
 ## The bestiary: kind (first word of the animation name), name, picture. Every rank gives 3% more damage against the kind.
 const BEASTS := [["skeleton", "Skelette", "skeleton"], ["antlion", "Käfer", "antlion"], ["goblin", "Goblins", "goblin"], ["zombie", "Untote", "zombie"], ["wyvern", "Flugechsen", "wyvern"], ["minotaur", "Minotauren", "minotaur"]]
+## What each kind does of its own accord, as the bestiary tells it; from floor HABIT_AT on
+const HABIT_AT := 8
+const HABITS := {skeleton = "Schützen zielen auf eure hintere Reihe, Magier heilen ihre Gefährten.", antlion = "Platzen im Tod und verletzen, wer vorn steht.", goblin = "Schlagen härter zu, je mehr von ihnen stehen.",
+	zombie = "Stehen einmal wieder auf, außer sie brennen.", wyvern = "Jeder dritte Angriff trifft die ganze Gruppe.", minotaur = "Wächter ihrer Art. Sie rufen, stampfen und weichen nicht."}
 const KIND := {fire = "antlion", ice = "antlion", hobgoblin = "goblin"}
 const RANKS := [50, 500, 5000, 50000, 500000]
 ## The way of the watch: floor reached, name, what it opens, reward
@@ -283,6 +287,7 @@ func new_wave() -> void:
 			if f.elite == "raserei": f.spd /= 2.2; f.atk *= 0.65
 	else:
 		for i in mini(3 + (stage + wave) % 3, 1 + stage): foes.append(foe(B.foes[(i * i + wave + stage) % 3], rng.randf_range(0.85, 1.15), 1.0, 1.9, false))
+		foes.sort_custom(func(p, q): return int(far(p.id)) < int(far(q.id))) # bows and staffs stand behind
 		var x := rng.randf()
 		if stage >= 5 and x < 0.03: # somebody with a full sack, in a hurry
 			var g := foe("goblin_runner", 2.6, 0.0, 9.0, false); g.flee = FLEES; foes[-1] = g; say({k = "bearer"})
@@ -291,7 +296,13 @@ func new_wave() -> void:
 
 func foe(id: String, hp: float, atk: float, spd: float, boss: bool) -> Dictionary:
 	var o := omen(); var v := foe_hp(stage) * hp * (0.8 if o == "raserei" else (1.25 if o == "gold" else 1.0)); if o == "raserei": spd /= 1.35
-	return {id = id, lore = rank(kind(id)), hp = v, max = v, atk = foe_atk(stage) * atk, spd = spd, cd = rng.randf_range(0.5, 1.0) * spd, boss = boss, burn = 0.0, burn_v = 0.0, tox = 0.0, tox_v = 0.0, froz = 0.0, slow = 0.0, shock = 0.0, open = 0.0, wrath = false, elite = "", flee = 0.0, gone = false}
+	return {id = id, lore = rank(kind(id)), hp = v, max = v, atk = foe_atk(stage) * atk, spd = spd, cd = rng.randf_range(0.5, 1.0) * spd, boss = boss, burn = 0.0, burn_v = 0.0, tox = 0.0, tox_v = 0.0, froz = 0.0, slow = 0.0, shock = 0.0, open = 0.0, wrath = false, blows = 0, rose = false, elite = "", flee = 0.0, gone = false}
+
+func far(id: String) -> bool:
+	return "archer" in id or "mage" in id
+func habit(f: Dictionary) -> String:
+	if f.boss or stage < HABIT_AT or f.flee > 0: return ""
+	return "archer" if "archer" in f.id else ("mage" if "mage" in f.id else kind(f.id))
 
 func crown(f: Dictionary) -> void: # makes a champion of a common foe
 	f.elite = TRAITS.keys()[rng.randi() % TRAITS.size()]; f.max *= 3.2; f.hp = f.max; f.atk *= 1.35
@@ -349,6 +360,8 @@ func hurt(i: int, v: float, m, el: String, skill := false, sure := false) -> voi
 	if f.shock > 0: v *= 1.35 if fights(5, 1) else 1.2
 	if f.froz > 0 and fights(4, 0): v *= 1.25
 	if f.hp <= 0: return
+	if v >= f.hp and habit(f) == "zombie" and not f.rose and f.burn <= 0: # falls, and gets up once more
+		f.rose = true; f.hp = f.max * 0.3; say({k = "hit", i = i, v = v, crit = crit, el = el, dead = false}); say({k = "risen", i = i}); return
 	f.hp -= v
 	say({k = "hit", i = i, v = v, crit = crit, el = el, dead = f.hp <= 0})
 	if crit and m.st.set.nacht > 2:
@@ -367,6 +380,8 @@ func slain(f: Dictionary, m) -> void:
 	g *= 1 + bonus; gold += g; rate += g / 60.0
 	for h in 6: if known(h): learn(h, x * (1.0 if h in party else 0.6) * (1 + aff(h, "xp")))
 	if m != null and legend(m.h, "swift"): for j in 3: m.sk[j] -= 0.6
+	if habit(f) == "antlion":
+		say({k = "burst", i = foes.find(f)}); for q in team: if q.up: wound(q, f.atk * 0.8, -1); break
 	if f.elite == "glut": for q in team: wound(q, f.atk * 1.6, -1)
 	if f.elite != "":
 		count("elite"); gold += foe_gold(stage) * 4; shards += 1 + stage / 25; drop(2.0); for h in 6: if known(h): learn(h, foe_xp(stage) * 2.5 * (1.0 if h in party else 0.6))
@@ -529,9 +544,20 @@ func pick_target() -> int:
 func strike(i: int) -> void:
 	var t := pick_target()
 	if t < 0 or foes[i].flee > 0: return
+	var own := habit(foes[i]); var hard := 1.0; foes[i].blows += 1
+	if own == "mage" and foes[i].blows % 2 == 0: # looks after the others
+		var low := -1; for j in foes.size(): if foes[j].hp > 0 and foes[j].hp < foes[j].max * 0.85 and (low < 0 or foes[j].hp / foes[j].max < foes[low].hp / foes[low].max): low = j
+		if low >= 0: foes[low].hp = minf(foes[low].max, foes[low].hp + foes[i].max * 0.18); say({k = "care", i = i, j = low}); return
+	if own == "archer" and team[t].wall <= 0: # shoots over the first one
+		var back: Array = range(1, team.size()).filter(func(q): return team[q].up)
+		if back and rng.randf() < 0.75: t = back[rng.randi() % back.size()]
+	if own == "goblin": hard += 0.1 * (foes.filter(func(q): return q.hp > 0 and habit(q) == "goblin").size() - 1)
+	if own == "wyvern" and foes[i].blows % 3 == 0:
+		say({k = "sweep", i = i}); for q in team: wound(q, foes[i].atk * 0.5, i)
+		return
 	if foes[i].elite == "blut": foes[i].hp = minf(foes[i].max, foes[i].hp + foes[i].max * (0.01 if foes[i].boss else 0.05))
 	var rage := 1 + maxf(0, fight - 45) * 0.04 # nobody can hold out for ever
-	say({k = "foe", i = i, h = team[t].h}); wound(team[t], foes[i].atk * rage * (1.6 if foes.any(func(q): return q.hp > 0 and q.elite == "ruf" and q != foes[i]) else 1.0) * rng.randf_range(0.85, 1.15), i)
+	say({k = "foe", i = i, h = team[t].h}); wound(team[t], foes[i].atk * hard * rage * (1.6 if foes.any(func(q): return q.hp > 0 and q.elite == "ruf" and q != foes[i]) else 1.0) * rng.randf_range(0.85, 1.15), i)
 
 func wrath(k: String) -> bool: # does the guardian of this fight rage in this way?
 	return foes.size() > 0 and foes[0].wrath and foes[0].hp > 0 and WRATHS[biome()][2] == k
