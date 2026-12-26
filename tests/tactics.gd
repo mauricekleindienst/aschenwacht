@@ -1,6 +1,6 @@
 extends Node
 ## How much tougher a guardian may be, depending on the orders, for the same party to win: 1.0 = the orders of a new game.
-const WAYS := {neu = {}, sofort = {0: [0, 0, 0], 1: [0, 0, 0], 2: [0, 0, 0], 4: [0, 0, 0]}, unterbrechen = {4: [7, 0, 0]}, fenster = {0: [0, 7, 8], 1: [0, 8, 8], 2: [2, 0, 2], 4: [7, 8, 8]}, nur_grosse = {0: [0, 7, 0], 1: [0, 0, 8], 4: [7, 0, 8]}, mit_segen = {0: [0, 7, 8], 1: [0, 8, 8], 2: [2, 8, 2], 4: [7, 8, 8]}}
+const WAYS := {neu = {}, sofort = {0: [0, 0, 0], 1: [0, 0, 0], 2: [0, 0, 0], 4: [0, 0, 0]}, unterbrechen = {4: [7, 0, 0]}, fenster = {0: [0, 7, 8], 1: [0, 8, 8], 2: [2, 0, 2], 4: [7, 8, 8]}, rudel = {0: [0, 0, 0], 1: [1, 0, 1], 2: [0, 0, 0], 4: [1, 0, 1]}, helfer_zuerst = {-1: []}, nur_grosse = {0: [0, 7, 0], 1: [0, 0, 8], 4: [7, 0, 8]}, mit_segen = {0: [0, 7, 8], 1: [0, 8, 8], 2: [2, 8, 2], 4: [7, 8, 8]}}
 func limit(st: int, l: int, way: Dictionary) -> float:
 	var lo := 0.2; var hi := 6.0
 	for _s in 8:
@@ -9,9 +9,11 @@ func limit(st: int, l: int, way: Dictionary) -> float:
 			Core.reset_all(); Core.quiet = true; Core.opts.push = true; Core.rng.seed = i * 31 + 5; Core.record = st; Core.best = st; Core.stage = st; Core.party = [0, 1, 2, 4]
 			for h in 6: Core.lvl[h] = l; Core.talent[h] = [0, 0, 0, 0]; Core.spend(h)
 			for h in 6: for s in 3: Core.worn[h][s] = {s = s, h = h, il = st - 5, r = 1, up = 0, af = {}, leg = "", n = "", id = 0, set = ""}
-			for h in way: Core.orders[h] = way[h].duplicate()
+			for h in way: if h >= 0: Core.orders[h] = way[h].duplicate()
 			Core.begin(); Core.foes[0].max *= k; Core.foes[0].hp = Core.foes[0].max
 			for t in 1500:
+				if way.has(-1): # taps the helpers first, as a player would
+					Core.focus = -1; for q in range(1, Core.foes.size()): if Core.foes[q].hp > 0: Core.focus = q; break
 				Core.tick()
 				if Core.stage != st: won += int(Core.stage > st); break
 		if won >= 8: lo = k
@@ -26,6 +28,7 @@ func _ready() -> void:
 		for w in WAYS:
 			if w == "neu": continue
 			var r := limit(st, l, WAYS[w]) / base; out += "  %s %.2f" % [w, r]
+			if w == "helfer_zuerst" and st == 30 and r < 1.05: bad += 1; print("FEHLER Zielen lohnt nicht an ", st)
 			if w == "fenster" and st >= 40 and r < 1.05: bad += 1; print("FEHLER Taktik lohnt nicht an ", st)
 		print(out)
 	if bad == 0: print("TAKTIK ok")

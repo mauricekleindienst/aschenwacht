@@ -99,6 +99,10 @@ func _ready() -> void:
 	for st in [60, 70]: # the new guardians do what they announce
 		setup(st, 60); Core.begin(); Core.walk = 0; var b0: Dictionary = Core.foes[0]; b0.hp = b0.max * 0.5; Core.windup = 0.05; var life: Array = Core.team.map(func(q): return q.hp); Core.guardian()
 		ok((b0.hp > b0.max * 0.55 and Core.team.all(func(q): return q.hp < life[Core.team.find(q)])) if st == 60 else (Core.team[0].hp == life[0] and Core.team[-1].froz > 0), "Schlag %d" % st)
+	for reg in Core.BIOMES.size(): # below half his life every guardian changes, but not the very first one
+		setup(10 * (reg + 1), 60); Core.begin(); Core.walk = 0; var gu: Dictionary = Core.foes[0]; gu.hp = gu.max * 0.49; Core.guardian(); ok(gu.wrath == (reg > 0), "zweite Phase %d" % reg)
+	setup(30, 60); Core.begin(); var g3: Dictionary = Core.foes[0]; g3.wrath = true; g3.hp = 1e6; Core.hurt(0, 1000.0, null, "stahl")
+	var alone: float = 1e6 - g3.hp; g3.hp = 1e6; Core.foes.append(Core.foe("zombie", 1.0, 1.0, 1.9, false)); Core.hurt(0, 1000.0, null, "stahl"); ok(absf((1e6 - g3.hp) / alone - 0.33) < 0.01, "Helfer schuetzen ihn")
 	for change in [["master", [5, 0, 0, 0, 0, 0]], ["master", 3], ["goals", 999], ["seen", []], ["pity", [1]], ["grudge", -4], ["bag", [{s = 2.0, h = -1.0, il = 5.0, r = 2.0, up = 0.0, af = {}, leg = "", set = "falsch", n = "x", id = 1.0}]]]:
 		var evil := Core.pack(); evil[change[0]] = change[1]; ok(Core.read(JSON.stringify(evil, "", false, true)).is_empty(), "faelschen: %s" % change[0])
 	setup(65, 60); var older := Core.pack(); for k in ["master", "goals", "seen", "pity", "grudge"]: older.erase(k)

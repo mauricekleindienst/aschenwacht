@@ -92,6 +92,7 @@ func _process(dt: float) -> void:
 				"claim": H.press(Vector2(180, H.y0 + 140))
 				"new": var it: Dictionary = Core.worn[0][1].duplicate(true); it.up = 0; it.il += 6; Core.worn[0][1] = it
 				"find4", "find3": H.over = {}; var it := Core.make_rare(int(w[4])); Core.say({k = "loot", it = it}); Core.take(it)
+				"wrath": Core.walk = 0; for f in Core.foes: f.max = 1e15; f.hp = 4.9e14
 				"slay": for f in Core.foes: f.hp = 1.0
 				"bearer": var g: Dictionary = Core.foe("goblin_runner", 2.6, 0.0, 9.0, false); g.flee = 12.0; Core.foes[-1] = g; game.stage.clear_foes(); game.stage.place_foes()
 				"trip": H.over = {k = "trip", h = 3}

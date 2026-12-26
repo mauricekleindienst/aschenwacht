@@ -238,6 +238,8 @@ func draw_top() -> void:
 	if Core.foes.size() and Core.foes[0].boss:
 		var b: Dictionary = Core.foes[0]
 		label(Vector2(cx, y + 76), B.bn, 24, Color("ffb08a"), Db.font_title, 1); Ui.meter(self, Rect2(cx - 190, y + 88, 380, 18), b.hp / b.max, Color("d01c10"))
+		if Core.stage >= 20 and not b.wrath: draw_rect(Rect2(cx - 1.5, y + 88, 3, 18), Color(INK, 0.75)) # here he changes
+		if b.wrath and b.hp > 0 and ban[3] >= 2.6 and Core.windup < 0 and b.open <= 0: label(Vector2(cx, y + 132), Core.WRATHS[Core.biome()][0], 20, Color("ff9a6a"), Db.font_title, 1)
 		if b.open > 0 and b.hp > 0: Ui.meter(self, Rect2(cx - 80, y + 124, 160, 10), b.open / 5.0, Color("ffd24a")); label(Vector2(cx, y + 158), "Steht offen!", 24, GOLD, Db.font_title, 1)
 		elif Core.windup >= 0: label(Vector2(cx, y + 144), "%s!" % Db.t(Core.MOVES[Core.biome()][0]), 28, Color("ff6a4a").lerp(Color.WHITE, 0.4 + 0.4 * sin(t * 18)), Db.font_title, 1)
 	else:

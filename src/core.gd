@@ -34,6 +34,10 @@ const BIOMES := [
 	{n = "Der Schneepass", t = "snowplains", m = "schneepass", amb = Color(0.44, 0.52, 0.76), torch = Color("ffb060"), sky = Color("0a1020"), foes = ["ice_ant", "skeleton_archer", "wyvern_water"], boss = "minotaur", bt = Color(0.62, 0.86, 1.35), bs = 1.6, bn = "Hrungar", say = "Der Berg lässt niemanden vorbei."}]
 ## What a guardian does when he strikes out: name, kind
 const MOVES := [["Grabhieb", "slam"], ["Säureatem", "breath"], ["Ruf der Meute", "adds"], ["Feuersturm", "breath"], ["Totenstille", "freeze"], ["Seelenernte", "drain"], ["Lawine", "bury"]]
+## What a guardian becomes below half his life, from floor 20 on: name, what changes, kind
+const WRATHS := [["Knochenpanzer", "Normale Angriffe richten nur noch halben Schaden an. Fähigkeiten dringen durch.", "bone"], ["Blutrausch", "Er schlägt ein Drittel schneller zu.", "fast"],
+	["Leitstier", "Solange Helfer leben, erleidet er nur ein Drittel des Schadens. Tippt sie zuerst an!", "pack"], ["Weißglut", "Seine großen Schläge kommen viel schneller.", "often"], ["Grabeskälte", "Eure Fähigkeiten laden langsamer nach.", "cold"],
+	["Seelenfluch", "Heilung wirkt nur noch halb so stark.", "curse"], ["Steinhaut", "Er erleidet ein Drittel weniger Schaden, außer er steht offen.", "stone"]]
 const STORY := {
 	1: [["marta", "Das Feuer der Wacht ist erloschen, Bran. Seitdem kommen sie aus den Gräbern."], ["marta", "Steig hinab und bring uns Glut zurück. Du wirst unterwegs nicht allein bleiben."]],
 	11: [["hedda", "Morvath war nur der Türsteher. Unter den Gräbern liegt etwas, das brütet."], ["hedda", "Runa kennt die Höhlen. Lasst sie voran, wenn es eng wird."]],
@@ -139,7 +143,7 @@ var broken := "" # why a save could not be read
 var heard := {}
 var opts := {sfx = 0.8, music = 0.7, auto = true, scrap = 1, push = true, upd = true, shake = true, numbers = true, buzz = true, eco = false, awake = false, fast = false, lang = ""}
 var persist := true
-var tune := {hp = 1.15, atk = 1.13, boss = 26.0, early = 1.8, bite = 1.1}
+var tune := {hp = 1.15, atk = 1.13, boss = 26.0, early = 1.8, bite = 1.1, wrath = 0.9}
 var quiet := false # nobody is watching: collect no events
 # the running fight
 var foes: Array = []
@@ -273,7 +277,7 @@ func new_wave() -> void:
 	foes = []; focus = -1; fight = 0; guarded = false; windup = -1; next_move = 5.0; walk = 1.3
 	var B: Dictionary = BIOMES[biome()]
 	if stage % 10 == 0:
-		foes.append(foe(B.boss, tune.boss, 2.0, 2.0, true))
+		foes.append(foe(B.boss, tune.boss * (tune.wrath if stage >= 20 else 1.0), 2.0, 2.0, true))
 		if duel and duel.n >= 3: # from the third rank on he brings something of his own
 			var f: Dictionary = foes[0]; f.elite = ["panzer", "raserei", "blut"][(duel.b + duel.n) % 3]
 			if f.elite == "raserei": f.spd /= 2.2; f.atk *= 0.65
@@ -287,7 +291,7 @@ func new_wave() -> void:
 
 func foe(id: String, hp: float, atk: float, spd: float, boss: bool) -> Dictionary:
 	var o := omen(); var v := foe_hp(stage) * hp * (0.8 if o == "raserei" else (1.25 if o == "gold" else 1.0)); if o == "raserei": spd /= 1.35
-	return {id = id, lore = rank(kind(id)), hp = v, max = v, atk = foe_atk(stage) * atk, spd = spd, cd = rng.randf_range(0.5, 1.0) * spd, boss = boss, burn = 0.0, burn_v = 0.0, tox = 0.0, tox_v = 0.0, froz = 0.0, slow = 0.0, shock = 0.0, open = 0.0, elite = "", flee = 0.0, gone = false}
+	return {id = id, lore = rank(kind(id)), hp = v, max = v, atk = foe_atk(stage) * atk, spd = spd, cd = rng.randf_range(0.5, 1.0) * spd, boss = boss, burn = 0.0, burn_v = 0.0, tox = 0.0, tox_v = 0.0, froz = 0.0, slow = 0.0, shock = 0.0, open = 0.0, wrath = false, elite = "", flee = 0.0, gone = false}
 
 func crown(f: Dictionary) -> void: # makes a champion of a common foe
 	f.elite = TRAITS.keys()[rng.randi() % TRAITS.size()]; f.max *= 3.2; f.hp = f.max; f.atk *= 1.35
@@ -338,6 +342,10 @@ func hurt(i: int, v: float, m, el: String, skill := false, sure := false) -> voi
 					elif on == "blitz": f.shock = 0
 					if m.st.set.glut > 2: for j in 3: m.sk[j] -= 1.0
 					for j in foes.size(): if j == i or r[2]: hurt(j, m.st.atk * r[1] * (1.5 if m.st.set.glut > 1 else 1.0) * (2.0 if o == "sturm" else 1.0) * (1 + relic(3)), null, el)
+	if f.wrath:
+		if wrath("bone") and m != null and not skill: v *= 0.5
+		elif wrath("pack") and alive() > 1: v *= 0.33
+		elif wrath("stone") and f.open <= 0: v *= 0.67
 	if f.shock > 0: v *= 1.35 if fights(5, 1) else 1.2
 	if f.froz > 0 and fights(4, 0): v *= 1.25
 	if f.hp <= 0: return
@@ -376,6 +384,7 @@ func learn(h: int, x: float) -> void:
 
 func mend(m: Dictionary, v: float, show := true) -> void:
 	if not m.up: return
+	if wrath("curse"): v *= 0.5
 	m.hp = minf(m.max, m.hp + v)
 	if show: count("heal"); say({k = "heal", h = m.h, v = v})
 
@@ -485,11 +494,12 @@ func tick() -> void:
 		f.cd -= TICK * (0.6 if f.slow > 0 else 1.0)
 		if f.cd <= 0: f.cd += f.spd; strike(i)
 	if front() >= 0 and foes[0].boss and foes[0].hp > 0: guardian()
+	var cold := wrath("cold")
 	for m in team:
 		if not m.up: continue
 		m.wall -= TICK
 		if m.froz > 0: m.froz -= TICK; continue
-		for j in 3: m.sk[j] -= TICK
+		for j in 3: m.sk[j] -= TICK * (0.75 if cold else 1.0)
 		m.cd -= TICK * (1.35 if haste > 0 else 1.0)
 		var f := front()
 		if f < 0: break
@@ -523,8 +533,14 @@ func strike(i: int) -> void:
 	var rage := 1 + maxf(0, fight - 45) * 0.04 # nobody can hold out for ever
 	say({k = "foe", i = i, h = team[t].h}); wound(team[t], foes[i].atk * rage * (1.6 if foes.any(func(q): return q.hp > 0 and q.elite == "ruf" and q != foes[i]) else 1.0) * rng.randf_range(0.85, 1.15), i)
 
+func wrath(k: String) -> bool: # does the guardian of this fight rage in this way?
+	return foes.size() > 0 and foes[0].wrath and foes[0].hp > 0 and WRATHS[biome()][2] == k
+
 func guardian() -> void:
 	var b: Dictionary = foes[0]
+	if not b.wrath and stage >= 20 and b.hp < b.max * 0.5: # the second half of the fight is another one
+		b.wrath = true; b.froz = 0.0; windup = -1; next_move = 0.6 if wrath("pack") else 3.0; say({k = "wrath"})
+		if wrath("fast"): b.spd /= 1.33
 	if b.froz > 0: return
 	if windup < 0:
 		next_move -= TICK
@@ -532,7 +548,7 @@ func guardian() -> void:
 		return
 	windup -= TICK
 	if windup > 0: return
-	windup = -1; next_move = 7.0; var M: Array = MOVES[biome()]; say({k = "move", n = M[0], m = M[1]}); var rage := 1 + maxf(0, fight - 45) * 0.04
+	windup = -1; next_move = 4.6 if wrath("often") else 7.0; var M: Array = MOVES[biome()]; say({k = "move", n = M[0], m = M[1]}); var rage := 1 + maxf(0, fight - 45) * 0.04
 	match M[1]:
 		"slam": var t := pick_target(); if t >= 0: wound(team[t], b.atk * 5.6 * rage, 0)
 		"breath": for m in team: wound(m, b.atk * (1.5 if not team.any(func(q): return q.wall > 0) else 0.75) * rage, 0)

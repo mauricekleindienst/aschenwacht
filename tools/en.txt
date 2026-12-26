@@ -696,3 +696,17 @@ Der Wächter ist zäh? Yrsa unterbricht ihn, dann steht er kurz offen. Hebe daf�
 Steht offen!|Stands open!
 %s trägt es jetzt|%s is wearing it now
 liegt in der Tasche|waiting in the bag
+Knochenpanzer|Armour of Bone
+Normale Angriffe richten nur noch halben Schaden an. Fähigkeiten dringen durch.|Normal attacks now deal half damage. Skills go through.
+Blutrausch|Blood Frenzy
+Er schlägt ein Drittel schneller zu.|He strikes a third faster.
+Leitstier|Lead Bull
+Solange Helfer leben, erleidet er nur ein Drittel des Schadens. Tippt sie zuerst an!|While helpers live, he takes only a third of the damage. Tap them first!
+Weißglut|White Heat
+Seine großen Schläge kommen viel schneller.|His great blows come much faster.
+Grabeskälte|Chill of the Grave
+Eure Fähigkeiten laden langsamer nach.|Your skills recharge more slowly.
+Seelenfluch|Curse of Souls
+Heilung wirkt nur noch halb so stark.|Healing is only half as strong.
+Steinhaut|Skin of Stone
+Er erleidet ein Drittel weniger Schaden, außer er steht offen.|He takes a third less damage unless he stands open.

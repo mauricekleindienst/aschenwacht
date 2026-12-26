@@ -16,7 +16,7 @@ jobs:
       - name: Updater
         run: tools/test_update.sh
       - name: Taktik lohnt sich
-        run: GFX=--headless LIMIT=240 tools/run.sh tactics st=40,50,70
+        run: GFX=--headless LIMIT=240 tools/run.sh tactics st=30,40,50,70
       - name: Spieltempo
         run: GFX=--headless LIMIT=200 tools/run.sh balance hours=4 seed=1
       - name: Oberfläche, zufällige Berührungen auf Englisch

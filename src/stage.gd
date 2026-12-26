@@ -181,6 +181,13 @@ func show_now(e: Dictionary) -> void:
 		"fall": if heroes.has(e.h): heroes[e.h].play("die", 1.0, true); Snd.play("male_die" if e.h in [0, 2] else "male_hit", -3)
 		"froz": if heroes.has(e.h): spark("ring", heroes[e.h].position, 0.6, Color("7fd4ff"), 1.4); Snd.play("freeze")
 		"windup": omen()
+		"wrath": # below half his life he changes
+			hush_omen(); var a := foe_at(0); var c := OMEN[Core.biome()]
+			if a:
+				a.play("cast" if a.ref.has("cast") else "swing", 0.7, true); a.sq_v -= 9.0; a.hop(200); shake = 16; hold = maxf(hold, 0.12); darken(c.lerp(Color(0.5, 0.5, 0.6), 0.6), 1.6); Snd.play("quake"); Snd.play("warcry", 1)
+				for i in 3: var r := 2.4 + i * 1.5; later(i * 0.11, func(): if is_instance_valid(a): spark("ring", a.position, 0.7, c, r))
+				spark("scorch", a.position, 2.6, c, 2.4); spray(a.position - Vector2(0, 40), c, 26, 2.4); worn(a, "rays", 1.6, c, 2.2)
+				var f := flame(Vector2.ZERO, 2.0 / a.scale.y, c); f.show_behind_parent = true; f.modulate.a = 0.55; a.add_child(f) # it stays on him until the end
 		"break":
 			hush_omen(); var a := foe_at(0)
 			if a:
