@@ -19,6 +19,7 @@
 - [x] 0.18 Gold: Händler mit wechselnder Ware und Glücksgriff, Lager mit sechs Bauten, die das Aschetor überstehen
 - [x] 0.19 Level-Design: 23 Orte in sieben Gebieten und eine eigene Arena für jeden Wächter
 - [x] 0.20 Lebendige Orte: gebaute Räume im Labyrinth mit drei sichtbaren Türen, Thronsäle der Herrscher, zerbrechende Kisten, Fledermäuse
+- [x] 0.21 Die ersten zehn Minuten: Tor zwischen den Gebieten, Hilfe nach einer Niederlage, Vorschlag im Talentbaum
 - [ ] Test auf echten Geräten (Leistung, Akku, Lesbarkeit, Installation eines Updates); Spieltempo über mehrere Tage mit echten Spielern abstimmen, Musik nach Rückmeldung überarbeiten
 - [ ] Play Store (AAB, ohne eigenen Updater) und iOS über TestFlight; Lizenzfrage CC-BY-SA im App Store klären
 - [ ] 1.0 Nur noch Fehlerbehebung, Texte und Bilder für die Läden

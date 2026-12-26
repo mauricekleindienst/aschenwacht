@@ -25,13 +25,13 @@ const ORDER_TEXT := ["Sobald sie bereit ist", "Wenn mindestens drei Gegner stehe
 ## Two elements that meet on one foe: name, extra damage, hits everyone
 const REACT := {"eis+feuer": ["Dampf", 0.9, true], "blitz+feuer": ["Überladung", 1.0, true], "blitz+eis": ["Leitung", 1.4, false], "eis+stahl": ["Splittern", 1.8, false], "feuer+holz": ["Brandpfeil", 0.8, true], "blitz+stahl": ["Entladung", 1.3, false]}
 const BIOMES := [
-	{n = "Die Katakomben", t = "dungeon", m = "katakomben", amb = Color(0.55, 0.50, 0.66), torch = Color("ff9a48"), sky = Color("0c0914"), foes = ["skeleton_weak", "skeleton", "skeleton_archer"], boss = "skeleton_knight_boss", bn = "Morvath", say = "Wer hier unten schläft, hat mich zu fürchten. Wer hier unten wacht, erst recht."},
-	{n = "Die Bruthöhlen", t = "cave", m = "bruthoehlen", amb = Color(0.60, 0.50, 0.68), torch = Color("a08cff"), sky = Color("0e0814"), foes = ["antlion_small", "antlion", "goblin"], boss = "wyvern_adult", bn = "Vyrkath", say = "Meine Kinder haben Hunger."},
-	{n = "Das Pestgewölbe", t = "dungeon", m = "pestgewoelbe", amb = Color(0.52, 0.64, 0.46), torch = Color("b4e858"), sky = Color("080e06"), foes = ["zombie", "zombie_dark", "skeleton_mage"], boss = "minotaur", bn = "Gorrak", say = "Fleisch. Warmes Fleisch."},
-	{n = "Die Glutminen", t = "cave", m = "glutminen", amb = Color(0.74, 0.50, 0.42), torch = Color("ff6a28"), sky = Color("160604"), foes = ["fire_ant", "goblin_elite", "hobgoblin"], boss = "wyvern_air_boss", bn = "Zharuun", say = "Ihr seid nur Zunder."},
-	{n = "Die Frostgruft", t = "dungeon", m = "frostgruft", amb = Color(0.46, 0.60, 0.80), torch = Color("78c8ff"), sky = Color("040a14"), foes = ["ice_ant", "skeleton", "wyvern"], boss = "skeleton_mage_high_boss", bn = "Ossarius", say = "Jede Wacht endet. Auch eure."},
-	{n = "Die Aschefelder", t = "grassland", m = "aschefelder", amb = Color(0.66, 0.52, 0.56), torch = Color("ffa050"), sky = Color("120c12"), foes = ["goblin_runner", "hobgoblin_archer", "wyvern_fire"], boss = "skeleton_mage_boss", bn = "Malgrin", say = "Ich habe sie nur geweckt. Gerufen habt ihr sie."},
-	{n = "Der Schneepass", t = "snowplains", m = "schneepass", amb = Color(0.44, 0.52, 0.76), torch = Color("ffb060"), sky = Color("0a1020"), foes = ["ice_ant", "skeleton_archer", "wyvern_water"], boss = "minotaur", bt = Color(0.62, 0.86, 1.35), bs = 1.6, bn = "Hrungar", say = "Der Berg lässt niemanden vorbei."}]
+	{n = "Die Katakomben", t = "dungeon", m = "katakomben", amb = Color(0.55, 0.50, 0.66), torch = Color("ff9a48"), sky = Color("0c0914"), foes = ["skeleton_weak", "skeleton", "skeleton_archer"], boss = "skeleton_knight_boss", bn = "Morvath", tx = "Hier begrub die Wacht ihre Toten. Sie liegen nicht mehr still.", say = "Wer hier unten schläft, hat mich zu fürchten. Wer hier unten wacht, erst recht."},
+	{n = "Die Bruthöhlen", t = "cave", m = "bruthoehlen", amb = Color(0.60, 0.50, 0.68), torch = Color("a08cff"), sky = Color("0e0814"), foes = ["antlion_small", "antlion", "goblin"], boss = "wyvern_adult", bn = "Vyrkath", tx = "Etwas hat Gänge in den Fels gefressen. Es ist noch hungrig.", say = "Meine Kinder haben Hunger."},
+	{n = "Das Pestgewölbe", t = "dungeon", m = "pestgewoelbe", amb = Color(0.52, 0.64, 0.46), torch = Color("b4e858"), sky = Color("080e06"), foes = ["zombie", "zombie_dark", "skeleton_mage"], boss = "minotaur", bn = "Gorrak", tx = "Die Luft ist grün. Atmet flach und geht schnell.", say = "Fleisch. Warmes Fleisch."},
+	{n = "Die Glutminen", t = "cave", m = "glutminen", amb = Color(0.74, 0.50, 0.42), torch = Color("ff6a28"), sky = Color("160604"), foes = ["fire_ant", "goblin_elite", "hobgoblin"], boss = "wyvern_air_boss", bn = "Zharuun", tx = "Hier schmiedete die Wacht. Das Feuer hat die Schmiede überlebt.", say = "Ihr seid nur Zunder."},
+	{n = "Die Frostgruft", t = "dungeon", m = "frostgruft", amb = Color(0.46, 0.60, 0.80), torch = Color("78c8ff"), sky = Color("040a14"), foes = ["ice_ant", "skeleton", "wyvern"], boss = "skeleton_mage_high_boss", bn = "Ossarius", tx = "So kalt, dass selbst die Toten langsamer werden. Nur nicht genug.", say = "Jede Wacht endet. Auch eure."},
+	{n = "Die Aschefelder", t = "grassland", m = "aschefelder", amb = Color(0.66, 0.52, 0.56), torch = Color("ffa050"), sky = Color("120c12"), foes = ["goblin_runner", "hobgoblin_archer", "wyvern_fire"], boss = "skeleton_mage_boss", bn = "Malgrin", tx = "Wieder Himmel. Er brennt.", say = "Ich habe sie nur geweckt. Gerufen habt ihr sie."},
+	{n = "Der Schneepass", t = "snowplains", m = "schneepass", amb = Color(0.44, 0.52, 0.76), torch = Color("ffb060"), sky = Color("0a1020"), foes = ["ice_ant", "skeleton_archer", "wyvern_water"], boss = "minotaur", bt = Color(0.62, 0.86, 1.35), bs = 1.6, bn = "Hrungar", tx = "Oben wartet die letzte Glut. Dazwischen liegt nur der Wind.", say = "Der Berg lässt niemanden vorbei."}]
 ## What a guardian does when he strikes out: name, kind
 const MOVES := [["Grabhieb", "slam"], ["Säureatem", "breath"], ["Ruf der Meute", "adds"], ["Feuersturm", "breath"], ["Totenstille", "freeze"], ["Seelenernte", "drain"], ["Lawine", "bury"]]
 ## What a guardian becomes below half his life, from floor 20 on: name, what changes, kind
@@ -208,6 +208,7 @@ var tasks_done := 0
 var tally := {} # everything ever done, kept through every new beginning
 var feats := {} # achievement -> goals already rewarded
 var daily := {day = 0, n = 0}
+const LESSON := [0.08, 0.2] # what each defeat teaches; the very first guardian is learned faster
 var grudge := 0 # fights lost against the guardian ahead
 var pity := [0, 0] # finds since the last epic, since the last legendary
 var goals := 0 # rewards of the way already taken
@@ -429,7 +430,7 @@ func skill_power(h: int, j: int) -> float:
 	return 1 + 0.08 * (skill_rank(h, j) - 1)
 ## What a lost fight against a guardian teaches: 8% more damage against it each time, up to 40%.
 func lesson() -> float:
-	return 1 + 0.08 * mini(grudge, 5) if stage % 10 == 0 and not duel and not lab and not trek else 1.0
+	return 1 + LESSON[int(record <= 10)] * mini(grudge, 5) if stage % 10 == 0 and not duel and not lab and not trek else 1.0
 func foe_xp(n: int) -> float:
 	return 4.0 * pow(1.105, n - 1) * (1 + 0.2 * boon("xp")) * (1 + relic(5))
 func foe_gold(n: int) -> float:
@@ -1145,7 +1146,7 @@ func wiped() -> void:
 	if lab: keys -= 1; say({k = "wipe", boss = false, n = 0, lab = lab.step}); leave_lab(); return
 	did("wipe")
 	if stage % 10 == 0: grudge += 1
-	say({k = "wipe", boss = stage % 10 == 0, n = mini(grudge, 5)}); stage = maxi(1, stage - 1); if stage % 10 == 0: stage -= 1
+	say({k = "wipe", boss = stage % 10 == 0, n = roundi(LESSON[int(record <= 10)] * mini(grudge, 5) * 100)}); stage = maxi(1, stage - 1); if stage % 10 == 0: stage -= 1
 	opts.push = false; retry = 90.0; begin()
 
 # --- party -------------------------------------------------------------------------------------
@@ -1201,25 +1202,30 @@ func forget_all(h: int) -> bool:
 	shards -= FORGET * 5; tree[h] = []; grown[h] = null; refresh(); return true
 
 const WEIGHT := {atk = 1.0, hp = 0.85, skill = 0.6, boss = 0.3, react = 0.3, heal = 0.15, crit = 1.0, critd = 0.35, haste = 0.9, cdr = 0.8, dr = 1.3, own = 0.03}
+func advise(h: int) -> Array: # the way that brings most for each point, empty = nothing new in reach
+	var pts := points(h)
+	var have := learned(h); var best_n := 0; var best_v := -1.0; var from := {}; var val := {}; var far_n := {}; var q: Array = have.keys(); q.append(Stars.starts[h])
+	for n in q: from[n] = -1; val[n] = 0.0; far_n[n] = 0
+	while q:
+		var n: int = q.pop_front()
+		for m in Stars.L[n]:
+			if from.has(m) or Stars.N[m].k == Stars.TURN: continue
+			var v := 0.0; for g in Stars.N[m].g: v += Stars.N[m].g[g] * WEIGHT[g] * (4.0 if g == "heal" and h == 2 else 1.0)
+			from[m] = n; far_n[m] = far_n[n] + 1; val[m] = val[n] + v; q.append(m)
+			if far_n[m] <= pts and val[m] / far_n[m] > best_v: best_v = val[m] / far_n[m]; best_n = m
+	var w: Array = []; if best_v < 0: return w
+	var n := best_n
+	while from[n] != -1: w.push_front(n); n = from[n]
+	return w
 func spend(h: int) -> void: # sensible for everybody: always the way that brings most for each point; turning points are left to the player
 	if lvl[h] >= MASTER_AT and master[h] < 0: choose_mastery(h, 0)
 	var pts := points(h)
 	while pts > 0:
-		var have := learned(h); var best_n := 0; var best_v := -1.0; var from := {}; var val := {}; var far_n := {}; var q: Array = have.keys(); q.append(Stars.starts[h])
-		for n in q: from[n] = -1; val[n] = 0.0; far_n[n] = 0
-		while q:
-			var n: int = q.pop_front()
-			for m in Stars.L[n]:
-				if from.has(m) or Stars.N[m].k == Stars.TURN: continue
-				var v := 0.0; for g in Stars.N[m].g: v += Stars.N[m].g[g] * WEIGHT[g] * (4.0 if g == "heal" and h == 2 else 1.0)
-				from[m] = n; far_n[m] = far_n[n] + 1; val[m] = val[n] + v; q.append(m)
-				if far_n[m] <= pts and val[m] / far_n[m] > best_v: best_v = val[m] / far_n[m]; best_n = m
-		if best_v < 0: # nothing new in reach
+		var have := learned(h); var w := advise(h)
+		if w.is_empty(): # nothing new in reach
 			if not have.has(0): return
 			for i in pts: tree[h].append(0)
 			break
-		var w: Array = []; var n := best_n
-		while from[n] != -1: w.push_front(n); n = from[n]
 		tree[h] += w; pts -= w.size()
 	grown[h] = null; refresh()
 

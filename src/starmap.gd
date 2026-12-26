@@ -38,7 +38,11 @@ func open(hero: int) -> void:
 	if sheet == null: paint()
 	h.over = {k = "stars"}; show(hero)
 func show(hero: int) -> void:
-	who = hero; pick = -1; way = []; zoom = 0.95; goal = Vector2.INF; at = Stars.N[Stars.starts[who]].p * 0.86
+	who = hero; pick = -1; way = []; zoom = 0.95; goal = Vector2.INF; at = Stars.N[Stars.starts[who]].p * 0.86; hint()
+func hint() -> void: # with a point to spend a good star is already chosen
+	var w := Core.advise(who) if Core.points(who) > 0 else []; tip = w[-1] if w else -1
+	if tip >= 0: look(tip)
+var tip := -1
 func look(n: int) -> void:
 	pick = n; way = Stars.way(Core.learned(who), who, n)
 func view() -> Rect2:
@@ -125,7 +129,7 @@ func frame() -> void:
 		h.face(q, i, i == who); Ui.skin(h, "rim", q); Ui.skin(h, "pick" if i == who else "", q.grow(2)); if Core.points(i) > 0: h.dot(q.position + Vector2(62, 9))
 		h.area(q, func(): show(i))
 	h.label(Vector2(16, y + 106), Db.t("%d Punkte frei") % pts if pts != 1 else "1 Punkt frei", 23, Hud.GOLD if pts else Hud.DIM); h.label(Vector2(w - 16, y + 106), "Alle zwei Stufen gibt es einen Punkt.", 18, Hud.DIM, Db.font_text, 2)
-	h.button(Rect2(w - 16 - 210, y, 210, 74), "Fertig", true, func(): h.over = {})
+	h.mark("ready", Rect2(w - 16 - 210, y, 210, 74)); h.button(Rect2(w - 16 - 210, y, 210, 74), "Fertig", true, func(): h.over = {})
 	var v := view(); for i in 2: h.chip(Rect2(w - 70, v.end.y - 128 + i * 62, 56, 54), ["+", "–"][i], false, func(): nearer(1.3 if i == 0 else 1 / 1.3))
 	var b := Rect2(0, v.end.y, w, h.size.y - v.end.y); h.draw_rect(b, Color("0e0b12f2")); h.draw_line(b.position, Vector2(w, b.position.y), Color("4a4754"), 2); y = b.position.y
 	if pick < 0:
@@ -137,6 +141,7 @@ func frame() -> void:
 	var q: Dictionary = Stars.N[pick]; var mine: bool = pick in Core.tree[who]; var c: Color = Core.EL[Core.HEROES[q.s].el] if q.s >= 0 else Hud.GOLD
 	var name: String = q.n if q.n else (Core.HEROES[q.s].n if q.k == Stars.START else ("Eigene Kunst" if q.g.has("own") else Core.AFFIX[q.g.keys()[0]][0]))
 	h.label(Vector2(16, y + 38), name, 27, c, Db.font_title, 0, w - 200); if mine: h.label(Vector2(w - 16, y + 36), "gelernt", 20, Hud.GOOD, Db.font_text, 2)
+	elif pick == tip: h.label(Vector2(w - 16, y + 36), "Guter nächster Schritt", 20, Hud.GOLD, Db.font_text, 2)
 	var tx: Array = []
 	for g in q.g: tx.append(h.percent(g, q.g[g]) if g != "own" else Db.t(Core.HEROES[who].t[1]))
 	if q.t: tx.append(Db.t(q.t))
@@ -146,7 +151,7 @@ func frame() -> void:
 	if mine and pick != 0: h.button(Rect2(16, y + 118, w - 32, 72), "Vergessen", Core.can_forget(who, pick) and Core.shards >= Core.FORGET, func(): if Core.forget(who, pick): Snd.play("inventory_cloth"); look(pick), Db.t("%d Splitter") % Core.FORGET if Core.can_forget(who, pick) else "Ein anderer Knoten hängt daran.")
 	else:
 		var can := way.size() > 0 and way.size() <= pts
-		h.button(Rect2(16, y + 118, w - 32, 72), "Lernen", can, func(): var was := Core.learned(who); if Core.learn_node(who, pick): celebrate(was); look(pick), Db.t("%d Punkte") % way.size() if way.size() != 1 else "1 Punkt")
+		h.mark("learn", Rect2(16, y + 118, w - 32, 72)); h.button(Rect2(16, y + 118, w - 32, 72), "Lernen", can, func(): var was := Core.learned(who); if Core.learn_node(who, pick): celebrate(was); look(pick); hint(), Db.t("%d Punkte") % way.size() if way.size() != 1 else "1 Punkt")
 
 func celebrate(was: Dictionary) -> void:
 	var big := false; var i := 0

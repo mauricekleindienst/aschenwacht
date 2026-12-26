@@ -8,6 +8,7 @@ const PROLOGUE := ["Dreihundert Jahre lang brannte auf dem Hügel ein Feuer. Sol
 	"Einst zählte die Wacht hundert Köpfe. Heute steigt einer hinab: Bran.",
 	"Tief unten hüten fremde Wächter, was von der Glut übrig ist. Hol sie zurück. Und finde die, die noch kämpfen wollen."]
 ## What each screen is about: [heading, text]
+const AID_TO := 60 # up to this record a defeat by a guardian shows what lies ready
 const EXPLAIN := {
 	group0 = ["Ausrüstung", [["Drei Plätze", "Waffe, Rüstung, Ring. Die Waffe erhöht den Angriff, die Rüstung das Leben, der Ring beides."], ["Schmieden", "Tippe auf ein Stück. Jede Stufe kostet Gold und Splitter und macht es 8% stärker."], ["Kraft", "Die goldene Zahl fasst alles zusammen. Steigt sie, kommt ihr tiefer."]]],
 	group1 = ["Taktik", [["Drei Fähigkeiten", "Sie öffnen sich auf Stufe 1, 6 und 15 und laden von selbst nach."], ["Einsatz", "Der Knopf rechts legt fest, wann eine Fähigkeit benutzt wird. Spare Starkes für den richtigen Moment."], ["Wächter", "Holt ein Wächter aus, unterbricht ihn eine Frostnova. Dann steht er 5 s offen: Angriffe treffen 50% härter, Fähigkeiten doppelt. Hebe Starkes dafür auf."]]],
@@ -38,6 +39,7 @@ func _init(hud: Hud) -> void:
 		["fight", "Deine Helden kämpfen von selbst, auch wenn das Spiel zu ist. Du führst sie: wer mitkommt, was sie tragen, wie sie kämpfen.", func(): return true, func(): return "stage", false, func(): return false],
 		["level", "Jede Ebene hat drei Wellen. Auf jeder zehnten wartet ein Wächter, der viel stärker ist.", func(): return true, func(): return "level", false, func(): return false],
 		["goal", "Hier steht euer nächstes Ziel. Tippe später darauf: Dann siehst du den ganzen Weg der Wacht und holst Belohnungen ab.", func(): return true, func(): return "goal", false, func(): return false],
+		["claim", "Euer erster Meilenstein! Tippe darauf und hol die Belohnung ab.", func(): return Core.goal_ready(), func(): return "goal", true, func(): return Core.goals > 0 or not h.over.is_empty() and h.over.k == "path"],
 		["find", "Dein erster Fund! Bran trägt ihn schon. Bessere Stücke legen deine Helden von selbst an.", func(): return Core.worn[0][0] != null and Core.done("kill") < 60, func(): return party_tab.call(func(): return "gear0"), false, func(): return false],
 		["edda", "Edda ist dabei! Tippe auf ihr Bild.", func(): return Core.known(1), func(): return party_tab.call(func(): return "face1"), true, func(): return h.tab == "group" and h.sel == 1],
 		["tactic", "Unter Taktik bestimmst du, wann sie ihre Fähigkeiten einsetzt.", func(): return Core.known(1), func(): return party_tab.call(func(): return "seg1"), true, func(): return h.tab == "group" and h.page == 1],
@@ -80,7 +82,7 @@ func current() -> Array: # the step that is due, or nothing
 ## Darkens everything but one spot and says what it is for.
 func point(dt: float) -> void:
 	var S := current()
-	if S.is_empty() or h.over or h.ban[3] < 1.6 or h.rise < 1: shown = ""; return
+	if S.is_empty() or h.over or h.ban[3] < 1.6 or h.land[4] < 3.6 or h.game.stage.gate >= 0 or h.rise < 1: shown = ""; return
 	var name: String = S[3].call()
 	if not h.spots.has(name): return
 	if shown != S[0] + name: shown = S[0] + name; age = 0
@@ -100,6 +102,55 @@ func point(dt: float) -> void:
 		h.hot = h.hot.filter(func(q): return r.grow(8).encloses(q[0]) or q[0].has_point(r.get_center()) and q[0].size.y < 260)
 	else: h.hot = [[Rect2(Vector2.ZERO, W), func(): Core.seen[S[0]] = 1, false]]
 	h.area(out, skip)
+
+# --- after a defeat ----------------------------------------------------------------------------
+## What makes the party stronger at once: id -> [heading, text, icon, button, what it does]
+func aid(k: String) -> Array:
+	match k:
+		"goal": if Core.goal_ready(): return ["Meilenstein erreicht", "Deine Belohnung liegt noch da.", "Abholen", func(): Core.claim_goals()]
+		"points":
+			var n := range(6).reduce(func(s, i): return s + (Core.points(i) if Core.known(i) else 0), 0) as int
+			if n > 0: return ["Talentpunkte frei", Db.t("%d Punkte warten im Talentbaum.") % n if n > 1 else "Ein Punkt wartet im Talentbaum.", "Verteilen", func(): for i in 6: if Core.known(i): Core.spend(i)]
+		"trade":
+			var b := bargain()
+			if b >= 0: return ["Skrit hat etwas Besseres", Db.t("%s für %s Gold") % [Db.item_name(Core.shop.goods[b].it), Core.short(Core.good_cost(b))], "Kaufen", func(): Core.buy(b)]
+		"forge":
+			for i in Core.party: for it in Core.worn[i]: if it != null and it.up < Core.top_up() and Core.gold >= Core.upgrade_gold(it) and Core.shards >= Core.upgrade_shards(it): return ["Gold und Splitter übrig", "Die Schmiede macht eure Ausrüstung stärker.", "Verstärken", func(): Core.forge_all()]
+	return []
+func bargain() -> int: # what the trader sells that is better than what somebody of the party wears, -1 = nothing
+	if not Core.shop_open(): return -1
+	for i in Core.shop.goods.size():
+		var g: Dictionary = Core.shop.goods[i]; if g.k != "gear" or g.sold or Core.gold < Core.good_cost(i): continue
+		var who: int = g.it.h if g.it.s < 2 else maxi(0, Core.wearer(g.it))
+		if who in Core.party and Core.worth(g.it) > Core.worth(Core.worn[who][g.it.s]) * 1.05: return i
+	return -1
+func might() -> float: # of the whole party
+	return Core.party.reduce(func(s, i): return s + Core.strength(i), 0.0)
+func offer_aid() -> bool: # only if there is something to do
+	var rows: Array = ["goal", "points", "trade", "forge"].filter(func(k): return not aid(k).is_empty())
+	if rows.is_empty(): return false
+	h.over = {k = "fallen", rows = rows, was = might(), t = h.t}; return true
+
+func fallen() -> void:
+	var L: Array = h.over.rows; var r := h.card(306 + 104 * L.size(), "Ihr könnt stärker werden"); var x := r.position.x + 24; var w := r.size.x - 48; var now := might(); var left := 0
+	h.label(Vector2(r.get_center().x, r.position.y + 86), "Das liegt schon bereit:", 21, Hud.DIM, Db.font_text, 1)
+	for i in L.size():
+		var A := aid(L[i]); var q := Rect2(x, r.position.y + 106 + i * 104, w, 94); var done := A.is_empty(); Ui.skin(h, "card", q)
+		if done: h.over[L[i]] = h.over.get(L[i], ["Erledigt", ""])
+		else: h.over[L[i]] = [A[0], A[1]]; left += 1
+		var tx: Array = h.over[L[i]]; h.label(q.position + Vector2(18, 38), tx[0], 23, Hud.DIM if done else Color("fff0d0"), Db.font_title, 0, w - 210); h.label(q.position + Vector2(18, 70), tx[1], 19, Hud.DIM, Db.font_text, 0, w - 210)
+		var c := Vector2(q.end.x - 92, q.get_center().y)
+		if done: h.draw_polyline([c + Vector2(-16, 0), c + Vector2(-4, 12), c + Vector2(18, -14)], Hud.GOOD, 6, true)
+		else:
+			if left == 1: h.mark("aid", Rect2(q.end.x - 180, q.position.y + 14, 166, 66))
+			h.button(Rect2(q.end.x - 180, q.position.y + 14, 166, 66), A[2], true, func(): A[3].call(); Snd.play("level_up", -6); h.cheer(Hud.GOLD, 24); Core.save())
+	var y := r.end.y - 176; var up: bool = now > h.over.was * 1.001
+	h.label(Vector2(r.get_center().x, y + 34), Db.t("Kraft der Gruppe: %s") % Core.short(h.over.was) if not up else "%s  >  %s   (+%d%%)" % [Core.short(h.over.was), Core.short(now), roundi((now / h.over.was - 1) * 100)], 28, Hud.GOOD if up else Hud.GOLD, Db.font_title, 1)
+	if left == 0: h.mark("aid", Rect2(r.position.x + 24, r.end.y - 100, w, 74))
+	var again: bool = left == 0 and not Core.opts.push
+	h.button(Rect2(x, r.end.y - 100, w, 74), "Noch einmal zum Wächter" if again else "Später", true, func():
+		if again: Core.opts.push = true
+		h.over = {})
 
 # --- title and prologue ------------------------------------------------------------------------
 func title() -> void:
@@ -172,6 +223,7 @@ func path() -> void:
 			h.label(p + Vector2(0, 38), Core.RARITY[R[1]][0] if R[0] == "item" else str(R[1]), 18, Hud.INK, Db.font_text, 1, 100)
 	var y := r.end.y - 134
 	h.button(Rect2(r.position.x + 22, y + 34, 84, 70), "<", first > 0, func(): first -= 7); h.button(Rect2(r.end.x - 106, y + 34, 84, 70), ">", first < Core.GOALS.size() - 7, func(): first += 7)
+	h.mark("reward", Rect2(r.position.x + 118, y + 34, r.size.x - 236, 70))
 	if Core.goal_ready(): h.button(Rect2(r.position.x + 118, y + 34, r.size.x - 236, 70), "Belohnung abholen", true, func():
 		var n := Core.claim_goals(); Snd.play("level_up"); h.cheer(Hud.GOLD, 46); h.juice.rain(Color("ffc860"), 40); h.note(Db.t("%d Belohnungen abgeholt") % n if n > 1 else "Belohnung abgeholt", Hud.GOLD); first = Core.goals - 1)
 	else: h.button(Rect2(r.position.x + 118, y + 34, r.size.x - 236, 70), "Weiter", true, func(): h.over = {})

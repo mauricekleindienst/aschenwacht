@@ -16,7 +16,7 @@ func _ready() -> void:
 	if A.state != "new" and not "title" in A.show and A.monkey != "1": game.enter()
 func prepare(st: int) -> void:
 	Core.record = st; Core.best = st; Core.stage = st; Core.heard = {1: true, 11: true, 21: true, 31: true, 41: true, 51: true, 61: true, 71: true}; Core.goals = Core.GOALS.filter(func(g): return g[0] < st - 5).size()
-	for k in ["fight", "level", "goal", "edda", "tactic", "order", "talent", "forge", "focus", "trips", "gate", "hall", "open", "master", "trader", "camp"]: Core.seen[k] = 1
+	for k in ["fight", "level", "goal", "claim", "edda", "tactic", "order", "talent", "forge", "focus", "trips", "gate", "hall", "open", "master", "trader", "camp"]: Core.seen[k] = 1
 	Core.party = Array(A.party.split(",")).map(func(x): return int(x)) if A.has("party") else [0, 1, 2, 4] if st > 21 else [0, 1, 2]
 	for h in 6: Core.lvl[h] = maxi(1, int(st * 0.95) + 2); Core.spend(h)
 	for i in 60: Core.take(Core.make(2.5))
@@ -50,6 +50,10 @@ func _process(dt: float) -> void:
 	elif A.state == "new" and int(t) != int(t - dt) and H.hot.size():
 		# plays like a newcomer: does only what the guide asks for
 		if H.over and H.over.k in ["title", "intro"]: tap(H.hot[0][0].get_center())
+		elif H.over and H.over.k == "stars": tap(H.spots["learn" if Core.points(H.stars.who) > 0 else "ready"].get_center())
+		elif H.over and H.over.k == "fallen": tap(H.spots.aid.get_center())
+		elif H.over and H.over.k == "craft": H.over = {}
+		elif H.over and H.over.k == "path": tap(H.spots.reward.get_center())
 		elif H.over: tap(H.hot[-1][0].get_center() if H.over.k in ["story", "gift"] or H.hot.size() < 3 else H.hot[2][0].get_center())
 		elif H.guide.shown: tap(H.hot[0][0].get_center())
 	if A.has("omen") and t > 1.6: # the guardian strikes at once and nobody disturbs him
@@ -154,6 +158,7 @@ func _process(dt: float) -> void:
 				"slay": for f in Core.foes: f.hp = 1.0
 				"bats": game.stage.fly()
 				"crash": game.stage.thump(3)
+				"fallen": Core.goals = 0; Core.lvl[0] += 4; Core.gold += 1e5; H.guide.offer_aid()
 				"last": Core.wave = 2; for f in Core.foes: f.hp = 1.0
 				"bearer": var g: Dictionary = Core.foe("goblin_runner", 2.6, 0.0, 9.0, false); g.flee = 12.0; Core.foes[-1] = g; game.stage.clear_foes(); game.stage.place_foes()
 				"trip": H.over = {k = "trip", h = 3}
@@ -168,5 +173,5 @@ func _process(dt: float) -> void:
 		n += 1
 	if t > float(A.time):
 		for m in untranslated(): print("FEHLER ohne Englisch: ", m)
-		if A.state == "new" and A.time.to_float() >= 100 and not ["fight", "level", "goal", "edda", "tactic", "order", "talent"].all(func(k): return Core.seen.has(k)): print("FEHLER Anleitung haengt: ", Core.seen)
+		if A.state == "new" and A.time.to_float() >= 100 and not ["fight", "level", "goal", "claim", "edda", "tactic", "order", "talent"].all(func(k): return Core.seen.has(k)): print("FEHLER Anleitung haengt: ", Core.seen)
 		print("PLAY ok: %d Beruehrungen," % taps, " Ebene %d, Gold %s, Stufen %s, Anleitung %d, Gruppe %s, Knoten %d, FPS %d, Musik %s" % [Core.stage, Core.short(Core.gold), Core.lvl, Core.seen.size(), Core.party, get_tree().get_node_count(), Engine.get_frames_per_second(), Snd.track]); get_tree().quit()

@@ -48,6 +48,14 @@ const LAB := {
 	altar = {n = "altar", w = [106, 98, 64, 98, 106], f = SLAB, c = 0.0, rug = [2, 4, Color(0.5, 0.62, 1.05)], p = [[265, 2, 3], [128, 0, 1], [128, 0, 5], [164, 1, 6], [130, 7, 1], [130, 7, 4]], g = [[0, 3], [5, 6], [6, 1]], m = [[2.6, 2.6, Color("6aa8ff"), 1.0]], s = [[2, 3, Color("a8c8ff")]]},
 	truhe = {n = "truhe", w = [100, 64, 106, 64, 100], f = SLAB, c = 0.0, rug = [2, 4, Color(1.0, 0.8, 0.4)], p = [[288, 0, 3], [144, 0, 5], [145, 0, 1], [160, 7, 2], [288, 6, 6], [146, 0, 7], [147, 7, 4]], g = [[7, 0], [6, 7]], m = [[0, 3, Color("ffd060"), 0.7], [6, 6, Color("ffd060"), 0.6]]},
 	elite = {n = "elite", w = [108, 96, 108, 64, 108], c = 0.4, p = [[178, 0, 2], [182, 0, 5], [180, 6, 3], [176, 7, 5], [147, 7, 1]], g = [[0, 3.5], [7, 2.5]], m = [[3, 5, Color("ff3a20"), 0.9]]}}
+## The way out of a region: an old gate of the watch, and behind it already the light of the next one.
+static func gate(set_of: String, c: Color) -> Dictionary:
+	var hall: bool = set_of in ["dungeon", "cave"]; var P: Dictionary = (LAB.elite if set_of == "dungeon" else SETS[set_of][0]).duplicate()
+	for k in ["pit", "l", "s", "rug"]: P.erase(k)
+	P.n = "tor"; P.p = []; P.c = 0.1; P.g = [[0, 2], [5, 2]] if hall else [[0, 2], [6, 2]]
+	P.cross = [4, [65, 0, 0, 0, 65, 107, 65, 103, 65, 65] if hall else [65, 0, 0, 0, 65]]
+	P.m = [[2, 3.4, c, 0.9], [2, 5, c, 1.3, 30], [2, 6, c, 1.5, 40], [2, 8, c.lerp(Color.WHITE, 0.4), 1.6, 40]]
+	return P
 ## What the lords and the hall of guardians add to the arena.
 const LORD := [Color("d8b878"), Color("ff6a28"), Color("5ab8ff"), Color("b060ff")]
 static func arena(set_of: String, lord := -1, hall := false) -> Dictionary:

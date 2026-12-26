@@ -67,6 +67,20 @@ const OPENS := {trips = 5, ash = 20} # floor from which a tab is there
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; guide = Guide.new(self); craft = Craft.new(self); stars = Starmap.new(self); maze = Maze.new(self); atlas = Atlas.new(self); pages = Pages.new(self); camp = Camp.new(self); gold_shown = Core.gold; juice = Juice.new(); add_child(juice)
 
+var land: Array = ["", "", "", GOLD, 9.0] # name, floor, a line, colour, how long it has been there
+func arrive() -> void: # the party enters another region
+	var b: Dictionary = Core.BIOMES[Core.biome()]; land = [b.n, Db.t("Ebene %d") % Core.stage, b.tx, b.torch.lerp(Color.WHITE, 0.35), 0.0]
+func draw_land() -> void:
+	var s: float = land[4]; var a := clampf(s * 2.2 - 0.3, 0, 1) * clampf((3.6 - s) * 1.6, 0, 1); var cx := size.x / 2; var y := y0 * 0.47; var c: Color = land[3]; var dark := Color(0, 0, 0, 0.72 * a); var no := Color(0, 0, 0, 0)
+	draw_polygon([Vector2(0, y - 170), Vector2(size.x, y - 170), Vector2(size.x, y - 30), Vector2(0, y - 30)], [no, no, dark, dark]); draw_rect(Rect2(0, y - 30, size.x, 80), dark); draw_polygon([Vector2(0, y + 50), Vector2(size.x, y + 50), Vector2(size.x, y + 190), Vector2(0, y + 190)], [dark, dark, no, no])
+	var w := size.x * 0.42 * (1 - pow(1 - clampf(s / 0.9, 0, 1), 3)); var tight := int(lerpf(14, 3, 1 - pow(1 - clampf(s / 1.4, 0, 1), 3))) # the letters draw together
+	label(Vector2(cx, y - 56), land[1], 24, Color(c, a), Db.font_title, 1)
+	for q in [y - 38, y + 40]: for k in [-1, 1]: draw_polygon([Vector2(cx, q - 1.5), Vector2(cx + k * w, q), Vector2(cx, q + 1.5)], [Color(c, a), Color(c, 0), Color(c, a)])
+	var tx := Db.t(land[0]); var fs := 58; var f: Font = Db.font_title
+	while f.get_string_size(tx, 0, -1, fs).x + tight * tx.length() > size.x - 50: fs -= 1
+	var x := cx - (f.get_string_size(tx, 0, -1, fs).x + tight * (tx.length() - 1)) / 2
+	for i in tx.length(): draw_string_outline(f, Vector2(x, y + 20), tx[i], 0, -1, fs, 10, Color(0, 0, 0, a)); draw_string(f, Vector2(x, y + 20), tx[i], 0, -1, fs, Color(c.lerp(Color.WHITE, 0.4), a)); x += f.get_string_size(tx[i], 0, -1, fs).x + tight
+	draw_multiline_string(Db.font_text, Vector2(cx - size.x * 0.38, y + 78), Db.t(land[2]), HORIZONTAL_ALIGNMENT_CENTER, size.x * 0.76, 24, 3, Color(INK, a * clampf(s * 2 - 1.2, 0, 1)))
 func banner(a: String, b: String, c := GOLD) -> void:
 	if ban[3] < 2.2: bans.append([a, b, c, 0.0]); bans = bans.slice(-3) # one after the other
 	else: ban = [a, b, c, 0.0]
@@ -94,7 +108,7 @@ func area(r: Rect2, c: Callable, repeat := false) -> void:
 	hot.append([r, c, repeat])
 
 func _process(dt: float) -> void:
-	dt /= game.flow; pain = maxf(0, pain - dt * 1.7); t += dt; ban[3] += dt; if bans and ban[3] >= 2.2: ban = bans.pop_front()
+	dt /= game.flow; pain = maxf(0, pain - dt * 1.7); t += dt; ban[3] += dt; land[4] += dt; if bans and ban[3] >= 2.2: ban = bans.pop_front()
 	flash = maxf(0, flash - dt * 0.7)
 	for n in notes: n[2] -= dt
 	notes = notes.filter(func(n): return n[2] > 0)
@@ -263,6 +277,7 @@ func card_craft() -> void: craft.draw(step)
 func card_title() -> void: guide.title()
 func card_intro() -> void: guide.prologue(step)
 func card_path() -> void: guide.path()
+func card_fallen() -> void: guide.fallen()
 func card_explain() -> void: guide.explain()
 
 func draw_meet(y: float) -> void: # something in the way, two answers, and time runs
@@ -319,7 +334,8 @@ func draw_top() -> void:
 	elif not Core.opts.push and not Core.lab and not Core.trek:
 		button(Rect2(cx - 155, y + 112, 310, 56), "Vorrücken", true, func(): Core.opts.push = true, Db.t("von selbst in %d s") % ceili(Core.retry) if Core.retry > 0 else "ihr sammelt hier Kraft")
 	for i in notes.size(): label(Vector2(size.x - 18, y0 - 74 - i * 27), notes[i][0], 20, Color(notes[i][1], minf(1, notes[i][2])), Db.font_text, 2, size.x * 0.7)
-	if ban[3] < 2.6:
+	if land[4] < 3.6: draw_land()
+	elif ban[3] < 2.6:
 		var a := minf(1, ban[3] * 5) * clampf((2.6 - ban[3]) * 2, 0, 1)
 		var z := 1 + 0.6 * pow(maxf(0, 1 - ban[3] / 0.22), 2); var by := y + 218; var wide := size.x * 0.5 * minf(1, ban[3] / 0.25)
 		draw_polygon([Vector2(cx - wide, by - 54), Vector2(cx, by - 54), Vector2(cx + wide, by - 54), Vector2(cx + wide, by + 50), Vector2(cx, by + 50), Vector2(cx - wide, by + 50)], [Color(0, 0, 0, 0), Color(0, 0, 0, 0.75 * a), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.75 * a), Color(0, 0, 0, 0)])
@@ -329,7 +345,7 @@ func draw_top() -> void:
 		var f: Dictionary = Core.foes[i]; var a: ActorSprite = game.stage.foe_at(i)
 		if a and f.hp > 0 and (f.elite != "" or f.flee > 0): # the one worth pointing at
 			var q := Rect2(game.stage.seen(a.position) - Vector2(48, 92) * a.scale.x, Vector2(96, 104) * a.scale.x); mark("elite", q); area(q, func(): game.stage.touch(q.get_center()))
-			if f.flee > 0: Ui.meter(self, Rect2(cx - 110, y + 112, 220, 12), f.flee / Core.FLEES, Color("ffd24a")); label(Vector2(cx, y + 150), "Schatzträger! Lass ihn nicht entkommen.", 21, GOLD, Db.font_text, 1)
+			if f.flee > 0: var fy := y + (112 if Core.opts.push else 186); Ui.meter(self, Rect2(cx - 110, fy, 220, 12), f.flee / Core.FLEES, Color("ffd24a")); label(Vector2(cx, fy + 38), "Schatzträger! Lass ihn nicht entkommen.", 21, GOLD, Db.font_text, 1)
 			elif (Core.focus == i or Core.duel) and Core.windup < 0 and ban[3] >= 2.6: label(Vector2(cx, y + 180), Db.t(Core.TRAITS[f.elite][1]), 20, Core.TRAITS[f.elite][2], Db.font_text, 1, size.x - 30)
 			break
 	mark("stage", Rect2(4, y + 4, size.x - 8, y0 - y - 70)); mark("level", Rect2(cx - 130, y + 6, 260, 96))

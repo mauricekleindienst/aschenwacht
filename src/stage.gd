@@ -27,6 +27,7 @@ var site := {} # what stands there
 var behind := "tuer" # which room of the labyrinth the party is in
 var frail: Array = [] # what breaks when a heavy blow lands: node, broken piece
 var bats := 9.0 # until the next ones fly
+var gate := -1.0 # where the way out of this region stands, in tiles walked; below zero = nowhere
 var arena := -1.0 # where a guardian waits, in tiles walked; below zero = nowhere
 var top := Node2D.new()
 var amb := CanvasModulate.new()
@@ -78,7 +79,7 @@ func _ready() -> void:
 func scenery() -> void:
 	var now := force if force >= 0 else Core.biome()
 	var own := site_of() if force < 0 else {}
-	if own and arena != goal: last_biome = -1
+	if own and arena != goal or gate >= 0 and force < 0: last_biome = -1
 	if force < 0 and Core.lab: now += 100 # built, not grown
 	if last_biome == now: return
 	last_biome = now; B = Core.BIOMES[now % 100].duplicate(); if now >= 100: B.t = "dungeon"
@@ -86,7 +87,7 @@ func scenery() -> void:
 	RenderingServer.set_default_clear_color(B.sky)
 	for y in rows: for n in rows[y]: n.queue_free()
 	rows = {}; flames = []; fade = 1.0; weather()
-	arena = goal if own else -1.0; site = own
+	arena = goal if own else -1.0; site = own; gate = -1.0
 
 ## A place of its own for guardians, lords, duels and everything in the labyrinth; empty = just the way.
 func site_of() -> Dictionary:
@@ -306,7 +307,10 @@ func show_now(e: Dictionary) -> void:
 		"move": unleash(e)
 		"guard": if heroes.has(e.h): spark("ring", heroes[e.h].position, 0.9, Color("ffe2b0"), 1.8); Snd.play("shield")
 		"rank": if heroes.has(e.h): number(heroes[e.h].position - Vector2(0, 92), Db.t("%s Rang %d") % [Db.t(Core.SKILLS[e.h][e.j][0]), Core.skill_rank(e.h, e.j)], Color("9fe4ff"), true)
-		"clear": if e.boss: for i in Core.party.size(): for j in 3: later(0.5 + i * 0.12 + j * 0.5, func(): if i < Core.party.size() and heroes.has(Core.party[i]): heroes[Core.party[i]].hop(170))
+		"clear":
+			if not e.boss: return
+			later(1.7, leave)
+			for i in Core.party.size(): for j in 3: later(0.5 + i * 0.12 + j * 0.5, func(): if i < Core.party.size() and heroes.has(Core.party[i]): heroes[Core.party[i]].hop(170))
 		"level": if heroes.has(e.h): heroes[e.h].hop(150); spark("ring", heroes[e.h].position, 0.7, Color("ffd24a"), 1.8); pillar(heroes[e.h].position, Color("ffd24a")); number(heroes[e.h].position - Vector2(0, 74), Db.t("Stufe %d") % Core.lvl[e.h], Color("ffe27a"), true)
 		"flee":
 			if e.i < foes.size() and is_instance_valid(foes[e.i]): var a: ActorSprite = foes[e.i]; number(a.position - Vector2(0, 60), "Entwischt!", Color("d8c8b8"), true); spark("smoke", a.position, 0.8, Color("d8c8b8"), 1.4); a.set_meta("dead", true); a.queue_free()
@@ -497,6 +501,11 @@ func step_on() -> void: # to the next fight; a guardian waits further on, in his
 		arena = goal; site = own
 		for y in rows.keys(): if -y - arena >= -3: for m in rows[y]: m.queue_free(); rows.erase(y)
 
+func leave() -> void: # the guardian has fallen: through the gate into the next region
+	if Core.lab or Core.trek or Core.duel or scene >= 0 or Core.stage % 10 != 1 or Core.biome() == last_biome: return
+	goal = roundf(goal) + 15; gate = goal - 7; Snd.play("erwachen", -8)
+	for y in rows.keys(): if -y - gate >= 0: for m in rows[y]: m.queue_free(); rows.erase(y)
+
 func hush_omen() -> void:
 	omen_no += 1; mood_t = minf(mood_t, 0.3)
 	for s in omens: if is_instance_valid(s): s.queue_free()
@@ -660,6 +669,7 @@ func strips(lay: Array, y: int) -> Array:
 
 ## Which place a row belongs to and how far into it the row lies.
 func place_at(y: int) -> Array:
+	if scene < 0 and gate >= 0 and -y >= gate: return [Rooms.gate(B.t, Core.BIOMES[Core.biome()].torch), -y - int(gate)]
 	if scene < 0 and arena >= 0 and -y - arena >= -3 and -y - arena <= 13: return [site, -y - int(arena)]
 	if scene >= 0: return [Rooms.SETS[B.t][0 if scene == 3 else 4 if B.t == "grassland" else 1], posmod(-y, Rooms.LONG)]
 	return [Rooms.pick(B.t, floori(-y / float(Rooms.LONG)), last_biome + 10 * Core.runs), posmod(-y, Rooms.LONG)]
@@ -671,11 +681,13 @@ func build_row(y: int) -> void:
 	var at := place_at(y); var P: Dictionary = at[0]; var r: int = at[1]; var R := RandomNumberGenerator.new(); R.seed = y * 7919 + last_biome
 	var one := func(a: Array): return a[R.randi() % a.size()]
 	var n: Array = []; var lay := []; var end := ends(P, r); var back := end < 99 and ends(place_at(y - 1)[0], place_at(y - 1)[1]) == 99 # the far edge of a pit
-	if P.has("cross") and r > P.cross[0]: rows[y] = n; return
+	if P.has("cross") and r > P.cross[0] and P.n != "tor": rows[y] = n; return
+	var lane: bool = P.n == "tor" and r > 4 # only a strip of light behind the gate
 	if B.t in ["grassland", "snowplains"]: open_row(y, P, end, back, R, n)
 	else:
 		var D: bool = B.t == "dungeon"; var plain: Array = P.get("f", [16, 17, 18, 19] if D else range(16, 32)); var L: Dictionary = P.get("l", {})
 		for x in range(-1, WIDE + 2):
+			if lane and (x < 1 or x > 3): continue
 			var id: int = one.call(plain); var k := 1.0 - 0.28 * int(x <= 0) - 0.4 * int(x >= WIDE)
 			if L.has(x): id = L[x][posmod(r, L[x].size())]
 			elif R.randf() < P.get("c", 0.1): id = R.randi_range(36, 47) if D else R.randi_range(48, 55)
@@ -688,14 +700,14 @@ func build_row(y: int) -> void:
 			n.append(tile(110, 0, y, ents)); for x in range(6, WIDE + 1): n.append(tile(81, x, y, ents)); n[-1].self_modulate = Color(0.7, 0.67, 0.74)
 		if D and end < 99: # the wall below the floor
 			n.append(tile(48 if back else 49, end, y, base)); if back: for x in range(end + 1, WIDE + 2): n.append(tile(50, x, y, base))
-		var W: Array = P.w; var torch := posmod(y, 5) == 0
-		n.append(tile(102 if torch and D else W[posmod(r, W.size())], -1, y, ents))
-		if end == 99: n.append(tile(82 if D else one.call([66, 70]), WIDE + 1, y, ents)); n[-1].self_modulate = Color(0.45, 0.42, 0.5)
-		if P.has("cross") and r == P.cross[0]: for x in P.cross[1].size(): n.append(tile(P.cross[1][x], x, y - 1, ents))
+		var W: Array = P.w; var torch := posmod(y, 5) == 0 and not lane
+		if not lane: n.append(tile(102 if torch and D else W[posmod(r, W.size())], -1, y, ents))
+		if end == 99 and not lane: n.append(tile(82 if D else one.call([66, 70]), WIDE + 1, y, ents)); n[-1].self_modulate = Color(0.45, 0.42, 0.5)
 		if torch:
 			var l := light(B.torch, 1.35, 2.1); l.position = ActorSprite.iso(Vector2(0.9, y + 0.5)) - Vector2(0, 24); ents.add_child(l); n.append(l)
 			var g := glow(ActorSprite.iso(Vector2(-0.5, y + 0.5)) + Vector2(4, -50), Color(B.torch, 0.6), 0.34); top.add_child(g); n.append(g)
 			var f := flame(ActorSprite.iso(Vector2(-0.5, y + 0.5)) + Vector2(4, -46), 0.62); top.add_child(f); n.append(f); flames.append([g, l, R.randf() * 9])
+	if P.has("cross") and r == P.cross[0]: for x in P.cross[1].size(): if P.cross[1][x]: n.append(tile(P.cross[1][x], x, y - 1, ents, "dungeon"))
 	if lay: n.append_array(strips(lay, y))
 	var hot: bool = B.m == "glutminen"
 	if end < 99 and (hot and not Core.opts.eco or posmod(y, 2) == 0) and not (B.t in ["grassland", "snowplains"]): # light from far below
@@ -828,6 +840,7 @@ func _process(dt: float) -> void:
 	for i in 3: var h := minf(real, 0.05) / 3; cam_v += (-cam * 260 - cam_v * 17) * h; cam += cam_v * h; near_v += (-near * 200 - near_v * 16) * h; near += near_v * h
 	if B.t in ["dungeon", "cave"] and scene < 0 and not Core.opts.eco:
 		bats -= dt; if bats <= 0: bats = randf_range(16, 34); fly()
+	if gate >= 0: fade = maxf(fade, clampf(1.15 - (goal - way) / 3.0, 0, 1)) # into the dark behind it
 	var run := goal - way > 0.02
 	way = move_toward(way, goal, dt * clampf((goal - way) * 2.0, 4.0, 10.0))
 	var y0 := int(floor(-way))

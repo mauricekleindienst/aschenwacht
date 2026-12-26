@@ -105,7 +105,7 @@ func _ready() -> void:
 	setup(45, 60); Core.party = [3]; Core.begin(); while Core.foes.size() < 3 or Core.walk > 0: Core.new_wave(); Core.walk = 0
 	Core.master[3] = 0; Core.refresh(); Core.cast(Core.team[0], 1); ok(Core.foes.all(func(f): return f.tox > 0 or f.hp <= 0), "Seuche")
 	setup(50, 1); ok(Core.skill_rank(0, 0) == 1 and is_equal_approx(Core.skill_power(0, 0), 1), "Rang 1"); Core.lvl[0] = 25; ok(Core.skill_rank(0, 0) == 3 and Core.skill_rank(0, 2) == 1, "Rang 3")
-	setup(10, 1); Core.stage = 10; Core.begin(); Core.grudge = 0; ok(Core.lesson() == 1.0, "noch keine Lehre"); Core.wiped(); ok(Core.grudge == 1 and Core.stage == 9 and Core.lesson() == 1.0, "Lehre gemerkt"); Core.stage = 10; ok(is_equal_approx(Core.lesson(), 1.08), "Lehre wirkt"); Core.grudge = 99; ok(is_equal_approx(Core.lesson(), 1.4), "Lehre begrenzt")
+	setup(10, 1); Core.stage = 10; Core.record = 30; Core.begin(); Core.grudge = 0; ok(Core.lesson() == 1.0, "noch keine Lehre"); Core.wiped(); ok(Core.grudge == 1 and Core.stage == 9 and Core.lesson() == 1.0, "Lehre gemerkt"); Core.stage = 10; ok(is_equal_approx(Core.lesson(), 1.08), "Lehre wirkt"); Core.grudge = 99; ok(is_equal_approx(Core.lesson(), 1.4), "Lehre begrenzt")
 	setup(30, 30); Core.pity = [24, 5]; Core.opts.auto = false; Core.opts.scrap = 0; Core.bag = []; Core.drop(0.0001); ok(Core.bag[0].r == 3 and Core.pity == [0, 6], "sicher episch"); Core.pity = [3, 99]; Core.drop(0.0001); ok(Core.bag[1].r == 4 and Core.pity == [0, 0], "sicher legendaer"); Core.opts.auto = true; Core.opts.scrap = 1
 	Core.goals = 0; Core.record = 5; ok(Core.claim_goals() == 3 and Core.goals == 3 and Core.claim_goals() == 0, "Meilensteine einmal"); for i in range(1, Core.GOALS.size()): if Core.GOALS[i][0] <= Core.GOALS[i - 1][0] or not Core.GOALS[i][3][0] in ["stone", "rune", "key", "shards", "ash", "item"]: ok(false, "Weg %d" % i)
 	Core.goals = 0; Core.record = 300; ok(Core.claim_goals() == Core.GOALS.size() and not Core.goal_ready(), "ganzer Weg")
@@ -323,7 +323,10 @@ func _ready() -> void:
 	var cs_g := Core.read(JSON.stringify(Core.pack(), "", false, true)); ok(not cs_g.is_empty(), "Lager gespeichert"); cs_g.camp[0] = 9.0; ok(not Core.sound(cs_g), "Lager zu hoch"); cs_g.erase("camp"); cs_g.erase("shop"); ok(Core.sound(cs_g) and Core.apply(cs_g) >= 0 and Core.camp[0] == 0, "alter Stand ohne Lager")
 	Core.camp = [2, 1, 0, 0, 0, 0]; Core.gate(); ok(Core.camp[0] == 2 and Core.gold == 0 and Core.shop.is_empty(), "Lager uebersteht das Tor"); Core.reset_all(); Core.quiet = false
 	# Places: every piece exists, the way stays free, no place twice in a row, every place comes up
+	for h_r in 2: Core.lvl[h_r] = 9; var tip_r: Array = Core.advise(h_r); ok(tip_r.size() > 0 and tip_r.size() <= Core.points(h_r) and not tip_r.any(func(q): return Core.learned(h_r).has(q)), "Vorschlag im Talentbaum fuer %d" % h_r)
+	setup(10, 1); Core.record = 10; Core.stage = 10; Core.grudge = 1; ok(absf(Core.lesson() - 1.2) < 1e-6, "der erste Waechter lehrt schneller"); Core.record = 11; ok(absf(Core.lesson() - 1.08) < 1e-6, "danach wie sonst"); Core.grudge = 0
 	for set_r in Rooms.SETS:
+		var tor_r := Rooms.gate(set_r, Color.WHITE); ok(tor_r.w.all(func(id): return Db.tiles[set_r].has(str(id))) if tor_r.has("w") else true, "Tor in %s" % set_r); ok(tor_r.cross[1].slice(1, 4) == [0, 0, 0] and tor_r.cross[1].all(func(id): return id == 0 or Db.tiles.dungeon.has(str(id))) and tor_r.p.is_empty(), "Durchgang in %s" % set_r)
 		var all_r: Array = Rooms.SETS[set_r] + [Rooms.arena(set_r), Rooms.arena(set_r, 2), Rooms.arena(set_r, -1, true)] + (Rooms.LAB.values() if set_r == "dungeon" else []); var have_r: Dictionary = Db.tiles[set_r]
 		for P_r in all_r:
 			var ids_r: Array = P_r.get("w", []) + P_r.get("f", []) + P_r.p.map(func(q): return q[0]) + (P_r.e[0] if P_r.has("e") else []); if P_r.has("cross"): ids_r += P_r.cross[1]
