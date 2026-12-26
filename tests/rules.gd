@@ -331,6 +331,12 @@ func _ready() -> void:
 		setup(30, 30); for i_w in 3: for m_w in Core.party: if Core.worn[m_w][i_w] != null: Core.worn[m_w][i_w].up = randi() % 9; Core.worn[m_w][i_w].il = 5 + randi() % 25
 		Core.gold = pow(10, randf_range(1, 6)); Core.shards = randi() % 60; var can_v: bool = Core.party.any(func(m): return Core.worn[m].any(func(it): return it != null and it.up < Core.top_up() and Core.gold >= Core.upgrade_gold(it) and Core.shards >= Core.upgrade_shards(it)))
 		ok((Core.forge_all() > 0) == can_v, "Schmiede haelt ihr Wort"); ok(Core.forge_all() == 0, "Schmiede ist fertig, wenn sie fertig ist")
+	setup(45, 45); Core.best = 45; Core.ash = 30; var n_a := Core.boon_reach("kraft", Core.ash); var m_a := 0 # the promise on the card of the gate
+	while Core.buy_boon("kraft"): m_a += 1
+	ok(n_a == m_a and n_a > 1, "Asche reicht so weit wie versprochen"); ok(Core.reward() == Core.ash_at(45) and Core.ash_at(50) > Core.ash_at(45) and Core.ash_at(29) == 0, "Asche nach Tiefe")
+	Core.boons = {}; Core.refresh(); var atk_a: float = Core.stats(Core.party[0]).atk; Core.boons = {kraft = 5}; Core.refresh(); ok(absf(Core.stats(Core.party[0]).atk / atk_a - pow(1.2, 5)) < 0.01, "Glutkern vervielfacht")
+	Core.boons = {}; Core.gold = 500; var keep_a := [Core.shards, Core.stones.duplicate(), Core.camp.duplicate(), Core.relics.duplicate(), Core.record]; Core.gate()
+	ok(Core.gold == 0 and Core.stage == 1 and keep_a == [Core.shards, Core.stones, Core.camp, Core.relics, Core.record], "Tor nimmt und laesst, was die Karte sagt")
 	for h_t in 6: # everybody brings something else home
 		setup(40, 40); Core.party = [0] if h_t != 0 else [1]; Core.party.append(5 if h_t != 5 else 4); Core.trips = []; Core.stones = {}; Core.runes = {}; var sh_t := Core.shards; ok(Core.send_off(h_t, 1), "Reise von %d" % h_t); Core.trips[0].start -= Core.trip_len(1, h_t) + 1; var q_t := Core.come_home(Core.trips[0])
 		ok(q_t.gold > 0 and q_t.items.size() == (2 if h_t == 3 else 1) and (q_t.shards > 0) == (h_t == 0) and Core.shards >= sh_t + q_t.shards and q_t.stones.values().reduce(func(p, v): return p + v, 0) >= (5 if h_t == 1 else 3) and q_t.runes.values().reduce(func(p, v): return p + v, 0) == (2 if h_t == 4 else 1), "Mitbringsel von %d" % h_t)

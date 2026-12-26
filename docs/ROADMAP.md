@@ -21,6 +21,7 @@
 - [x] 0.20 Lebendige Orte: gebaute Räume im Labyrinth mit drei sichtbaren Türen, Thronsäle der Herrscher, zerbrechende Kisten, Fledermäuse
 - [x] 0.21 Die ersten zehn Minuten: Tor zwischen den Gebieten, Hilfe nach einer Niederlage, Vorschlag im Talentbaum
 - [x] 0.22 Reisen: sichtbarer Weg, Briefe, eigene Mitbringsel je Held, Heimkehr mit Auspacken
+- [x] 0.23 Lager als sichtbarer Ort, der mitwächst; Aschetor zeigt, was verbrennt und was bleibt
 - [ ] Test auf echten Geräten (Leistung, Akku, Lesbarkeit, Installation eines Updates); Spieltempo über mehrere Tage mit echten Spielern abstimmen, Musik nach Rückmeldung überarbeiten
 - [ ] Play Store (AAB, ohne eigenen Updater) und iOS über TestFlight; Lizenzfrage CC-BY-SA im App Store klären
 - [ ] 1.0 Nur noch Fehlerbehebung, Texte und Bilder für die Läden

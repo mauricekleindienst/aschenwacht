@@ -707,10 +707,23 @@ func card_back() -> void:
 	for i in over.lines.size(): label(Vector2(size.x / 2, r.position.y + 112 + i * 42), over.lines[i], 25, INK, Db.font_text, 1, r.size.x - 40)
 	button(Rect2(size.x / 2 - 150, r.end.y - 92, 300, 66), "Weiter", true, func(): over = {})
 
-func card_gate() -> void:
-	var r := card(400, "Durch das Aschetor?")
-	para(r.position + Vector2(36, 104), r.size.x - 72, Db.t("Ihr beginnt wieder auf Ebene %d. Stufen, Talente und Gold sind fort, eure Ausrüstung verliert an Stufe. Dafür nehmt ihr %s Asche mit.") % [1 + 5 * Core.boon("pfad"), Core.short(Core.reward())], 25)
-	button(Rect2(r.position.x + 26, r.end.y - 98, 260, 70), "Bleiben", true, func(): over = {}); button(Rect2(r.end.x - 286, r.end.y - 98, 260, 70), "Hindurch", true, func(): over = {}; game.gate())
+func card_gate() -> void: # the great choice: what burns, what stays, what it is good for
+	var r := card(700, "Durch das Aschetor?"); var g := Core.reward(); var mid := r.get_center().x; var c := Vector2(mid - 96, r.position.y + 142); var cold := 1 + 5 * Core.boon("pfad")
+	pages.shine(c, Vector2(300, 240) * (1 + 0.05 * sin(t * 2.4)), Color(1, 0.4, 0.12, 0.75)); pages.medal(c, 50, Ui.t("sp_whirl"), true, Color("ff8a3a"))
+	label(Vector2(mid - 24, c.y + 4), "+%s" % Core.short(g), 50, Color("ffb07a"), Db.font_title); label(Vector2(mid - 22, c.y + 36), "Asche", 23, INK)
+	var w := (r.size.x - 52) / 2; var y := r.position.y + 216; var x2 := r.end.x - 20 - w
+	for k in 2:
+		var q := Rect2(r.position.x + 20 if k == 0 else x2, y, w, 262); box(q, 0.5); label(q.position + Vector2(q.size.x / 2, 38), "Das verbrennt" if k == 0 else "Das bleibt", 25, Color("ff9a78") if k == 0 else GOOD, Db.font_title, 1)
+		var L: Array = [Db.t("Ebene %d, zurück auf %d") % [Core.stage, cold], "Alle Stufen und Talente", Db.t("%s Gold") % Core.short(Core.gold), "Ware des Händlers", "Ausrüstung verliert an Stufe"] if k == 0 else ["Alle Helden", "Splitter, Steine, Runen", "Lager und Relikte", "Segen und Erfolge", "Seltenheit und Eigenschaften"]
+		for n in L.size():
+			var p := q.position + Vector2(24, 76 + n * 40)
+			if k == 0: draw_circle(p + Vector2(0, -7), 5, Color(1, 0.45 + 0.15 * sin(t * 5 + n * 1.7), 0.2), true, -1, true)
+			else: draw_polyline([p + Vector2(-7, -8), p + Vector2(-2, -2), p + Vector2(8, -15)], GOOD, 3, true)
+			label(p + Vector2(18, 0), L[n], 20, INK, Db.font_text, 0, w - 50)
+	var most := Core.boon_reach("kraft", Core.ash + g); y += 300
+	label(Vector2(mid, y), Db.t("Eure Asche reicht für %d× Glutkern: +%d%% Schaden, für immer.") % [most, roundi((pow(1.2, most) - 1) * 100)] if most else "Mit Asche kauft ihr Segen, die für immer wirken.", 22, Color("fff0d0"), Db.font_text, 1, r.size.x - 50)
+	label(Vector2(mid, y + 34), Db.t("Kommt ihr erst noch bis Ebene %d, sind es %s.") % [(Core.best / 10 + 1) * 10, Core.short(Core.ash_at((Core.best / 10 + 1) * 10))], 20, DIM, Db.font_text, 1, r.size.x - 50)
+	var bw := (r.size.x - 52) / 2; button(Rect2(r.position.x + 20, r.end.y - 98, bw, 72), "Bleiben", true, func(): over = {}); button(Rect2(x2, r.end.y - 98, bw, 72), "Hindurch", true, func(): over = {}; game.gate())
 
 func card_order() -> void:
 	var K: Array = Core.SKILLS[over.h][over.j]; var r := card(90 + 9 * 74, Db.t("Wann soll %s „%s“ einsetzen?") % [Core.HEROES[over.h].n, Db.t(K[0])])

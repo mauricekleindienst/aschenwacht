@@ -358,7 +358,13 @@ func biome(n := -1) -> int:
 	if n < 0 and lab: return [0, 4, 3, 6, 5][(lab.n - 1) % 5]
 	return (((stage if n < 0 else n) - 1) / 10) % BIOMES.size()
 func reward() -> int: # ash for walking through the gate now
-	return int(pow(best / 10.0, 2.15)) if best >= 30 else 0
+	return ash_at(best)
+func ash_at(n: int) -> int: # what a way down to floor n is worth
+	return int(pow(n / 10.0, 2.15)) if n >= 30 else 0
+func boon_reach(k: String, have: float) -> int: # how many more levels of a blessing that much ash buys
+	var n := 0; var b := boon(k)
+	while b + n < BOONS[k][4] and have >= ceil(BOONS[k][2] * pow(BOONS[k][3], b + n)): have -= ceil(BOONS[k][2] * pow(BOONS[k][3], b + n)); n += 1
+	return n
 
 func main(it) -> float: # how much an item multiplies its value
 	if it == null: return 1.0

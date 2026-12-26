@@ -89,21 +89,84 @@ func good() -> void: # one of his goods, seen closely
 	h.button(Rect2(r.end.x - 286, r.end.y - 100, 262, 76), "Kaufen", Core.gold >= c and not full, func(): if Core.buy(i): Snd.play("inventory_coins"); h.cheer(Hud.GOLD, 34); h.over = {}, "Davon habt ihr genug" if full else Db.t("%s Gold") % Core.short(c))
 
 # --- the camp ----------------------------------------------------------------------------------
+## The six things to build: where they stand (seen from the middle of the picture), how much room a finger gets,
+## and their pieces: [set, piece, x, y, size, from which level].
+const YARD := [
+	[Vector2(-78, 60), Rect2(-34, -40, 84, 66), [["grassland", 103, 0, 0, 1.15, 1], ["grassland", 98, 38, -4, 0.8, 2], ["dungeon", 147, -24, -20, 0.9, 3], ["dungeon", 151, 26, 18, 1.0, 4], ["dungeon", 130, -40, 6, 0.8, 5]]],
+	[Vector2(112, 78), Rect2(-50, -56, 98, 80), [["grassland", 107, -8, -32, 0.9, 2], ["grassland", 104, -40, -20, 0.9, 3], ["dungeon", 130, 34, -18, 0.8, 4], ["grassland", 137, 10, 0, 0.95, 1]]],
+	[Vector2(-168, -8), Rect2(-54, -100, 134, 116), [["grassland", 208, -26, -13, 0.8, 1], ["grassland", 211, 51, -26, 0.8, 1], ["grassland", 210, 26, -13, 0.8, 1], ["grassland", 209, 0, 0, 0.8, 1], ["grassland", 107, -44, 14, 0.8, 2], ["dungeon", 146, 40, 6, 0.9, 3], ["grassland", 98, 62, -2, 0.8, 4], ["dungeon", 147, 26, 16, 0.8, 5]]],
+	[Vector2(6, -38), Rect2(-46, -80, 104, 98), [["grassland", 132, -38, -6, 0.7, 3], ["grassland", 229, 27, -14, 0.85, 1], ["grassland", 228, 0, 0, 0.85, 1], ["grassland", 98, 42, 8, 0.7, 2], ["grassland", 134, 60, -8, 0.6, 4], ["dungeon", 163, -28, 14, 0.8, 5]]],
+	[Vector2(118, -12), Rect2(0, -108, 118, 122), [["grassland", 296, 0, 0, 0.36, 1], ["dungeon", 146, 28, 8, 0.8, 2], ["grassland", 98, 100, 4, 0.7, 3], ["dungeon", 128, 6, 8, 0.7, 5]]],
+	[Vector2(206, 74), Rect2(-38, -44, 80, 66), [["dungeon", 146, 0, 0, 1.0, 1], ["dungeon", 147, -26, 4, 0.95, 2], ["dungeon", 162, 20, -10, 1.0, 3], ["grassland", 76, 2, 20, 0.75, 4]]]]
+const HOLDS := [["grassland", 248, -222, -34, 0.48], ["grassland", 250, -88, -52, 0.38], ["grassland", 249, 86, -52, 0.38], ["grassland", 73, -168, 62, 1.0], ["grassland", 72, -200, 78, 1.0], ["dungeon", 136, 4, 80, 0.9]] # what stands there from the start
+const SEATS := [[Vector2(-46, 32), 4], [Vector2(46, 40), 1], [Vector2(-34, 66), 5], [Vector2(40, 70), 0], [Vector2(4, 8), 6]] # around the fire: where, looking which way
+var sel := -1
+
+func piece(set_of: String, id: int, p: Vector2, k: float, c: Color) -> void:
+	var a: Array = Db.tiles[set_of][str(id)]; h.draw_texture_rect_region(Db.tex("tiles_" + set_of), Rect2(p - Vector2(a[4], a[5]) * k, Vector2(a[2], a[3]) * k), Rect2(a[0], a[1], a[2], a[3]), c)
+
+func lit(q: Vector2) -> Color: # by the fire, q seen from the middle
+	var d := clampf(1 - Vector2(q.x, (q.y - 45) * 1.7).length() / (285 + 9 * sin(h.t * 7) + 6 * sin(h.t * 11.3)), 0, 1)
+	return Color(0.50, 0.58, 0.84).lerp(Color(1.55, 1.22, 0.86), d * d * (3 - 2 * d))
+
+func choice() -> int: # what to show at first: the cheapest that is not finished
+	var L := range(6).filter(func(i): return Core.camp[i] < Core.CAMP[i][2]); if L.is_empty(): return 0
+	return L.reduce(func(a, b): return b if Core.camp_cost(b) < Core.camp_cost(a) else a)
+
 func place() -> void:
 	if Core.record < Core.CAMP_AT: wait("Lager", Core.CAMP_AT, "Baut mit Gold ein Lager aus. Was dort steht, bleibt für immer, auch nach dem Aschetor."); return
-	var w := (h.size.x - 36) / 2; var y := h.y0 + 72
-	for i in 6:
-		var P: Array = Core.CAMP[i]; var n: int = Core.camp[i]; var full: bool = n >= P[2]; var c := 0.0 if full else Core.camp_cost(i); var on := not full and Core.gold >= c
-		var r := Rect2(18 + w * (i % 2), y + 182 * (i / 2), w, 182).grow(-4); var m := r.position + Vector2(56, 58); h.dip(r); h.box(r, 0.62 if on else 0.42)
-		var glow := maxf(0, 1 - (h.t - built_t) / 0.8) if built == i else 0.0
-		if n or glow > 0: h.pages.shine(m, Vector2(170, 170) * (1 + glow), Color(1, 0.6, 0.2, 0.3 + 0.6 * glow))
-		h.pages.medal(m, 38, null, true, Hud.GOLD if full else (Color("c98a4a") if n else Pages.RIM[0])); h.draw_texture_rect(Db.icon(PLACE[i]), Rect2(m - Vector2(23, 23), Vector2(46, 46)).grow(9 * glow), false, Color.WHITE if n else Color(0.55, 0.53, 0.6)); h.pages.pips(m, 38, n, P[2])
-		h.label(r.position + Vector2(112, 38), P[0], 23, Color("fff0d0"), Db.font_title, 0, r.size.x - 124); h.para(r.position + Vector2(112, 64), r.size.x - 122, Db.t(P[1]) % Core.camp_v(i, maxi(n, 1)), 20, Hud.GOOD if n else Hud.DIM, 3)
-		h.draw_rect(Rect2(r.position.x + 14, r.end.y - 48, r.size.x - 28, 1), Color(1, 1, 1, 0.1))
-		if full: h.label(Vector2(r.get_center().x, r.end.y - 17), "Fertig gebaut", 21, Hud.GOOD, Db.font_text, 1)
-		else:
-			h.label(Vector2(r.position.x + 18, r.end.y - 17), "Bauen" if n == 0 else Db.t("Dann: %s") % (str(Core.camp_v(i, n + 1)) if i in [5] else (("+%d" if i == 0 else "%d%%") % Core.camp_v(i, n + 1))), 21, Hud.INK if on else Hud.DIM); price(Vector2(r.end.x - 74, r.end.y - 17), c, on)
-		h.lay(h.lay_o, h.lay_z)
-		h.area(r, func():
-			if Core.build(i): built = i; built_t = h.t; Snd.play("inventory_metal"); Snd.play("schlag", -6); h.cheer(Color("ffb45a"), 44)
-			elif not full: h.note("Dafür fehlt Gold."))
+	if sel < 0: sel = choice()
+	yard(Rect2(18, h.y0 + 70, h.size.x - 36, 330)); plan(Rect2(18, h.y0 + 408, h.size.x - 36, 212))
+
+func yard(b: Rect2) -> void:
+	var K := 1.36; var o := b.get_center(); h.draw_rect(b, Color("0a0e18"))
+	for y in range(-9, 10): for x in range(-5, 6):
+		var q := Vector2(x * 64 + (32 if y % 2 else 0), y * 16); var p := o + q * K; var R := Rect2(p - Vector2(32, 16) * K, Vector2(64, 32) * K); if not b.intersects(R): continue
+		var a: Array = Db.tiles.grassland[str(16 + posmod(x * 7 + y * 13, 4))]; var cut := R.intersection(b) # nothing may stand out over the edge
+		h.draw_texture_rect_region(Db.tex("tiles_grassland"), cut, Rect2(Vector2(a[0], a[1]) + (cut.position - R.position) / K, cut.size / K), lit(q))
+	var free: Array = range(6).filter(func(i): return Core.known(i) and not i in Core.party and not Core.trips.any(func(q): return q.h == i))
+	var trains := -1; if Core.camp[1] and free.size() > 1: trains = free.pop_back()
+	var L := [] # everything that stands, from back to front
+	for v in HOLDS: L.append([v[3], func(): piece(v[0], v[1], o + Vector2(v[2], v[3]) * K, v[4] * K, lit(Vector2(v[2], v[3])))])
+	for i in 6: L.append([YARD[i][0].y, func(): thing(i, o, K)])
+	for i in mini(free.size(), SEATS.size()): L.append([SEATS[i][0].y, func(): h.road_book.figure(free[i], o + SEATS[i][0] * K, 1.15, "stance", SEATS[i][1], h.t * 0.7 + i * 0.6)])
+	if trains >= 0: L.append([80, func(): h.road_book.figure(trains, o + Vector2(82, 88) * K, 1.15, "swing" if Db.anims[Stage.LOOK[trains][1].get("chest", Stage.LOOK[trains][1].get("main", ""))].has("swing") and fposmod(h.t, 2.4) < 0.6 else "stance", 5, fposmod(h.t, 2.4))])
+	L.append([45, func(): fire(o + Vector2(0, 45) * K, K)])
+	L.sort_custom(func(p, q): return p[0] < q[0])
+	for v in L: v[1].call()
+	h.draw_rect(b, Color("a9834a"), false, 2)
+
+func fire(p: Vector2, K: float) -> void:
+	h.pages.shine(p, Vector2(430, 260) * (1 + 0.03 * sin(h.t * 9)), Color(1, 0.55, 0.2, 0.34)); piece("grassland", 102, p, K, Color(1.2, 0.9, 0.7))
+	for i in 5: # flames
+		var x := (i - 2) * 6.0; var f := (30 - absf(i - 2) * 7) * (1 + 0.22 * sin(h.t * (8 + i) + i * 2)); var w := 7.0; var s := 4 * sin(h.t * 5 + i)
+		h.draw_colored_polygon([p + Vector2(x - w, -8), p + Vector2(x + s, -8 - f), p + Vector2(x + w, -8), p + Vector2(x, -2)], Color(1, 0.45 + 0.1 * (i % 3), 0.12, 0.85))
+	for i in 3: h.draw_colored_polygon([p + Vector2(i * 6 - 10, -8), p + Vector2(i * 6 - 6 + 2 * sin(h.t * 7 + i), -22 - 4 * sin(h.t * 9 + i * 2)), p + Vector2(i * 6 - 2, -8)], Color(1, 0.9, 0.55, 0.9))
+	for i in 6: var u := fposmod(h.t * 0.35 + i / 6.0, 1); h.draw_circle(p + Vector2(10 * sin(i * 2.4 + h.t * 1.3 + u * 4), -20 - 95 * u), 2.2 * (1 - u), Color(1, 0.7, 0.3, 1 - u))
+
+func thing(i: int, o: Vector2, K: float) -> void:
+	var Y: Array = YARD[i]; var n: int = Core.camp[i]; var p: Vector2 = o + Y[0] * K; var age := h.t - built_t if built == i else 9.0; var c := lit(Y[0]); var room := Rect2(p + Y[1].position * K, Y[1].size * K); var on: bool = n < Core.CAMP[i][2] and Core.gold >= Core.camp_cost(i)
+	if sel == i: h.pages.shine(Vector2(room.get_center().x, p.y), Vector2(room.size.x * 1.7, 120), Color(1, 0.85, 0.5, 0.5))
+	if age < 0.8: h.pages.shine(room.get_center(), room.size * 2.2, Color(1, 0.7, 0.3, 0.8 - age))
+	for v in Y[2]:
+		if v[5] > maxi(n, 1): continue
+		var up := 60 * pow(maxf(0, 1 - age / 0.28), 2) if v[5] == n else 0.0 # the new piece comes down from above
+		piece(v[0], v[1], p + Vector2(v[2], v[3]) * K - Vector2(0, up), v[4] * K, c if n else Color(0.6, 0.78, 1.2, 0.38))
+	if i == 4 and n: h.pages.shine(p + Vector2(50, -74) * K, Vector2(60, 50) * (0.8 + 0.2 * n), Color(1, 0.7, 0.3, 0.5 + 0.1 * sin(h.t * 6)))
+	if i == 0 and n >= 4: h.pages.shine(p + Vector2(26, 14) * K, Vector2(70, 60), Color(1, 0.4, 0.15, 0.7))
+	if on: var m := Vector2(room.get_center().x, maxf(room.position.y + 4, o.y - 138) + 4 * sin(h.t * 3 + i)); h.draw_circle(m, 15, Color(0, 0, 0, 0.55), true, -1, true); h.draw_texture_rect(Db.icon(88), Rect2(m - Vector2(12, 12), Vector2(24, 24)), false)
+	h.area(room, func(): sel = i; Snd.play("inventory_cloth", -6))
+
+func plan(b: Rect2) -> void: # what the chosen thing does, and what the next level costs
+	var i := sel; var P: Array = Core.CAMP[i]; var n: int = Core.camp[i]; var full: bool = n >= P[2]; var c := 0.0 if full else Core.camp_cost(i); var m := b.position + Vector2(66, 64); h.box(b, 0.6)
+	h.pages.medal(m, 40, null, true, Hud.GOLD if full else (Color("c98a4a") if n else Pages.RIM[0])); h.draw_texture_rect(Db.icon(PLACE[i]), Rect2(m - Vector2(24, 24), Vector2(48, 48)), false, Color.WHITE if n else Color(0.6, 0.58, 0.64)); h.pages.pips(m, 40, n, P[2])
+	h.label(b.position + Vector2(128, 40), P[0], 27, Color("fff0d0"), Db.font_title, 0, 340); h.label(Vector2(b.end.x - 20, b.position.y + 39), Db.t("Stufe %d von %d") % [n, P[2]] if n else "Noch nicht gebaut", 20, Hud.DIM, Db.font_text, 2)
+	h.label(b.position + Vector2(128, 74), Db.t(P[1]) % Core.camp_v(i, maxi(n, 1)), 22, Hud.GOOD if n else Hud.INK, Db.font_text, 0, b.size.x - 148)
+	if n and not full: h.label(b.position + Vector2(128, 104), Db.t("Dann: %s") % (Db.t(P[1]) % Core.camp_v(i, n + 1)), 20, Hud.INK, Db.font_text, 0, b.size.x - 148)
+	elif full: h.label(b.position + Vector2(128, 104), "Fertig gebaut", 20, Hud.GOLD)
+	else: h.label(b.position + Vector2(128, 104), "Bleibt für immer, auch nach dem Aschetor.", 20, Hud.DIM, Db.font_text, 0, b.size.x - 148)
+	if full: return
+	var q := Rect2(b.position.x + 128, b.end.y - 86, b.size.x - 148, 72); h.mark("build", q)
+	h.button(q, "Bauen" if n == 0 else "Erweitern", Core.gold >= c, func():
+		if Core.build(i): built = i; built_t = h.t; Snd.play("inventory_metal"); Snd.play("schlag", -6); h.cheer(Color("ffb45a"), 44)
+		else: h.note("Dafür fehlt Gold."), Db.t("%s Gold") % Core.short(c))

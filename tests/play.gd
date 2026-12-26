@@ -16,7 +16,7 @@ func _ready() -> void:
 	if A.state != "new" and not "title" in A.show and A.monkey != "1": game.enter()
 func prepare(st: int) -> void:
 	Core.record = st; Core.best = st; Core.stage = st; Core.heard = {1: true, 11: true, 21: true, 31: true, 41: true, 51: true, 61: true, 71: true}; Core.goals = Core.GOALS.filter(func(g): return g[0] < st - 5).size()
-	for k in ["fight", "level", "goal", "claim", "edda", "tactic", "order", "talent", "forge", "focus", "trips", "gate", "hall", "open", "master", "trader", "camp"]: Core.seen[k] = 1
+	for k in ["fight", "level", "goal", "claim", "edda", "tactic", "order", "talent", "forge", "focus", "trips", "gate", "hall", "open", "master", "trader", "camp", "build"]: Core.seen[k] = 1
 	Core.party = Array(A.party.split(",")).map(func(x): return int(x)) if A.has("party") else [0, 1, 2, 4] if st > 21 else [0, 1, 2]
 	for h in 6: Core.lvl[h] = maxi(1, int(st * 0.95) + 2); Core.spend(h)
 	for i in 60: Core.take(Core.make(2.5))
@@ -165,7 +165,9 @@ func _process(dt: float) -> void:
 				"away": H.tab = "trips"; Core.trips = []; for q in H.free_heroes().slice(0, 2): Core.trips.append({h = q, k = q % 3, start = Time.get_unix_time_from_system() - 900})
 				"home", "homes": Core.trips = [{h = 3 if w == "home" else 1, k = 2, start = 0.0}]; H.tab = "trips"; game.home(Core.trips[0]); H.road_book.back_t -= 2.4
 				"trader", "good1", "good3": H.tab = "loot"; H.mart = 1; Core.shop_open(); if w != "trader": H.over = {k = "good", i = int(w[4]) - 1}
-				"camp": H.tab = "loot"; H.mart = 2; Core.camp = [1, 2, 0, 5, 0, 1] if A.state == "late" else Core.camp
+				"camp": H.tab = "loot"; H.mart = 2; Core.gold += 1e5; Core.camp = [1, 2, 0, 5, 0, 1] if A.state == "late" else Core.camp
+				"camps": H.tab = "loot"; H.mart = 2; Core.gold = 5e3; Core.party = [0, 1]; Core.trips = []; Core.camp = range(6).map(func(i): return Core.CAMP[i][2]); H.camp.sel = 0
+				"raise": H.tab = "loot"; H.mart = 2; Core.gold = 1e9; Core.party = [0, 1]; H.camp.sel = Core.done("camp") % 6; if Core.camp[H.camp.sel] < 4: Core.build(H.camp.sel); H.camp.built = H.camp.sel; H.camp.built_t = H.t
 				"story": game.tell(Core.STORY[41])
 				"back": H.over = {k = "back", lines = game.welcome(7200).lines}
 				_: H.tab = w; H.sel = 1 if n else 0
