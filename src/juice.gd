@@ -4,6 +4,7 @@ extends Control
 
 const COIN := 88
 const SHARD := 71
+static var flow := 1.0 # the menus do not slow down with the world
 var bits: Array = [] # [place, speed, age, life, colour, size]
 var rings: Array = [] # [place, age, colour, size]
 var fly: Array = [] # [from, bend, to, age, life, icon]
@@ -28,6 +29,7 @@ func send(from: Vector2, to: Vector2, icon: int, n := 1) -> void:
 	for i in n: if fly.size() < 36: fly.append([from + Vector2(randf_range(-14, 14), randf_range(-14, 14)), Vector2(randf_range(-130, 130), randf_range(20, 130)), to, -0.05 * i, randf_range(0.6, 0.85), icon])
 
 func _process(dt: float) -> void:
+	dt /= flow
 	pulse = maxf(0, pulse - dt * 5); pulse_s = maxf(0, pulse_s - dt * 5)
 	for b in bits: b[2] += dt; b[0] += b[1] * dt; b[1].y += 520 * dt; b[1] *= 1 - 1.6 * dt
 	for r in rings: r[1] += dt

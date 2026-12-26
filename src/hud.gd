@@ -14,6 +14,7 @@ const GOOD := Color("9dff8a")
 const WHO := {marta = "Marta, Älteste der Wacht", hedda = "Hedda, Schmiedin", anselm = "Anselm, Siechenmönch", roderik = "Roderik, alter Hauptmann", ysra = "Ysra, Hüterin der Asche"}
 var game: Node
 var tab := "group"
+var pain := 0.0 # somebody was hit hard: red from the edges
 var sel := 0
 var page := 0 # of the party tab: gear, tactics, talents
 var more := 0
@@ -91,7 +92,7 @@ func area(r: Rect2, c: Callable, repeat := false) -> void:
 	hot.append([r, c, repeat])
 
 func _process(dt: float) -> void:
-	t += dt; ban[3] += dt; if bans and ban[3] >= 2.2: ban = bans.pop_front()
+	dt /= game.flow; pain = maxf(0, pain - dt * 1.7); t += dt; ban[3] += dt; if bans and ban[3] >= 2.2: ban = bans.pop_front()
 	flash = maxf(0, flash - dt * 0.7)
 	for n in notes: n[2] -= dt
 	notes = notes.filter(func(n): return n[2] > 0)
@@ -112,7 +113,7 @@ func _process(dt: float) -> void:
 	if finds and over.is_empty() and not busy() and ban[3] > 2.4 and rise == 1:
 		var great: bool = finds[0].r == 4; var was := find_t; find_t += dt; var c: Color = Core.RARITY[finds[0].r][1]; var at := find_spot()
 		if was == 0: Snd.play("fund" if great else "fund_klein", 1 if great else -5); if great: Snd.duck(2.2)
-		if great and was < WAKE and find_t >= WAKE: juice.burst(at, c, 60, 480); juice.rain(c, 40); game.stage.shake = 9; game.buzz(80); flash = 0.22
+		if great and was < WAKE and find_t >= WAKE: juice.burst(at, c, 60, 480); juice.rain(c, 40); game.stage.thump(3, Vector2(0, 1)); flash = 0.22
 		if find_t > (4.6 if great else 2.4): finds.pop_front(); find_t = 0
 	feats_were = n; odd = not odd # every other picture is enough while nothing moves
 	if odd or hot.is_empty() or finds or tap_t > -0.1 or page_t < 0.35 or over_t < 0.35 or tab_t < 0.4 or flash > 0 or rise < 1 or held_t >= 0: queue_redraw()
@@ -193,6 +194,7 @@ func face(r: Rect2, h: int, bright := true) -> void:
 	draw_rect(r, Color("2b2320")); draw_texture_rect_region(Ui.t("por_" + FACE[h]), r, Rect2(CROP[h], Vector2(220, 220 * r.size.y / r.size.x)), Color.WHITE if bright else Color(0.36, 0.34, 0.36))
 
 func button(r: Rect2, tx: String, on: bool, c: Callable, sub := "", repeat := false) -> void:
+	if on and not repeat and not tx in QUIET: var then := c; c = func(): game.buzz(12); then.call()
 	var n := ("btn" if tx in QUIET else "main") if on else "off"; dip(r); plate(r, n); firm = n == "main"; var y := r.get_center().y
 	label(Vector2(r.get_center().x, y + (8 if sub == "" else -1)), tx, 24, Color("fff8e8") if on else DIM, Db.font_title, 1, r.size.x - 20)
 	if sub: label(Vector2(r.get_center().x, y + 24), sub, 19, Color("fff0c0") if firm else (Color("ffe08a") if on else Color("a08a80")), Db.font_text, 1, r.size.x - 20)
@@ -220,6 +222,9 @@ func item_tile(r: Rect2, it, empty := "") -> void:
 func _draw() -> void:
 	drawn = true; hot = []; spots = {}; guide.current()
 	draw_rect(Rect2(Vector2.ZERO, Vector2(size.x, y0)), Color(0, 0, 0, game.stage.fade)); draw_texture_rect(Ui.t("vignette"), Rect2(0, 0, size.x, y0 + 30), false)
+	if pain > 0 and Core.opts.shake:
+		var red := Color(0.85, 0.06, 0.02, 0.5 * pain); var no := Color(red, 0)
+		for s in [[0.0, 90.0], [size.x, size.x - 90]]: draw_polygon([Vector2(s[0], 0), Vector2(s[1], 0), Vector2(s[1], y0), Vector2(s[0], y0)], [red, no, no, red])
 	if rise > 0:
 		if rise > 0.6:
 			draw_top(); guide.strip()

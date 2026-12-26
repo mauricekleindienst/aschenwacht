@@ -31,12 +31,22 @@ var flames: Array = []
 var last_biome := -1
 var fade := 0.0
 var shake := 0.0
+var wob := 0.0
 var center := Vector2(360, 330)
 var zoom := 1.75
 var tm := 0.0
 var extra_still: Array = [] # somebody who stands there and breathes
 var react_t := 0.0
 var mark_node := Node2D.new()
+var real := 0.016 # seconds since the last picture, however slow the world goes
+var drag := 0.0 # slow motion after a great kill
+var rest := 0.0 # light blows stop the picture only now and then
+var cam := Vector2.ZERO # the camera gives way to a blow and swings back
+var cam_v := Vector2.ZERO
+var near := 0.0 # and comes closer
+var near_v := 0.0
+var buzz: Callable
+var buzzed := 0.0
 var hold := 0.0 # the picture stops for a moment when a blow lands hard
 var juice: Juice # sparks above the menus
 var force := -1 # region of a picture in the prologue
@@ -104,12 +114,12 @@ func place_foes(from := 0) -> void:
 		if d.elite != "" and not d.boss: a.scale = Vector2(1.28, 1.28); a.add_child(crest(d))
 		if d.boss: # comes down from above
 			a.scale = Vector2.ONE * float(d.get("size", B.get("bs", 1.35))); a.lift = 260; a.hang = 0.3
-			a.landed = func(): shake = 18; hold = 0.06; Snd.play("quake"); spark("ring", a.position, 0.7, Color("ffcf9a"), 4.5); spark("smoke", a.position, 0.9, Color("c8b8a0"), 2.6); spray(a.position, Color("d8c0a0"), 18, 2.0)
+			a.landed = func(): thump(3, Vector2(0, 1)); Snd.play("quake"); spark("ring", a.position, 0.7, Color("ffcf9a"), 4.5); spark("smoke", a.position, 0.9, Color("c8b8a0"), 2.6); spray(a.position, Color("d8c0a0"), 18, 2.0)
 		if d.has("tint"): # a lord: the hall goes dark, then he falls into it
 			var c: Color = [Color("d8b878"), Color("ff6a28"), Color("5ab8ff"), Color("b060ff")][maxi(0, Core.trek.get("lord", 0))]; a.lift = 520; a.hang = 0.8; darken(Color(0.25, 0.22, 0.3), 2.6); worn(a, "rays", 3.5, c, 2.6)
 			for i in (2 if Core.opts.eco else 5): var at := a.pos + Vector2.from_angle(i * TAU / 5) * 2.2; later(0.15 + i * 0.16, func(): var p := ActorSprite.iso(at); spark("beam", p, 0.8, c, 1.5); spark("scorch", p, 3.0, Color(c, 0.6), 0.8); Snd.play("burn", -9))
 			a.landed = func():
-				shake = 30; hold = 0.14; Snd.play("quake", 2); Snd.play("zorn"); Snd.duck(1.2); spark("scorch", a.position, 5.0, Color(c, 0.75), 2.4); spray(a.position, c, 30, 2.8)
+				thump(3, Vector2(0, 1.4)); shake = 24; hold = 0.2; Snd.play("quake", 2); Snd.play("zorn"); Snd.duck(1.2); spark("scorch", a.position, 5.0, Color(c, 0.75), 2.4); spray(a.position, c, 30, 2.8)
 				for i in 4: later(i * 0.1, func(): if is_instance_valid(a): spark("ring", a.position, 0.8, c, 3.0 + i * 1.7))
 				var glow := flame(Vector2.ZERO, 1.7 / a.scale.y, c); glow.show_behind_parent = true; glow.modulate.a = 0.5; a.add_child(glow)
 		a.play("spawn" if from > 0 and a.ref.has("spawn") else "stance"); a.t = randf() * 0.3; a.animate(0); ents.add_child(a); foes.append(a)
@@ -143,6 +153,20 @@ func clear_foes() -> void:
 	hush_omen()
 	for a in foes: if is_instance_valid(a) and not a.has_meta("dead"): spark("motes", a.position, 0.6, Color("c69bff"), 1.6); a.queue_free()
 	foes = []
+
+## Weight. 1 = a good blow, 2 = a heavy one, 3 = the ground shakes. `to` is where it pushes, on the screen.
+func thump(w: int, to := Vector2(0.9, -0.45)) -> void:
+	if w == 1 and rest > 0: return
+	rest = 0.45 if w == 1 else 0.6; shake = maxf(shake, [0, 3, 8, 17][w]); hold = maxf(hold, [0.0, 0.045, 0.085, 0.15][w])
+	cam_v += to * [0, 130, 300, 560][w]; near_v += [0.0, 0.12, 0.42, 0.9][w]
+	if w > 1: Snd.play("wucht" if w == 3 else "schlag", 2 if w == 3 else -3)
+	if w > 1 and buzz.is_valid() and buzzed <= 0: buzz.call(35 if w == 2 else 90); buzzed = 0.5
+
+## How fast the world may go: it stands still in a blow and is slow after a great kill.
+func tempo(dt: float) -> float:
+	rest -= dt; buzzed -= dt; drag = maxf(0, drag - dt)
+	if hold > 0: hold -= dt; return 0.04
+	return lerpf(1.0, 0.28, clampf(drag * 2.2, 0, 1))
 
 ## A blow shows when the weapon arrives, and what follows waits for it.
 const LAG := 0.2
@@ -195,24 +219,31 @@ func show_now(e: Dictionary) -> void:
 		"hit":
 			var a := foe_at(e.i)
 			if a == null: return
-			a.flash = 0.08; if e.v > 0: a.knock(Vector2(0.9, -0.45), (0.35 if a.get_meta("foe").boss else 1.0) * (1.7 if e.crit else 0.8))
+			var part := clampf(e.v / a.get_meta("foe").max * (4.0 if a.get_meta("foe").boss else 1.0), 0, 1) # how much of him it took
+			a.flash = 0.08; if e.v > 0: a.knock(Vector2(0.9, -0.45), (0.35 if a.get_meta("foe").boss else 1.0) * ((1.7 if e.crit else 0.8) + part))
 			if e.v > 0: hit_fx(a, e)
-			if e.v > 0 and top.get_child_count() < 34: number(a.position + Vector2(randf_range(-18, 18), -56 * a.scale.y), Core.short(e.v), Color("ffd84a") if e.crit else Core.EL[e.el], e.crit)
+			if e.v > 0 and top.get_child_count() < 34: number(a.position + Vector2(randf_range(-18, 18), -56 * a.scale.y), Core.short(e.v), Color("ffd84a") if e.crit else Core.EL[e.el], e.crit, 0.9 + 0.55 * part)
+			if e.v > 0 and (e.crit or part > 0.3): thump(2 if part > 0.45 and (e.crit or a.get_meta("foe").elite != "" or a.get_meta("foe").boss) else 1)
 			if e.dead:
 				if a.get_meta("foe").boss: hush_omen()
 				a.set_meta("dead", true); a.set_meta("slide", Vector2(0.3, -2.6) * (1.6 if e.crit else 0.8) * (0.3 if a.get_meta("foe").boss else 1.0)); a.hop(230.0 if e.crit else 140.0)
 				a.tint = Color.WHITE; for n in a.get_children(): if n is Node2D: n.hide()
-				a.play("critdie" if e.crit and a.ref.has("critdie") else "die", 1.2, true); voice(a, "die"); spark("smoke", a.position - Vector2(0, 8), 1.1, Color("d8c8b8"), a.scale.x); spoils(a)
+				a.play("critdie" if e.crit and a.ref.has("critdie") else "die", 1.2, true); voice(a, "die"); spoils(a); var big: bool = a.get_meta("foe").boss
+				a.landed = func(): spark("smoke", a.position, 0.9, Color("d8c8b8"), a.scale.x * (2.2 if big else 1.0)); Snd.play("schlag", 0 if big else -13); if big: thump(3, Vector2(0, 1))
 			elif a.anim == "stance" and a.ref.has("hit") and not a.get_meta("foe").boss: a.play("hit", 1.4, true)
 		"react":
 			var a := foe_at(e.i)
 			if a:
-				spark("ring", a.position, 0.45, Core.EL[e.el], 3.0); spark("flare", a.position - Vector2(0, 22), 0.35, Core.EL[e.el], 2.0); spray(a.position - Vector2(0, 22), Core.EL[e.el], 14, 1.5); shake = maxf(shake, 5); hold = maxf(hold, 0.05)
+				spark("ring", a.position, 0.45, Core.EL[e.el], 3.0); spark("flare", a.position - Vector2(0, 22), 0.35, Core.EL[e.el], 2.0); spray(a.position - Vector2(0, 22), Core.EL[e.el], 14, 1.5); thump(1)
 				if tm - react_t > 0.5: react_t = tm; number(a.position - Vector2(0, 84), e.n, Color("fff0c0"), true)
-		"hurt": if heroes.has(e.h): heroes[e.h].flash = 0.07; heroes[e.h].knock(Vector2(-0.9, 0.45), 0.6); if randf() < 0.5: number(heroes[e.h].position - Vector2(randf_range(-10, 10), 58), Core.short(e.v), Color("ff7a6a"), false)
+		"hurt":
+			if not heroes.has(e.h): return
+			var part := clampf(e.v / life_of(e.h), 0, 1); var a: ActorSprite = heroes[e.h]; a.flash = 0.07; a.knock(Vector2(-0.9, 0.45), 0.6 + 2 * part)
+			if part > 0.16: thump(2 if part > 0.32 else 1, Vector2(-0.9, 0.45)); juice.get_parent().pain = maxf(juice.get_parent().pain, minf(1, part * 2.4))
+			if part > 0.16 or randf() < 0.5: number(a.position - Vector2(randf_range(-10, 10), 58), Core.short(e.v), Color("ff7a6a"), part > 0.32, 0.9 + part)
 		"heal": if heroes.has(e.h): number(heroes[e.h].position - Vector2(0, 62), "+" + Core.short(e.v), Color("8affa0"), false); spark("motes", heroes[e.h].position - Vector2(0, 10), 0.6, Color("8affa0"), 0.9)
 		"rise": if heroes.has(e.h): heroes[e.h].play("stance"); spark("ring", heroes[e.h].position, 0.6, Color("ffe27a"), 2.0); Snd.play("heal")
-		"fall": if heroes.has(e.h): heroes[e.h].play("die", 1.0, true); Snd.play("male_die" if e.h in [0, 2] else "male_hit", -3)
+		"fall": if heroes.has(e.h): heroes[e.h].play("die", 1.0, true); heroes[e.h].hop(110); thump(2, Vector2(-0.5, 0.8)); juice.get_parent().pain = 1.0; Snd.play("male_die" if e.h in [0, 2] else "male_hit", -3)
 		"froz": if heroes.has(e.h): spark("ring", heroes[e.h].position, 0.6, Color("7fd4ff"), 1.4); Snd.play("freeze")
 		"windup": omen()
 		"alone": # the last of his helpers is gone
@@ -221,7 +252,7 @@ func show_now(e: Dictionary) -> void:
 		"wrath": # below half his life he changes
 			hush_omen(); var a := foe_at(0); var c := OMEN[Core.wrath_no()]
 			if a:
-				a.play("cast" if a.ref.has("cast") else "swing", 0.7, true); a.sq_v -= 9.0; a.hop(200); shake = 16; hold = maxf(hold, 0.12); darken(c.lerp(Color(0.5, 0.5, 0.6), 0.6), 1.6); Snd.play("zorn"); Snd.duck(1.4)
+				a.play("cast" if a.ref.has("cast") else "swing", 0.7, true); a.sq_v -= 9.0; a.hop(200); thump(3, Vector2(0, -1)); darken(c.lerp(Color(0.5, 0.5, 0.6), 0.6), 1.6); Snd.play("zorn"); Snd.duck(1.4)
 				for i in 3: var r := 2.4 + i * 1.5; later(i * 0.11, func(): if is_instance_valid(a): spark("ring", a.position, 0.7, c, r))
 				spark("scorch", a.position, 2.6, c, 2.4); spray(a.position - Vector2(0, 40), c, 26, 2.4); worn(a, "rays", 1.6, c, 2.2)
 				var f := flame(Vector2.ZERO, 2.0 / a.scale.y, c); f.show_behind_parent = true; f.modulate.a = 0.55; a.add_child(f) # it stays on him until the end
@@ -229,7 +260,7 @@ func show_now(e: Dictionary) -> void:
 			hush_omen(); var a := foe_at(0)
 			if a:
 				number(a.position - Vector2(0, 60), "Unterbrochen!", Color("9fe4ff"), true); spark("ring", a.position, 0.5, Color("7fd4ff"), 3.0); spray(a.position - Vector2(0, 40), Color("bfeaff"), 18, 2.0); spray(a.position - Vector2(0, 40), OMEN[Core.biome()], 10, 1.4)
-				a.knock(Vector2(0.9, -0.45), 1.8); shake = maxf(shake, 7); hold = maxf(hold, 0.07); Snd.play("timestop", -4)
+				a.knock(Vector2(0.9, -0.45), 1.8); thump(2); Snd.play("timestop", -4)
 		"move": unleash(e)
 		"guard": if heroes.has(e.h): spark("ring", heroes[e.h].position, 0.9, Color("ffe2b0"), 1.8); Snd.play("shield")
 		"rank": if heroes.has(e.h): number(heroes[e.h].position - Vector2(0, 92), Db.t("%s Rang %d") % [Db.t(Core.SKILLS[e.h][e.j][0]), Core.skill_rank(e.h, e.j)], Color("9fe4ff"), true)
@@ -245,7 +276,6 @@ func hit_fx(a: ActorSprite, e: Dictionary) -> void:
 	var c: Color = Core.EL[e.el]; var at := a.position - Vector2(randf_range(-6, 6), 22 * a.scale.y)
 	spark("flare", at, 0.2 if not e.crit else 0.3, c, 0.7 if not e.crit else 1.6)
 	if not Core.opts.eco: spray(at, c, 12 if e.crit else 5, 1.4 if e.crit else 0.9)
-	if e.crit: shake = maxf(shake, 3); hold = maxf(hold, 0.04)
 	if not a.get_meta("foe").boss and not e.dead and a.get_meta("step_t", 0.0) <= 0: a.set_meta("step", Vector2(0.05, -0.3) * (1.6 if e.crit else 1.0)); a.set_meta("step_t", 0.22)
 
 func spray(at: Vector2, c: Color, n: int, r: float) -> void:
@@ -264,9 +294,9 @@ func spoils(a: ActorSprite) -> void:
 	if juice == null: return
 	var boss: bool = a.get_meta("foe").boss; var p := seen(a.position - Vector2(0, 16)); var y: float = juice.get_parent().inset.y
 	juice.send(p, Vector2(31, y + 33), Juice.COIN, 14 if boss or a.get_meta("foe").flee > 0 else (6 if a.get_meta("foe").elite != "" else 2))
-	if a.get_meta("foe").flee > 0 or a.get_meta("foe").elite != "": juice.burst(p, Color("ffd24a"), 26, 360); spark("ring", a.position, 0.6, Color("ffd24a"), 2.6); hold = maxf(hold, 0.12)
+	if a.get_meta("foe").flee > 0 or a.get_meta("foe").elite != "": juice.burst(p, Color("ffd24a"), 26, 360); spark("ring", a.position, 0.6, Color("ffd24a"), 2.6); thump(2)
 	if boss:
-		juice.send(p, Vector2(30, y + 70), Juice.SHARD, 6); juice.burst(p, Color("ffb45a"), 50, 520); juice.rain(Color("ffc860"), 70); hold = 0.45; shake = 16
+		juice.send(p, Vector2(30, y + 70), Juice.SHARD, 6); juice.burst(p, Color("ffb45a"), 50, 520); juice.rain(Color("ffc860"), 70); thump(3); hold = 0.24; drag = 1.1
 		spark("ring", a.position, 0.9, Color("ffe2a0"), 5.0); pillar(a.position, Color("ffb45a"))
 
 ## Real flames: a few soft lights that rise and cool.
@@ -335,7 +365,7 @@ func burst(e: Dictionary, a: ActorSprite, K: Array, c: Color, el: String) -> voi
 	match "%d%d" % [e.h, e.j]:
 		"00": # Spalter: one wide cut and a crack in the ground
 			if t:
-				fx("cleave", t.position, 1.2); fx("quake", t.position, 0.9); spark("scorch", t.position, 1.3, Color("ffb87a"), 1.5); shake = maxf(shake, 6)
+				thump(2, Vector2(0.9, 0.3)); fx("cleave", t.position, 1.2); fx("quake", t.position, 0.9); spark("scorch", t.position, 1.3, Color("ffb87a"), 1.5); shake = maxf(shake, 6)
 				var s := Spark.make("slash", t.position - Vector2(0, 20), 0.32, Color("ffd9a0")); s.pts = [Vector2(-0.4, 1)]; s.r = 2.0; top.add_child(s)
 			Snd.play("quake", -8)
 		"01": worn(a, "dome", 1.8, Color("ffe2b0"), 1.0); spark("ring", a.position, 0.8, Color("ffe2b0"), 1.8); Snd.play("shield")
@@ -394,8 +424,8 @@ func heirloom(h: int, t: ActorSprite) -> void:
 	if t == null or not heroes.has(h): return
 	var a: ActorSprite = heroes[h]; var c: Color = Core.EL[Core.HEROES[h].el]; var p := t.position; var gold := Color("ffb04a"); worn(a, "rays", 0.8, gold, 1.0)
 	match h:
-		0: later(0.32, func(): shake = maxf(shake, 13); Snd.play("quake", -2); for i in 3: spark("ring", p, 0.5 + i * 0.14, Color("ffc890"), 2.4 + i * 1.6); fx("quake", p, 1.7); spark("scorch", p, 2.0, Color("ff9a50"), 2.6))
-		1: darken(Color(1.0, 0.5, 0.3), 1.2); comet(p, 0.3, 2.1, Color("ff8a38")); later(0.36, func(): shake = maxf(shake, 14); hold = maxf(hold, 0.07); Snd.play("fireball"); Snd.play("quake", -3); spray(p, gold, 24, 2.2))
+		0: later(0.32, func(): thump(3, Vector2(0, 1)); Snd.play("quake", -2); for i in 3: spark("ring", p, 0.5 + i * 0.14, Color("ffc890"), 2.4 + i * 1.6); fx("quake", p, 1.7); spark("scorch", p, 2.0, Color("ff9a50"), 2.6))
+		1: darken(Color(1.0, 0.5, 0.3), 1.2); comet(p, 0.3, 2.1, Color("ff8a38")); later(0.36, func(): thump(3, Vector2(0.4, 1)); Snd.play("fireball"); Snd.play("quake", -3); spray(p, gold, 24, 2.2))
 		2: spark("beam", p, 0.7, Color("ffe9a0"), 1.6); spark("ring", p, 0.5, Color("ffe9a0"), 2.0); spray(p - Vector2(0, 20), Color("ffe9a0"), 14, 1.5)
 		3:
 			var from := a.position - Vector2(0, 30)
@@ -444,11 +474,11 @@ func omen() -> void:
 
 func unleash(e: Dictionary) -> void:
 	hush_omen(); var a := foe_at(0); var c := OMEN[e.b]; var us := ActorSprite.iso(Vector2(3.0, 0.2 - goal)); var few: bool = Core.opts.eco or tight
-	shake = 14; Snd.play({slam = "quake", breath = "burn", adds = "warcry", freeze = "freeze", drain = "timestop", bury = "quake"}[e.m])
+	thump(3, Vector2(-0.9, 0.45)); Snd.play({slam = "quake", breath = "burn", adds = "warcry", freeze = "freeze", drain = "timestop", bury = "quake"}[e.m])
 	if a: a.play("swing", 1.0, true); a.knock(Vector2(-0.9, 0.45), 1.6)
 	match e.m:
 		"slam": # the ground breaks open
-			hold = maxf(hold, 0.06); fx("quake", us, 1.6); spark("scorch", us, 2.2, c, 2.8); spark("ring", us, 0.5, c, 3.4); later(0.1, func(): spark("ring", us, 0.6, Color("ffe2b0"), 4.4))
+			fx("quake", us, 1.6); spark("scorch", us, 2.2, c, 2.8); spark("ring", us, 0.5, c, 3.4); later(0.1, func(): spark("ring", us, 0.6, Color("ffe2b0"), 4.4))
 			for i in (3 if few else 7): var at := us + ActorSprite.iso(Vector2.from_angle(i * TAU / 7) * 1.7); later(i * 0.02, func(): spark("smoke", at, 0.9, Color("c8b8a0"), 1.5); spray(at, c, 4, 1.2))
 		"breath": # fire or acid sweeps over the party
 			var fire: bool = e.b == 3
@@ -510,17 +540,21 @@ func spark(m: String, at: Vector2, life: float, c: Color, r := 1.0) -> void:
 	var s := Spark.make(m, at, life, c); s.r = r; (ground if m in ["ring", "scorch", "frost"] else top).add_child(s)
 
 var texts: Array = [] # words and numbers in the air: node, half size
-func number(at: Vector2, tx: String, c: Color, big: bool) -> void:
+func life_of(h: int) -> float:
+	for m in Core.team: if m.h == h: return m.max
+	return 1.0
+
+func number(at: Vector2, tx: String, c: Color, big: bool, sz := 1.0) -> void:
 	if not Core.opts.numbers and tx[0] in "+0123456789": return
-	var half := Db.font_text.get_string_size(Db.t(tx), HORIZONTAL_ALIGNMENT_LEFT, -1, 26 if big else 18).x * 0.31 * 1.8 * zoom + 6; var x := seen(at).x # stays within the picture
+	var half := Db.font_text.get_string_size(Db.t(tx), HORIZONTAL_ALIGNMENT_LEFT, -1, 26 if big else 18).x * 0.31 * 1.8 * sz * zoom + 6; var x := seen(at).x # stays within the picture
 	at.x += (clampf(x, half, maxf(half, center.x * 2 - half)) - x) / zoom
-	var me := Vector2((half - 6) / 1.8 / zoom + 2, 9 if big else 6); texts = texts.filter(func(q): return is_instance_valid(q[0]) and q[0].age < 0.62) # a free place above what is still to be read
+	var me := Vector2((half - 6) / 1.8 / zoom + 2, (9 if big else 6) * sz); texts = texts.filter(func(q): return is_instance_valid(q[0]) and q[0].age < 0.62) # a free place above what is still to be read
 	for i in 7:
 		var hit := texts.filter(func(q): return absf(q[0].position.x - at.x) < q[1].x + me.x and absf(q[0].position.y - at.y) < q[1].y + me.y)
 		if hit.is_empty(): break
 		if i == 6: return
 		at.y = hit[0][0].position.y - hit[0][1].y - me.y - 1
-	var s := Spark.make("text", at, 0.8, c); s.text = tx if tx[0] in "+0123456789" else Db.t(tx); s.big = big; s.wide = half; top.add_child(s); texts.append([s, me])
+	var s := Spark.make("text", at, 0.8, c); s.text = tx if tx[0] in "+0123456789" else Db.t(tx); s.big = big; s.size = sz; s.wide = half; top.add_child(s); texts.append([s, me])
 
 const FIND := Vector2(4.9, -2.6) # where it stands, beside the way
 const THING := {truhe = 288, schrein = 197, grab = 129, feuer = 151}
@@ -681,10 +715,9 @@ func weather() -> void:
 var tight := false # the device does not keep up: fewer extras, until the next start
 var slow := 0.0
 func _process(dt: float) -> void:
-	if not tight and not Core.opts.eco: slow = maxf(0, slow + (dt if dt > 0.027 and dt < 0.2 else -dt * 2)); tight = slow > 6
+	if not tight and not Core.opts.eco: slow = maxf(0, slow + (real if real > 0.027 and real < 0.2 else -real * 2)); tight = slow > 6
 	if tight and ActorSprite.soft: ActorSprite.soft = false
 	tm += dt
-	if hold > 0: hold -= dt; dt *= 0.12
 	if scene >= 0: play_act(dt)
 	if mark_node.get_parent() == null: mark_node.draw.connect(draw_mark); mark_node.material = Spark.make("text", Vector2.ZERO, 1, Color.WHITE).material; ground.add_child(mark_node); mark_node.z_index = 1
 	mark_node.queue_redraw()
@@ -692,7 +725,8 @@ func _process(dt: float) -> void:
 		mood_t -= dt; var k := clampf(mood_t * 3, 0, 1); amb.color = B.amb * Color.WHITE.lerp(mood, k); amb.color.a = 1
 	while late and late[0][0] <= tm: show_now(late.pop_front()[1])
 	if air: air.position = (Vector2(360, 280) - position) / zoom
-	fade = maxf(0, fade - dt * 1.6); shake = maxf(0, shake - dt * 30)
+	fade = maxf(0, fade - dt * 1.6); shake = maxf(0, shake - real * (12 + shake * 3.2)); wob += real
+	for i in 3: var h := minf(real, 0.05) / 3; cam_v += (-cam * 260 - cam_v * 17) * h; cam += cam_v * h; near_v += (-near * 200 - near_v * 16) * h; near += near_v * h
 	var run := goal - way > 0.02
 	way = move_toward(way, goal, dt * maxf(4.0, (goal - way) * 2.0))
 	var y0 := int(floor(-way))
@@ -734,8 +768,8 @@ func _process(dt: float) -> void:
 			if a.pos.y > -way + 6: a.queue_free()
 	for a in extra_still: if is_instance_valid(a): a.animate(dt)
 	for a in extra.duplicate(): a.animate(dt); if a.progress() >= 1: extra.erase(a); a.queue_free()
-	scale = Vector2(zoom, zoom)
-	position = center - ActorSprite.iso(Vector2(3.3, -1.7 - way)) * zoom + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake * float(Core.opts.shake)
+	var z := zoom * (1 + clampf(near, -0.02, 0.06) * float(Core.opts.shake)); scale = Vector2(z, z)
+	position = center - ActorSprite.iso(Vector2(3.3, -1.7 - way)) * z + (cam + Vector2(sin(wob * 71) + 0.5 * sin(wob * 113 + 1), cos(wob * 83) + 0.5 * sin(wob * 127 + 2)) * shake * 0.55) * float(Core.opts.shake)
 
 func step_of(a: ActorSprite, dt: float) -> Vector2:
 	var t: float = a.get_meta("step_t", 0.0) - dt; a.set_meta("step_t", t)

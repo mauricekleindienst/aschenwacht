@@ -80,6 +80,11 @@ def rune():  # carved letters begin to hum
     for i in range(3): m = int(.1 * R); put(x, noise(m, 900, 5000) * np.exp(-np.arange(m) / R * 38), .04 + i * .13, .5)
     put(x, bell(587.3, int(.9 * R), .8), .42, .3); return hall(x, 1.0, .3)
 
+def heavy(sec, f0, f1, crack, tail):  # felt more than heard: a drop into the deep, a crack on top, dust behind; the overtones carry it on small speakers
+    n = int(sec * R); t = np.arange(n) / R; f = f1 + (f0 - f1) * np.exp(-t * 26); b = np.sin(2 * np.pi * np.cumsum(f) / R) * np.exp(-t * 4.2 / sec)
+    x = np.tanh(b * 3.2) * .8 + noise(n, 900, 5200) * np.exp(-t * 60) * crack + noise(n, 90, 700) * np.exp(-t * 6 / sec) * tail; return hall(x, .8, .2)
+
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 save('fund', legend()); save('fund_klein', epic())
 save('heilung', mending()); save('erwachen', rising()); save('platzen', bursting()); save('schwinge', wing()); save('zorn', wrath()); save('stein', stone()); save('rune', rune())
+save('wucht', heavy(1.2, 190, 38, .7, .45)); save('schlag', heavy(.45, 240, 62, .8, .3))

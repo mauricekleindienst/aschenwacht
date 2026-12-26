@@ -57,7 +57,7 @@ func feats() -> void:
 	h.label(Vector2(x, b.position.y + 34), F[0], 25, Hud.GOLD, Db.font_title, 0, wide); h.label(Vector2(x, b.position.y + 63), F[1], 21, Hud.INK, Db.font_text, 0, wide - 150)
 	h.label(Vector2(x + wide, b.position.y + 63), "%s / %s" % [Core.short(Core.done(F[2])), Core.short(F[3][mini(g, 4)])], 21, Hud.GOOD if g == 5 else Hud.INK, Db.font_text, 2)
 	Ui.meter(h, Rect2(x, b.position.y + 74, wide, 14), 1.0 if g == 5 else float(Core.done(F[2])) / F[3][g], Hud.GOLD)
-	var q := Core.feat_gift(feat); h.label(Vector2(x, b.position.y + 116), "Alles erreicht" if g == 5 else Db.t("Belohnung: %d Splitter") % q[0] + (Db.t(", %d Asche") % q[1] if q[1] else ""), 20, Hud.GOOD if g == 5 else Hud.DIM, Db.font_text, 0, wide)
+	var q := Core.feat_gift(feat); h.label(Vector2(x, b.position.y + 116), "Alles erreicht" if g == 5 else (Db.t("Belohnung: %d Splitter, %d Asche") % [q[0], q[1]] if q[1] else Db.t("Belohnung: %d Splitter") % q[0]), 20, Hud.GOOD if g == 5 else Hud.DIM, Db.font_text, 0, wide)
 	still()
 	if all: h.button(Rect2(b.end.x - 220, b.position.y + 26, 206, 82), "Alle abholen", true, func():
 		var n := 0; for i in 16: while Core.claim_feat(i): n += 1

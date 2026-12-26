@@ -6,18 +6,21 @@ var hud: Hud
 var clock := 0.0
 var save_t := 0.0
 var left_at := 0.0
+const PACE := 0.78 # the world takes its time; menus do not
 var speed := 1.0 # only tests change this
+var flow := 1.0 # how fast the world went in this picture, 1 = real time
 var queue: Array = [] # what happened and has not been shown yet
 var pause := 0.0
 var later: Array = [] # story that waits for a quiet moment
 var waiting := {} # card that follows the title
+var l: CanvasLayer
 var after := 0.0 # victory music plays on
 
 func _ready() -> void:
 	var away := Core.load_save(); var back := {}
 	if away > 60: back = welcome(away)
 	stage = Stage.new(); add_child(stage)
-	var l := CanvasLayer.new(); add_child(l); hud = Hud.new(); hud.game = self; l.add_child(hud); stage.juice = hud.juice
+	l = CanvasLayer.new(); add_child(l); hud = Hud.new(); hud.game = self; l.add_child(hud); stage.juice = hud.juice; stage.buzz = buzz
 	Core.said.connect(func(lines): later += lines); Core.found.connect(func(it): hud.reveal(it))
 	waiting = back; title()
 	if Core.broken: hud.note(Core.broken, Color("ff9a7a"))
@@ -72,7 +75,9 @@ func hours(s: float) -> String:
 	var m := maxi(1, int(s / 60)); return Db.t("%d Std %d Min") % [m / 60, m % 60] if m >= 60 else Db.t("%d Minuten") % m
 
 func _process(dt: float) -> void:
-	clock += minf(dt, 0.5) * speed * (2 if Core.opts.fast and Core.runs > 0 else 1); Core.tally["time"] = Core.tally.get("time", 0.0) + dt; after -= dt
+	clock += minf(dt, 0.5) * speed; flow = Engine.time_scale; Juice.flow = flow; dt /= flow; stage.real = dt; Engine.time_scale = stage.tempo(dt) * (PACE * (2 if Core.opts.fast and Core.runs > 0 else 1) if stage.scene < 0 else 1.0)
+	Core.tally["time"] = Core.tally.get("time", 0.0) + dt; after -= dt
+	l.offset = stage.cam * -0.22 * float(Core.opts.shake) if stage.cam.length() > 4 else Vector2.ZERO # a heavy blow is felt down here too
 	if hud.over and hud.over.k in ["story", "title", "intro"] or hud.over and hud.busy() or pause > 0: clock = 0 # the world listens
 	while clock >= Core.TICK: clock -= Core.TICK; Core.tick()
 	queue += Core.events; Core.events = []; pause -= dt

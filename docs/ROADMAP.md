@@ -15,6 +15,7 @@
 - [x] 0.14 Karten und Atlas für das Endgame, Bosse nur über Fragmente
 - [x] 0.15 Legendäre Stücke, Musik und Auftritt der Herrscher, vier neue Erfolge, Tempo mit Karten und Labyrinth abgestimmt
 - [x] 0.16 Erfolge, Arten, Halle, Aschetor und Sammlung neu gestaltet, lesbare Zahlen und glühender Boden im Kampf
+- [x] 0.17 Wucht: ruhigeres Tempo, Treffer halten die Welt an, Kamera, Vibration und Schlagtöne nach Schwere
 - [ ] Test auf echten Geräten (Leistung, Akku, Lesbarkeit, Installation eines Updates); Spieltempo über mehrere Tage mit echten Spielern abstimmen, Musik nach Rückmeldung überarbeiten
 - [ ] Play Store (AAB, ohne eigenen Updater) und iOS über TestFlight; Lizenzfrage CC-BY-SA im App Store klären
 - [ ] 1.0 Nur noch Fehlerbehebung, Texte und Bilder für die Läden

@@ -11,6 +11,7 @@ var pts: PackedVector2Array
 var text := ""
 var wide := 0.0 # half the width of a text, on the screen
 var big := false
+var size := 1.0 # of a number: heavy blows are written larger
 var on_end: Callable
 static var unshaded: CanvasItemMaterial
 static var additive: CanvasItemMaterial
@@ -151,7 +152,7 @@ func _draw() -> void:
 		"text":
 			var fs := 26 if big else 18
 			var sc := 1.0 + (0.7 if big else 0.5) * maxf(0, 1 - age * 7)
-			draw_set_transform(Vector2.ZERO, 0, Vector2(sc, sc) * 0.62)
+			draw_set_transform(Vector2.ZERO, 0, Vector2(sc, sc) * 0.62 * size)
 			var a := minf(1, (1 - k) * 2.2)
 			var w := Db.font_text.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 			draw_string_outline(Db.font_text, Vector2(-w / 2, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0, 0, 0, a * 0.85))

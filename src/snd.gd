@@ -43,6 +43,7 @@ func music(n: String, loop := true) -> void:
 	decks[0].stream = s; decks[0].volume_db = -80 if loop else -7.0; decks[0].play()
 
 func _process(dt: float) -> void:
+	dt /= Engine.time_scale
 	low -= dt; dip = move_toward(dip, 7.0 if low > 0 else 0.0, dt * (40 if low > 0 else 6))
 	var v := linear_to_db(maxf(0.0001, Core.opts.music)) - 7 - dip
 	decks[0].volume_db = minf(v, maxf(decks[0].volume_db, v - 26) + dt * 14) if decks[0].volume_db < v else v
