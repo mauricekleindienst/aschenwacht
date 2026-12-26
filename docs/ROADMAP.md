@@ -17,6 +17,7 @@
 - [x] 0.16 Erfolge, Arten, Halle, Aschetor und Sammlung neu gestaltet, lesbare Zahlen und glühender Boden im Kampf
 - [x] 0.17 Wucht: ruhigeres Tempo, Treffer halten die Welt an, Kamera, Vibration und Schlagtöne nach Schwere
 - [x] 0.18 Gold: Händler mit wechselnder Ware und Glücksgriff, Lager mit sechs Bauten, die das Aschetor überstehen
+- [x] 0.19 Level-Design: 23 Orte in sieben Gebieten und eine eigene Arena für jeden Wächter
 - [ ] Test auf echten Geräten (Leistung, Akku, Lesbarkeit, Installation eines Updates); Spieltempo über mehrere Tage mit echten Spielern abstimmen, Musik nach Rückmeldung überarbeiten
 - [ ] Play Store (AAB, ohne eigenen Updater) und iOS über TestFlight; Lizenzfrage CC-BY-SA im App Store klären
 - [ ] 1.0 Nur noch Fehlerbehebung, Texte und Bilder für die Läden

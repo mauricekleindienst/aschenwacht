@@ -19,14 +19,32 @@ func _ready() -> void:
 	Core.begin(); game = load("res://src/main.tscn").instantiate(); add_child(game); game.enter()
 	Engine.max_fps = 0
 
+## Every kind of place once, half a second each
+var tour := false
+var spots: Array = []
+var worst := ""
+func go_on() -> void:
+	if spots.is_empty() and Rooms.only == "":
+		for b in [0, 1, 5, 6]: for q in Rooms.SETS[Core.BIOMES[b].t] + [Rooms.ARENA[Core.BIOMES[b].t]]: spots.append([b * 10 + (10 if q.n == "arena" else 5), q.n])
+	if spots.is_empty(): print("TEMPO %d Orte besucht, am teuersten: %s mit %d Zeichenaufrufen" % [been, worst, many]); print("TEMPO ok" if many < 550 else "FEHLER zu viele Zeichenaufrufe"); get_tree().quit(); return
+	var q: Array = spots.pop_front(); been += 1; Rooms.only = q[1]; Core.stage = q[0]; Core.begin(); game.stage.goal = game.stage.way; game.stage.arena = -1.0; game.stage.clear_foes(); game.stage.last_biome = -1; game.stage.scenery(); game.stage.line_up(); game.stage.place_foes(); t = 0; L = []; calls = 0; last = 0; worst_now = "%s %d" % [q[1], q[0]]
+var worst_now := ""
+var been := 0
+
 func _process(dt: float) -> void:
 	for f in Core.foes: f.max = 1e15; f.hp = 1e15 # the fight never ends, and everybody casts
 	for m in Core.team: m.hp = m.max; for j in 3: m.sk[j] = minf(m.sk[j], 3.0)
 	var now := Time.get_ticks_usec(); t += dt
 	if t > 1.0 and last: L.append((now - last) / 1000.0); calls += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 	last = now
+	if tour:
+		if t > 1.6 and L.size() > 2:
+			if calls / L.size() > many: many = calls / L.size(); worst = worst_now
+			go_on()
+		return
 	if t < 7: return
 	L.sort(); print("TEMPO %-12s Mitte %.2f ms, langsamste 5%% ab %.2f ms, laengstes %.1f ms, Zeichenaufrufe %d, Knoten %d" % [PARTS[part], L[L.size() / 2], L[int(L.size() * 0.95)], L[-1], calls / L.size(), get_tree().get_node_count()])
-	many = maxf(many, calls / L.size()); part += 1; t = 0; L = []; calls = 0; last = 0
-	if part >= PARTS.size(): print("TEMPO ok" if many < 550 else "FEHLER zu viele Zeichenaufrufe"); get_tree().quit(); return
+	if calls / L.size() > many: many = calls / L.size(); worst = PARTS[part]
+	part += 1; t = 0; L = []; calls = 0; last = 0
+	if part == PARTS.size(): Core.opts.eco = false; game.comfort(); Engine.max_fps = 0; game.hud.visible = true; game.stage.visible = true; tour = true; go_on(); return
 	game.hud.visible = part != 1; game.stage.visible = part != 2; Core.opts.eco = part == 3; game.comfort(); Engine.max_fps = 0

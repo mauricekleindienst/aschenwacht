@@ -322,4 +322,15 @@ func _ready() -> void:
 	Core.worn[0][0] = {s = 0, h = 0, il = 60, r = 1, up = 10, af = {}, leg = "", n = "", id = 1}; Core.gold = 1e30; Core.shards = 1000000; ok(Core.upgrade(Core.worn[0][0]) and Core.worn[0][0].up == 11, "Schmieden ueber zehn")
 	var cs_g := Core.read(JSON.stringify(Core.pack(), "", false, true)); ok(not cs_g.is_empty(), "Lager gespeichert"); cs_g.camp[0] = 9.0; ok(not Core.sound(cs_g), "Lager zu hoch"); cs_g.erase("camp"); cs_g.erase("shop"); ok(Core.sound(cs_g) and Core.apply(cs_g) >= 0 and Core.camp[0] == 0, "alter Stand ohne Lager")
 	Core.camp = [2, 1, 0, 0, 0, 0]; Core.gate(); ok(Core.camp[0] == 2 and Core.gold == 0 and Core.shop.is_empty(), "Lager uebersteht das Tor"); Core.reset_all(); Core.quiet = false
+	# Places: every piece exists, the way stays free, no place twice in a row, every place comes up
+	for set_r in Rooms.SETS:
+		var all_r: Array = Rooms.SETS[set_r] + [Rooms.ARENA[set_r]]; var have_r: Dictionary = Db.tiles[set_r]
+		for P_r in all_r:
+			var ids_r: Array = P_r.get("w", []) + P_r.get("f", []) + P_r.p.map(func(q): return q[0]) + (P_r.e[0] if P_r.has("e") else []); for l_r in P_r.get("l", {}).values(): ids_r += l_r
+			ok(ids_r.all(func(i): return have_r.has(str(i))), "Teile von %s/%s" % [set_r, P_r.n]); ok(P_r.has("w") != P_r.has("e"), "Rand von %s/%s" % [set_r, P_r.n])
+			ok(P_r.p.all(func(q): return q[1] < 1 or q[1] > 4 or q[2] >= 7 and P_r.n == "arena" or q[0] in [264, 265]), "Weg frei in %s/%s" % [set_r, P_r.n]); ok(P_r.p.all(func(q): return q[2] < Rooms.LONG or P_r.n == "arena"), "Laenge von %s/%s" % [set_r, P_r.n])
+		for seed_r in 5:
+			var seen_r := {}; var twice_r := 0
+			for k_r in 200: var p_r := Rooms.pick(set_r, k_r, seed_r); seen_r[p_r.n] = 1; twice_r += int(k_r > 0 and Rooms.pick(set_r, k_r - 1, seed_r).n == p_r.n)
+			ok(seen_r.size() == Rooms.SETS[set_r].size(), "alle Orte in %s" % set_r); ok(twice_r == 0, "%d mal zweimal derselbe Ort in %s" % [twice_r, set_r])
 	print("REGELN ok" if bad == 0 else "REGELN %d Fehler" % bad); get_tree().quit(bad)
