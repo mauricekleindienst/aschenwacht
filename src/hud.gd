@@ -330,7 +330,8 @@ func draw_meet(y: float) -> void: # something in the way, two answers, and time 
 		var lines := split_two(W[1], w - 20, 18)
 		for n in lines.size(): draw_string(Db.font_text, Vector2(q.position.x + 6, q.position.y + 60 + 22 * n), lines[n], HORIZONTAL_ALIGNMENT_CENTER, w - 12, 18, Color("ffe08a") if can else DIM)
 		if W[2] and lines.size() < 2: label(Vector2(q.get_center().x, q.position.y + 82), Db.t("Kostet %s Gold") % Core.short(Core.price(i)), 18, GOLD if can else Color("d07050"), Db.font_text, 1, w - 16)
-		lay(lay_o, lay_z); if k == 1: area(q, func(): Core.choose(i))
+		lay(lay_o, lay_z); if i == 0: mark("pick", q.merge(Rect2(q.end.x + 14, q.position.y, w, 100)))
+		if k == 1: area(q, func(): Core.choose(i))
 	Ui.meter(self, Rect2(r.position.x + 14, r.end.y - 22, r.size.x - 28, 9), Core.meet.t / Core.MEET_FOR, Color("b8893a"))
 
 func split_two(tx: String, w: float, fs: int) -> Array: # one line, or two of about the same length

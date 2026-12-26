@@ -51,6 +51,8 @@ func _init(hud: Hud) -> void:
 			if Core.points(h.sel) <= 0: return "face%d" % range(6).filter(func(i): return Core.known(i) and Core.points(i) > 0)[0]
 			return "seg2" if h.page != 2 else "plus"), true, func(): return Core.tree.any(func(q): return q.size() > 0)],
 		["forge", "Ihr habt Gold und Splitter. In der Schmiede wird eure Ausrüstung stärker.", func(): return Core.record >= 4 and Core.gold > 60 and Core.shards > 2, func(): return "nav_loot" if h.tab != "loot" else ("mart0" if h.mart else "forge"), true, func(): return Core.worn.any(func(w): return w.any(func(it): return it != null and it.up > 0))],
+		["meet", "Etwas liegt am Weg. Ihr habt die Wahl. Sagst du nichts, nehmen sie die linke.", func(): return h.meeting() and not Core.meet.k in ["weg", "feind"], func(): return "pick", true, func(): return Core.meet.is_empty() and Core.done("meet") > 0],
+		["more", "Schon wieder Belohnungen! Sie warten immer hier oben, bis du sie abholst.", func(): return Core.goals > 0 and Core.goals + 1 < Core.GOALS.size() and Core.record >= Core.GOALS[Core.goals + 1][0], func(): return "goal", true, func(): return Core.goals > 2],
 		["trader", "Ein Händler! Er verkauft Steine, Splitter und Ausrüstung für Gold.", func(): return Core.record >= Core.SHOP_AT and Core.gold >= Core.luck_cost(), func(): return "nav_loot" if h.tab != "loot" else "mart1", true, func(): return h.tab == "loot" and h.mart == 1],
 		["camp", "Euer Lager kann wachsen. Was ihr mit Gold baut, bleibt auch nach dem Aschetor.", func(): return Core.record >= Core.CAMP_AT and h.camp.can(), func(): return "nav_loot" if h.tab != "loot" else "mart2", true, func(): return h.tab == "loot" and h.mart == 2],
 		["build", "Tippt an, was ihr haben wollt. Das hier könnt ihr euch schon leisten: Baut es!", func(): return h.tab == "loot" and h.mart == 2 and h.camp.sel >= 0 and Core.camp[h.camp.sel] < Core.CAMP[h.camp.sel][2] and Core.gold >= Core.camp_cost(h.camp.sel), func(): return "build", true, func(): return Core.camp.any(func(v): return v > 0)],
@@ -217,7 +219,9 @@ func strip() -> void:
 	var r := Rect2(14, h.y0 - 54, h.size.x - 28, 44); h.spots.goal = r; var i := Core.goals; var G: Array = Core.GOALS[mini(i, Core.GOALS.size() - 1)]
 	var ready := Core.goal_ready(); Ui.skin(h, "lit" if ready else "card", r)
 	if ready:
-		h.label(Vector2(r.get_center().x, r.position.y + 30), Db.t("Meilenstein erreicht: %s") % Db.t(G[1]), 22, Hud.GOLD.lerp(Color.WHITE, 0.3 + 0.3 * sin(h.t * 5)), Db.font_text, 1, r.size.x - 40)
+		var n := 0; while i + n < Core.GOALS.size() and Core.record >= Core.GOALS[i + n][0]: n += 1
+		var p := Rect2(r.end.x - 160, r.position.y + 5, 152, 34); h.plate(p, "main"); h.label(Vector2(p.get_center().x, p.position.y + 24), "Abholen" if n == 1 else Db.t("%d abholen") % n, 20, Color("fff4dc"), Db.font_text, 1, p.size.x - 14)
+		h.label(r.position + Vector2(16, 30), Db.t("Meilenstein erreicht: %s") % Db.t(G[1]), 21, Hud.GOLD.lerp(Color.WHITE, 0.3 + 0.3 * sin(h.t * 5)), Db.font_text, 0, r.size.x - 190)
 	elif i >= Core.GOALS.size(): h.label(Vector2(r.get_center().x, r.position.y + 30), Db.t("Rekord: Ebene %d") % Core.record, 21, Hud.INK, Db.font_text, 1)
 	else:
 		var from: int = Core.GOALS[i - 1][0] if i else 1

@@ -743,18 +743,20 @@ func number(at: Vector2, tx: String, c: Color, big: bool, sz := 1.0) -> void:
 		said[tx] = tm
 	var half := Db.font_text.get_string_size(Db.t(tx), HORIZONTAL_ALIGNMENT_LEFT, -1, 26 if big else 18).x * 0.31 * 1.8 * sz * zoom + 6; var x := seen(at).x # stays within the picture
 	at.x += (clampf(x, half, maxf(half, center.x * 2 - half)) - x) / zoom
+	var roof: float = juice.get_parent().inset.y + 62 + (108 if Core.foes.is_empty() else (236 if Core.foes[0].has("rival") else (190 if Core.foes[0].boss else 108))) # the words at the top stay readable
+	var low := seen(at).y < roof; if low: at.y += (roof - seen(at).y) / zoom
 	var me := Vector2((half - 6) / 1.8 / zoom + 2, (9 if big else 6) * sz); texts = texts.filter(func(q): return is_instance_valid(q[0]) and q[0].age < 0.62) # a free place above what is still to be read
 	for i in 7:
 		var hit := texts.filter(func(q): return absf(q[0].position.x - at.x) < q[1].x + me.x and absf(q[0].position.y - at.y) < q[1].y + me.y)
 		if hit.is_empty(): break
 		if i == 6: return
-		at.y = hit[0][0].position.y - hit[0][1].y - me.y - 1
+		at.y = hit[0][0].position.y + (hit[0][1].y + me.y + 1) * (1 if low else -1)
 	var s := Spark.make("text", at, 0.8, c); s.text = tx if tx[0] in "+0123456789" else Db.t(tx); s.big = big; s.size = sz; s.wide = half; top.add_child(s); texts.append([s, me])
 
 const FIND := Vector2(4.9, -2.6) # where it stands, beside the way
 const THING := {truhe = 288, schrein = 197, grab = 129, feuer = 151}
 func come_upon(k: String) -> void:
-	gone_by(); var spot := (FIND if k != "feind" else Vector2(5.9, 1.3)) - Vector2(0, goal); var at := ActorSprite.iso(spot); var c: Color = {truhe = Color("ffcf6a"), schrein = Color("8fd8ff"), grab = Color("c8c0ff"), wanderer = Color("ffe0b0"), feuer = Color("ff9a48"), schmied = Color("7ad0ff"), spieler = Color("ffe08a"), weg = Color.WHITE, feind = Color("ff6a3a")}[k]
+	gone_by(); var spot := (FIND if k != "feind" else Vector2(7.7, -0.2)) - Vector2(0, goal); var at := ActorSprite.iso(spot); var c: Color = {truhe = Color("ffcf6a"), schrein = Color("8fd8ff"), grab = Color("c8c0ff"), wanderer = Color("ffe0b0"), feuer = Color("ff9a48"), schmied = Color("7ad0ff"), spieler = Color("ffe08a"), weg = Color.WHITE, feind = Color("ff6a3a")}[k]
 	if k == "weg": # two fires, one for each way
 		for i in 2:
 			var p := ActorSprite.iso(Vector2([4.6, 5.9][i], [-1.3, -2.3][i]) - Vector2(0, goal)); var col := Color("ff5a2a") if i else Color("6ab8ff"); var b := tile(THING.feuer, 0, 0, ents, "dungeon"); b.position = p; b.scale = Vector2(1.5, 1.5); stand.append(b)

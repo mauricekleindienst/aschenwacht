@@ -311,6 +311,7 @@ func _ready() -> void:
 	rng.randomize(); reset_all()
 
 func reset_all() -> void:
+	team = []
 	way = {}; oath = ""; annals = []; bond = []; accord = 0.0
 	duel = {}; lab = {}; trek = {}; night = {}; owed = {}; longest = 0; torches = {day = 0, n = 2}; rival = {}; rival_in = 3; heads = 0; maps = []; atlas = []; for i in Trek.PLACES.size(): atlas.append(0)
 	gifts = {}; frags = [0, 0, 0, 0, 0, 0]; trophies = [0, 0, 0, 0]; keys = 0; maze = 0; ascent = [[-1, []], [-1, []], [-1, []], [-1, []], [-1, []], [-1, []]]; relics = [0, 0, 0, 0, 0, 0, 0]; seals = {day = 0, n = 0}
@@ -547,10 +548,11 @@ func say(e: Dictionary) -> void:
 
 ## A new stage: everybody stands up again.
 func begin() -> void:
+	var beat := {}; for m in team: beat[m.h] = [m.get("quiet", 0), m.get("shots", 0)] # "every fourth skill" counts on over the floors
 	team = []; bless = 0; haste = 0; wave = 0
 	for h in party:
 		var s := stats(h)
-		team.append({h = h, hp = s.hp, max = s.hp, st = s, cd = rng.randf() * s.spd, sk = [1.5, 3.0, 5.0], wall = 0.0, froz = 0.0, up = true, rose = false, calm = false})
+		team.append({h = h, hp = s.hp, max = s.hp, st = s, cd = rng.randf() * s.spd, sk = [1.5, 3.0, 5.0], wall = 0.0, froz = 0.0, up = true, rose = false, calm = false, quiet = beat.get(h, [0, 0])[0], shots = beat.get(h, [0, 0])[1]})
 	new_wave()
 
 func refresh() -> void: # something about the heroes changed in the middle of a fight
@@ -686,6 +688,7 @@ func hurt(i: int, v: float, m, el: String, skill := false, sure := false) -> voi
 func hasten(m: Dictionary, k: float) -> void: # all skills come sooner by a part of their time
 	if k > 0: for j in 3: m.sk[j] -= SKILLS[m.h][j][2] * k
 
+const EARLY := [16, 26, 36, 46, 58, 70, 84, 98] # with these foes the first party finds what it still lacks
 func slain(f: Dictionary, m) -> void:
 	f.gone = true
 	if f.has("rival"): rival_dead()
@@ -725,6 +728,11 @@ func slain(f: Dictionary, m) -> void:
 	elif runs == 0 and done("kill") in [1, 5]: # nobody starts with empty hands for long: a blade, then something to wear
 		var it := make(1.0); while it.s != (0 if done("kill") == 1 else 1) or it.r != 1: it = make(1.0)
 		say({k = "loot", it = it}); take(it)
+	elif runs == 0 and done("kill") in EARLY: # and nobody goes without for long
+		var gap := []; for s in 3: for h in party: if gap.is_empty() and known(h) and worn[h][s] == null: gap = [h, s]
+		if gap:
+			var it := make(1.0); while it.s != gap[1] or it.s < 2 and it.h != gap[0] or it.r > 2: it = make(1.0)
+			say({k = "loot", it = it}); take(it)
 	elif rng.randf() < 0.045 * minf(f.worth, 1) * luck * (1 + 0.1 * boon("fund")) * (1 + prize("loot")): drop(1.0)
 
 func learn(h: int, x: float) -> void:

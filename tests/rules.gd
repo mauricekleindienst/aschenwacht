@@ -309,9 +309,11 @@ func _ready() -> void:
 	for c_m in Core.CROWNS: # each of them does something in a fight
 		Core.stage = 61; for h_m in 6: Core.lvl[h_m] = 110; Core.worn[h_m][2] = {s = 2, h = -1, il = 60, r = 4, up = 0, af = {}, leg = c_m, n = "", id = 0, set = ""}
 		Core.begin(); var cold_m := false; var wall_m := false; var burn_m := false
+		Core.walk = 0; Core.meet = {}; for f_m in Core.foes: f_m.hp = 1e15; f_m.max = 1e15; f_m.atk = 0.0 # foes that stand, so that it is no matter of luck
 		for k_m in 400:
 			Core.tick(); cold_m = cold_m or Core.foes.any(func(f): return f.froz > 0); wall_m = wall_m or Core.team.any(func(q): return q.wall > 0 and q.wall <= 1.2); burn_m = burn_m or Core.foes.any(func(f): return f.burn > 0)
 		ok({"knochen": wall_m, "glutherz": burn_m, "schweigen": cold_m, "erster": Core.stats(0).dr > 0.05}[c_m], "Wirkung " + c_m)
+	Core.team[0].quiet = 3; Core.team[1].shots = 2; Core.begin(); ok(Core.team[0].quiet == 3 and Core.team[1].shots == 2, "gezaehlte Faehigkeiten gelten ueber die Ebene hinaus")
 	Core.stage = 68
 	Core.frags = [0, 0, 4, 0, 0, 0]; for h_m in 6: Core.lvl[h_m] = 1; Core.tree[h_m] = []; Core.grown[h_m] = null
 	Core.begin(); Core.call_lord(2)
@@ -435,6 +437,11 @@ func _ready() -> void:
 	Core.rival.n = 5; Core.quiet = false; Core.encounter("feind"); Core.choose(1); ok(not Core.meet.is_empty() and Core.rival.n == 5, "am Ende weicht er nicht mehr"); Core.choose(0); Core.wiped(); ok(Core.rival.n == 3 and Core.rival.hp == 1.0, "Niederlage senkt den Preis"); Core.quiet = true
 	for n_v in 5: ok(Core.HEADS[n_v + 1] > Core.HEADS[n_v] and Core.rival_pay(n_v + 1).shards > Core.rival_pay(n_v).shards, "Preis waechst %d" % n_v)
 	Core.heads = 1000000; ok(Core.fame() < 0.5, "Ruhm hat ein Ende"); Core.heads = 7; var pk_v = JSON.parse_string(JSON.stringify(Core.pack(), "", false, true)); ok(Core.sound(pk_v), "Rivale im Spielstand"); Core.apply(pk_v); ok(Core.heads == 7 and Core.rival.n is int and Core.rival.n == 3, "geladen"); pk_v.rival.t = "x"; ok(not Core.sound(pk_v), "falscher Rivale abgelehnt")
+	setup(4, 4); Core.runs = 0; Core.party = [0, 1, 2]; for s_e in 3: for h_e in [0, 1]: Core.worn[h_e][s_e] = {s = s_e, h = h_e, il = 1, r = 1, up = 0, af = {}, leg = "", n = "", id = 0, set = ""}
+	Core.tally.kill = 15; Core.slain(Core.foe("skeleton", 1.0, 1.0, 1.9, false), null); ok(Core.worn[2][0] == null, "nichts fuer einen Helden, den noch keiner kennt")
+	setup(8, 4); Core.runs = 0; Core.party = [0, 1, 2]; Core.bag = []; Core.opts.auto = true; for h_e in 6: Core.worn[h_e] = [null, null, null]
+	for n_e in Core.EARLY: Core.tally.kill = n_e - 1; Core.slain(Core.foe("skeleton", 1.0, 1.0, 1.9, false), null)
+	ok([0, 1, 2].all(func(h): return Core.worn[h][0] != null and Core.worn[h][1] != null), "die erste Gruppe steht nicht mit leeren Haenden da"); Core.runs = 1; Core.worn[0][0] = null; Core.tally.kill = 15; Core.bag = []; Core.rng.seed = 3; Core.slain(Core.foe("skeleton", 1.0, 1.0, 1.9, false), null); ok(Core.worn[0][0] == null, "nur im ersten Durchgang")
 	for k_s in 6: # each great blow falls, each can be broken, and his weakness breaks it soonest
 		setup(34, 90); Core.record = 34; Core.best = 34; Core.way = {b = 3, o = "gold", p = "gold", hard = 0}; Core.gold = 1e6; Core.new_rival(); Core.rival.k = k_s; Core.rival.t = "panzer"; Core.face(0); var f_s: Dictionary = Core.foes[0]; f_s.max = 1e12; f_s.hp = 5e11
 		f_s.sig = 0.05; ok(Core.signature(f_s) and f_s.wind == Core.SIG_WIND, "holt aus %d" % k_s); var hp_s: float = Core.team.reduce(func(p, q): return p + q.hp, 0.0); var n_s := Core.foes.size(); var g_s := Core.gold; var h_s: float = f_s.hp; var sk_s: float = Core.team[0].sk[0]

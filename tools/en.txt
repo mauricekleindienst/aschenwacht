@@ -1677,3 +1677,6 @@ rohe Kraft|raw force
 Brecht es! Schwach gegen %s|Break it! Weak to %s
 Er hat %s Gold gestohlen. Holt es euch zurück!|He stole %s gold. Win it back!
 Zurückgeholt: %s Gold|Won back: %s gold
+%d abholen|Collect %d
+Etwas liegt am Weg. Ihr habt die Wahl. Sagst du nichts, nehmen sie die linke.|Something lies by the road. The choice is yours. If you say nothing, they take the left one.
+Schon wieder Belohnungen! Sie warten immer hier oben, bis du sie abholst.|More rewards! They always wait up here until you collect them.
