@@ -435,7 +435,15 @@ func _ready() -> void:
 	Core.rival.n = 5; Core.quiet = false; Core.encounter("feind"); Core.choose(1); ok(not Core.meet.is_empty() and Core.rival.n == 5, "am Ende weicht er nicht mehr"); Core.choose(0); Core.wiped(); ok(Core.rival.n == 3 and Core.rival.hp == 1.0, "Niederlage senkt den Preis"); Core.quiet = true
 	for n_v in 5: ok(Core.HEADS[n_v + 1] > Core.HEADS[n_v] and Core.rival_pay(n_v + 1).shards > Core.rival_pay(n_v).shards, "Preis waechst %d" % n_v)
 	Core.heads = 1000000; ok(Core.fame() < 0.5, "Ruhm hat ein Ende"); Core.heads = 7; var pk_v = JSON.parse_string(JSON.stringify(Core.pack(), "", false, true)); ok(Core.sound(pk_v), "Rivale im Spielstand"); Core.apply(pk_v); ok(Core.heads == 7 and Core.rival.n is int and Core.rival.n == 3, "geladen"); pk_v.rival.t = "x"; ok(not Core.sound(pk_v), "falscher Rivale abgelehnt")
-	for r_v in Core.RIVALS: ok(r_v.size() == 5 and Db.t(r_v[2]) != r_v[2] and Db.t(r_v[3]) != r_v[3] and Db.t(r_v[4]) != r_v[4], "Worte von %s" % r_v[0])
+	for k_s in 6: # each great blow falls, each can be broken, and his weakness breaks it soonest
+		setup(34, 90); Core.record = 34; Core.best = 34; Core.way = {b = 3, o = "gold", p = "gold", hard = 0}; Core.gold = 1e6; Core.new_rival(); Core.rival.k = k_s; Core.rival.t = "panzer"; Core.face(0); var f_s: Dictionary = Core.foes[0]; f_s.max = 1e12; f_s.hp = 5e11
+		f_s.sig = 0.05; ok(Core.signature(f_s) and f_s.wind == Core.SIG_WIND, "holt aus %d" % k_s); var hp_s: float = Core.team.reduce(func(p, q): return p + q.hp, 0.0); var n_s := Core.foes.size(); var g_s := Core.gold; var h_s: float = f_s.hp; var sk_s: float = Core.team[0].sk[0]
+		f_s.wind = 0.05; Core.signature(f_s); ok(f_s.wind <= 0 and f_s.sig == Core.SIG_GAP and [Core.team.reduce(func(p, q): return p + q.hp, 0.0) < hp_s, Core.gold < g_s and Core.rival.purse > 0, Core.team[0].hp == Core.team[0].max and Core.team.reduce(func(p, q): return p + q.hp, 0.0) < hp_s, f_s.hp > h_s, Core.team[0].sk[0] >= sk_s + 1.9, Core.foes.size() > n_s][k_s], "Hieb %d wirkt" % k_s)
+		var weak_s: String = Core.RIVALS[k_s][6]; f_s.wind = 2.0; f_s.crack = 0.0; Core.crack(f_s, weak_s, 0.2); var c_s: float = f_s.crack; f_s.crack = 0.0; Core.crack(f_s, "tap", 0.2); ok(c_s > f_s.crack * 2, "Schwaeche %d zaehlt" % k_s)
+		for t_s in 40: if f_s.wind > 0: Core.tap_rival()
+		ok(f_s.wind <= 0 and f_s.open > 0 and Core.done("sigbrk") == 1 and not Core.tap_rival(), "gebrochen %d" % k_s)
+		if k_s == 1: var gp_s: float = Core.gold; var pu_s: float = Core.rival.purse; f_s.hp = 0.0; Core.slain(f_s, null); ok(Core.gold >= gp_s + pu_s * 1.5, "Gestohlenes kommt zurueck")
+	for r_v in Core.RIVALS: ok(r_v.size() == 7 and Core.WEAK.has(r_v[6]) and Db.t(r_v[5]) != "" and Db.t(r_v[2]) != r_v[2] and Db.t(r_v[3]) != r_v[3] and Db.t(r_v[4]) != r_v[4], "Worte von %s" % r_v[0])
 	for f_v in Core.FEATS.size(): Core.tally[Core.FEATS[f_v][2]] = Core.FEATS[f_v][3][0]; ok(Core.feat_ready(f_v) and Core.claim_feat(f_v), "Heldentat %d laesst sich abholen" % f_v)
 	Core.rival_in = 1; Core.asleep = true; ok(not Core.rival_due() and Core.rival_in == 1, "nicht waehrend das Spiel zu ist"); Core.asleep = false
 	print("REGELN ok" if bad == 0 else "REGELN %d Fehler" % bad); get_tree().quit(bad)

@@ -1664,3 +1664,16 @@ Sein letzter Schrei hallt lange nach.|His last cry echoes for a long time.
 „Zehn gegen einen? Kesh zählt anders.“|“Ten to one? Kesh counts differently.”
 „Kesh hat geübt!“|“Kesh has practised!”
 „Kesh kommt … gar nicht wieder.“|“Kesh will be back ... or not.”
+Stierlauf|Stampede
+Beutegriff|Plunder
+Sturzflug|Nosedive
+Alter Schwur|Old Oath
+Grabeshauch|Grave Breath
+Pfiff|Whistle
+Kälte|cold
+eure Reaktionen|reactions
+rohe Kraft|raw force
+%s, schwach gegen %s|%s, weak to %s
+Brecht es! Schwach gegen %s|Break it! Weak to %s
+Er hat %s Gold gestohlen. Holt es euch zurück!|He stole %s gold. Win it back!
+Zurückgeholt: %s Gold|Won back: %s gold

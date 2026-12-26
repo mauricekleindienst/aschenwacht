@@ -159,8 +159,9 @@ func _process(dt: float) -> void:
 					Core.stage = maxi(33, Core.stage - Core.stage % 10 + 3); Core.wave = 1; if Core.forks(): Core.new_wave(); Core.choose(0)
 					if w == "rguide": Core.seen.erase("rival")
 					Core.new_rival(); Core.rival.k = {rgrown = 1, rtop = 3}.get(w, 0); Core.rival.t = {rgrown = "blut", rtop = "glut"}.get(w, "panzer"); Core.rival.n = {rgrown = 2, rtop = 5}.get(w, 0); Core.rival.hp = 0.55 if w == "rgrown" else 1.0; Core.encounter("feind")
+					if w in ["rfight", "rdead"]: if A.has("who"): Core.rival.k = int(A.who)
 					if w in ["rfight", "rdead"]: Core.choose(0); Core.walk = 0.5
-					if w == "rfight": Core.foes[0].hp *= 40; Core.foes[0].max *= 40
+					if w == "rfight": Core.foes[0].hp *= 40; Core.foes[0].max *= 40; Core.foes[0].sig = 1.0
 					if w == "rdead": get_tree().create_timer(4.0).timeout.connect(func(): if Core.foes and Core.foes[0].has("rival"): Core.foes[0].hp = 1.0)
 				"truhe", "schrein", "grab", "wanderer", "feuer", "schmied", "spieler": Core.gold += 1e6; Core.encounter(w)
 				"nimm": Core.choose(1)

@@ -101,6 +101,6 @@ func _ready() -> void:
 	for h in 6: for it in Core.worn[h]: if it != null and it.leg != "": leg += 1
 	print("Niederlagen bis zum Waechter: ", walls); if far: print("Nebenher %.0f min, Labyrinth %d, Karten %d von %d gefunden, Atlas %s, Herrscher %s, Fragmente %s" % [side / 60, Core.maze, Core.done("trek"), Core.done("map"), Core.atlas, Core.trophies, Core.frags])
 	for q in nights: print("   Nacht von Stunde %d bis %d (%s) bei Ebene %d: %s" % [q[0], q[1], q[3], q[4], q[2]])
-	print("Rivale: %d gefallen, %d Schritte, %d entkommen, %d verloren, jetzt %s" % [Core.done("rival"), Core.heads, Core.done("rival_gone"), Core.done("rival_won"), Core.rival])
+	print("Rivale: %d gefallen, %d Schritte, %d entkommen, %d verloren, jetzt %s" % [Core.done("rival"), Core.heads, Core.done("rival_gone"), Core.done("rival_won"), Core.rival]); print("Grosse Hiebe: %d gebrochen, %d getroffen" % [Core.done("sigbrk"), Core.done("sighit")])
 	print("Lager %s, gekauft %d, Glueck %d" % [Core.camp, Core.done("buy"), Core.done("luck")])
 	print("BALANCE ok: Rekord %d, Neuanfaenge %d, Niederlagen %d, Legendaere getragen %d, Steine %d, bearbeitet %d, nachgezogen %d" % [Core.record, Core.runs, wipes, leg, Core.done("stone"), Core.done("craft"), Core.done("raise")]); get_tree().quit()

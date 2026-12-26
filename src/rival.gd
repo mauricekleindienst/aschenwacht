@@ -16,8 +16,8 @@ func draw(y: float) -> void:
 	var x := p.end.x + 18; var w := r.end.x - x - 14
 	h.label(Vector2(x, r.position.y + 42), W[0], 32, Hud.GOLD, Db.font_title, 0, w); h.label(Vector2(x, r.position.y + 70), T[0], 20, T[2], Db.font_text, 0, w - 110); stars(Vector2(r.end.x - 104, r.position.y + 63), R.n)
 	if Core.heads: h.label(Vector2(r.end.x - 20, r.position.y + 40), Db.t("Ruhm +%s%%") % ("%.1f" % (Core.fame() * 100)), 18, Hud.GOOD, Db.font_text, 2)
-	h.para(Vector2(x, r.position.y + 98), w, T[1], 18, Hud.INK, 2)
-	Ui.meter(h, Rect2(x, r.position.y + 150, w, 14), R.hp, Color("d01c10")); h.label(Vector2(x, r.position.y + 184), W[2 if R.met < 2 else 3], 19, Color("ffd9a8"), Db.font_text, 0, w)
+	h.para(Vector2(x, r.position.y + 98), w, T[1], 18, Hud.INK, 2); h.label(Vector2(x, r.position.y + 143), Db.t("%s, schwach gegen %s") % [Db.t(W[5]), Db.t(Core.WEAK[W[6]])], 18, Color("9fdcff"), Db.font_text, 0, w)
+	Ui.meter(h, Rect2(x, r.position.y + 153, w, 12), R.hp, Color("d01c10")); h.label(Vector2(x, r.position.y + 184), W[2 if R.met < 2 else 3], 19, Color("ffd9a8"), Db.font_text, 0, w)
 	var bw := (r.size.x - 42) / 2; var a := Rect2(r.position.x + 14, r.position.y + 198, bw, 156); var b := Rect2(a.end.x + 14, a.position.y, bw, 156); var more: bool = R.n < Core.RIVAL_TOP
 	h.dip(a); h.plate(a, "btn"); var m := a.get_center().x; h.label(Vector2(m, a.position.y + 34), "Stellen", 25, Color("fff4dc"), Db.font_title, 1, bw - 16)
 	h.label(Vector2(m, a.position.y + 60), Db.t("Ihr habt %d Sekunden") % int(Core.RIVAL_FOR), 18, Hud.DIM, Db.font_text, 1, bw - 12); prize(Vector2(m, a.position.y + 86), R.n, 24, 19)
@@ -37,5 +37,12 @@ func draw(y: float) -> void:
 
 ## Over the fight: his life, and how long he stays.
 func inside(f: Dictionary, y: float) -> void:
-	var cx := h.size.x / 2; h.label(Vector2(cx, y), Core.RIVALS[Core.rival.k][0], 24, Color("ffb08a"), Db.font_title, 1); Ui.meter(h, Rect2(cx - 160, y + 11, 320, 16), f.hp / f.max, Color("d01c10"))
+	var cx := h.size.x / 2; var T: Array = Core.TRAITS[f.elite]
+	h.draw_polygon([Vector2(cx - 250, y - 26), Vector2(cx, y - 26), Vector2(cx + 250, y - 26), Vector2(cx + 250, y + 116), Vector2(cx, y + 116), Vector2(cx - 250, y + 116)], [Color(0, 0, 0, 0), Color(0, 0, 0, 0.62), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.5), Color(0, 0, 0, 0)]) # dark behind it, whatever burns there
+	var nm := Db.t(Core.RIVALS[Core.rival.k][0]); var tw := Db.font_title.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x; h.label(Vector2(cx - 160, y), nm, 24, Color("ffb08a"), Db.font_title); h.label(Vector2(cx + 160, y), T[0], 19, T[2], Db.font_text, 2, 310 - tw)
+	Ui.meter(h, Rect2(cx - 160, y + 11, 320, 16), f.hp / f.max, Color("d01c10"))
+	if f.wind > 0: # the blow is coming: how close they are to breaking it
+		var W: Array = Core.RIVALS[Core.rival.k]; h.label(Vector2(cx, y + 58), W[5], 28, Color("ff6a4a").lerp(Color.WHITE, 0.4 + 0.4 * sin(h.t * 18)), Db.font_title, 1)
+		Ui.meter(h, Rect2(cx - 110, y + 70, 220, 14), minf(1, f.crack), Color("5ab8ff")); h.label(Vector2(cx, y + 106), Db.t("Brecht es! Schwach gegen %s") % Db.t(Core.WEAK[W[6]]), 19, Hud.INK, Db.font_text, 1); return
+	if f.open > 0: Ui.meter(h, Rect2(cx - 80, y + 33, 160, 10), f.open / 4.0, Color("ffd24a")); h.label(Vector2(cx, y + 66), "Steht offen!", 24, Hud.GOLD, Db.font_title, 1); return
 	var late: bool = f.rival < 6; Ui.meter(h, Rect2(cx - 110, y + 33, 220, 9), f.rival / Core.RIVAL_FOR, Color("ff7a4a") if late else Color("ffd24a")); h.label(Vector2(cx, y + 64), Db.t("Er zieht weiter in %d s") % ceili(f.rival), 19, Color("ff9a7a") if late else Hud.INK, Db.font_text, 1)

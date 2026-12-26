@@ -60,14 +60,18 @@ const MEETS := {
 	schmied = ["Geist eines Schmieds", "Sein Hammer schlägt noch, obwohl niemand mehr Waffen braucht.", [["Arbeiten lassen", "Verstärkt ein Stück eurer Ausrüstung umsonst", 0], ["Um Steine bitten", "Drei Steine für die Werkstatt", 0]]],
 	spieler = ["Knochenspieler", "„Ein Wurf, Freund. Was soll schon passieren?“", [["Weitergehen", "Ein paar Splitter, die er verlor", 0], ["Würfeln", "Halbe Chance: das Dreifache zurück", 40]]]}
 ## The rival: name and body. He crosses their way from RIVAL_AT on. Whoever lets him pass meets a stronger one, for a better prize.
-const RIVALS := [ # name, body, what is said at first, later, at the end
-	["Horngar", "minotaur", "„Ihr steht auf meinem Weg.“", "„Eure Spur riecht nach Asche.“", "„Geht. Der Weg gehört euch.“"],
-	["Skarn", "hobgoblin", "„Schöne Klingen. Bald meine.“", "„Skarn vergisst kein Gold.“", "„Nehmt es. Nehmt alles.“"],
-	["Vethra", "wyvern_adult", "Sein Schatten zieht dreimal über euch.", "Er hat euch die ganze Zeit gesehen.", "Sein letzter Schrei hallt lange nach."],
-	["Aldric", "skeleton_knight_boss", "„Ich trug einst euer Wappen.“", "„Ihr habt also weitergelebt. Schade.“", "„Endlich. Löscht mein Licht.“"],
-	["Mordun", "zombie_dark", "„Kalt hier. Kommt näher.“", "„Ich warte schon. Ich warte immer.“", "„Jetzt wird mir warm.“"],
-	["Kesh", "goblin_elite", "„Zehn gegen einen? Kesh zählt anders.“", "„Kesh hat geübt!“", "„Kesh kommt … gar nicht wieder.“"]]
+const RIVALS := [ # name, body, what is said at first, later, at the end, his great blow, what breaks it
+	["Horngar", "minotaur", "„Ihr steht auf meinem Weg.“", "„Eure Spur riecht nach Asche.“", "„Geht. Der Weg gehört euch.“", "Stierlauf", "eis"],
+	["Skarn", "hobgoblin", "„Schöne Klingen. Bald meine.“", "„Skarn vergisst kein Gold.“", "„Nehmt es. Nehmt alles.“", "Beutegriff", "react"],
+	["Vethra", "wyvern_adult", "Sein Schatten zieht dreimal über euch.", "Er hat euch die ganze Zeit gesehen.", "Sein letzter Schrei hallt lange nach.", "Sturzflug", "eis"],
+	["Aldric", "skeleton_knight_boss", "„Ich trug einst euer Wappen.“", "„Ihr habt also weitergelebt. Schade.“", "„Endlich. Löscht mein Licht.“", "Alter Schwur", "hurt"],
+	["Mordun", "zombie_dark", "„Kalt hier. Kommt näher.“", "„Ich warte schon. Ich warte immer.“", "„Jetzt wird mir warm.“", "Grabeshauch", "react"],
+	["Kesh", "goblin_elite", "„Zehn gegen einen? Kesh zählt anders.“", "„Kesh hat geübt!“", "„Kesh kommt … gar nicht wieder.“", "Pfiff", "hurt"]]
 const RIVAL_AT := 33
+const WEAK := {eis = "Kälte", react = "eure Reaktionen", hurt = "rohe Kraft"}
+const SIG_WIND := 2.6 # seconds he winds up; within them it can be broken
+const SIG_GAP := 6.5
+const SIG_TAP := 0.05
 const RIVAL_WAIT := 25.0 # seconds to answer
 const RIVAL_FOR := 25.0 # seconds he stays in a fight
 const RIVAL_GAP := 10 # waves between two meetings
@@ -637,6 +641,7 @@ func hurt(i: int, v: float, m, el: String, skill := false, sure := false) -> voi
 	if m != null:
 		if f.elite == "panzer" and not skill: v *= 0.4
 		v *= (1 + 0.03 * f.lore) * ((1.5 if fights(2, 1) else 1.3) if bless > 0 else 1.0) * (1.2 if favor > 0 else 1.0) * rng.randf_range(0.92, 1.08)
+		if f.has("rival") and f.open > 0: v *= 1.75 if skill else 1.4
 		if f.boss: v *= lesson() * ((2.0 if skill else 1.5) if f.open > 0 else 1.0) # an interrupted guardian stands open
 		if f.boss: v *= (1 + m.st.fx.boss) * (1.6 if legend(m.h, "giant") else 1.0)
 		v *= 1 + m.st.fx.skill if skill else m.st.plain
@@ -650,7 +655,7 @@ func hurt(i: int, v: float, m, el: String, skill := false, sure := false) -> voi
 			if on != "" and on != el:
 				var key: Array = [on, el]; key.sort(); var r: Array = REACT.get("+".join(key), [])
 				if r:
-					count("react"); warm(1.6); say({k = "react", i = i, n = r[0], el = el})
+					count("react"); warm(1.6); say({k = "react", i = i, n = r[0], el = el}); crack(f, "react", 0.25)
 					if on == "eis": f.froz = 0; f.slow = 0
 					elif on == "feuer": f.burn = 0
 					elif on == "blitz": f.shock = 0
@@ -670,7 +675,7 @@ func hurt(i: int, v: float, m, el: String, skill := false, sure := false) -> voi
 		return
 	if v >= f.hp and habit(f) == "zombie" and not f.rose and f.burn <= 0: # falls, and gets up once more
 		f.rose = true; f.hp = f.max * 0.3; say({k = "hit", i = i, v = v, crit = crit, el = el, dead = false}); say({k = "risen", i = i}); return
-	f.hp -= v
+	f.hp -= v; crack(f, "hurt", v / f.max / 0.16)
 	say({k = "hit", i = i, v = v, crit = crit, el = el, dead = f.hp <= 0})
 	if crit and m.st.set.nacht > 2:
 		for j in foes.size(): if j != i and foes[j].hp > 0: hurt(j, v * 0.5, null, el); break
@@ -880,7 +885,7 @@ func chill(t: Dictionary, s: float) -> void:
 	if t.boss:
 		if windup >= 0: windup = -1; next_move = 6.0; t.open = 5.0; count("brk"); say({k = "break"})
 		t.slow = 3.0; s *= 0.35
-	t.froz = maxf(t.froz, s)
+	t.froz = maxf(t.froz, s); crack(t, "eis", 0.4)
 
 func tick() -> void:
 	if retry > 0 and not opts.push:
@@ -917,6 +922,7 @@ func tick() -> void:
 			if f.rival <= 0: rival_gone(f); say({k = "flee", i = i}); continue
 		if f.hp <= 0: say({k = "hit", i = i, v = 0.0, crit = false, el = "feuer", dead = true}); slain(f, null); continue
 		if f.froz > 0: f.froz -= TICK; continue
+		if f.has("rival") and signature(f): continue
 		f.cd -= TICK * (0.6 if f.slow > 0 else 1.0)
 		if f.cd <= 0: f.cd += f.spd; strike(i)
 	if front() >= 0 and foes[0].boss and foes[0].hp > 0: guardian()
@@ -1450,11 +1456,37 @@ func face(i: int) -> void: # 0 = now, 1 = let him pass, and he grows
 	if i == 1: rival.n += 1; rival.hp = 1.0; new_wave(); save(); return
 	new_wave(); var f := foe(RIVALS[rival.k][1], tune.rival * pow(1.27, rival.n), 1.5 * pow(1.17, rival.n), 2.2, false); f.elite = rival.t; f.size = 1.0 if "wyvern" in f.id else (1.35 if "minotaur" in f.id else 1.6); f.size += 0.05 * rival.n; f.worth = 2.0
 	if f.elite == "raserei": f.spd /= 2.2; f.atk *= 0.65
-	f.hp = f.max * rival.hp; f.name = RIVALS[rival.k][0]; f.rival = RIVAL_FOR; foes = [f] + foes.slice(-2).filter(func(q): return q.flee <= 0 and q.elite == ""); focus = 0
+	f.hp = f.max * rival.hp; f.rival = RIVAL_FOR; f.sig = 4.0; f.wind = 0.0; f.crack = 0.0; foes = [f] + foes.slice(-2).filter(func(q): return q.flee <= 0 and q.elite == ""); focus = 0
+func signature(f: Dictionary) -> bool: # his great blow: he winds up, and whoever finds his weakness in time breaks it
+	if f.wind <= 0:
+		f.sig -= TICK; if f.sig > 0 or f.open > 0: return false
+		f.wind = SIG_WIND; f.crack = 0.0; say({k = "sig", b = rival.k}); return true
+	f.wind -= TICK; if f.wind > 0: return true
+	f.sig = SIG_GAP; var took := 0.0; var up := team.filter(func(q): return q.up)
+	match int(rival.k):
+		0: var t := pick_target(); if t >= 0: wound(team[t], f.atk * 3.4, 0)
+		1:
+			took = minf(gold * 0.05, foe_gold(stage) * 40); gold -= took; rival.purse = rival.get("purse", 0.0) + took
+			for m in up: wound(m, f.atk * 0.6, 0)
+		2: for m in up: if m != up[0] or up.size() == 1: wound(m, f.atk * 1.5, 0)
+		3: f.hp = minf(f.max, f.hp + f.max * 0.1); for m in up: wound(m, f.atk * 0.5, 0)
+		4: for m in up: wound(m, f.atk * 0.8, 0); for j in 3: m.sk[j] += 2.0
+		5:
+			for i in 2: if alive() < 5: foes.append(foe("goblin_runner", 0.8, 0.8, 1.7, false))
+			say({k = "adds"})
+	did("sighit"); say({k = "sighit", b = rival.k, gold = took}); return true
+func crack(f: Dictionary, how: String, v: float) -> void: # what he is weak to counts more than twice
+	if f.get("wind", 0.0) <= 0 or f.hp <= 0 or v <= 0: return
+	f.crack += v * (2.5 if how == RIVALS[rival.k][6] else 1.0)
+	if f.crack >= 1: f.wind = 0.0; f.crack = 0.0; f.sig = SIG_GAP; f.open = 4.0; did("sigbrk"); say({k = "sigbrk", b = rival.k})
+func tap_rival() -> bool:
+	if foes.is_empty() or foes[0].get("wind", 0.0) <= 0: return false
+	crack(foes[0], "tap", SIG_TAP); return true
 func rival_gone(f: Dictionary) -> void: # the wounds stay, most of them; next time he comes with another trick
 	did("rival_gone"); rival.hp = minf(1, f.hp / f.max + 0.1); f.hp = 0.0; f.gone = true; var K: Array = TRAITS.keys().filter(func(q): return q != rival.t); rival.t = K[rng.randi() % K.size()]; focus = -1; say({k = "rival", what = "gone"})
 func rival_dead() -> void:
 	var n: int = rival.n; var up := fame_text(n); heads += HEADS[n]; did("rival"); refresh(); say({k = "rival", what = "dead", up = up, who = rival.k, name = RIVALS[rival.k][0]})
+	if rival.get("purse", 0.0) > 0: gold += rival.purse * 1.5; say({k = "purse", v = rival.purse * 1.5})
 	open_haul(); bank(rival_pay(n)); var it := make_rare(rival_rare(n)); say({k = "loot", it = it}); take(it); close_haul(); new_rival(); save()
 
 func join(h: int) -> void:
@@ -2055,7 +2087,7 @@ func sound(d: Dictionary) -> bool:
 	if d.has("seals") and not (d.seals is Dictionary and num.call(d.seals.get("day"), 0, 1e9) and num.call(d.seals.get("n"), 0, SEALS * 2)): return false
 	if d.has("torches") and not (d.torches is Dictionary and num.call(d.torches.get("day"), 0, 1e9) and num.call(d.torches.get("n"), 0, TORCHES + 1)): return false
 	if d.has("heads") and not num.call(d.heads, 0, 1e6) or d.has("rival_in") and not num.call(d.rival_in, 0, 100): return false
-	if d.has("rival") and not (d.rival is Dictionary and (d.rival.is_empty() or num.call(d.rival.get("k"), 0, RIVALS.size() - 1) and TRAITS.has(d.rival.get("t")) and num.call(d.rival.get("n"), 0, RIVAL_TOP) and num.call(d.rival.get("hp"), 0, 1) and num.call(d.rival.get("met"), 0, 1e6))): return false
+	if d.has("rival") and not (d.rival is Dictionary and (d.rival.is_empty() or num.call(d.rival.get("k"), 0, RIVALS.size() - 1) and TRAITS.has(d.rival.get("t")) and num.call(d.rival.get("n"), 0, RIVAL_TOP) and num.call(d.rival.get("hp"), 0, 1) and num.call(d.rival.get("met"), 0, 1e6) and num.call(d.rival.get("purse", 0.0), 0, 1e300))): return false
 	if d.has("longest") and not num.call(d.longest, 0, DAWN): return false
 	if d.has("owed") and not (d.owed is Dictionary and d.owed.keys().all(func(k): return k in POT and num.call(d.owed[k], 0, 1e7))): return false
 	if d.has("goals") and not (d.goals is float and d.goals >= 0 and d.goals <= GOALS.size()): return false

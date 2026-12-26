@@ -1,6 +1,6 @@
 class_name Pages extends RefCounted
 ## The quiet pages: feats, kinds of foes, hall of guardians, gate of ash, collection. Pictures to touch first, words below.
-const FEAT_PIC := {kill = "stahl", boss = "fire_k", record = "rift", react = "nova", brk = "storm", skill = "t0", up = "fireball", salvage = "quake", legend = "bounty", trip = "jagd_n", task = "codex", gate = "whirl", maze = "wall_n", trek = "lance", lord = "echo", craft = "frost_k", hour = "fire_n", rune = "codex", duel = "slash", meet = "jagd_k"}
+const FEAT_PIC := {kill = "stahl", boss = "fire_k", record = "rift", react = "nova", brk = "storm", skill = "t0", up = "fireball", salvage = "quake", legend = "bounty", trip = "jagd_n", task = "codex", gate = "whirl", maze = "wall_n", trek = "lance", lord = "echo", craft = "frost_k", hour = "fire_n", rune = "orb", duel = "slash", meet = "jagd_k"}
 const BOON_PIC := {kraft = "stahl_n", herz = "wall_k", gold = "bounty", xp = "codex", fund = "guard", gut = "jagd_k", pfad = "rift", nacht = "blitz_k"}
 const LEG_PIC := {echo = "blitz_n", thorns = "quake", leech = "stahl", phoenix = "cry", giant = "slash", swift = "jagd_n", chill = "nova", greed = "bounty"}
 const RIM := [Color("5c5868"), Color("b8763e"), Color("c8ccd8"), Color("ffca52"), Color("ff8a3a"), Color("d07aff")] # by rank
