@@ -284,7 +284,7 @@ func show_now(e: Dictionary) -> void:
 			var a := foe_at(e.i)
 			if a == null: return
 			var part := clampf(e.v / a.get_meta("foe").max * (4.0 if a.get_meta("foe").boss else 1.0), 0, 1) # how much of him it took
-			a.flash = 0.08; if e.v > 0: a.knock(Vector2(0.9, -0.45), (0.35 if a.get_meta("foe").boss else 1.0) * ((1.7 if e.crit else 0.8) + part))
+			a.struck((0.75 if e.crit else 0.3) * (0.4 if a.get_meta("foe").boss else 1.0) + part); if e.v > 0: a.knock(Vector2(0.9, -0.45), (0.35 if a.get_meta("foe").boss else 1.0) * ((1.7 if e.crit else 0.8) + part))
 			if e.v > 0: hit_fx(a, e)
 			if e.v > 0 and top.get_child_count() < 34: number(a.position + Vector2(randf_range(-18, 18), -56 * a.scale.y), Core.short(e.v), Color("ffd84a") if e.crit else Core.EL[e.el], e.crit, 0.9 + 0.55 * part)
 			if e.v > 0 and (e.crit or part > 0.3): thump(2 if part > 0.45 and (e.crit or a.get_meta("foe").elite != "" or a.get_meta("foe").boss) else 1)
@@ -303,7 +303,7 @@ func show_now(e: Dictionary) -> void:
 				if tm - react_t > 0.5: react_t = tm; number(a.position - Vector2(0, 84), e.n, Color("fff0c0"), true)
 		"hurt":
 			if not heroes.has(e.h): return
-			var part := clampf(e.v / life_of(e.h), 0, 1); var a: ActorSprite = heroes[e.h]; a.flash = 0.07; a.knock(Vector2(-0.9, 0.45), 0.6 + 2 * part)
+			var part := clampf(e.v / life_of(e.h), 0, 1); var a: ActorSprite = heroes[e.h]; a.struck(0.25 + 2 * part); a.knock(Vector2(-0.9, 0.45), 0.6 + 2 * part); wound(a, e.h, part)
 			if part > 0.16: thump(2 if part > 0.32 else 1, Vector2(-0.9, 0.45)); juice.get_parent().pain = maxf(juice.get_parent().pain, minf(1, part * 2.4))
 			if part > 0.16 or randf() < 0.5: number(a.position - Vector2(randf_range(-10, 10), 58), Core.short(e.v), Color("ff7a6a"), part > 0.32, 0.9 + part)
 		"heal": if heroes.has(e.h): number(heroes[e.h].position - Vector2(0, 62), "+" + Core.short(e.v), Color("8affa0"), false); spark("motes", heroes[e.h].position - Vector2(0, 10), 0.6, Color("8affa0"), 0.9)
@@ -361,7 +361,16 @@ func hit_fx(a: ActorSprite, e: Dictionary) -> void:
 	var c: Color = Core.EL[e.el]; var at := a.position - Vector2(randf_range(-6, 6), 22 * a.scale.y)
 	spark("flare", at, 0.2 if not e.crit else 0.3, c, 0.7 if not e.crit else 1.6)
 	if not Core.opts.eco: spray(at, c, 12 if e.crit else 5, 1.4 if e.crit else 0.9)
-	if not a.get_meta("foe").boss and not e.dead and a.get_meta("step_t", 0.0) <= 0: a.set_meta("step", Vector2(0.05, -0.3) * (1.6 if e.crit else 1.0)); a.set_meta("step_t", 0.22)
+	if e.el in ["stahl", "licht"] or e.crit or e.dead: chips(at, STUFF.get(a.layers.body.get_slice("_", 0), Color("c9b89a")), (9 if e.dead else 7) if e.crit or e.dead else 3, Vector2(0.9, -0.45), 22 * a.scale.y)
+	if not a.get_meta("foe").boss and not e.dead and a.get_meta("step_t", 0.0) <= 0: a.set_meta("step", Vector2(0.05, -0.42) * (1.6 if e.crit else 1.0)); a.set_meta("step_t", 0.22)
+
+## What comes off somebody who is struck: bone, scales, shell, never blood.
+const STUFF := {skeleton = Color("e6dcc2"), zombie = Color("8d8a62"), goblin = Color("a5855a"), hobgoblin = Color("a5855a"), antlion = Color("b49a4e"), fire = Color("ff9a4a"), ice = Color("c4ecff"), wyvern = Color("c78f62"), minotaur = Color("9a7452")}
+func chips(at: Vector2, c: Color, n: int, to: Vector2, high: float) -> void:
+	if Core.opts.eco or tight: return
+	var s := Spark.make("chips", at, 1.5 if n > 4 else 0.9, c); s.r = high
+	for i in n: s.pts.append((to * randf_range(30, 120)).rotated(randf_range(-0.7, 0.7)) * Vector2(1, 0.7))
+	top.add_child(s)
 
 func spray(at: Vector2, c: Color, n: int, r: float) -> void:
 	var s := Spark.make("spray", at, 0.42, c); s.r = r
@@ -398,6 +407,20 @@ func a_tint(d: Dictionary) -> Color:
 func foe_at(i: int) -> ActorSprite:
 	return foes[i] if i >= 0 and i < foes.size() and is_instance_valid(foes[i]) and not foes[i].has_meta("dead") else null
 
+## A hero is struck: what tore at him, and he has to give ground.
+var foe_of := {} # hero -> who struck at him last
+func wound(a: ActorSprite, h: int, part: float) -> void:
+	var by = foe_of.get(h); foe_of.erase(h)
+	if not is_instance_valid(by) or top.get_child_count() > 60: return
+	var id: String = by.layers.body; var great: bool = by.get_meta("foe").boss; var at := a.position - Vector2(0, 24); var size := 1.5 if great else 0.8 + minf(0.4, part)
+	if ["wyvern", "antlion", "zombie", "fire", "ice"].any(func(q): return id.begins_with(q)): var s := Spark.make("claws", at, 0.34, Color("ffb48a")); s.r = size; s.pts = [Vector2(-26, 34).rotated(randf_range(-0.3, 0.3))]; top.add_child(s)
+	elif not ("mage" in id or "archer" in id): var s := Spark.make("slash", at, 0.26, Color("ffb48a")); s.pts = [Vector2(PI - 0.4 + randf_range(-0.4, 0.4), [-1, 1][randi() % 2])]; s.r = size; top.add_child(s)
+	else: spark("flare", at, 0.2, Color("ffb48a"), size)
+	chips(at, Color("d9c9a8"), 6 if great else 3, Vector2(-0.9, 0.45), 24)
+	if a.anim == "stance" and (great or part > 0.05): a.play("hit", 0.7, true)
+	if a.get_meta("step_t", 0.0) <= 0: a.set_meta("step", Vector2(0, 0.55 if great else 0.25)); a.set_meta("step_t", 0.26)
+	if great: spark("smoke", a.position, 0.6, Color("d8c8b8"), 1.3); spark("ring", a.position, 0.3, Color("ffd9b0"), 1.1); thump(1, Vector2(-0.9, 0.45)); Snd.play("schlag", -9)
+
 func voice(a: ActorSprite, what: String) -> void:
 	Snd.play("%s_%s" % [VOICE.get(a.layers.body.get_slice("_", 0), "skeleton"), what], -7)
 
@@ -427,7 +450,7 @@ func lunge(a: ActorSprite, t: ActorSprite) -> void: # fighters step up to their 
 	later(0.11, func(): if is_instance_valid(a) and is_instance_valid(t): cut(a, t))
 
 func cut(a: ActorSprite, t: ActorSprite) -> void:
-	var s := Spark.make("slash", t.position - Vector2(0, 22) + (a.position - t.position).limit_length(14), 0.26, Color("ffe6c0")); s.pts = [Vector2((t.position - a.position).angle() + randf_range(-0.4, 0.4), [-1, 1][randi() % 2])]; s.r = 1.0; top.add_child(s)
+	var s := Spark.make("slash", t.position - Vector2(0, 22) + (a.position - t.position).limit_length(14), 0.26, Color("ffe6c0")); s.pts = [Vector2((t.position - a.position).angle() + randf_range(-0.4, 0.4), [-1, 1][randi() % 2])]; s.r = 1.35 if heroes.get(0) == a else 1.05; top.add_child(s)
 
 func mark_of(el: String, p: Vector2, c: Color) -> void: # what an element leaves where it strikes
 	match el:
@@ -637,8 +660,8 @@ func foe_strikes(e: Dictionary) -> void:
 	a.remove_meta("wind")
 	var id: String = a.layers.body; var ranged: bool = "mage" in id or "archer" in id or id == "wyvern"
 	var anim := ("shoot" if "archer" in id else "cast") if ranged else "swing"
-	if a.anim != "cast" or a.done(): a.play(anim if a.ref.has(anim) else "swing", 1.2, true)
-	var t: ActorSprite = heroes[e.h]; a.dir = ActorSprite.facing(t.pos - a.pos)
+	if a.anim != "cast" or a.done(): a.play(anim if a.ref.has(anim) else "swing", 1.2, true); if a.ref[a.anim].ms > 700: a.rate = a.ref[a.anim].ms / 520.0 # great beasts strike as fast as the blow falls
+	foe_of[e.h] = a; var t: ActorSprite = heroes[e.h]; a.dir = ActorSprite.facing(t.pos - a.pos)
 	if ranged: shot("arrows" if "archer" in id else "fireball", a.position - Vector2(0, 28), t.position - Vector2(0, 24), func(): pass)
 	else: a.set_meta("step", (t.pos - a.pos).limit_length(maxf(0, t.pos.distance_to(a.pos) - 1.2))); a.set_meta("step_t", 0.5)
 

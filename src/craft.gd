@@ -103,7 +103,7 @@ func piece(r: Rect2) -> void: # on the left it lies on the anvil, on the right s
 		h.draw_rect(q, Color(0, 0, 0, 0.28)); h.draw_rect(Rect2(q.position, Vector2(q.size.x * clampf(it.af[k] / Core.AFFIX[k][2] / Core.SPAN[5], 0.06, 1), q.size.y)), Color(tc, 0.17 + (0.3 * minf(1, glow) if fresh else 0.0)))
 		h.label(Vector2(x + 2, y), h.percent(k, it.af[k]), 21, Color("fffaf0") if fresh else Hud.INK, Db.font_text, 0, wide - 152)
 		var note: String = "Werkbank" if it.get("bench", "") == k else ("gehalten" if Core.held(it, k) else ["Präfix", "Suffix"][Core.AFFIX[k][3]])
-		h.label(Vector2(e - 46, y - 1), note, 18, Hud.GOLD if note == "Werkbank" else (Hud.GOOD if note == "gehalten" else Hud.DIM), Db.font_text, 2, 96); h.label(Vector2(e - 2, y), "T%d" % t, 21, tc, Db.font_title, 2); y += 33
+		h.label(Vector2(e - 46, y - 1), note, 18, Hud.GOLD if note == "Werkbank" else (Hud.GOOD if note == "gehalten" else Color(Hud.INK, 0.72)), Db.font_text, 2, 96); h.label(Vector2(e - 2, y), "T%d" % t, 21, Color("fff1c4") if t == 1 else tc, Db.font_title, 2); y += 33
 	for n in free:
 		var a := Core.room(it, 0); var b := Core.room(it, 1); h.draw_rect(Rect2(x - 5, y - 21, wide + 10, 27), Color(1, 1, 1, 0.09), false, 1.5)
 		h.label(Vector2(x + 2, y), "Platz für ein Präfix oder Suffix" if a and b else ("Platz für ein Präfix" if a else "Platz für ein Suffix"), 19, Hud.DIM, Db.font_text, 0, wide - 10); y += 33

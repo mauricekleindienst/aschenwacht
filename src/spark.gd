@@ -23,7 +23,7 @@ static func make(m: String, at: Vector2, l: float, c: Color) -> Spark:
 		additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	var s := Spark.new()
 	s.mode = m; s.position = at; s.life = l; s.col = c
-	s.material = unshaded if m in ["text", "warn", "cone"] else additive
+	s.material = unshaded if m in ["text", "warn", "cone", "chips"] else additive
 	return s
 
 var still := false
@@ -104,6 +104,20 @@ func _draw() -> void:
 		"spray": # thrown away from the blow, falls to the ground
 			for i in pts.size():
 				var v := pts[i]; var q := v * k * r + Vector2(0, 60 * k * k); draw_line(q, q - v * 0.13 * (1 - k), Color(col.lerp(Color.WHITE, 0.5 * (1 - k)), 1 - k), 2.4 * (1 - k) + 0.4)
+		"chips": # splinters fly in a bow, jump once and stay lying; pts = way over the ground, r = how high they start
+			var l := PackedVector2Array(); var lc := PackedColorArray(); var fade := minf(1, (1 - k) * 3)
+			for i in pts.size():
+				var up := 90.0 + 70 * fmod(i * 0.618, 1.0); var t1 := (up + sqrt(up * up + 1400 * r)) / 700; var t2 := t1 + up * 0.7 / 700; var h := 0.0; var on := minf(age, t2)
+				if age < t1: h = r + up * age - 350 * age * age
+				elif age < t2: h = up * 0.35 * (age - t1) - 350 * (age - t1) * (age - t1)
+				var way := minf(on, t1) + (on - minf(on, t1)) * 0.4; var q := pts[i] * way + Vector2(0, r - h); var w := i * 2.4 + on * (9 + i % 5) * (1 if i % 2 else -1); var d := Vector2(cos(w), sin(w) * (0.8 if age < t2 else 0.4)) * (1.6 + 1.7 * fmod(i * 0.37, 1.0))
+				l.append(q - d); l.append(q + d); lc.append(Color(col.darkened(0.35 * fmod(i * 0.73, 1.0)), fade))
+			draw_multiline_colors(l, lc, 2.2)
+		"claws": # three furrows torn beside each other
+			var head := 1 - pow(1 - minf(1, k * 2.4), 2); var tail := clampf(k * 1.6 - 0.6, 0, 1); var d := pts[0] * r; var n := d.orthogonal().normalized()
+			for i in 3:
+				var o := n * (i - 1) * 9 * r + d.normalized() * absf(i - 1) * -5; var a := o + d * (tail - 0.5); var b := o + d * (head - 0.5); var m := (a + b) / 2 + n * 4 * r; var th := n * 2.3 * r * (1 - 0.5 * k) * minf(1, (head - tail) * 1.3)
+				if head - tail > 0.06: draw_primitive([a, m + th, b, m - th], [Color(col, 0.2 * (1 - k)), Color(col.lerp(Color.WHITE, 0.5), 1 - k * k), Color(col.lerp(Color.WHITE, 0.8), 1 - k * k), Color(col, 1 - k * k)], [])
 		"flare": # the flash of the hit
 			var s := r * (0.5 + 0.8 * k); var a := pow(1 - k, 1.5)
 			for q in [[Vector2(26, 0), 3.4], [Vector2(0, 20), 3.0], [Vector2(12, 11), 2.0], [Vector2(12, -11), 2.0]]:

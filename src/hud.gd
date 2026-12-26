@@ -810,7 +810,7 @@ func card_item() -> void:
 	var old = Core.worn[h][it.s] if not worn else null; var rows: int = maxi(it.af.size(), old.af.size() if old != null else 0) + (3 if it.leg != "" or old != null and old.leg != "" else 0)
 	if it.get("set", "") != "" or old != null and old.get("set", "") != "": rows += 3 if worn else 5
 	var D: Array = [] if worn else Core.compare(it, h)
-	var r := card((376 if worn else 414 + 104 + 32 * D.size()) + 29 * rows + (84 if it.s == 2 and not worn else 0), Db.item_name(it), Core.RARITY[it.r][1])
+	var r := card((376 if worn else 392 + 104 + 32 * D.size()) + 29 * rows + (84 if it.s == 2 and not worn else 0), Db.item_name(it), Core.RARITY[it.r][1])
 	label(Vector2(size.x / 2, r.position.y + 82), Db.t("%s, %s%s, Stufe %d%s") % [Db.t(Core.RARITY[it.r][0]), Db.t(Core.SLOTS[it.s]), Db.t(" für %s") % Core.HEROES[it.h].n if it.s < 2 else "", it.il, Db.t(", geschmiedet +%d") % it.up if it.up else ""], 20, DIM, Db.font_text, 1, r.size.x - 40)
 	var low := r.end.y - 74; var piece: Dictionary = it
 	button(Rect2(r.position.x + 24, r.end.y - 86, r.size.x - 48, 62), "Werkstatt", true, func(): craft.open(piece, h))
@@ -823,7 +823,7 @@ func card_item() -> void:
 			y += 104
 		if q == null: label(Vector2(x, y + 34), "nichts", 22, DIM); continue
 		y += 32
-		for l in item_lines(q, h): y += para(Vector2(x, y), half - 48, l[0], 21, l[1], 3) + 5
+		for l in item_lines(q, h): y += para(Vector2(x, y), half - 48, l[0], 21, l[1], 5) + 5
 	if not worn:
 		var top := low - (206 if it.s == 2 else 122) - 34 - 32 * D.size()
 		for i in D.size(): # what it does to the numbers of the one who wears it

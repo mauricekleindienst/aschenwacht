@@ -7,6 +7,7 @@ const ORDER := [["main", "feet", "legs", "hands", "chest", "head", "off"], ["mai
 	["off", "feet", "legs", "hands", "chest", "head", "main"], ["feet", "legs", "hands", "chest", "head", "off", "main"],
 	["main", "feet", "legs", "hands", "chest", "head", "off"], ["main", "feet", "legs", "hands", "chest", "head", "off"]]
 
+const FLASH := 0.11
 const STRIKES := ["swing", "cast", "shoot"]
 static var soft := true # poses flow into each other; off to save power
 var layers := {} # part -> animation set name; single sprites use "body"
@@ -19,6 +20,7 @@ var pos := Vector2.ZERO # in tiles
 var lift := 0.0
 var ref: Dictionary
 var flash := 0.0
+var glare := 1.2 # how bright the flash is: a scratch shimmers, a heavy blow blinds
 var tint := Color.WHITE
 var living := true # effects and echoes have no weight
 var now: Array = []
@@ -83,7 +85,7 @@ func animate(dt: float) -> void:
 	if living and dt > 0: move(minf(dt, 0.06))
 	if flash > 0:
 		flash -= dt
-	self_modulate = tint * (2.2 if flash > 0 else 1.0)
+	self_modulate = tint * (1 + glare * clampf(flash / FLASH * 1.6, 0, 1))
 	self_modulate.a = tint.a
 	position = iso(pos)
 
@@ -109,6 +111,9 @@ func move(dt: float) -> void:
 		if lift <= 0:
 			var v := -lift_v; lift = 0; lift_v = v * 0.22 if v > 260 else 0.0; sq_v += minf(7, v * 0.016)
 			if landed.is_valid(): var f := landed; landed = Callable(); f.call()
+
+func struck(force: float) -> void: # 0 to 1
+	flash = FLASH; glare = lerpf(0.3, 1.5, clampf(force, 0, 1))
 
 func knock(v: Vector2, k: float) -> void: # a blow from the side
 	go_v += v * 130 * k; lean_v += v.x * 4.5 * k; sq_v += 2.2 * k
