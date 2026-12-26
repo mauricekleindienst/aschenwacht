@@ -325,6 +325,12 @@ func _ready() -> void:
 	# Places: every piece exists, the way stays free, no place twice in a row, every place comes up
 	for h_r in 2: Core.lvl[h_r] = 9; var tip_r: Array = Core.advise(h_r); ok(tip_r.size() > 0 and tip_r.size() <= Core.points(h_r) and not tip_r.any(func(q): return Core.learned(h_r).has(q)), "Vorschlag im Talentbaum fuer %d" % h_r)
 	setup(10, 1); Core.record = 10; Core.stage = 10; Core.grudge = 1; ok(absf(Core.lesson() - 1.2) < 1e-6, "der erste Waechter lehrt schneller"); Core.record = 11; ok(absf(Core.lesson() - 1.08) < 1e-6, "danach wie sonst"); Core.grudge = 0
+	setup(30, 30); Core.party = [0]; for i_v in 3: Core.worn[0][i_v] = Core.make(1.0, 30); Core.worn[0][i_v].r = 0; Core.worn[0][i_v].up = 0
+	Core.worn[0][0].r = 4; Core.worn[0][0].il = 5; Core.shards = 2; Core.gold = 1e12; ok(Core.upgrade_shards(Core.worn[0][0]) > 2 and Core.forge_all() > 0, "Schmiede nimmt, was bezahlbar ist"); ok(range(3).all(func(i): return Core.upgrade_shards(Core.worn[0][i]) > Core.shards), "danach geht nichts mehr")
+	for n_v in 60: # whatever the forge offers, it also does, and then it stops offering
+		setup(30, 30); for i_w in 3: for m_w in Core.party: if Core.worn[m_w][i_w] != null: Core.worn[m_w][i_w].up = randi() % 9; Core.worn[m_w][i_w].il = 5 + randi() % 25
+		Core.gold = pow(10, randf_range(1, 6)); Core.shards = randi() % 60; var can_v: bool = Core.party.any(func(m): return Core.worn[m].any(func(it): return it != null and it.up < Core.top_up() and Core.gold >= Core.upgrade_gold(it) and Core.shards >= Core.upgrade_shards(it)))
+		ok((Core.forge_all() > 0) == can_v, "Schmiede haelt ihr Wort"); ok(Core.forge_all() == 0, "Schmiede ist fertig, wenn sie fertig ist")
 	for h_t in 6: # everybody brings something else home
 		setup(40, 40); Core.party = [0] if h_t != 0 else [1]; Core.party.append(5 if h_t != 5 else 4); Core.trips = []; Core.stones = {}; Core.runes = {}; var sh_t := Core.shards; ok(Core.send_off(h_t, 1), "Reise von %d" % h_t); Core.trips[0].start -= Core.trip_len(1, h_t) + 1; var q_t := Core.come_home(Core.trips[0])
 		ok(q_t.gold > 0 and q_t.items.size() == (2 if h_t == 3 else 1) and (q_t.shards > 0) == (h_t == 0) and Core.shards >= sh_t + q_t.shards and q_t.stones.values().reduce(func(p, v): return p + v, 0) >= (5 if h_t == 1 else 3) and q_t.runes.values().reduce(func(p, v): return p + v, 0) == (2 if h_t == 4 else 1), "Mitbringsel von %d" % h_t)

@@ -1325,7 +1325,7 @@ func forge_all() -> int:
 	var n := 0
 	while n < 200:
 		var b = null
-		for h in party: for it in worn[h]: if it != null and it.up < top_up() and (b == null or upgrade_gold(it) < upgrade_gold(b)): b = it
+		for h in party: for it in worn[h]: if it != null and it.up < top_up() and gold >= upgrade_gold(it) and shards >= upgrade_shards(it) and (b == null or upgrade_gold(it) < upgrade_gold(b)): b = it
 		if b == null or not upgrade(b): break
 		n += 1
 	return n
