@@ -54,9 +54,10 @@ func trader() -> void:
 		var g: Dictionary = Core.shop.goods[i]; var r := Rect2(18 + w * (i % 3), y + 142 * (i / 3), w, 142).grow(-4); var on: bool = not g.sold and Core.gold >= Core.good_cost(i)
 		h.dip(r); h.box(r, 0.6 if on else 0.4)
 		if g.sold: h.label(r.get_center() + Vector2(0, 8), "Verkauft", 23, Color("6a6674"), Db.font_title, 1); h.lay(h.lay_o, h.lay_z); continue
-		picture(g, Rect2(r.position + Vector2(12, 12), Vector2(66, 66))); h.para(r.position + Vector2(86, 32), r.size.x - 92, title(g), 19, colour(g), 3)
-		if g.k == "gear" and Core.wearer(g.it) >= 0: h.draw_colored_polygon([Vector2(r.end.x - 20, r.end.y - 34), Vector2(r.end.x - 9, r.end.y - 20), Vector2(r.end.x - 31, r.end.y - 20)], Hud.GOOD)
-		h.draw_rect(Rect2(r.position.x + 12, r.end.y - 45, r.size.x - 24, 1), Color(1, 1, 1, 0.1)); price(Vector2(r.get_center().x, r.end.y - 16), Core.good_cost(i), on); h.lay(h.lay_o, h.lay_z)
+		var c2 := Vector2(r.get_center().x, r.position.y + 39); h.pages.shine(c2, Vector2(150, 96), Color(colour(g), 0.5 if on else 0.22)); picture(g, Rect2(c2 - Vector2(32, 32), Vector2(64, 64)))
+		h.label(Vector2(c2.x, r.position.y + 94), title(g), 20, colour(g), Db.font_text, 1, r.size.x - 14)
+		if g.k == "gear" and Core.wearer(g.it) >= 0: h.draw_colored_polygon([Vector2(r.end.x - 24, r.position.y + 14), Vector2(r.end.x - 11, r.position.y + 32), Vector2(r.end.x - 37, r.position.y + 32)], Hud.GOOD)
+		h.draw_rect(Rect2(r.position.x + 3, r.end.y - 34, r.size.x - 6, 31), Color(0, 0, 0, 0.32)); price(Vector2(r.get_center().x, r.end.y - 11), Core.good_cost(i), on); h.lay(h.lay_o, h.lay_z)
 		h.area(r, func(): Snd.play("inventory_cloth"); h.over = {k = "good", i = i})
 	luck(Rect2(18, y + 290, W - 36, 130))
 

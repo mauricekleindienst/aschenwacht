@@ -40,6 +40,7 @@ var maze: Maze
 var atlas: Atlas
 var pages: Pages
 var camp: Camp
+var desk: Desk
 var road_book: Road
 var reborn: Reborn
 var pact: Pact
@@ -68,7 +69,7 @@ const TAP := 0.24
 const OPENS := {trips = 5, ash = 20} # floor from which a tab is there
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; guide = Guide.new(self); craft = Craft.new(self); stars = Starmap.new(self); maze = Maze.new(self); atlas = Atlas.new(self); pages = Pages.new(self); camp = Camp.new(self); road_book = Road.new(self); reborn = Reborn.new(self); pact = Pact.new(self); gold_shown = Core.gold; juice = Juice.new(); add_child(juice)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; guide = Guide.new(self); craft = Craft.new(self); stars = Starmap.new(self); maze = Maze.new(self); atlas = Atlas.new(self); pages = Pages.new(self); camp = Camp.new(self); desk = Desk.new(self); road_book = Road.new(self); reborn = Reborn.new(self); pact = Pact.new(self); gold_shown = Core.gold; juice = Juice.new(); add_child(juice)
 
 var land: Array = ["", "", "", GOLD, 9.0] # name, floor, a line, colour, how long it has been there
 func arrive() -> void: # the party enters another region
@@ -90,11 +91,17 @@ func banner(a: String, b: String, c := GOLD) -> void:
 func note(tx: String, c := INK) -> void:
 	notes.push_front([tx, c, 3.0]); notes = notes.slice(0, 3)
 
+var slide: Callable # a knob under the finger
+var finger := Vector2.ZERO
 func _input(e: InputEvent) -> void:
+	if e is InputEventMouseMotion and slide.is_valid(): slide.call(e.position.x); return
 	if over and over.k == "stars" and stars.input(e): return
 	if not e is InputEventMouseButton or e.button_index != MOUSE_BUTTON_LEFT: return
-	if not e.pressed: held_t = -1; return
-	press(e.position)
+	if not e.pressed:
+		held_t = -1
+		if slide.is_valid(): slide = Callable(); Core.save(); Snd.play("inventory_gem", -6)
+		return
+	finger = e.position; press(e.position)
 
 func press(p: Vector2) -> void:
 	for i in range(hot.size() - 1, -1, -1):
@@ -364,7 +371,10 @@ func draw_top() -> void:
 	if Core.duel: chip(Rect2(size.x - 150, y + 112, 136, 44), "Aufgeben", false, func(): Core.leave_hall(false))
 	elif not Core.opts.push and not Core.lab and not Core.trek:
 		button(Rect2(cx - 155, y + 108, 310, 68), "Vorrücken", true, func(): Core.opts.push = true, Db.t("von selbst in %d s") % ceili(Core.retry) if Core.retry > 0 else "ihr sammelt hier Kraft")
-	for i in notes.size(): label(Vector2(size.x - 18, y0 - 74 - i * 27), notes[i][0], 20, Color(notes[i][1], minf(1, notes[i][2])), Db.font_text, 2, size.x * 0.7)
+	for i in notes.size():
+		var nw := minf(size.x * 0.7, Db.font_text.get_string_size(Db.t(notes[i][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x) + 60; var na := 0.62 * minf(1, notes[i][2]); var nr := Rect2(size.x - nw, y0 - 95 - i * 27, nw, 28) # dark behind it, whatever burns there
+		draw_polygon([nr.position, Vector2(nr.position.x + 46, nr.position.y), Vector2(nr.end.x, nr.position.y), nr.end, Vector2(nr.position.x + 46, nr.end.y), Vector2(nr.position.x, nr.end.y)], [Color(0, 0, 0, 0), Color(0, 0, 0, na), Color(0, 0, 0, na), Color(0, 0, 0, na), Color(0, 0, 0, na), Color(0, 0, 0, 0)])
+		label(Vector2(size.x - 18, y0 - 74 - i * 27), notes[i][0], 20, Color(notes[i][1].lerp(Color.WHITE, 0.25), minf(1, notes[i][2])), Db.font_text, 2, size.x * 0.7)
 	if land[4] < 3.6: draw_land()
 	elif ban[3] < 2.6:
 		var a := minf(1, ban[3] * 5) * clampf((2.6 - ban[3]) * 2, 0, 1)
@@ -596,9 +606,11 @@ func draw_loot() -> void:
 			if it.r < 3 and Core.wearer(it) < 0: Core.scrap_it(it); n += 1
 			else: keep.append(it)
 		Core.bag = keep; if n: Snd.play("inventory_metal"); note(Db.t("%d Stücke zerlegt") % n), "außer Episch und Legendär")
-	label(Vector2(24, y + 98), "Besseres selbst anlegen", 21); chip(Rect2(300, y + 72, 90, 40), "ja" if Core.opts.auto else "nein", Core.opts.auto, func(): Core.opts.auto = not Core.opts.auto)
-	label(Vector2(410, y + 98), "Gleich zerlegen", 21); chip(Rect2(size.x - 18 - 138, y + 72, 138, 40), ["nichts", "Gewöhnlich", "bis Magisch", "bis Selten"][Core.opts.scrap], Core.opts.scrap > 0, func(): Core.opts.scrap = (Core.opts.scrap + 1) % 4)
-	if Core.bag: label(Vector2(size.x / 2, y + 134), Db.t("Sicher episch in höchstens %d Funden, legendär in %d.") % [maxi(1, 25 - Core.pity[0]), maxi(1, 100 - Core.pity[1])], 20, DIM, Db.font_text, 1)
+	var a := Rect2(18, y + 68, (size.x - 44) / 2, 50); var b := Rect2(26 + (size.x - 44) / 2, y + 68, (size.x - 44) / 2, 50); box(a); box(b); var flip := func(): Core.opts.auto = not Core.opts.auto
+	label(a.position + Vector2(14, 32), "Besseres selbst anlegen", 20, INK, Db.font_text, 0, a.size.x - 110); toggle(Rect2(a.end.x - 88, a.position.y, 80, 50), Core.opts.auto, flip); area(a, flip)
+	label(b.position + Vector2(14, 32), "Gleich zerlegen", 20, INK, Db.font_text, 0, 150); label(Vector2(b.end.x - 34, b.position.y + 32), ["nichts", "Gewöhnlich", "bis Magisch", "bis Selten"][Core.opts.scrap], 20, [DIM, Color("d8d4cc"), Core.RARITY[1][1], Core.RARITY[2][1]][Core.opts.scrap], Db.font_text, 2, 150)
+	draw_polyline([Vector2(b.end.x - 24, b.position.y + 19), Vector2(b.end.x - 17, b.position.y + 25), Vector2(b.end.x - 24, b.position.y + 31)], DIM, 2.5, true); area(b, func(): Core.opts.scrap = (Core.opts.scrap + 1) % 4)
+	if Core.bag: label(Vector2(size.x / 2, y + 139), Db.t("Sicher episch in höchstens %d Funden, legendär in %d.") % [maxi(1, 25 - Core.pity[0]), maxi(1, 100 - Core.pity[1])], 20, DIM, Db.font_text, 1)
 
 # --- journeys and tasks ------------------------------------------------------------------------
 func free_heroes() -> Array:
@@ -659,49 +671,22 @@ func draw_out() -> void:
 	label(Vector2(24, y0 + 312), "Aufträge", 26, INK, Db.font_title); var rw := Core.task_reward(); label(Vector2(size.x - 24, y0 + 312), Db.t("je %s Gold und %d Splitter") % [Core.short(rw[0]), rw[1]], 20, GOLD, Db.font_text, 2)
 	for i in Core.tasks.size():
 		var q: Dictionary = Core.tasks[i]; var r := Rect2(18, y0 + 326 + i * 86, size.x - 36, 80); var ok: bool = q.have >= q.n; box(r, 0.62 if ok else 0.45)
-		label(r.position + Vector2(20, 48 if ok else 34), Db.t(Core.TASKS[q.k][0]) % q.n, 23, Color("fff0d0"))
+		pages.medal(r.position + Vector2(44, 40), 28, Ui.t("sp_" + Pages.FEAT_PIC.get(q.k, "wall_k")), true, GOLD if ok else Pages.RIM[0])
+		label(r.position + Vector2(88, 48 if ok else 34), Db.t(Core.TASKS[q.k][0]) % q.n, 23, Color("fff0d0"), Db.font_text, 0, r.size.x - (320 if ok else 110))
 		if ok: button(Rect2(r.end.x - 220, r.position.y + 10, 210, 60), "Abholen", true, func(): if i < Core.tasks.size() and Core.claim(i): Snd.play("inventory_coins"); cheer(); juice.send(tap_r.get_center(), Vector2(31, inset.y + 33), Juice.COIN, 8))
-		else: Ui.meter(self, Rect2(r.position.x + 22, r.position.y + 48, r.size.x - 190, 16), float(q.have) / q.n, Color("e0a030")); label(Vector2(r.end.x - 18, r.position.y + 62), "%d / %d" % [q.have, q.n], 21, INK, Db.font_text, 2)
+		else: Ui.meter(self, Rect2(r.position.x + 88, r.position.y + 48, r.size.x - 256, 16), float(q.have) / q.n, Color("e0a030")); label(Vector2(r.end.x - 18, r.position.y + 62), "%d / %d" % [q.have, q.n], 21, INK, Db.font_text, 2)
 
 # --- the gate of ash ---------------------------------------------------------------------------
 func draw_ash() -> void: pages.ash()
 
 func draw_more() -> void:
 	segs(y0 + 14, ["Einstellungen", "Spielstand", "Hilfe", "Quellen"], more, func(i): more = i); var y := y0 + 78
-	if more == 0:
-		for v in [["music", "Musik"], ["sfx", "Geräusche"]]:
-			label(Vector2(26, y + 34), v[1], 24)
-			for i in 6: chip(Rect2(size.x - 402 + i * 64, y, 58, 50), str(i) if i else "aus", Core.opts[v[0]] >= i / 5.0 - 0.01 and (i > 0 or Core.opts[v[0]] < 0.01), func(): Core.opts[v[0]] = i / 5.0; Core.save())
-			y += 58
-		y += 6; var w := (size.x - 36) / 2; var j := 0
-		for v in [["shake", "Bild wackelt"], ["numbers", "Schadenszahlen"], ["buzz", "Vibration"], ["awake", "Bildschirm bleibt an"], ["eco", "Akku sparen"]]:
-			var r := Rect2(18 + w * (j % 2), y + 62 * (j / 2), w if j < 4 else w * 2, 62).grow(-3); j += 1; box(r); label(r.position + Vector2(14, 36), v[1], 21, INK, Db.font_text, 0, 200)
-			chip(Rect2(r.end.x - 86, r.position.y + 6, 80, 44), "ja" if Core.opts[v[0]] else "nein", Core.opts[v[0]], func(): Core.opts[v[0]] = not Core.opts[v[0]]; game.comfort(); game.buzz(30); Core.save())
-		y += 198; box(Rect2(18, y, size.x - 36, 150)); label(Vector2(36, y + 38), "Updates", 25, Color("fff0d0"), Db.font_title); label(Vector2(36, y + 70), Upd.line(), 21, GOLD if Upd.state in ["new", "ready"] else INK, Db.font_text, 0, 360)
-		if Upd.state in ["new", "load", "ready"]: button(Rect2(size.x - 18 - 270, y + 14, 256, 62), "Ansehen", true, func(): over = {k = "update"})
-		else: button(Rect2(size.x - 18 - 270, y + 14, 256, 62), "Jetzt suchen", Upd.state != "check", func(): Upd.check())
-		label(Vector2(36, y + 122), "Beim Start auf GitHub nachsehen", 21, INK, Db.font_text, 0, 480); chip(Rect2(size.x - 18 - 114, y + 92, 100, 46), "ja" if Core.opts.upd else "nein", Core.opts.upd, func(): Core.opts.upd = not Core.opts.upd; Core.save())
-	elif more == 1:
-		box(Rect2(18, y, size.x - 36, 262)); var T: int = Core.tally.get("time", 0)
-		var L := [["Gespielt", Db.t("%d Std %d Min") % [T / 3600, T / 60 % 60]], ["Tiefste Ebene", str(Core.record)], ["Gegner besiegt", Core.short(Core.done("kill"))], ["Wächter besiegt", Core.short(Core.done("boss"))], ["Reaktionen", Core.short(Core.done("react"))], ["Legendäres gefunden", str(Core.done("legend"))], ["Niederlagen", Core.short(Core.done("wipe"))], ["Durchgänge", str(Core.runs)], ["Erfolge", "%d / 60" % Core.feats.values().reduce(func(a, b): return a + b, 0)], ["Tage dabei", str(Core.daily.n)]]
-		for i in 10: var p := Vector2(34 + (i % 2) * (size.x - 36) / 2, y + 40 + (i / 2) * 49); label(p, L[i][0], 21, DIM, Db.font_text, 0, 190); label(p + Vector2((size.x - 36) / 2 - 34, 0), L[i][1], 22, INK, Db.font_text, 2)
-		y += 276; y += para(Vector2(26, y + 18), size.x - 52, Db.t("Gespeichert wird von selbst, mit Sicherung. Ohne dich kämpft die Gruppe bis zu %d Stunden weiter. Mit dem Code nimmst du den Spielstand auf ein anderes Gerät mit.") % int(Core.away_limit() / 3600), 20, DIM) + 14
-		var w := (size.x - 44) / 2; button(Rect2(18, y, w, 58), "Code kopieren", true, func(): DisplayServer.clipboard_set(Core.to_code()); note("Der Code liegt in der Zwischenablage.", GOOD))
-		button(Rect2(26 + w, y, w, 58), "Code einfügen", true, func():
-			var d := Core.from_code(DisplayServer.clipboard_get()); if d: over = {k = "bring", d = d}
-			else: note("In der Zwischenablage liegt kein gültiger Code.", Color("ff9a7a")))
-		button(Rect2(18, y + 66, size.x - 36, 54), "Alles löschen", true, func(): over = {k = "wipe", n = 0})
-	elif more == 2:
-		for L in [["Reaktionen", "Trifft eine Fähigkeit einen Gegner, an dem noch ein anderes Element haftet, gibt es Zusatzschaden. Feuer auf Eis: Dampf. Stahl auf Eis: Splittern. Blitz auf Feuer: Überladung."], ["Wächter", "Auf jeder zehnten Ebene. Vor dem großen Schlag holen sie aus. Frieren sie in diesem Moment ein, fällt der Schlag aus."], ["Omen", "Ab Ebene 31 gilt alle zehn Ebenen eine Regel. Sie steht oben im Kampf. Passe Gruppe und Taktik an."], ["Beute", "Grüner Pfeil: besser als das, was jemand trägt. Überzählige Stücke werden zu Splittern für die Schmiede."]]:
-			label(Vector2(26, y + 22), L[0], 24, GOLD, Db.font_title); y += 34 + para(Vector2(26, y + 50), size.x - 52, L[1], 21) + 20
-		button(Rect2(18, y0 + 556, (size.x - 44) / 2, 58), "Anleitung neu starten", true, func(): Core.seen = {}; tab = "group"; page = 0)
-		button(Rect2(26 + (size.x - 44) / 2, y0 + 556, (size.x - 44) / 2, 58), "Geschichte lesen", true, func():
-			var all: Array = []
-			for k in Core.STORY: if k == 1 or Core.heard.has(k): all += Core.STORY[k]
-			over = {k = "story", lines = all, i = 0})
-	else:
-		for L in [["Musik", "Für dieses Spiel komponiert. Klänge: FluidR3 GM von Frank Wen (MIT)."], ["Figuren, Porträts, Kacheln, Geräusche", "FLARE, Free/Libre Action Roleplaying Engine (CC-BY-SA 3.0)."], ["Symbole und Rahmen", "J. W. Bjerk, eleazzaar (CC-BY 3.0). Rahmen von Lamoot (CC-BY 3.0)."], ["Schriften", "Cinzel und Alegreya Sans (OFL)."], ["Technik", "Gebaut mit der Godot Engine (MIT)."], ["Datenschutz", "Kein Konto, keine Werbung, keine Auswertung. Der Spielstand bleibt auf deinem Gerät. Nur die Suche nach Updates fragt GitHub."]]:
-			label(Vector2(26, y + 22), L[0], 23, GOLD, Db.font_title); y += 34 + para(Vector2(26, y + 50), size.x - 52, L[1], 21) + 18
+	match more:
+		0: desk.settings(); return
+		1: desk.record(); return
+		2: desk.help(); return
+	for L in [["Musik", "Für dieses Spiel komponiert. Klänge: FluidR3 GM von Frank Wen (MIT)."], ["Figuren, Porträts, Kacheln, Geräusche", "FLARE, Free/Libre Action Roleplaying Engine (CC-BY-SA 3.0)."], ["Symbole und Rahmen", "J. W. Bjerk, eleazzaar (CC-BY 3.0). Rahmen von Lamoot (CC-BY 3.0)."], ["Schriften", "Cinzel und Alegreya Sans (OFL)."], ["Technik", "Gebaut mit der Godot Engine (MIT)."], ["Datenschutz", "Kein Konto, keine Werbung, keine Auswertung. Der Spielstand bleibt auf deinem Gerät. Nur die Suche nach Updates fragt GitHub."]]:
+		label(Vector2(26, y + 22), L[0], 23, GOLD, Db.font_title); y += 34 + para(Vector2(26, y + 50), size.x - 52, L[1], 21) + 18
 
 # --- cards -------------------------------------------------------------------------------------
 func card(h: float, title: String, c := GOLD) -> Rect2:

@@ -1542,5 +1542,7 @@
 "%s: +%d%% Asche in diesem Abstieg": "%s: +%d%% ash on this descent",
 "Bestzeit %s": "Best time %s",
 "Wollt ihr einen Eid schwören? Er gilt für diesen Abstieg.": "Will you swear an oath? It holds for this descent.",
-"+%d%% Asche": "+%d%% ash"
+"+%d%% Asche": "+%d%% ash",
+"Weniger Licht und Effekte, das Handy bleibt kühler": "Less light and fewer effects; the phone stays cooler",
+"%d Std %d Min gespielt": "%d h %d min played"
 }

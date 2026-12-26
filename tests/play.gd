@@ -105,6 +105,7 @@ func _process(dt: float) -> void:
 				"bring": H.over = {k = "bring", d = Core.from_code(Core.to_code())}
 				"save": H.tab = "more"; H.more = 1
 				"set": H.tab = "more"; H.more = 0
+				"slide": H.press(Vector2(H.size.x * 0.5, H.y0 + 110)); var mv := InputEventMouseMotion.new(); mv.position = Vector2(H.size.x * 0.74, H.y0 + 110); H._input(mv); print("SLIDE ", Core.opts.music); var up2 := InputEventMouseButton.new(); up2.button_index = MOUSE_BUTTON_LEFT; H._input(up2); H._input(mv); print("SLIDE los ", H.slide.is_valid())
 				"help", "src": H.tab = "more"; H.more = 2 if w == "help" else 3
 				"title": if n == 0: pass
 				"intro": game.hud.guide.begin_prologue(); game.hud.guide.scene = n - 1; game.hud.guide.scene_t = 4.0; game.stage.picture(n)
