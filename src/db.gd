@@ -7,17 +7,12 @@ var font_title: Font
 var font_text: Font
 
 
-# --- language: the game is written in German, data/en.json holds the English text for each line
+# --- language: the game is shown in English only. The lines in the code are German keys, data/en.json holds the text for each
 var words := {}
 var en := {}
-var point := "," # decimal mark
+var point := "." # decimal mark
 var missing := {} # only filled while testing
 var testing := false
-
-func speak(lang: String) -> void:
-	if lang == "": lang = "de" if OS.get_locale_language() == "de" else "en"
-	if en.is_empty(): en = JSON.parse_string(FileAccess.get_file_as_string("res://data/en.json"))
-	words = en if lang == "en" else {}; point = "." if lang == "en" else ","
 
 func t(s: String) -> String:
 	if words.is_empty(): return s
@@ -30,6 +25,7 @@ func item_name(it: Dictionary) -> String:
 	var tail: String = Core.LEGEND[it.leg][0] if it.leg != "" else Core.SETS[it.set][0]; return t(it.n.trim_suffix(" " + tail)) + " " + t(tail)
 
 func _ready() -> void:
+	en = JSON.parse_string(FileAccess.get_file_as_string("res://data/en.json")); words = en
 	anims = JSON.parse_string(FileAccess.get_file_as_string("res://data/anims.json"))
 	tiles = JSON.parse_string(FileAccess.get_file_as_string("res://data/tiles.json"))
 	font_title = load("res://assets/fonts/title.woff2"); font_text = load("res://assets/fonts/text.woff2")

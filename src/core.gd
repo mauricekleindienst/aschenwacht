@@ -231,7 +231,7 @@ var trek := {} # {m, step, back, lord} while the party is on a map; lord = -1 or
 var seen := {} # explanations already given
 var broken := "" # why a save could not be read
 var heard := {}
-var opts := {sfx = 0.8, music = 0.7, auto = true, scrap = 1, push = true, upd = true, shake = true, numbers = true, buzz = true, eco = false, awake = false, fast = false, treks = false, lang = ""}
+var opts := {sfx = 0.8, music = 0.7, auto = true, scrap = 1, push = true, upd = true, shake = true, numbers = true, buzz = true, eco = false, awake = false, fast = false, treks = false}
 var persist := true
 var tune := {hp = 1.15, atk = 1.13, boss = 26.0, early = 1.8, bite = 1.1, wrath = 0.9}
 var meet := {} # what stands in the way right now: k, t
@@ -259,6 +259,7 @@ func _ready() -> void:
 	rng.randomize(); reset_all()
 
 func reset_all() -> void:
+	bond = []; accord = 0.0
 	duel = {}; lab = {}; trek = {}; maps = []; atlas = []; for i in Trek.PLACES.size(): atlas.append(0)
 	gifts = {}; frags = [0, 0, 0, 0, 0, 0]; trophies = [0, 0, 0, 0]; keys = 0; maze = 0; ascent = [[-1, []], [-1, []], [-1, []], [-1, []], [-1, []], [-1, []]]; relics = [0, 0, 0, 0, 0, 0, 0]; seals = {day = 0, n = 0}
 	camp = [0, 0, 0, 0, 0, 0]; shop = {}; gold = 0; shards = 0; ash = 0; stage = 1; best = 1; record = 1; runs = 0; party = [0]; lvl = [1, 1, 1, 1, 1, 1]; xp = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
@@ -564,7 +565,7 @@ func hurt(i: int, v: float, m, el: String, skill := false, sure := false) -> voi
 			if on != "" and on != el:
 				var key: Array = [on, el]; key.sort(); var r: Array = REACT.get("+".join(key), [])
 				if r:
-					count("react"); say({k = "react", i = i, n = r[0], el = el})
+					count("react"); warm(1.6); say({k = "react", i = i, n = r[0], el = el})
 					if on == "eis": f.froz = 0; f.slow = 0
 					elif on == "feuer": f.burn = 0
 					elif on == "blitz": f.shock = 0
@@ -677,6 +678,39 @@ func may(o: int, target: Dictionary) -> bool:
 func breaker() -> bool: # whether somebody could interrupt a guardian at all
 	return team.any(func(m): return m.up and m.h == 4 and orders[4][0] != 6)
 
+## --- the bond of two heroes ---
+var bond: Array = [] # the chosen two
+var accord := 0.0 # how full it is
+var ready_for := 0.0
+func bonded() -> Array: # the two who strike together now: the chosen ones, or the first two
+	if record < Pact.AT or party.size() < 2: return []
+	var L: Array = bond if bond.size() == 2 and bond[0] in party and bond[1] in party else party.slice(0, 2)
+	L = L.duplicate(); L.sort(); return L
+func warm(v: float) -> void:
+	if record >= Pact.AT and accord < Pact.FULL: accord = minf(Pact.FULL, accord + v); ready_for = 0.0
+func unite(touched: bool) -> bool:
+	var L := bonded(); if L.is_empty() or accord < Pact.FULL or front() < 0 or walk > 0: return false
+	var two: Array = team.filter(func(q): return q.h in L and q.up); if two.size() < 2: return false
+	var k := Pact.key(L[0], L[1]); var P: Dictionary = Pact.PAIRS[k][1]; var a: float = (two[0].st.atk + two[1].st.atk) / 2 * (Pact.TOUCH if touched else 1.0); accord = 0.0; count("bond"); say({k = "bond", a = L[0], b = L[1], touched = touched})
+	var by := func(i: int) -> Dictionary: return two[i % 2]
+	if P.has("all"): for i in foes.size(): hurt(i, a * P.all, by.call(i), HEROES[by.call(i).h].el, true)
+	if P.has("one"): var f := front(); hurt(f, a * P.one, two[0], HEROES[two[0].h].el, true, true)
+	if P.has("many"):
+		for q in P.many:
+			var up: Array = range(foes.size()).filter(func(i): return foes[i].hp > 0); if up.is_empty(): break
+			hurt(up[q % up.size()], a * P.hit, by.call(q), HEROES[by.call(q).h].el, true)
+	for t in foes:
+		if t.hp <= 0: continue
+		if P.has("burn"): t.burn = maxf(t.burn, P.burn); t.burn_v = maxf(t.burn_v, a * 0.3)
+		if P.has("slow"): t.slow = maxf(t.slow, P.slow)
+		if P.has("shock"): t.shock = maxf(t.shock, P.shock)
+		if P.has("freeze"): chill(t, P.freeze)
+	for q in team:
+		if P.has("heal"): mend(q, q.max * P.heal)
+		if P.has("wall"): q.wall = maxf(q.wall, P.wall)
+	if P.has("haste"): haste = maxf(haste, P.haste)
+	return true
+
 func cast(m: Dictionary, j: int) -> void:
 	var R: Dictionary = m.st.rune[j]; var f := front(); act(m, j)
 	if gain(m.h, "gabe"): for q in team: mend(q, q.max * 0.03, false)
@@ -695,7 +729,7 @@ func act(m: Dictionary, j: int) -> void:
 	var K: Array = SKILLS[m.h][j]; var f := front(); var pw := skill_power(m.h, j) * (1 + relic(6)); var a: float = m.st.atk * K[4] * pw; var el: String = HEROES[m.h].el; var T := gain(m.h, "own"); var M: int = m.st.mas
 	if m.st.set.stille > 2: m.calm = true
 	var R: Dictionary = m.st.rune[j]; pw *= 1 + R.get("wucht", 0.0); a *= (1 + R.get("wucht", 0.0)) * (1 + R.get("bresche", 0.0) * float(f >= 0 and foes[f].boss))
-	m.sk[j] = K[2] * m.st.cdr * (1 - R.get("hast", 0.0)); count("skill"); say({k = "skill", h = m.h, j = j, i = f})
+	m.sk[j] = K[2] * m.st.cdr * (1 - R.get("hast", 0.0)); count("skill"); warm(2.4); say({k = "skill", h = m.h, j = j, i = f})
 	if legend(m.h, "knochen"): for q in team: if q.up: q.wall = maxf(q.wall, 1.2)
 	if legend(m.h, "schweigen"):
 		m.quiet = m.get("quiet", 0) + 1
@@ -776,6 +810,8 @@ func tick() -> void:
 	favor = maxf(0, favor - TICK)
 	if walk > 0: walk -= TICK; return
 	fight += TICK; bless -= TICK; haste -= TICK
+	if accord >= Pact.FULL and front() >= 0: # nobody touches it: it waits for a good moment, then goes off by itself
+		ready_for += TICK; if ready_for >= Pact.WAIT or ready_for > 1.5 and foes[0].boss and foes[0].open > 0: unite(false)
 	for i in foes.size():
 		var f: Dictionary = foes[i]
 		if f.hp <= 0: continue
@@ -1702,7 +1738,7 @@ func catch_up(sec: float) -> Dictionary:
 	quiet = false; events = []
 	return {sec = sec, gold = gold - g, stages = stage - s, levels = lvl[party[0]] - l, items = bag.size() - b}
 
-const KEYS := ["stones", "runes", "gold", "shards", "ash", "stage", "best", "record", "runs", "party", "lvl", "xp", "tree", "master", "orders", "worn", "bag", "boons", "trips", "tasks", "tasks_done", "opts", "retry", "tally", "feats", "daily", "goals", "favor", "seen", "grudge", "pity", "relics", "seals", "keys", "maze", "ascent", "maps", "atlas", "gifts", "frags", "trophies", "camp", "shop"]
+const KEYS := ["stones", "runes", "gold", "shards", "ash", "stage", "best", "record", "runs", "party", "lvl", "xp", "tree", "master", "orders", "worn", "bag", "boons", "trips", "tasks", "tasks_done", "opts", "retry", "tally", "feats", "daily", "goals", "favor", "seen", "grudge", "pity", "relics", "seals", "keys", "maze", "ascent", "maps", "atlas", "gifts", "frags", "trophies", "camp", "shop", "bond"]
 func base() -> int: # the floor of the descent, wherever they fight right now
 	return duel.back if duel else (lab.back if lab else (trek.back if trek else stage))
 func pack() -> Dictionary:
@@ -1758,6 +1794,7 @@ func sound(d: Dictionary) -> bool:
 	if d.has("gifts") and not (d.gifts is Dictionary and d.gifts.keys().all(func(k): return Trek.GIFTS.has(k) and num.call(d.gifts[k], 0, Trek.GIFTS[k][3]))): return false
 	for k in ["frags", "trophies"]: if d.has(k) and not (d[k] is Array and d[k].size() == (6 if k == "frags" else 4) and d[k].all(func(v): return num.call(v, 0, 1e6))): return false
 	if d.has("ascent") and not (d.ascent is Array and d.ascent.size() == 6 and d.ascent.all(func(q): return q is Array and q.size() == 2 and num.call(q[0], -1, 1) and q[1] is Array and q[1].size() <= 4 and (q[0] >= 0 or q[1].is_empty()) and q[1].all(func(n): return num.call(n, 0, 5) and n == floorf(n)))): return false
+	if d.has("bond") and not (d.bond is Array and d.bond.size() in [0, 2] and d.bond.all(func(q): return num.call(q, 0, 5))): return false
 	if d.has("grudge") and not num.call(d.grudge, 0, 1e6): return false
 	if d.has("pity") and not (d.pity is Array and d.pity.size() == 2 and d.pity.all(func(v): return num.call(v, 0, 1000))): return false
 	if d.has("relics") and not (d.relics is Array and d.relics.size() == 7 and d.relics.all(func(v): return num.call(v, 0, 1000))): return false
@@ -1820,7 +1857,7 @@ func load_save() -> float:
 func apply(d: Dictionary) -> float:
 	duel = {}; lab = {}; trek = {}; maps = []; atlas = []; for i in Trek.PLACES.size(): atlas.append(0)
 	gifts = {}; frags = [0, 0, 0, 0, 0, 0]; trophies = [0, 0, 0, 0]; keys = 0; maze = 0; ascent = [[-1, []], [-1, []], [-1, []], [-1, []], [-1, []], [-1, []]]; relics = [0, 0, 0, 0, 0, 0, 0]; seals = {day = 0, n = 0}
-	camp = [0, 0, 0, 0, 0, 0]; shop = {}; stones = {}; runes = {}; tally = {}; feats = {}; daily = {day = 0, n = 0}; seen = {}; goals = 0; grudge = 0; favor = 0; pity = [0, 0]
+	bond = []; accord = 0.0; camp = [0, 0, 0, 0, 0, 0]; shop = {}; stones = {}; runes = {}; tally = {}; feats = {}; daily = {day = 0, n = 0}; seen = {}; goals = 0; grudge = 0; favor = 0; pity = [0, 0]
 	for k in KEYS:
 		if not d.has(k) or k in ["gold", "opts", "xp", "retry", "favor"]: continue
 		set(k, whole(d[k]))

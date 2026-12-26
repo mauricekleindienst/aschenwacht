@@ -42,6 +42,7 @@ var pages: Pages
 var camp: Camp
 var road_book: Road
 var reborn: Reborn
+var pact: Pact
 var juice: Juice
 var spots := {} # name -> rectangle, for the guide
 var rise := 0.0 # 0 = only the picture, 1 = the panel is up
@@ -67,7 +68,7 @@ const TAP := 0.24
 const OPENS := {trips = 5, ash = 20} # floor from which a tab is there
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; guide = Guide.new(self); craft = Craft.new(self); stars = Starmap.new(self); maze = Maze.new(self); atlas = Atlas.new(self); pages = Pages.new(self); camp = Camp.new(self); road_book = Road.new(self); reborn = Reborn.new(self); gold_shown = Core.gold; juice = Juice.new(); add_child(juice)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; guide = Guide.new(self); craft = Craft.new(self); stars = Starmap.new(self); maze = Maze.new(self); atlas = Atlas.new(self); pages = Pages.new(self); camp = Camp.new(self); road_book = Road.new(self); reborn = Reborn.new(self); pact = Pact.new(self); gold_shown = Core.gold; juice = Juice.new(); add_child(juice)
 
 var land: Array = ["", "", "", GOLD, 9.0] # name, floor, a line, colour, how long it has been there
 func arrive() -> void: # the party enters another region
@@ -246,6 +247,7 @@ func _draw() -> void:
 	if rise > 0:
 		if rise > 0.6:
 			draw_top(); guide.strip()
+			if not over: pact.cut_in()
 			if not busy(): draw_find()
 		Ui.wall(self, Rect2(0, y0, size.x, size.y - y0 + 20))
 		var k := maxf(0, 1 - page_t / 0.2); lay(Vector2(46 * from_right * k * k, 0)); call("draw_" + tab); lay()
@@ -278,6 +280,7 @@ func card_stars() -> void: lay(); stars.draw(step)
 func card_craft() -> void: craft.draw(step)
 func card_title() -> void: guide.title()
 func card_intro() -> void: guide.prologue(step)
+func card_bond() -> void: pact.card()
 func card_reborn() -> void: reborn.card()
 func card_home() -> void: road_book.card()
 func card_path() -> void: guide.path()
@@ -358,6 +361,7 @@ func draw_top() -> void:
 			elif (Core.focus == i or Core.duel) and Core.windup < 0 and ban[3] >= 2.6: label(Vector2(cx, y + 180), Db.t(Core.TRAITS[f.elite][1]), 20, Core.TRAITS[f.elite][2], Db.font_text, 1, size.x - 30)
 			break
 	mark("stage", Rect2(4, y + 4, size.x - 8, y0 - y - 70)); mark("level", Rect2(cx - 130, y + 6, 260, 96))
+	pact.gauge()
 	var key := tab + str({group = page, trips = road, loot = mart}.get(tab, "")); if tab != "more": # what this screen is about
 		var c := Vector2(38, y0 - 84); draw_circle(c, 21, Color("6d6a78"), true, -1, true); draw_circle(c, 19, Color("1a1920"), true, -1, true); label(c + Vector2(0, 9), "?", 26, GOLD, Db.font_title, 1)
 		area(Rect2(c - Vector2(34, 28), Vector2(72, 58)), func(): over = {k = "explain", p = key})
@@ -632,10 +636,9 @@ func draw_more() -> void:
 			for i in 6: chip(Rect2(size.x - 402 + i * 64, y, 58, 50), str(i) if i else "aus", Core.opts[v[0]] >= i / 5.0 - 0.01 and (i > 0 or Core.opts[v[0]] < 0.01), func(): Core.opts[v[0]] = i / 5.0; Core.save())
 			y += 58
 		y += 6; var w := (size.x - 36) / 2; var j := 0
-		for v in [["shake", "Bild wackelt"], ["numbers", "Schadenszahlen"], ["buzz", "Vibration"], ["awake", "Bildschirm bleibt an"], ["eco", "Akku sparen"], ["lang", "Sprache"]]:
-			var r := Rect2(18 + w * (j % 2), y + 62 * (j / 2), w, 62).grow(-3); j += 1; box(r); label(r.position + Vector2(14, 36), v[1], 21, INK, Db.font_text, 0, 200)
-			if v[0] == "lang": chip(Rect2(r.end.x - 122, r.position.y + 6, 116, 44), "English" if Db.words else "Deutsch", false, func(): Core.opts.lang = "de" if Db.words else "en"; game.comfort(); Core.save())
-			else: chip(Rect2(r.end.x - 86, r.position.y + 6, 80, 44), "ja" if Core.opts[v[0]] else "nein", Core.opts[v[0]], func(): Core.opts[v[0]] = not Core.opts[v[0]]; game.comfort(); game.buzz(30); Core.save())
+		for v in [["shake", "Bild wackelt"], ["numbers", "Schadenszahlen"], ["buzz", "Vibration"], ["awake", "Bildschirm bleibt an"], ["eco", "Akku sparen"]]:
+			var r := Rect2(18 + w * (j % 2), y + 62 * (j / 2), w if j < 4 else w * 2, 62).grow(-3); j += 1; box(r); label(r.position + Vector2(14, 36), v[1], 21, INK, Db.font_text, 0, 200)
+			chip(Rect2(r.end.x - 86, r.position.y + 6, 80, 44), "ja" if Core.opts[v[0]] else "nein", Core.opts[v[0]], func(): Core.opts[v[0]] = not Core.opts[v[0]]; game.comfort(); game.buzz(30); Core.save())
 		y += 198; box(Rect2(18, y, size.x - 36, 150)); label(Vector2(36, y + 38), "Updates", 25, Color("fff0d0"), Db.font_title); label(Vector2(36, y + 70), Upd.line(), 21, GOLD if Upd.state in ["new", "ready"] else INK, Db.font_text, 0, 360)
 		if Upd.state in ["new", "load", "ready"]: button(Rect2(size.x - 18 - 270, y + 14, 256, 62), "Ansehen", true, func(): over = {k = "update"})
 		else: button(Rect2(size.x - 18 - 270, y + 14, 256, 62), "Jetzt suchen", Upd.state != "check", func(): Upd.check())

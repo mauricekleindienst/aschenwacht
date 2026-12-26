@@ -54,6 +54,7 @@ func _init(hud: Hud) -> void:
 		["craft", "Ihr habt Steine gefunden! In der Werkstatt gebt ihr euren Stücken damit neue Eigenschaften.", func(): return Core.stones.values().reduce(func(p, q): return p + q, 0) >= 3 and Core.record >= 9, func(): return "nav_loot" if h.tab != "loot" else ("mart0" if h.mart else "craft"), true, func(): return Core.done("craft") > 0 or not h.over.is_empty() and h.over.k == "craft"],
 		["rune", "Eine Rune! Setzt sie in eine Fassung, dann verändert sie eine Fähigkeit. Fassungen schlägt der Bohrstein.", func(): return not Core.runes.is_empty(), func(): return "nav_loot" if h.tab != "loot" else ("mart0" if h.mart else "craft"), true, func(): return not h.over.is_empty() and h.over.k == "craft"],
 		["focus", "Ein besonderer Gegner! Tippe auf ihn, dann greifen alle ihn an. Das geht bei jedem Gegner.", func(): return Core.foes.any(func(f): return f.hp > 0 and (f.elite != "" or f.flee > 0)), func(): return "elite", true, func(): return Core.focus >= 0],
+		["bond", "Zwei Helden können gemeinsam zuschlagen. Leuchtet das Zeichen, dann tippe darauf!", func(): return Core.accord >= Pact.FULL and not h.busy() and Core.front() >= 0, func(): return "bond", true, func(): return Core.done("bond") > 0 or not h.over.is_empty() and h.over.k == "bond"],
 		["trips", "Wer gerade nicht kämpft, kann auf Reisen gehen und Beute mitbringen.", func(): return Core.record >= 12 and Core.trips.is_empty() and h.free_heroes().size() > 0, func(): return "nav_trips" if h.tab != "trips" else ("road0" if h.road != 0 else "send"), true, func(): return not Core.trips.is_empty() or not h.over.is_empty() and h.over.k == "trip"],
 		["open", "Der Wächter ist zäh? Yrsa unterbricht ihn, dann steht er kurz offen. Hebe dafür starke Fähigkeiten auf: „Wächter steht offen“.", func(): return Core.grudge >= 2 and Core.record >= 38 and 4 in Core.party and 1 in Core.party, func(): return party_tab.call(func(): return "face1" if h.sel != 1 else ("seg1" if h.page != 1 else "order2")), true, func(): return Core.orders.any(func(o): return 8 in o)],
 		["gate", "Ihr seid stark genug für das Aschetor. Kommt ihr nicht mehr weiter, beginnt dort neu und werdet für immer stärker.", func(): return Core.reward() > 0 and Core.runs == 0, func(): return "nav_ash", true, func(): return h.tab == "ash"],
@@ -168,7 +169,6 @@ func title() -> void:
 	if not fresh: h.label(Vector2(c, W.y * 0.84 + 40), Db.t("Ebene %d  ·  Rekord %d") % [Core.stage, Core.record], 22, Hud.DIM, Db.font_text, 1)
 	h.label(Vector2(c, W.y - h.inset.w - 26), Db.t("Version %s") % Upd.here, 18, Hud.DIM, Db.font_text, 1)
 	h.area(Rect2(Vector2.ZERO, W), h.game.enter)
-	var l := Rect2(W.x - 150, h.inset.y + 14, 136, 46); h.chip(l, "English" if Db.words else "Deutsch", false, func(): Core.opts.lang = "de" if Db.words else "en"; h.game.comfort(); Core.save())
 
 func shade(from: float, to: float, a: float) -> void: # dark towards the edge of the picture
 	h.draw_polygon([Vector2(0, from), Vector2(h.size.x, from), Vector2(h.size.x, to), Vector2(0, to)], [Color(0, 0, 0, a), Color(0, 0, 0, a), Color(0, 0, 0, 0), Color(0, 0, 0, 0)])

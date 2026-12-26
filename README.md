@@ -1,38 +1,39 @@
 # Aschenwacht
 
-Ein Idle-RPG für Android und iPhone, gebaut mit Godot 4.5. Bis zu vier von sechs Helden kämpfen von selbst durch sieben Regionen.
-Der Spieler entscheidet, wer mitkommt, was sie tragen, welche Talente sie lernen und **nach welcher Taktik sie kämpfen**:
-Jede Fähigkeit hat einen Befehl, wann sie eingesetzt wird ("Ab 3 Gegnern", "Ziel geschwächt", "Wächter holt aus" ...).
+An idle RPG for Android and iPhone, made with Godot 4.5. Up to four of six heroes fight on their own through seven regions.
+You decide who comes along, what they wear, which talents they learn and **which tactics they follow**:
+every skill has an order that says when to use it ("3 or more foes", "Target afflicted", "Guardian winds up" ...).
 
-- **Reaktionen:** Feuer auf Eis wird Dampf, Stahl auf Eis splittert, Blitz auf Feuer überlädt.
-- **Wächter** auf jeder zehnten Ebene holen aus; wer sie dabei einfriert, unterbricht sie.
-- **Omen** ab Ebene 31 ändern alle zehn Ebenen die Regeln.
-- **Beute** in fünf Stufen mit Eigenschaften und legendären Kräften, Schmiede, Reisen, Aufträge.
-- **Aschetor:** Neubeginn mit dauerhaften Gaben. Kampf läuft bis zu 8 Stunden ohne den Spieler weiter.
+- **Reactions:** fire on ice turns to steam, steel shatters ice, lightning overloads fire.
+- **Bonds:** two heroes charge up a joint attack; there is one for each of the 15 pairs.
+- **Guardians** on every tenth floor wind up for a big blow; freeze them at that moment to interrupt it.
+- **Omens** from floor 31 change the rules every ten floors.
+- **Loot** in five rarities with properties and legendary powers, a workshop, runes, journeys, a labyrinth and maps.
+- **Ash Gate:** start over with lasting boons. The party fights on for up to 8 hours without you.
 
-## Aufbau
-`src/core.gd` Regeln und Spielstand · `src/stage.gd` Kampfbild · `src/hud.gd` Menüs · `src/main.gd` Takt · `src/snd.gd` Ton und Musik · `src/upd.gd` Updates.
-`tools/build_music.py` komponiert und rendert die Musik (braucht fluidsynth, FluidR3 GM, ffmpeg).
+## Layout
+`src/core.gd` rules and save · `src/stage.gd` the fight on screen · `src/hud.gd` menus · `src/main.gd` main loop · `src/snd.gd` sound and music · `src/upd.gd` updates.
+`tools/build_music.py` composes and renders the music (needs fluidsynth, FluidR3 GM, ffmpeg).
 
-## Prüfen
-    GFX=--headless tools/run.sh rules                    # Regeln, Spielstand, Taktik
-    GFX=--headless tools/run.sh balance hours=8 seed=1   # Spieltempo
-    xvfb-run tools/run.sh play state=late monkey=1 time=110   # Oberfläche, zufällige Berührungen
-    tools/test_update.sh                                 # Updater gegen einen Ersatzserver
+## Tests
+    GFX=--headless tools/run.sh rules                    # rules, save, tactics
+    GFX=--headless tools/run.sh balance hours=8 seed=1   # pacing
+    xvfb-run tools/run.sh play state=late monkey=1 time=110   # interface, random touches
+    tools/test_update.sh                                 # updater against a stand-in server
 
-## Updates im Spiel
-`src/upd.gd` fragt das neueste GitHub-Release ab, prüft die SHA-256-Summe der APK und übergibt sie an Android.
-Das klappt nur, wenn das Repository (`application/config/update_repo` in `project.godot`) öffentlich ist.
-Neue Version veröffentlichen: `tools/release.sh` (Anleitung in der Datei). Test: `tools/test_update.sh`.
+## Updates inside the game
+`src/upd.gd` asks for the latest GitHub release, checks the SHA-256 of the APK and hands it to Android.
+This only works while the repository (`application/config/update_repo` in `project.godot`) is public.
+To publish a new version: `tools/release.sh` (instructions in the file). Test: `tools/test_update.sh`.
 
-## Quellen
-- Figuren, Porträts, Animationen, Kacheln, Effekte, Geräusche: FLARE (Free/Libre Action Roleplaying Engine), CC-BY-SA 3.0
-- Symbole: J. W. Bjerk (eleazzaar), CC-BY 3.0 · Rahmen: Lamoot, CC-BY 3.0 · Schriften: Cinzel, Alegreya Sans (OFL)
-- Musik: eigene Komposition, Klänge aus FluidR3 GM von Frank Wen (MIT)
+## Credits
+- Figures, portraits, animations, tiles, effects, sounds: FLARE (Free/Libre Action Roleplaying Engine), CC-BY-SA 3.0
+- Icons: J. W. Bjerk (eleazzaar), CC-BY 3.0 · Frames: Lamoot, CC-BY 3.0 · Fonts: Cinzel, Alegreya Sans (OFL)
+- Music: composed for this game, sounds from FluidR3 GM by Frank Wen (MIT)
 
-## Prüfen und veröffentlichen
+## Checking and publishing
 
-- Jeder Push auf `main` startet die Prüfung (`.github/workflows/test.yml`): Texte, Regeln, Spielstand, Updater, Spieltempo, zufällige Berührungen, APK-Bau.
-- Ein Release startet man von Hand: Actions > Release > Run workflow. Einmalig nötig sind die Secrets `ANDROID_KEY_BASE64`, `ANDROID_KEY_USER` und `ANDROID_KEY_PASS`.
-- Neue Texte stehen auf Deutsch im Code; die englische Zeile kommt in `tools/en.txt`, danach `python3 tools/build_text.py`.
-- [Weg zu 1.0](docs/ROADMAP.md) · [Datenschutz](docs/PRIVACY.md)
+- Every push to `main` runs the checks (`.github/workflows/test.yml`): texts, rules, save, updater, pacing, random touches, APK build.
+- A release is started by hand: Actions > Release > Run workflow. It needs the secrets `ANDROID_KEY_BASE64`, `ANDROID_KEY_USER` and `ANDROID_KEY_PASS` once.
+- The game is shown in English only. The lines in the code are German keys; their English text goes into `tools/en.txt`, then run `python3 tools/build_text.py`.
+- [Road to 1.0](docs/ROADMAP.md) · [Privacy](docs/PRIVACY.md)

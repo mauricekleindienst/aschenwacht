@@ -1,6 +1,6 @@
 extends Node
 ## Starts the real game and takes pictures. args: out= state=<new|mid|late> stage= time= every= show=<tab,...|item,order,trip,back,gate>
-var A := {out = "", state = "new", time = "20", every = "4", show = "", stage = "", monkey = "0", lang = "de"}
+var A := {out = "", state = "new", time = "20", every = "4", show = "", stage = "", monkey = "0"}
 var game: Node
 var t := 0.0
 var next := 1.0
@@ -8,7 +8,7 @@ var n := 0
 var taps := 0
 func _ready() -> void:
 	for s in OS.get_cmdline_user_args(): A[s.get_slice("=", 0)] = s.get_slice("=", 1)
-	Core.persist = false; Core.rng.seed = 7; seed(7); DirAccess.remove_absolute(Core.SAVE); Core.reset_all(); Core.opts.lang = A.lang; Upd.api = "http://127.0.0.1:9/"; Db.testing = true
+	Core.persist = false; Core.rng.seed = 7; seed(7); DirAccess.remove_absolute(Core.SAVE); Core.reset_all(); Upd.api = "http://127.0.0.1:9/"; Db.testing = true
 	if A.state != "new": prepare(int(A.stage) if A.stage else {mid = 24, late = 47}[A.state])
 	if A.has("room"): Rooms.only = A.room; Core.tally.meet = 1 # look at one kind of place
 	for k in ["sfx", "music"]: if A.has(k): Core.opts[k] = float(A[k]) # one of them alone, for measuring
@@ -35,7 +35,7 @@ func untranslated() -> Array:
 		x = RegEx.create_from_string("%[0-9]*d").sub(x, "[-0-9]+", true).replace("%s", ".*").replace("%%", "%"); forms.append(RegEx.create_from_string("^" + x + "$"))
 	for x in ["^(Epic|Legendary): ", " (%s)$" % "|".join((Core.LEGEND.values() + Core.SETS.values()).map(func(a): return Db.en[a[0]])), "^(Attack|Health|Attack and health) ×.*$", "^\\+[0-9.]+%% (%s)$" % "|".join(Core.AFFIX.values().map(func(a): return Db.en[a[0]])), "^(%s) [IV]+$" % "|".join(Core.RUNES.values().map(func(a): return Db.en[a[0]])), "^[A-Z][a-z]+: (Foray|Scouting|Long Journey)$", "^Collect: [0-9]+ shards(, [0-9]+ ash)?$", "^(%s)!$" % "|".join(Core.MOVES.map(func(a): return Db.en[a[0]]))]: forms.append(RegEx.create_from_string(x))
 	var plain := RegEx.create_from_string("[a-zäöü]{2,}"); var known := ["Bran", "Edda", "Tobin", "Runa", "Yrsa", "Tamsin", "Morvath", "Vyrkath", "Gorrak", "Zharuun", "Ossarius", "Malgrin", "Hrungar", "English", "Deutsch", "ASCHENWACHT"]
-	return Db.missing.keys().filter(func(m): return plain.search(m) and not m in Db.en.values() and not m in known and not forms.any(func(f): return f.search(m)))
+	return Db.missing.keys().filter(func(m): return plain.search(m) and not m in Db.en.values() and not m in known and not forms.any(func(f): return f.search(m)) and not Array(m.split(", ")).all(func(q): return q in Db.en.values() or forms.any(func(f): return f.search(q))))
 func tap(p: Vector2) -> void:
 	for d in [true, false]:
 		var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.pressed = d; e.position = p; get_viewport().push_input(e, true)
@@ -82,9 +82,11 @@ func _process(dt: float) -> void:
 				"horde", "koloss": H.tab = "group"; Core.stage = 54 if w == "horde" else 52; Core.wave = 2; Core.new_wave(); Core.walk = 0.5
 				"ward": H.tab = "group"; Core.stage = 60; Core.begin(); Core.walk = 0; Core.foes[0].hp = Core.foes[0].max * 0.19; Core.foes[0].wrath = true; Core.foes[0].max *= 4
 				"stuck": H.over = {k = "back", lines = []}; Core.encounter("truhe")
+				"bond": H.over = {k = "bond"}
+				"unite", "united": H.tab = "group"; Core.accord = 100.0; Core.walk = 0; if w == "united": Core.unite(true)
 				"again": Core.gate(); H.over = {}; game.wake()
 				"omen": H.over = {k = "omen", o = "sturm"}
-				"update": Upd.info = {version = "0.4.0", notes = "Neu:\n- Zwei weitere Regionen\n- Schnellere Kämpfe\n- Fehler behoben", size = 9.6e7}; Upd.state = "new"; H.over = {k = "update"}
+				"update": Upd.info = {version = "0.4.0", notes = "- Two new regions\n- Faster fights\n- Bugs fixed", size = 9.6e7}; Upd.state = "new"; H.over = {k = "update"}
 				"gear", "tact", "tal": H.tab = "group"; H.page = ["gear", "tact", "tal"].find(w); H.sel = [1, 4, 3][H.page]
 				"hall": H.tab = "trips"; H.road = 3; Core.relics = [4, 3, 1, 1, 0, 0, 0]
 				"duel": H.tab = "trips"; H.road = 3; Core.relics = [2, 3, 1, 1, 0, 0, 0]; Core.challenge(0)

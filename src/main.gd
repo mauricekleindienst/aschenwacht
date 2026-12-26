@@ -37,8 +37,7 @@ func leave_prologue() -> void:
 	Core.heard[1] = true; hud.over = {}; stage.end_act(); tell(Core.STORY[1]); Core.save()
 
 func comfort() -> void:
-	ActorSprite.soft = not Core.opts.eco; Engine.max_fps = 30 if Core.opts.eco else 60; var was: String = Db.point; Db.speak(Core.opts.lang)
-	if hud and was != Db.point: hud.notes = []; hud.bans = []; hud.ban[3] = 99.0 # said in the other language
+	ActorSprite.soft = not Core.opts.eco; Engine.max_fps = 30 if Core.opts.eco else 60
 	if OS.has_feature("mobile"): DisplayServer.screen_set_keep_on(Core.opts.awake)
 
 func buzz(ms: int) -> void:
@@ -53,7 +52,7 @@ func restart() -> void:
 
 func forget() -> void: # the second yes deletes
 	if hud.over.n == 0: hud.over.n = 1; return
-	var keep: String = Core.opts.lang; Core.reset_all(); Core.opts.lang = keep; restart(); hud.tab = "group"; hud.page = 0; title()
+	Core.reset_all(); restart(); hud.tab = "group"; hud.page = 0; title()
 
 func tell(lines: Array) -> void:
 	if hud.over and hud.over.k == "story": hud.over.lines += lines
@@ -111,6 +110,7 @@ func announce(e: Dictionary) -> void:
 		"meet": buzz(30)
 		"fate": var W: Array = Core.MEETS[e.m][2][e.i]; hud.banner(W[0], W[1], Color("ffdf9a"))
 		"crowd": hud.note(Db.t("Ein Koloss versperrt den Weg") if e.n == "koloss" else Db.t("Eine Horde stürmt heran"), Color("ff9a6a")); buzz(40)
+		"bond": hud.pact.step_up(e); buzz(80 if e.touched else 40); stage.hold = 0.12
 		"bulwark", "doom", "unward": buzz(70)
 		"bearer": Snd.play("inventory_coins", 2); buzz(30)
 		"key": hud.note("Ein Schlüssel zum Labyrinth!", Color("ffdf9a")); Snd.play("inventory_metal")

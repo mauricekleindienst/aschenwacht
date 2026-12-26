@@ -331,6 +331,7 @@ func show_now(e: Dictionary) -> void:
 		"bulwark":
 			hush_omen(); var a := foe_at(0); var c := OMEN[Core.biome()]
 			if a: a.play("cast" if a.ref.has("cast") else "swing", 0.5, true); thump(2, Vector2(0, -1)); Snd.play("shield", 2); Snd.play("zorn", -6); Snd.duck(1.0); darken(c.lerp(Color(0.4, 0.4, 0.5), 0.6), 1.4); spark("ring", a.position, 0.6, c, 4.0); a.add_child(dome(Core.foes[0], c))
+		"bond": unite(e)
 		"unward":
 			var a := foe_at(0); var c := OMEN[Core.biome()]
 			if a: number(a.position - Vector2(0, 60), "Bollwerk zerbrochen!", Color("ffd24a"), true); thump(3, Vector2(0.9, -0.45)); hold = 0.12; Snd.play("platzen", 2); Snd.play("timestop", -4); a.knock(Vector2(0.9, -0.45), 2.0); spray(a.position - Vector2(0, 44), c, 34, 2.8); spray(a.position - Vector2(0, 44), Color.WHITE, 14, 2.2); spark("ring", a.position, 0.5, Color("ffe9c0"), 4.4)
@@ -423,6 +424,30 @@ func lunge(a: ActorSprite, t: ActorSprite) -> void: # fighters step up to their 
 
 func cut(a: ActorSprite, t: ActorSprite) -> void:
 	var s := Spark.make("slash", t.position - Vector2(0, 22) + (a.position - t.position).limit_length(14), 0.26, Color("ffe6c0")); s.pts = [Vector2((t.position - a.position).angle() + randf_range(-0.4, 0.4), [-1, 1][randi() % 2])]; s.r = 1.0; top.add_child(s)
+
+func mark_of(el: String, p: Vector2, c: Color) -> void: # what an element leaves where it strikes
+	match el:
+		"feuer": fx("blast", p, 1.2)
+		"eis": fx("freeze", p, 1.4)
+		"blitz": strike_down(p, c)
+		"licht": spark("beam", p, 0.8, c, 1.6)
+		"stahl": fx("cleave", p, 1.3)
+		"holz": spark("cloud", p, 0.9, c, 1.3)
+
+func unite(e: Dictionary) -> void: # two heroes strike as one
+	var P: Dictionary = Pact.PAIRS[Pact.key(e.a, e.b)][1]; var two: Array = [e.a, e.b]; var C: Array = two.map(func(q): return Core.EL[Core.HEROES[q].el]); var up: Array = range(foes.size()).filter(func(i): return foe_at(i) != null)
+	darken((C[0] as Color).lerp(C[1], 0.5).lerp(Color(0.35, 0.35, 0.45), 0.6), 2.0); Snd.duck(1.2); Snd.play("warcry", -2); Snd.play("level_up", -8)
+	for i in 2:
+		var a: ActorSprite = heroes.get(two[i]); if a == null: continue
+		a.hop(230); a.sq_v -= 6.0; act(two[i], "", -1 if up.is_empty() else up[0]); spark("ring", a.position, 0.6, C[i], 2.6); spark("beam", a.position, 0.7, C[i], 1.5); spray(a.position - Vector2(0, 30), C[i], 16, 1.8)
+		for q in up: streak(a.position - Vector2(0, 40), foes[q].position - Vector2(0, 24), C[i])
+	var few: bool = Core.opts.eco or tight; var n := 0
+	for q in up: # both elements meet in every foe
+		var p: Vector2 = foes[q].position; n += 1; if few and n > 3: break
+		later(0.16 + n * 0.05, func():
+			spark("ring", p, 0.5, C[0], 2.2); spark("ring", p, 0.7, C[1], 3.2); spark("scorch", p, 1.8, C[n % 2], 1.6); spray(p - Vector2(0, 24), C[0], 10, 2.2); spray(p - Vector2(0, 24), C[1], 10, 2.2); spark("flare", p - Vector2(0, 24), 0.4, C[1], 3.0)
+			for h in two: mark_of(Core.HEROES[h].el, p, C[two.find(h)]))
+	later(0.2, func(): thump(3, Vector2(0.9, -0.45)); Snd.play("quake", -2); hold = 0.1)
 
 func skill(e: Dictionary) -> void:
 	var a: ActorSprite = heroes.get(e.h)
