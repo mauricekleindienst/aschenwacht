@@ -57,7 +57,9 @@ func draw(dt: float) -> void:
 	pieces(x, y, w); piece(Rect2(x, y + 86, w, 306))
 	for i in 4:
 		var q := Rect2(x + i * (w + 8) / 4, y + 402, (w + 8) / 4 - 8, 46)
-		Ui.skin(h, "tabon" if tab == i else "tab", q); h.label(q.get_center() + Vector2(0, 8), ["Steine", "Werkbank", "Runen", "Schmiede"][i], 22, Color("fff0d0") if tab == i else Hud.DIM, Db.font_text, 1, q.size.x - 10)
+		if i == 0: Ui.skin(h, "trough", Rect2(x, y + 402, w, 46))
+		if tab == i: h.mark_tab(q)
+		h.label(q.get_center() + Vector2(0, 8), ["Steine", "Werkbank", "Runen", "Schmiede"][i], 22, Color("fff0d0") if tab == i else Hud.DIM, Db.font_text, 1, q.size.x - 10)
 		h.area(q, func(): tab = i; sure = false; said = "")
 	var b := Rect2(x, y + 460, w, r.end.y - 20 - y - 460)
 	match tab:
@@ -83,28 +85,31 @@ func pieces(x: float, y: float, w: float) -> void:
 		if is_same(L[i], it): Ui.skin(h, "pick", q.grow(2))
 		var t = L[i]; h.area(q, func(): put(t))
 
-func piece(r: Rect2) -> void:
-	Ui.skin(h, "card", r); var c: Color = Core.RARITY[it.r][1]; var x := r.position.x + 16; var e := r.end.x - 16; var y := r.position.y + 32
-	if glow > 0: h.draw_rect(r.grow(-2), Color(c, 0.16 * minf(1, glow)))
-	h.label(Vector2(x, y), Db.item_name(it), 25, c, Db.font_title, 0, r.size.x - 180); if it.get("keep", false): h.label(Vector2(e, y), "geschützt", 18, Hud.GOOD, Db.font_text, 2)
-	h.label(Vector2(x, y + 28), Db.t("%s, Stufe %d, %s") % [Db.t(Core.RARITY[it.r][0]), it.il, h.item_lines(it)[0][0]], 19, Hud.DIM, Db.font_text, 0, r.size.x - 32)
-	for n in it.get("so", 0): glyph(Vector2(e - 18 - n * 42, y + 22), it.get("ru", [])[n] if n < it.get("ru", []).size() else "", 16)
-	y += 62; var ks: Array = it.af.keys(); ks.sort_custom(func(p, q): return Core.AFFIX[p][3] < Core.AFFIX[q][3])
-	for k in ks:
-		var t := Core.tier(k, it.af[k]); var fresh: bool = glow > 0 and before.get(k) != it.af[k]
-		if fresh: h.draw_rect(Rect2(r.position.x + 6, y - 22, r.size.x - 12, 29), Color(TIER_C[t - 1], 0.3 * minf(1, glow)))
-		h.label(Vector2(x, y), ["Präfix", "Suffix"][Core.AFFIX[k][3]], 18, Hud.GOOD if Core.held(it, k) else Hud.DIM)
-		h.label(Vector2(x + 66, y), h.percent(k, it.af[k]), 22, Color("fff4dc") if fresh else Color("a8c4ff"), Db.font_text, 0, 330)
-		if it.get("bench", "") == k: h.label(Vector2(e - 50, y), "Werkbank", 18, Hud.GOLD, Db.font_text, 2)
-		elif Core.held(it, k): h.label(Vector2(e - 50, y), "gehalten", 18, Hud.GOOD, Db.font_text, 2)
-		h.label(Vector2(e, y), "T%d" % t, 22, TIER_C[t - 1], Db.font_title, 2); y += 31
-	for n in maxi(0, Core.ROOM[it.r] - it.af.size()):
-		if it.get("sealed", false): break
-		var a := Core.room(it, 0); var b := Core.room(it, 1)
-		h.label(Vector2(x, y), "Platz für ein Präfix oder Suffix" if a and b else ("Platz für ein Präfix" if a else "Platz für ein Suffix"), 19, Color(Hud.DIM, 0.75)); y += 31
-	if it.leg != "": y += h.para(Vector2(x, y), r.size.x - 32, Core.LEGEND[it.leg][1], 19, Core.RARITY[4][1], 2) + 4
-	if it.get("set", "") != "" and it.af.size() < 5: h.label(Vector2(x, y), Db.t("%d Teile: %s") % [2, Db.t(Core.SETS[it.set][1])], 18, Hud.DIM, Db.font_text, 0, r.size.x - 32); y += 28
-	if it.get("sealed", false): h.label(Vector2(e, r.end.y - 14), "Verdorben", 22, Color("ff5a3a"), Db.font_title, 2)
+func piece(r: Rect2) -> void: # on the left it lies on the anvil, on the right stands what it can do
+	Ui.skin(h, "card", r); var c: Color = Core.RARITY[it.r][1]; var x := r.position.x + 174; var e := r.end.x - 14; var y := r.position.y + 34; var wide := e - x
+	var at := Vector2(r.position.x + 86, r.position.y + 112); var hit := maxf(0, glow - 1.1) * 2; h.pages.shine(at, Vector2(270, 270) * (1 + 0.04 * sin(h.t * 2) + 0.5 * hit), Color(c, 0.5 + 0.4 * hit))
+	h.pages.shine(at + Vector2(0, 74), Vector2(170, 40), Color(0, 0, 0, 0.8))
+	h.grow_at(at, 1 + 0.18 * hit * cos(glow * 24)); var s := 124.0; h.draw_texture_rect(Db.item_icon(it), Rect2(at - Vector2(s, s) / 2 + Vector2(0, 4 * sin(h.t * 1.6)), Vector2(s, s)), false); h.lay()
+	if it.up > 0: h.label(at + Vector2(66, -46), "+%d" % it.up, 26, Hud.GOLD, Db.font_title, 2)
+	var so: int = it.get("so", 0)
+	for n in so: glyph(at + Vector2((n - (so - 1) / 2.0) * 50, 112), it.get("ru", [])[n] if n < it.get("ru", []).size() else "", 21)
+	if it.get("sealed", false): h.label(Vector2(at.x, r.end.y - 16), "Verdorben", 21, Color("ff5a3a"), Db.font_title, 1)
+	elif it.get("keep", false): h.label(Vector2(at.x, r.end.y - 16), "geschützt", 19, Hud.GOOD, Db.font_text, 1)
+	h.label(Vector2(x, y), Db.item_name(it), 26, c, Db.font_title, 0, wide)
+	h.label(Vector2(x, y + 29), Db.t("%s, Stufe %d, %s") % [Db.t(Core.RARITY[it.r][0]), it.il, h.item_lines(it)[0][0]], 20, Hud.INK, Db.font_text, 0, wide)
+	y += 66; var ks: Array = it.af.keys(); ks.sort_custom(func(p, q): return Core.AFFIX[p][3] < Core.AFFIX[q][3]); var free := 0 if it.get("sealed", false) else maxi(0, Core.ROOM[it.r] - it.af.size())
+	for k in ks: # the bar behind a property: how good it is, measured by the best there can be
+		var t := Core.tier(k, it.af[k]); var fresh: bool = glow > 0 and before.get(k) != it.af[k]; var q := Rect2(x - 6, y - 22, wide + 12, 29); var tc := TIER_C[t - 1]
+		h.draw_rect(q, Color(0, 0, 0, 0.28)); h.draw_rect(Rect2(q.position, Vector2(q.size.x * clampf(it.af[k] / Core.AFFIX[k][2] / Core.SPAN[5], 0.06, 1), q.size.y)), Color(tc, 0.17 + (0.3 * minf(1, glow) if fresh else 0.0)))
+		h.label(Vector2(x + 2, y), h.percent(k, it.af[k]), 21, Color("fffaf0") if fresh else Hud.INK, Db.font_text, 0, wide - 152)
+		var note: String = "Werkbank" if it.get("bench", "") == k else ("gehalten" if Core.held(it, k) else ["Präfix", "Suffix"][Core.AFFIX[k][3]])
+		h.label(Vector2(e - 46, y - 1), note, 18, Hud.GOLD if note == "Werkbank" else (Hud.GOOD if note == "gehalten" else Hud.DIM), Db.font_text, 2, 96); h.label(Vector2(e - 2, y), "T%d" % t, 21, tc, Db.font_title, 2); y += 33
+	for n in free:
+		var a := Core.room(it, 0); var b := Core.room(it, 1); h.draw_rect(Rect2(x - 5, y - 21, wide + 10, 27), Color(1, 1, 1, 0.09), false, 1.5)
+		h.label(Vector2(x + 2, y), "Platz für ein Präfix oder Suffix" if a and b else ("Platz für ein Präfix" if a else "Platz für ein Suffix"), 19, Hud.DIM, Db.font_text, 0, wide - 10); y += 33
+	y += 4
+	if it.leg != "": y += h.para(Vector2(x, y), wide, Core.LEGEND[it.leg][1], 19, Core.RARITY[4][1], 2) + 4
+	if it.get("set", "") != "" and y < r.end.y - 8: h.label(Vector2(x, y), Db.t("%d Teile: %s") % [2, Db.t(Core.SETS[it.set][1])], 19, Hud.GOOD, Db.font_text, 0, wide)
 
 func glyph(c: Vector2, r: String, s: float, on := true) -> void: # a rune, or an empty socket
 	h.draw_circle(c, s, Color("0e0a08"), true, -1, true); h.draw_arc(c, s, 0, TAU, 28, Color("8a6a3c") if on else Color("4a3d2e"), 2, true)

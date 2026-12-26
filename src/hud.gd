@@ -5,7 +5,7 @@ extends Control
 const PIC := ["slash", "fireball", "wall_k", "jagd", "nova", "chain"]
 const FACE := ["hroald", "hedda", "tamir", "sigga", "jorun", "neria"]
 const CROP := [Vector2(50, 40), Vector2(53, 30), Vector2(50, 15), Vector2(85, 45), Vector2(58, 62), Vector2(14, 55)] # where the faces are
-const QUIET := ["Zurück", "Neue Ware", "Alles löschen", "Löschen", "Behalten", "Code einfügen", "Geschichte lesen", "Anleitung neu starten", "Zerlegen", "Alles zerlegen", "Später", "Abbrechen", "Bleiben", "Tauschen", "Verschmelzen"]
+const QUIET := ["Zurück", "Neue Ware", "Alles löschen", "Löschen", "Behalten", "Code einfügen", "Geschichte lesen", "Anleitung neu starten", "Zerlegen", "Alles zerlegen", "Später", "Abbrechen", "Bleiben", "Tauschen", "Verschmelzen", "Werkstatt"]
 const NAV := [["group", "Gruppe"], ["loot", "Beute"], ["trips", "Reisen"], ["ash", "Aschetor"], ["more", "Mehr"]]
 const INK := Color("ece7dd")
 const DIM := Color("a09baa")
@@ -172,7 +172,8 @@ func mark(n: String, r: Rect2) -> void: # a place the guide may point at
 # --- drawing helpers ---------------------------------------------------------------------------
 func label(p: Vector2, tx: String, fs: int, c := INK, f: Font = Db.font_text, align := 0, w := -1.0) -> void:
 	tx = Db.t(tx)
-	if w > 0: # shrink long words instead of letting them run out
+	if w > 0: # shrink long words instead of letting them run out; the wide capitals give way to the narrow letters first
+		if f == Db.font_title and f.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w * 1.18: f = Db.font_text
 		while fs > 14 and f.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w: fs -= 1
 	p.x -= f.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x * [0.0, 0.5, 1.0][align]
 	draw_string_outline(f, p, tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5 if firm or p.y < y0 and not over else 3, Color(0.3, 0.12, 0.02, c.a * 0.95) if firm else Color(0, 0, 0, c.a * (0.8 if p.y < y0 and not over else 0.5))); draw_string(f, p, tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)
@@ -466,7 +467,7 @@ func draw_find() -> void:
 		var f := 1 + k / WAKE; draw_circle(at, 190 * f, Color(0, 0, 0, 0.12 * f)); shine(at, 60 + 190 * f, c, 0.5 * f, 6 + int(8 * f))
 		var o := at + Vector2(sin(find_t * 71), cos(find_t * 57)) * 5 * f; for i in 4: draw_circle(o, (12 + 15 * i) * (0.5 + 0.6 * f), Color(c.lerp(Color.WHITE, 0.8 - 0.2 * i), 0.55 - 0.12 * i), true, -1, true)
 		return
-	var high := 118.0 if great else 74.0; var dark := Color(0, 0, 0, (0.72 if great else 0.6) * a); var no := Color(0, 0, 0, 0)
+	var high := 118.0 if great else 74.0; var dark := Color(0, 0, 0, (0.9 if great else 0.86) * a); var no := Color(0, 0, 0, 0)
 	draw_rect(Rect2(at - Vector2(wide * 0.45, high), Vector2(wide * 0.9, high * 2)), dark)
 	for q in [-0.45, 0.45]: draw_polygon([at + Vector2(wide * q, -high), at + Vector2(wide * q * 2.22, -high), at + Vector2(wide * q * 2.22, high), at + Vector2(wide * q, high)], [dark, no, no, dark])
 	for v in [-high, high]: for q in [-1.0, 1.0]: draw_polygon([at + Vector2(0, v - 1.5), at + Vector2(wide * q * minf(1, k * 4), v), at + Vector2(0, v + 1.5)], [Color(c, a), Color(c, 0), Color(c, a)])
@@ -593,7 +594,7 @@ func draw_loot() -> void:
 		if i >= Core.BAG: break
 		var it = Core.bag[i] if i < Core.bag.size() else null; item_tile(r, it)
 		if it != null:
-			if it.s < 2: face(Rect2(r.position + Vector2(3, 3), Vector2(28, 30)), it.h)
+			if it.s < 2: face(Rect2(r.position + Vector2(4, 4), Vector2(23, 25)), it.h)
 			if Core.wearer(it) >= 0: draw_colored_polygon([Vector2(r.end.x - 16, r.position.y + 4), Vector2(r.end.x - 5, r.position.y + 18), Vector2(r.end.x - 27, r.position.y + 18)], GOOD)
 			area(r, func(): over = {k = "item", it = it, h = -1})
 	var y := y0 + 484

@@ -33,6 +33,7 @@
 - [x] 0.32 Foes wind up, the last blow of a wave has weight, pointer to the Ash Gate after three defeats
 - [x] 0.33 Oaths for a harder descent with more ash, best times against every guardian; notes and roadmap in English
 - [x] 0.34 Interface pass: volume sliders, record page, help with pictures, clearer trader, bag and tasks, readable messages
+- [x] 0.35.0: workshop shows the item and how good each property is, readable long names, calmer find banner
 - [ ] Test on real devices (performance, battery, legibility, installing an update); tune the pace over several days with real players, revise the music after feedback
 - [ ] Play Store (AAB, without the built-in updater) and iOS through TestFlight; settle the CC-BY-SA licence question for the App Store
 - [ ] 1.0 Bug fixes only, texts and pictures for the stores

@@ -21,8 +21,10 @@ func t(s: String) -> String:
 	return s
 
 func item_name(it: Dictionary) -> String:
-	if it.leg == "" and it.get("set", "") == "": return t(it.n)
-	var tail: String = Core.LEGEND[it.leg][0] if it.leg != "" else Core.SETS[it.set][0]; return t(it.n.trim_suffix(" " + tail)) + " " + t(tail)
+	var base: String = it.n; var tail := ""
+	for q in [Core.SETS[it.set][0] if it.get("set", "") != "" else "", Core.LEGEND[it.leg][0] if it.leg != "" else ""]: # a set piece can gain a power later: the power names it
+		if q != "": base = base.trim_suffix(" " + q); tail = q
+	return t(base) + (" " + t(tail) if tail else "")
 
 func _ready() -> void:
 	en = JSON.parse_string(FileAccess.get_file_as_string("res://data/en.json")); words = en

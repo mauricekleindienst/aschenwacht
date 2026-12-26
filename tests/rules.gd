@@ -400,4 +400,8 @@ func _ready() -> void:
 			var seen_r := {}; var twice_r := 0
 			for k_r in 200: var p_r := Rooms.pick(set_r, k_r, seed_r); seen_r[p_r.n] = 1; twice_r += int(k_r > 0 and Rooms.pick(set_r, k_r - 1, seed_r).n == p_r.n)
 			ok(seen_r.size() == Rooms.SETS[set_r].size(), "alle Orte in %s" % set_r); ok(twice_r == 0, "%d mal zweimal derselbe Ort in %s" % [twice_r, set_r])
+	for set_n in Core.SETS: # a set piece that gains a power still has a name without German rests
+		for leg_n in Core.LEGEND:
+			var it_n := Core.make(9.0); it_n.s = 1; it_n.h = 2; it_n.leg = ""; it_n.set = set_n; Core.title(it_n); it_n.leg = leg_n
+			ok(Db.item_name(it_n) == Db.t(Core.WARES[1][2][mini(2, it_n.il / 20)]) + " " + Db.t(Core.LEGEND[leg_n][0]), "Name %s %s" % [set_n, leg_n])
 	print("REGELN ok" if bad == 0 else "REGELN %d Fehler" % bad); get_tree().quit(bad)

@@ -106,6 +106,11 @@ func _process(dt: float) -> void:
 				"save": H.tab = "more"; H.more = 1
 				"set": H.tab = "more"; H.more = 0
 				"slide": H.press(Vector2(H.size.x * 0.5, H.y0 + 110)); var mv := InputEventMouseMotion.new(); mv.position = Vector2(H.size.x * 0.74, H.y0 + 110); H._input(mv); print("SLIDE ", Core.opts.music); var up2 := InputEventMouseButton.new(); up2.button_index = MOUSE_BUTTON_LEFT; H._input(up2); H._input(mv); print("SLIDE los ", H.slide.is_valid())
+				"fullest": # the longest piece there can be
+					var fu := Core.make(9.0); fu.r = 4; fu.s = 2; fu.h = -1; fu.leg = "echo"; fu.set = "nacht"; Core.title(fu); fu.up = 15; fu.af = {}; fu.so = 2; fu.ru = ["wucht3"]
+					for k in Core.AFFIX: if fu.af.size() < Core.ROOM[4] and (fu.af.is_empty() or Core.fits(fu, k)): fu.af[k] = Core.AFFIX[k][2] * [0.6, 1.0, 1.3, 1.7][fu.af.size() % 4]
+					fu.bench = fu.af.keys()[0]; Core.worn[0][2] = fu; H.craft.open(fu, 0); H.craft.glow = 1.5
+				"mute": for q in H.guide.steps: Core.seen[q[0]] = 1
 				"help", "src": H.tab = "more"; H.more = 2 if w == "help" else 3
 				"title": if n == 0: pass
 				"intro": game.hud.guide.begin_prologue(); game.hud.guide.scene = n - 1; game.hud.guide.scene_t = 4.0; game.stage.picture(n)
