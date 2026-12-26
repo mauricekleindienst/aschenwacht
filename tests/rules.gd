@@ -264,4 +264,34 @@ func _ready() -> void:
 	ok(dup == 0, "Tueren und Gaben doppelt: %d" % dup); Core.reset_all(); Core.quiet = false
 	for k_q in 200: Core.reset_all(); Core.quiet = true; Core.tasks = []; Core.fill_tasks(); ok(not Core.tasks.any(func(q): return q.k in ["boss", "react", "craft", "brk", "heal"]), "Auftrag zu frueh: %s" % str(Core.tasks.map(func(q): return q.k)))
 	Core.reset_all(); Core.quiet = false
+	Core.reset_all(); Core.quiet = true; Core.record = 70; Core.best = 70; Core.stage = 68; Core.party = [0, 1, 2, 4]; for h_m in 6: Core.lvl[h_m] = 90; Core.spend(h_m)
+	for h_m in 6: for s_m in 3: Core.worn[h_m][s_m] = {s = s_m, h = h_m, il = 80, r = 2, up = 5, af = {}, leg = "", n = "", id = 0, set = ""}
+	Core.first_maps(); Core.first_maps(); ok(Core.maps.size() == 3 and Core.maps[0].t == 2 and Trek.PLACES.size() == 16, "erste Karten")
+	for k_m in Trek.RISKS: ok(Trek.text(k_m, 7).contains("7"), "Gefahr " + k_m)
+	ok(Trek.LORDS.all(func(L): return Core.BIOMES.size() > L.b and L.moves.all(func(v): return v < Core.MOVES.size())), "Herrscher")
+	Core.stones = {funke = 9, krone = 9, wirr = 9, fuege = 9, tilg = 9, richt = 9, laeuter = 9, wandel = 9, herz = 9}; Core.maps = [{t = 3, r = 0, af = {}}]
+	ok(not Core.stone_on_map("krone", 0) and Core.stone_on_map("funke", 0) and Core.maps[0].af.size() > 0 and Core.stone_on_map("krone", 0) and Core.maps[0].r == 2 and Core.stone_on_map("laeuter", 0) and Core.stone_on_map("wirr", 0) and Core.maps[0].af.size() >= 5, "Steine auf Karten: %s" % str(Core.maps))
+	ok(Core.stone_on_map("tilg", 0) and Core.stone_on_map("fuege", 0) and Core.stone_on_map("richt", 0) and Core.map_loot(Core.maps[0]) > 1.3 and not Core.stone_on_map("bohr", 0), "Steine auf Karten 2")
+	ok(Core.stone_on_map("herz", 0) and Core.maps[0].sealed and not Core.stone_on_map("wirr", 0), "Karte verdorben")
+	Core.maps = [{t = 1, r = 0, af = {}}, {t = 1, r = 2, af = {}}, {t = 1, r = 0, af = {}}]; ok(Core.melt_maps(1) and Core.maps.size() == 1 and Core.maps[0].t == 2, "verschmelzen")
+	Core.maps = [{t = 1, r = 2, af = {zaeh = 20, horde = 1}}]; Core.begin(); ok(Core.open_map(0) and Core.maps.is_empty() and Core.stage == 62 and not Core.challenge(0) and Core.toggle_party(3) != "", "Karte offen")
+	var d_m := Core.read(JSON.stringify(Core.pack(), "", false, true)); ok(not d_m.is_empty() and d_m.maps.size() == 1 and d_m.stage == 68, "Karte im Spielstand sicher")
+	for k_m in 60000:
+		if not Core.trek: break
+		Core.tick()
+	ok(Core.trek.is_empty() and Core.stage == 68 and Core.atlas[0] == 2 and Core.maps.size() > 0 and Core.atlas_points() == 2, "Karte gewonnen: %s %s" % [str(Core.atlas), str(Core.maps)])
+	ok(Core.learn_gift("fund") and Core.learn_gift("karten") and not Core.learn_gift("glut"), "Atlaspunkte")
+	Core.frags = [4, 0, 0, 0, 0, 0]; ok(not Core.call_lord(1) and Core.call_lord(0) and Core.frags[0] == 0 and Core.foes[0].boss, "Herrscher gerufen"); d_m = Core.read(JSON.stringify(Core.pack(), "", false, true)); ok(d_m.frags[0] == 4, "Fragmente sicher")
+	for h_m in 6: Core.lvl[h_m] = 200
+	Core.refresh(); var rages := 0
+	for k_m in 60000:
+		if not Core.trek: break
+		Core.tick(); if Core.foes: rages = maxi(rages, Core.foes[0].phase)
+	ok(Core.trophies[0] == 1 and Core.frags[3] == 1 and rages >= 1 and Core.trophy(0) > 0, "Herrscher besiegt: %s %s" % [str(Core.trophies), str(Core.frags)])
+	Core.frags = [0, 0, 4, 0, 0, 0]; for h_m in 6: Core.lvl[h_m] = 1; Core.tree[h_m] = []; Core.grown[h_m] = null
+	Core.begin(); Core.call_lord(2)
+	for k_m in 60000:
+		if not Core.trek: break
+		Core.tick()
+	ok(Core.trophies[2] == 0 and Core.frags[2] == 2 and Core.stage == 68, "Herrscher verloren: %s" % str(Core.frags)); Core.reset_all(); Core.quiet = false
 	print("REGELN ok" if bad == 0 else "REGELN %d Fehler" % bad); get_tree().quit(bad)

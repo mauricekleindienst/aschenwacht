@@ -1103,3 +1103,141 @@ Schneller als der Sturm.|Faster than the storm.
 Rückenwind|Tailwind
 Sturmschar|Storm Band
 Windschild|Wind Shield
+Davon habt ihr keinen.|You have none of these.
+Diese Karte ist verdorben. Kein Stein wirkt mehr.|This map is corrupted. No stone works on it any more.
+Nur für gewöhnliche Karten.|Only for common maps.
+Nur für magische Karten.|Only for magic maps.
+Erst ab seltenen Karten.|Only for rare maps and above.
+Nur für seltene Karten.|Only for rare maps.
+Kein Platz für eine weitere Gefahr.|No room for another danger.
+Die Karte hat keine Gefahren.|The map has no dangers.
+Auf einer Karte bleibt die Gruppe zusammen.|The party stays together on a map.
+Karten, Atlas und der Schneepass|Maps, atlas and the Snow Pass
+Karte verlassen?|Leave the map?
+Sie ist dann verloren. Was ihr gefunden habt, behaltet ihr.|It will be lost. You keep what you have found.
+Karte %d|Map %d
+Thronsaal|Throne Room
+Karten|Maps
+Karte gefunden: %s|Map found: %s
+Karte bezwungen!|Map conquered!
+Der Atlas wächst.|The atlas grows.
+Für immer: %s|For ever: %s
+Die Karte ist verloren|The map is lost
+Er steht noch|He still stands
+Weniger Gefahren oder eine niedrigere Stufe helfen.|Fewer dangers or a lower tier will help.
+Ein Teil der Fragmente bleibt euch.|You keep some of the fragments.
+Er bewacht das Ende der Karte.|He guards the end of the map.
+Öffnen|Opening
+Vier Wellen und ein Wächter. Die Karte wird verbraucht. Beendet ihr das Spiel mittendrin, bekommt ihr sie zurück.|Four waves and a guardian. The map is used up. If you close the game halfway through, you get it back.
+Gefahren|Dangers
+Steine geben Karten Gefahren. Jede macht den Kampf schwerer und bringt mehr Beute.|Stones give maps dangers. Each makes the fight harder and brings more loot.
+Atlas|Atlas
+Jeder Ort gibt beim ersten Sieg einen Punkt, als seltene Karte zwei.|Each place gives one point for the first win, two as a rare map.
+Herrscher|Lords
+Vier gleiche Fragmente rufen einen von dreien. Ihre Siegel rufen den Ersten Wächter.|Four fragments of a kind call one of three. Their seals call the First Guardian.
+Karten! Jede führt an einen Ort jenseits des Abstiegs. Öffnet eine und seht, was dort liegt.|Maps! Each leads to a place beyond the descent. Open one and see what lies there.
+Ein Atlaspunkt! Damit bestimmt ihr, was Karten euch bringen.|An atlas point! With it you decide what maps bring you.
+Versunkene Krypta|Sunken Crypt
+Käferschlund|Beetle Maw
+Rostige Stollen|Rusted Tunnels
+Fauliger Garten|Rotting Garden
+Aschehügel|Ash Hills
+Eiskeller|Ice Cellar
+Grat der Raben|Raven Ridge
+Verbrannter Hain|Burnt Grove
+Knochenmühle|Bone Mill
+Brutkammer|Brood Chamber
+Seuchenhof|Plague Court
+Glasöfen|Glass Furnaces
+Frostgalerie|Frost Gallery
+Sturmpass|Storm Pass
+Thron der Asche|Throne of Ash
+Letzte Wacht|Last Watch
+Gegner richten %d%% mehr Schaden an|Foes deal %d%% more damage
+Gegner haben %d%% mehr Leben|Foes have %d%% more health
+Gegner greifen %d%% schneller an|Foes attack %d%% faster
+Heilung wirkt %d%% schwächer|Healing is %d%% weaker
+Reaktionen sind %d%% schwächer|Reactions are %d%% weaker
+Fähigkeiten laden %d%% langsamer|Skills recharge %d%% slower
+Zusätzliche Gegner je Welle: %d|Extra foes per wave: %d
+Wellen mit einem Anführer: %d|Waves with a champion: %d
+Der Wächter hat %d%% mehr Leben|The guardian has %d%% more health
++%d%% Beute auf Karten|+%d%% loot on maps
+Kartenkunde|Cartography
++%d%% Chance auf eine höhere Karte|+%d%% chance of a higher map
+Bruchstücke|Splinters
++%d%% Chance auf Fragmente|+%d%% chance of fragments
+Wagemut|Daring
+Gefahren bringen %d%% mehr Beute|Dangers bring %d%% more loot
+Kopfgeld|Bounty
++%d%% Chance auf einen Anführer je Welle|+%d%% chance of a champion per wave
+Aschesammler|Ash Gatherer
++%d%% Asche aus Karten|+%d%% ash from maps
+Trophäenjäger|Trophy Hunter
++%d%% Chance auf ein episches Stück vom Wächter|+%d%% chance of an epic item from the guardian
+Eschgard|Eschgard
+Der Knochenkönig|The Bone King
+Jeder Knochen hier gehört mir. Eure bald auch.|Every bone here is mine. Soon yours too.
+Ignaroth|Ignaroth
+Die letzte Glut|The Last Ember
+Die Sonne ist erloschen. Ich nicht.|The sun has gone out. I have not.
+Nivhar|Nivhar
+Die lange Stille|The Long Silence
+Hört ihr das? Genau.|Do you hear that? Exactly.
++%d%% Leben|+%d%% health
++%d%% Angriff|+%d%% attack
++%d%% Fähigkeitsschaden|+%d%% skill damage
+Der Erste Wächter|The First Guardian
+Der das Feuer verriet|Who betrayed the fire
+Ich habe gewacht, als es noch Sterne gab. Es hat nichts genützt.|I kept watch when there were still stars. It did no good.
++%d%% Angriff und Leben|+%d%% attack and health
+Knochenfragment|Bone Fragment
+Glutfragment|Ember Fragment
+Frostfragment|Frost Fragment
+Siegel des Königs|Seal of the King
+Siegel der Glut|Seal of the Ember
+Siegel der Stille|Seal of Silence
+Der Atlas|The Atlas
+Ab Ebene %d findet ihr Karten. Sie führen an Orte jenseits des Abstiegs. Dort liegen die Fragmente, mit denen ihr die alten Herrscher ruft.|From floor %d you find maps. They lead to places beyond the descent. There lie the fragments that call the old lords.
+Karten %d/%d|Maps %d/%d
+Von selbst|Automatic
+Nach jedem Sieg öffnet die Gruppe die nächste Karte.|After each win the party opens the next map.
+Karten öffnet nur ihr.|Only you open maps.
+Wächter ab Ebene 60 tragen Karten bei sich.|Guardians from floor 60 on carry maps.
+Die Herrscher|The Lords
+Nur Fragmente aus Karten rufen sie.|Only fragments from maps call them.
+Rufen|Call
+%s, Stufe %d|%s, tier %d
++%d%% Beute|+%d%% loot
+auf dem Atlas neu|new on the atlas
+selten noch neu|new as a rare map
+Keine Gefahren|No dangers
+Steine fügen welche hinzu. Mehr Gefahr, mehr Beute.|Stones add some. More danger, more loot.
+Aus drei Karten wurde eine höhere.|Three maps became a higher one.
+%d von 3 dieser Stufe|%d of 3 of this tier
+Zerreißen|Tear Up
+Karte öffnen|Open Map
+Die Karte wird dabei verbraucht.|This uses up the map.
+Erst endet der jetzige Kampf.|Finish the current fight first.
+Macht eine gewöhnliche Karte magisch.|Makes a common map magic.
+Würfelt die Gefahren einer magischen Karte neu.|Rerolls the dangers of a magic map.
+Macht eine magische Karte selten. Eine Gefahr kommt hinzu.|Makes a magic map rare and adds a danger.
+Würfelt alle Gefahren neu. Ab Selten.|Rerolls all dangers. Rare and above.
+Fügt eine Gefahr hinzu.|Adds a danger.
+Entfernt eine zufällige Gefahr.|Removes a random danger.
+Würfelt nur die Stärke der Gefahren neu.|Rerolls only how strong the dangers are.
+Macht eine seltene Karte episch: Platz für sechs Gefahren.|Makes a rare map epic: room for six dangers.
+Verdirbt die Karte: höhere Stufe, stärkere Gefahren, sechs neue oder gar nichts.|Corrupts the map: a higher tier, stronger dangers, six new ones or nothing at all.
+Seine Schläge|His blows
+Bei zwei Dritteln: %s|At two thirds: %s
+Beim letzten Drittel: %s|At the last third: %s
+Für immer je Sieg: %s|For ever per win: %s
+Dazu ein legendäres Stück|And a legendary item
+Dazu ein legendäres Stück und %s|And a legendary item and %s
+%s: %d von %d|%s: %d of %d
+Die Siegel der drei anderen|The seals of the other three
+Verliert ihr, bleibt euch die Hälfte.|If you lose, you keep half of them.
+Verliert ihr, bleiben euch zwei Siegel.|If you lose, you keep two seals.
+%s · %d/2 Punkte|%s · %d/2 points
+Je Ort ein Punkt, als seltene Karte zwei.|One point per place, two as a rare map.
+Neu verteilen|Spend Anew

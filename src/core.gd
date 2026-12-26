@@ -134,6 +134,8 @@ const ROOMS := {kampf = ["Grabwache", "Ein Kampf. Bringt Splitter.", "slash"], e
 	rast = ["Quelle", "Heilt alle um 40%.", "orb"], truhe = ["Schatzkammer", "Ein Fund, gut bewacht.", "bounty"], boss = ["Der Baumeister", "Er wartet auf euch.", "guard"]}
 const BLESS := {atk = ["Zorn", "+25% Schaden", 0.25], hp = ["Lebenskraft", "+25% Leben", 0.25], dr = ["Steinhaut", "12% weniger Schaden", 0.12], cdr = ["Klarheit", "Fähigkeiten laden 20% schneller", 0.2], crit = ["Schärfe", "+10% kritische Chance", 0.1]}
 const KEYS_MAX := 5
+const MAP_AT := 61 # floor from which maps are found
+const MAPS_MAX := 24
 const RECLASS := 60 # shards for another class
 const TRIPS := [["Streifzug", 1800, "Etwas Gold"], ["Erkundung", 7200, "Gold und ein Fund"], ["Weite Reise", 28800, "Viel Gold, seltene Funde"]]
 const TASKS := {kill = ["Besiege %d Gegner", 120], boss = ["Besiege %d Wächter", 1], react = ["Löse %d Reaktionen aus", 40], skill = ["Setze %d Fähigkeiten ein", 100], up = ["Schmiede %d-mal", 5], salvage = ["Zerlege %d Stücke", 8], craft = ["Bearbeite %d-mal ein Stück mit Steinen", 5], brk = ["Unterbrich Wächter %d-mal", 3], heal = ["Heile %d-mal", 25]}
@@ -154,7 +156,7 @@ const RANKS := [50, 500, 5000, 50000, 500000]
 ## The way of the watch: floor reached, name, what it opens, reward
 const GOALS := [[2, "Der erste Schritt", "Die Toten sind zu schlagen", ["shards", 5]], [3, "Edda schließt sich an", "Feuer trifft alle Gegner", ["item", 1]], [5, "Der Weg wird weiter", "Reisen, Aufträge und tägliche Gaben", ["shards", 10]], [6, "Tobin schließt sich an", "Heilung für die Gruppe", ["item", 2]],
 	[8, "Die Werkstatt", "Steine für eure Ausrüstung", ["stone", 5]], [11, "Morvath ist gefallen", "Bruthöhlen und Runa", ["item", 2]], [15, "Feste Schritte", "Dritte Fähigkeiten ab Stufe 15", ["shards", 25]], [18, "Zeichen im Stein", "Runen verändern eure Fähigkeiten", ["rune", 3]], [21, "Vyrkath ist gefallen", "Pestgewölbe und Yrsa", ["item", 3]], [25, "Alte Schmiedekunst", "Sets in der Beute", ["shards", 40]], [26, "Das Labyrinth", "Neun Räume und zwölf Aufstiege", ["key", 2]], [30, "Das Aschetor", "Neubeginn mit bleibender Kraft", ["ash", 3]],
-	[31, "Gorrak ist gefallen", "Glutminen, Omen und Tamsin", ["item", 3]], [41, "Zharuun ist gefallen", "Frostgruft und Halle der Wächter", ["shards", 80]], [51, "Ossarius ist gefallen", "Hinauf in die Aschefelder", ["item", 4]], [61, "Malgrin ist gefallen", "Der Weg zum Schneepass", ["ash", 15]], [71, "Hrungar ist gefallen", "Neue Gräber, neue Tiefe", ["item", 4]],
+	[31, "Gorrak ist gefallen", "Glutminen, Omen und Tamsin", ["item", 3]], [41, "Zharuun ist gefallen", "Frostgruft und Halle der Wächter", ["shards", 80]], [51, "Ossarius ist gefallen", "Hinauf in die Aschefelder", ["item", 4]], [61, "Malgrin ist gefallen", "Karten, Atlas und der Schneepass", ["ash", 15]], [71, "Hrungar ist gefallen", "Neue Gräber, neue Tiefe", ["item", 4]],
 	[85, "Kein Zurück", "Tiefer als jede Wacht zuvor", ["ash", 30]], [100, "Hundert Ebenen", "Ein Name für die Chronik", ["item", 4]], [125, "Glutträger", "Die Dunkelheit weicht", ["ash", 80]], [150, "Flammenhüter", "Die Toten kennen euren Namen", ["ash", 150]], [200, "Das ewige Feuer", "Es brennt wieder", ["ash", 400]], [250, "Jenseits der Karte", "Niemand war je hier", ["ash", 900]], [300, "Die Wacht endet nie", "Und beginnt immer neu", ["ash", 2000]]]
 ## The hall: every beaten guardian can be challenged again, each rank ten floors deeper. A win strengthens his relic for ever.
 const RELICS := [["Grabklinge", "Angriff", 0.03], ["Säurepanzer", "Leben", 0.03], ["Beutesack", "Gold", 0.06], ["Feuerherz", "Reaktionen", 0.05], ["Totenkrone", "Kritischer Schaden", 0.05], ["Seelenglas", "Erfahrung", 0.04], ["Gipfelhorn", "Fähigkeiten", 0.03]]
@@ -204,10 +206,16 @@ var keys := 0 # to the labyrinth
 var maze := 0 # the deepest labyrinth won
 var lab := {} # {n, step, back, at, doors, t, gift, hits} while the party is inside
 var ascent: Array = [[-1, []], [-1, []], [-1, []], [-1, []], [-1, []], [-1, []]] # per hero: class, learned nodes
+var maps: Array = [] # {t = tier, r = rarity, af = dangers, sealed}
+var atlas: Array = [] # for each place 0, 1 = cleared, 2 = cleared as a rare map
+var gifts := {} # talents of the atlas
+var frags: Array = [0, 0, 0, 0, 0, 0]
+var trophies: Array = [0, 0, 0, 0]
+var trek := {} # {m, step, back, lord} while the party is on a map; lord = -1 or whose hall it is
 var seen := {} # explanations already given
 var broken := "" # why a save could not be read
 var heard := {}
-var opts := {sfx = 0.8, music = 0.7, auto = true, scrap = 1, push = true, upd = true, shake = true, numbers = true, buzz = true, eco = false, awake = false, fast = false, lang = ""}
+var opts := {sfx = 0.8, music = 0.7, auto = true, scrap = 1, push = true, upd = true, shake = true, numbers = true, buzz = true, eco = false, awake = false, fast = false, treks = false, lang = ""}
 var persist := true
 var tune := {hp = 1.15, atk = 1.13, boss = 26.0, early = 1.8, bite = 1.1, wrath = 0.9}
 var meet := {} # what stands in the way right now: k, t
@@ -235,7 +243,8 @@ func _ready() -> void:
 	rng.randomize(); reset_all()
 
 func reset_all() -> void:
-	duel = {}; lab = {}; keys = 0; maze = 0; ascent = [[-1, []], [-1, []], [-1, []], [-1, []], [-1, []], [-1, []]]; relics = [0, 0, 0, 0, 0, 0, 0]; seals = {day = 0, n = 0}
+	duel = {}; lab = {}; trek = {}; maps = []; atlas = []; for i in Trek.PLACES.size(): atlas.append(0)
+	gifts = {}; frags = [0, 0, 0, 0, 0, 0]; trophies = [0, 0, 0, 0]; keys = 0; maze = 0; ascent = [[-1, []], [-1, []], [-1, []], [-1, []], [-1, []], [-1, []]]; relics = [0, 0, 0, 0, 0, 0, 0]; seals = {day = 0, n = 0}
 	gold = 0; shards = 0; ash = 0; stage = 1; best = 1; record = 1; runs = 0; party = [0]; lvl = [1, 1, 1, 1, 1, 1]; xp = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 	stones = {}; runes = {}; bag = []; boons = {}; trips = []; tasks = []; tasks_done = 0; tally = {}; feats = {}; daily = {day = 0, n = 0}; heard = {}; opts.push = true; seen = {}; goals = 0; grudge = 0; favor = 0; pity = [0, 0]; rate = 0; retry = 0; master = [-1, -1, -1, -1, -1, -1]
 	tree = [[], [], [], [], [], []]; grown = [null, null, null, null, null, null]; worn = range(6).map(func(_h): return [null, null, null])
@@ -257,9 +266,10 @@ func xp_need(l: int) -> float:
 	return 26 * pow(1.145, l - 1) + 8 * l
 func omen(n := -1) -> String:
 	if n < 0: n = stage
-	return "" if n < 31 or duel or lab else OMENS.keys()[((n - 1) / 10 * 5 + runs) % OMENS.size()]
+	return "" if n < 31 or duel or lab or trek else OMENS.keys()[((n - 1) / 10 * 5 + runs) % OMENS.size()]
 func biome(n := -1) -> int:
 	if n < 0 and duel: return duel.b
+	if n < 0 and trek: return Trek.LORDS[trek.lord].b if trek.lord >= 0 else Trek.PLACES[trek.m.t - 1][1]
 	if n < 0 and lab: return [0, 4, 3, 6, 5][(lab.n - 1) % 5]
 	return (((stage if n < 0 else n) - 1) / 10) % BIOMES.size()
 func reward() -> int: # ash for walking through the gate now
@@ -300,6 +310,8 @@ func stats(h: int) -> Dictionary:
 	st.own = gain(h, "own"); st.plain = 1.0
 	for q in party: st.atk *= 1 + gain(q, "schar"); st.dr = 1 - (1 - st.dr) * (1 - gain(q, "hut"))
 	if lab: var G: Dictionary = lab.gift; st.atk *= 1 + G.get("atk", 0.0); st.hp *= 1 + G.get("hp", 0.0); st.dr = 1 - (1 - st.dr) * (1 - G.get("dr", 0.0)); st.cdr /= 1 + G.get("cdr", 0.0); st.crit += G.get("crit", 0.0)
+	st.atk *= 1 + trophy(1) + trophy(3); st.hp *= 1 + trophy(0) + trophy(3); st.fx.skill += trophy(2)
+	st.cdr *= 1 + risk("schwer"); st.fx.react = (1 + st.fx.react) * (1 - risk("stumpf")) - 1
 	if gain(h, "wille"): st.dr = 1 - (1 - st.dr) * 0.65; st.plain *= 0.8; st.fx.skill = (1 + st.fx.skill) * 0.8 - 1
 	if gain(h, "gabe"): st.plain *= 0.85; st.fx.skill = (1 + st.fx.skill) * 0.85 - 1
 	if gain(h, "stille"): st.plain *= 0.4; st.fx.skill = (1 + st.fx.skill) * 1.45 - 1
@@ -336,7 +348,7 @@ func skill_power(h: int, j: int) -> float:
 	return 1 + 0.08 * (skill_rank(h, j) - 1)
 ## What a lost fight against a guardian teaches: 8% more damage against it each time, up to 40%.
 func lesson() -> float:
-	return 1 + 0.08 * mini(grudge, 5) if stage % 10 == 0 and not duel and not lab else 1.0
+	return 1 + 0.08 * mini(grudge, 5) if stage % 10 == 0 and not duel and not lab and not trek else 1.0
 func foe_xp(n: int) -> float:
 	return 4.0 * pow(1.105, n - 1) * (1 + 0.2 * boon("xp")) * (1 + relic(5))
 func foe_gold(n: int) -> float:
@@ -371,6 +383,7 @@ func new_wave() -> void:
 	foes = []; focus = -1; fight = 0; guarded = false; windup = -1; next_move = 5.0; walk = 1.3
 	var B: Dictionary = BIOMES[biome()]
 	if lab: lab_foes(B)
+	elif trek: trek_foes(B)
 	elif stage % 10 == 0:
 		foes.append(foe(B.boss, tune.boss * (tune.wrath if stage >= 20 else 1.0), 2.0, 2.0, true))
 		if duel and duel.n >= 3: # from the third rank on he brings something of his own
@@ -383,12 +396,13 @@ func new_wave() -> void:
 		if stage >= 5 and x < 0.03: # somebody with a full sack, in a hurry
 			var g := foe("goblin_runner", 2.6, 0.0, 9.0, false); g.flee = FLEES; foes[-1] = g; say({k = "bearer"})
 		elif stage >= 7 and x < 0.17: crown(foes[rng.randi() % foes.size()])
-	for m in team: m.rose = m.rose and not lab; m.wall = maxf(m.wall, gain(m.h, "schild"))
+	for m in team: m.rose = m.rose and not lab and not trek; m.wall = maxf(m.wall, gain(m.h, "schild"))
 	say({k = "wave"})
 
 func foe(id: String, hp: float, atk: float, spd: float, boss: bool) -> Dictionary:
 	var o := omen(); var v := foe_hp(stage) * hp * (0.8 if o == "raserei" else (1.25 if o == "gold" else 1.0)); if o == "raserei": spd /= 1.35
-	return {id = id, lore = rank(kind(id)), hp = v, max = v, atk = foe_atk(stage) * atk, spd = spd, cd = rng.randf_range(0.5, 1.0) * spd, boss = boss, burn = 0.0, burn_v = 0.0, tox = 0.0, tox_v = 0.0, froz = 0.0, slow = 0.0, shock = 0.0, open = 0.0, wrath = false, blows = 0, rose = false, elite = "", flee = 0.0, gone = false}
+	v *= 1 + risk("zaeh"); atk *= 1 + risk("wut"); spd /= 1 + risk("hast")
+	return {id = id, lore = rank(kind(id)), hp = v, max = v, atk = foe_atk(stage) * atk, spd = spd, cd = rng.randf_range(0.5, 1.0) * spd, boss = boss, burn = 0.0, burn_v = 0.0, tox = 0.0, tox_v = 0.0, froz = 0.0, slow = 0.0, shock = 0.0, open = 0.0, wrath = false, phase = 0, struck = 0, blows = 0, rose = false, elite = "", flee = 0.0, gone = false}
 
 func far(id: String) -> bool:
 	return "archer" in id or "mage" in id
@@ -478,12 +492,13 @@ func slain(f: Dictionary, m) -> void:
 	count("kill"); did("beast_" + kind(f.id)); var x := foe_xp(stage) * (14 if f.boss else 1); var g := foe_gold(stage) * (16 if f.boss else 1) * (2 if omen() == "gold" else 1); var bonus := 0.0; var luck := 1.0
 	for q in team:
 		bonus += aff(q.h, "gold"); if legend(q.h, "greed"): luck = 2.0
-	g *= 1 + bonus; gold += g; rate += g / 60.0
+	g *= 1 + bonus; if trek: g *= map_loot(trek.m)
+	gold += g; rate += g / 60.0
 	for h in 6: if known(h): learn(h, x * (1.0 if h in party else 0.6) * (1 + aff(h, "xp")))
 	if m != null and legend(m.h, "swift"): for j in 3: m.sk[j] -= 0.6
 	if m != null: hasten(m, gain(m.h, "eile"))
 	if not f.boss and rng.randf() < 0.025: find_stone()
-	if not f.boss and foes[0].boss and foes[0].hp > 0 and alive() == 1 and MOVES[biome()][1] == "adds": # his pack is gone
+	if not f.boss and foes[0].boss and foes[0].hp > 0 and alive() == 1 and MOVES[move_no()][1] == "adds": # his pack is gone
 		foes[0].open = 5.0; say({k = "alone"})
 	if habit(f) == "antlion":
 		say({k = "burst", i = foes.find(f)}); for q in team: if q.up: wound(q, f.atk * 0.8, -1); break
@@ -491,6 +506,7 @@ func slain(f: Dictionary, m) -> void:
 	if f.elite != "":
 		count("elite"); gold += foe_gold(stage) * 4; shards += 1 + stage / 25; drop(2.0); if rng.randf() < 0.5: find_stone()
 		if rng.randf() < 0.12: find_rune()
+		if not trek and record >= MAP_AT and rng.randf() < 0.05: find_map((stage - 58) / 4)
 		for h in 6: if known(h): learn(h, foe_xp(stage) * 2.5 * (1.0 if h in party else 0.6))
 	if f.flee > 0: count("bearer"); gold += foe_gold(stage) * 25; shards += 4 + stage / 12; drop(4.0); find_stone(2)
 	if f.boss:
@@ -498,6 +514,7 @@ func slain(f: Dictionary, m) -> void:
 		for j in 2 + int(rng.randf() < 0.5): drop(2.5)
 		find_stone(2); if rng.randf() < 0.5: find_rune()
 		if record >= LAB_AT and keys < KEYS_MAX and rng.randf() < 0.5: keys += 1; say({k = "key"})
+		if not trek and record >= MAP_AT and rng.randf() < 0.6: find_map((stage - 58) / 4)
 	elif runs == 0 and done("kill") in [1, 5]: # nobody starts with empty hands for long: a blade, then something to wear
 		var it := make(1.0); while it.s != (0 if done("kill") == 1 else 1) or it.r != 1: it = make(1.0)
 		say({k = "loot", it = it}); take(it)
@@ -512,6 +529,7 @@ func learn(h: int, x: float) -> void:
 func mend(m: Dictionary, v: float, show := true) -> void:
 	if not m.up: return
 	if wrath("curse"): v *= 0.5
+	v *= 1 - risk("fluch")
 	v *= 1 + m.st.fx.heal; m.hp = minf(m.max, m.hp + v)
 	if show: count("heal"); say({k = "heal", h = m.h, v = v})
 
@@ -711,12 +729,20 @@ func strike(i: int) -> void:
 	say({k = "foe", i = i, h = team[t].h}); wound(team[t], foes[i].atk * hard * rage * (1.6 if foes.any(func(q): return q.hp > 0 and q.elite == "ruf" and q != foes[i]) else 1.0) * rng.randf_range(0.85, 1.15), i)
 
 func wrath(k: String) -> bool: # does the guardian of this fight rage in this way?
-	return foes.size() > 0 and foes[0].wrath and foes[0].hp > 0 and WRATHS[biome()][2] == k
+	return foes.size() > 0 and foes[0].wrath and foes[0].hp > 0 and WRATHS[wrath_no()][2] == k
+
+func move_no() -> int: # with which blow the guardian of this fight strikes next
+	if trek and trek.lord >= 0 and foes: var L: Array = Trek.LORDS[trek.lord].moves; return L[int(foes[0].get("struck", 0)) % L.size()]
+	return biome()
+func wrath_no() -> int:
+	if trek and trek.lord >= 0 and foes: return Trek.LORDS[trek.lord].rage[clampi(int(foes[0].get("phase", 1)) - 1, 0, 1)]
+	return biome()
 
 func guardian() -> void:
 	var b: Dictionary = foes[0]
-	if not b.wrath and stage >= 20 and b.hp < b.max * 0.5: # the second half of the fight is another one
-		b.wrath = true; b.froz = 0.0; windup = -1; next_move = 0.6 if wrath("pack") else 3.0; say({k = "wrath"})
+	var turns: bool = trek and trek.lord >= 0 and b.phase < 2 and b.hp < b.max * [0.66, 0.33][b.phase]
+	if turns or not b.wrath and stage >= 20 and b.hp < b.max * 0.5 and not (trek and trek.lord >= 0): # the second half of the fight is another one
+		b.wrath = true; b.phase += 1; b.froz = 0.0; windup = -1; next_move = 0.6 if wrath("pack") else 3.0; say({k = "wrath"})
 		if wrath("fast"): b.spd /= 1.33
 	if b.froz > 0: return
 	if windup < 0:
@@ -725,7 +751,7 @@ func guardian() -> void:
 		return
 	windup -= TICK
 	if windup > 0: return
-	windup = -1; next_move = 4.6 if wrath("often") else 7.0; var M: Array = MOVES[biome()]; say({k = "move", n = M[0], m = M[1]}); var rage := 1 + maxf(0, fight - 45) * 0.04
+	windup = -1; next_move = 4.6 if wrath("often") else 7.0; var mv := move_no(); var M: Array = MOVES[mv]; b.struck += 1; say({k = "move", n = M[0], m = M[1], b = mv}); var rage := 1 + maxf(0, fight - 45) * 0.04
 	match M[1]:
 		"slam": var t := pick_target(); if t >= 0: wound(team[t], b.atk * 5.6 * rage, 0)
 		"breath": for m in team: wound(m, b.atk * (1.5 if not team.any(func(q): return q.wall > 0) else 0.75) * rage, 0)
@@ -754,7 +780,7 @@ func seals_left() -> int:
 	var d := today(); if d > seals.day: seals = {day = d, n = mini(SEALS * 2, int(seals.n) + SEALS)}
 	return seals.n
 func challenge(b: int) -> bool:
-	if duel or lab or record < HALL_AT or not beaten(b) or seals_left() < 1: return false
+	if duel or trek or lab or record < HALL_AT or not beaten(b) or seals_left() < 1: return false
 	duel = {b = b, n = int(relics[b]) + 1, back = stage}; stage = duel_floor(b, duel.n); begin(); return true
 func leave_hall(won: bool) -> void: # only a win costs a seal
 	if not duel: return
@@ -770,7 +796,7 @@ func lab_why(n: int) -> String: # why this one is closed, "" = open
 	if best < lab_floor(n) - 2: return Db.t("Offen ab Ebene %d") % (lab_floor(n) - 2)
 	return "" if keys > 0 else "Ihr braucht einen Schlüssel. Wächter tragen sie bei sich."
 func enter(n: int) -> bool:
-	if lab or duel or lab_why(n) != "": return false
+	if lab or duel or trek or lab_why(n) != "": return false
 	lab = {n = n, step = 0, back = stage, at = "door", doors = [], t = 20.0, gift = {}, hits = 0}; stage = lab_floor(n); begin(); offer(); return true
 func lab_boss(k := -1) -> bool:
 	return (lab.step if k < 0 else k) % 3 == 2
@@ -844,8 +870,136 @@ func ascend(h: int, n: int) -> bool:
 	if A[0] < 0 or n in A[1] or ascent_points(h) < 1 or n % 2 == 1 and not n - 1 in A[1]: return false
 	A[1].append(n); grown[h] = null; refresh(); save(); return true
 
+# --- maps and atlas ----------------------------------------------------------------------------
+func risk(k: String) -> float: # a danger of the map they are on
+	return trek.m.af.get(k, 0) / 100.0 if trek and trek.lord < 0 else 0.0
+func atl(k: String) -> int:
+	return int(gifts.get(k, 0))
+func trophy(k: int) -> float:
+	return trophies[k] * Trek.LORDS[k].v
+func map_loot(m: Dictionary) -> float: # 1 = as always
+	var v := 0.0; for k in m.af: v += m.af[k] * Trek.RISKS[k][3] / 100.0
+	return 1 + v * (1 + atl("wagnis") * 0.1) + atl("fund") * 0.08
+func danger(m: Dictionary, n: int) -> void: # up to n dangers, those that are there stay
+	while m.af.size() < n:
+		var ks: Array = Trek.RISKS.keys().filter(func(k): return not m.af.has(k)); if ks.is_empty(): return
+		var k := str(ks[rng.randi() % ks.size()]); m.af[k] = rng.randi_range(Trek.RISKS[k][1], Trek.RISKS[k][2])
+func make_map(t: int) -> Dictionary:
+	var x := rng.randf(); var m := {t = clampi(t, 1, Trek.PLACES.size()), r = 0 if x < 0.5 else (1 if x < 0.8 else (2 if x < 0.97 else 3)), af = {}}
+	danger(m, maxi(m.r, Trek.ROOM[m.r] - rng.randi() % 2)); return m
+func find_map(t: int) -> void:
+	var m := make_map(t)
+	if maps.size() >= MAPS_MAX: # the lowest one makes room
+		var low := 0; for i in maps.size(): if maps[i].t < maps[low].t: low = i
+		if maps[low].t >= m.t: shards += 3; return
+		maps.remove_at(low); shards += 3
+	maps.append(m); sort_maps(); did("map"); say({k = "mapfound", t = m.t, r = m.r})
+func sort_maps() -> void:
+	maps.sort_custom(func(a, b): return a.t > b.t or a.t == b.t and a.r > b.r)
+func first_maps() -> void:
+	if record < MAP_AT or done("map") > 0: return
+	find_map(1); find_map(1); find_map(2)
+func open_map(i: int) -> bool:
+	if duel or lab or trek or record < MAP_AT or i < 0 or i >= maps.size(): return false
+	trek = {m = maps.pop_at(i), step = 0, back = stage, lord = -1}; stage = Trek.floor_of(trek.m.t); begin(); say({k = "trek"}); return true
+func lord_floor(k: int) -> int:
+	return Trek.LORDS[k].f + 4 * mini(trophies[k], 20)
+func can_call(k: int) -> bool:
+	var C := Trek.cost(k); return record >= MAP_AT and C.keys().all(func(q): return frags[q] >= C[q])
+func call_lord(k: int) -> bool:
+	if duel or lab or trek or not can_call(k): return false
+	var C := Trek.cost(k); for q in C: frags[q] -= C[q]
+	trek = {m = {t = 1, r = 0, af = {}}, step = 0, back = stage, lord = k}; stage = lord_floor(k); begin(); say({k = "trek"}); return true
+func trek_foes(B: Dictionary) -> void:
+	if trek.lord >= 0:
+		var L: Dictionary = Trek.LORDS[trek.lord]; var f := foe(B.boss, tune.boss * 1.5, 2.1, 1.9, true); f.tint = L.tint; f.size = L.s; foes.append(f); return
+	if trek.step == 4: foes.append(foe(B.boss, tune.boss * 0.8 * (1 + risk("wucht")), 2.0, 2.0, true)); return
+	for i in 3 + int(trek.m.af.get("horde", 0)): foes.append(foe(B.foes[(i + trek.step) % 3], rng.randf_range(1.0, 1.3), 1.0, 1.9, false))
+	foes.sort_custom(func(p, q): return int(far(p.id)) < int(far(q.id)))
+	if trek.step < int(trek.m.af.get("banner", 0)) or rng.randf() < 0.1 + atl("banner") * 0.08: crown(foes[rng.randi() % foes.size()])
+func trek_on() -> void:
+	for m in team: if m.up: m.hp = minf(m.max, m.hp + m.max * 0.12)
+	trek.step += 1
+	if trek.lord >= 0: win_lord()
+	elif trek.step > 4: win_map()
+	else: new_wave()
+func win_map() -> void:
+	var m: Dictionary = trek.m; var t: int = m.t; var L := map_loot(m); var worth_it := 2 if m.r >= 2 else 1; var fresh: bool = atlas[t - 1] < worth_it; atlas[t - 1] = maxi(atlas[t - 1], worth_it); did("trek")
+	for i in 1 + int(L - 1 + rng.randf()): drop(3.0)
+	if rng.randf() < atl("beute") * 0.1: take(make_rare(3))
+	find_stone(1 + int((L - 0.5) * 2)); shards += int((6 + 2 * t) * L); ash += int((1 + t / 4.0) * L * (1 + atl("glut") * 0.2))
+	var got := -1; if rng.randf() < 0.3 * L * (1 + atl("splitter") * 0.15): got = Trek.OF[biome()]; frags[got] += 1
+	var n := 0; if maps.is_empty() or rng.randf() < 0.8: n = 1
+	if rng.randf() < (L - 1) * 0.5: n += 1
+	leave_trek(false); say({k = "mapwon", t = t, fresh = fresh, frag = got})
+	for i in n: var x := rng.randf(); var up := 0.35 + atl("karten") * 0.06; find_map(t + 1 if x < up else (t if x < up + 0.5 else t - 1))
+	save(); if opts.treks and not quiet: go_on()
+func go_on() -> void: # the strongest map that they have shown to be a match for, or the lowest one
+	for i in maps.size(): if atlas[maps[i].t - 1] > 0: open_map(i); return
+	open_map(maps.size() - 1)
+func win_lord() -> void:
+	var k: int = trek.lord; trophies[k] += 1; did("lord"); shards += 40 + 10 * k; ash += 15 + 10 * k; find_rune(3); find_stone(4); if k < 3: frags[3 + k] += 1
+	var it := make_rare(4); leave_trek(false); say({k = "lordwon", n = k}); say({k = "loot", it = it}); take(it); refresh(); save()
+func lose_trek() -> void: # the map is gone; of the fragments a part comes back
+	var k: int = trek.lord; if k >= 0 and k < 3: frags[k] += Trek.NEED / 2
+	if k == 3: var q := rng.randi() % 3; for i in 3: if i != q: frags[3 + i] += 1
+	opts.treks = false; say({k = "wipe", boss = k >= 0, n = 0, trek = trek.step, lord = k}); leave_trek(false)
+func leave_trek(back: bool) -> void: # back = nothing is lost
+	if not trek: return
+	if back:
+		if trek.lord < 0: maps.append(trek.m); sort_maps()
+		else: var C := Trek.cost(trek.lord); for q in C: frags[q] += C[q]
+	stage = trek.back; trek = {}; begin(); say({k = "labout"})
+func atlas_points() -> int:
+	var n := 0; for v in atlas: n += int(v)
+	for k in gifts: n -= int(gifts[k])
+	return n
+func learn_gift(k: String) -> bool:
+	if atlas_points() < 1 or atl(k) >= Trek.GIFTS[k][3]: return false
+	gifts[k] = atl(k) + 1; save(); return true
+func reset_gifts() -> bool:
+	if gifts.is_empty() or shards < Trek.RESET: return false
+	shards -= Trek.RESET; gifts = {}; save(); return true
+const FOR_MAPS := ["funke", "wandel", "krone", "wirr", "fuege", "tilg", "richt", "laeuter", "herz"]
+func map_no(k: String, m: Dictionary) -> String: # why this stone does nothing to a map, "" = it works
+	if stones.get(k, 0) < 1: return "Davon habt ihr keinen."
+	if m.get("sealed", false): return "Diese Karte ist verdorben. Kein Stein wirkt mehr."
+	if k == "funke" and m.r != 0: return "Nur für gewöhnliche Karten."
+	if k in ["wandel", "krone"] and m.r != 1: return "Nur für magische Karten."
+	if k == "wirr" and m.r < 2: return "Erst ab seltenen Karten."
+	if k == "laeuter" and m.r != 2: return "Nur für seltene Karten."
+	if k == "fuege" and m.af.size() >= Trek.ROOM[m.r]: return "Kein Platz für eine weitere Gefahr."
+	if k in ["tilg", "richt"] and m.af.is_empty(): return "Die Karte hat keine Gefahren."
+	return ""
+func stone_on_map(k: String, i: int) -> bool:
+	if i < 0 or i >= maps.size() or not k in FOR_MAPS or map_no(k, maps[i]) != "": return false
+	var m: Dictionary = maps[i]; stones[k] -= 1; did("craft")
+	match k:
+		"funke": m.r = 1; danger(m, 1 + rng.randi() % 2)
+		"wandel": m.af = {}; danger(m, 1 + rng.randi() % 2)
+		"krone": m.r = 2; danger(m, m.af.size() + 1)
+		"wirr": m.af = {}; danger(m, Trek.ROOM[m.r] - rng.randi() % 2)
+		"fuege": danger(m, m.af.size() + 1)
+		"tilg": m.af.erase(m.af.keys()[rng.randi() % m.af.size()])
+		"richt": for q in m.af: m.af[q] = rng.randi_range(Trek.RISKS[q][1], Trek.RISKS[q][2])
+		"laeuter": m.r = 3
+		"herz":
+			m.sealed = true; var x := rng.randf()
+			if x < 0.25: m.t = mini(Trek.PLACES.size(), m.t + 1)
+			elif x < 0.5: for q in m.af: m.af[q] = ceili(m.af[q] * 1.3)
+			elif x < 0.75: m.r = 3; m.af = {}; danger(m, 6)
+	save(); return true
+func melt_maps(i: int) -> bool: # three of a tier become one of the next
+	var t: int = maps[i].t; var L: Array = maps.filter(func(m): return m.t == t)
+	if L.size() < 3 or t >= Trek.PLACES.size(): return false
+	var out: Array = [maps[i]]; for m in L: if out.size() < 3 and not is_same(m, maps[i]): out.append(m)
+	maps = maps.filter(func(m): return not out.any(func(q): return is_same(q, m))); maps.append(make_map(t + 1)); sort_maps(); save(); return true
+func tear_map(i: int) -> void:
+	shards += 2 + maps[i].r * 2 + maps[i].t / 3; maps.remove_at(i); save()
+
 func cleared() -> void:
 	if lab: room_won(); return
+	if trek: trek_on(); return
 	if duel: say({k = "clear", boss = true, clean = false, duel = duel.b}); leave_hall(true); return
 	wave += 1
 	for m in team: if m.up: m.hp = minf(m.max, m.hp + m.max * 0.12)
@@ -864,7 +1018,7 @@ func cleared() -> void:
 		for G in GOALS: if G[0] == record: say({k = "goal", n = G[1]})
 		for h in 6: if HEROES[h].at == record: join(h)
 		if STORY.has(record) and not heard.has(record): heard[record] = true; if not quiet: said.emit(STORY[record])
-	begin()
+	first_maps(); begin()
 
 func encounter(k: String) -> void:
 	did("meet"); foes = []; focus = -1; meet = {k = k, t = MEET_FOR}
@@ -900,6 +1054,7 @@ func sort_party() -> void: # Bran leads unless the player decides otherwise
 
 func wiped() -> void:
 	if duel: say({k = "wipe", boss = true, n = 0, duel = duel.b}); leave_hall(false); return
+	if trek: lose_trek(); return
 	if lab: keys -= 1; say({k = "wipe", boss = false, n = 0, lab = lab.step}); leave_lab(); return
 	did("wipe")
 	if stage % 10 == 0: grudge += 1
@@ -912,6 +1067,7 @@ func away(h: int) -> bool:
 
 func toggle_party(h: int) -> String:
 	if lab: return "Im Labyrinth bleibt die Gruppe zusammen."
+	if trek: return "Auf einer Karte bleibt die Gruppe zusammen."
 	if not known(h): return Db.t("%s ist noch nicht dabei.") % HEROES[h].n
 	if h in party:
 		if party.size() == 1: return "Einer muss kämpfen."
@@ -923,7 +1079,7 @@ func toggle_party(h: int) -> String:
 	begin(); say({k = "party"}); return ""
 
 func lead(h: int) -> void:
-	if h in party and not lab: party.erase(h); party.push_front(h); begin(); say({k = "party"})
+	if h in party and not lab and not trek: party.erase(h); party.push_front(h); begin(); say({k = "party"})
 
 ## The tree of talents. Learning a far node learns the way to it.
 func learned(h: int) -> Dictionary:
@@ -982,7 +1138,7 @@ func spend(h: int) -> void: # sensible for everybody: always the way that brings
 
 # --- things ------------------------------------------------------------------------------------
 func make(luck: float, il := -1) -> Dictionary:
-	if il < 0: il = base()
+	if il < 0: il = stage if trek else base()
 	var x := rng.randf() / (luck * (1 + 0.15 * boon("gut"))); var r := 4 if x < 0.006 else (3 if x < 0.03 else (2 if x < 0.13 else (1 if x < 0.42 else 0)))
 	var s := rng.randi() % 3; var here: Array = range(6).filter(known); var h: int = here[rng.randi() % here.size()] if s < 2 else -1
 	var it := {s = s, h = h, il = il, r = r, up = 0, af = {}, leg = "", set = "", n = "", id = rng.randi()}
@@ -1343,7 +1499,7 @@ func buy_boon(k: String) -> bool:
 
 ## Levels, talents, gold and depth burn away. What is worn stays, but only as strong as the new beginning.
 func gate() -> void:
-	leave_hall(false); leave_lab()
+	leave_hall(false); leave_lab(); leave_trek(true)
 	did("gate"); ash += reward(); runs += 1; gold = 0; lvl = [1, 1, 1, 1, 1, 1]; xp = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]; tree = [[], [], [], [], [], []]; grown = [null, null, null, null, null, null]
 	stage = 1 + 5 * boon("pfad"); best = stage; opts.push = true; retry = 0; grudge = 0
 	for h in 6: lvl[h] = maxi(1, stage / 2)
@@ -1354,7 +1510,7 @@ func gate() -> void:
 # --- time without the player -------------------------------------------------------------------
 ## Plays up to twenty minutes for real, then adds the rest at the measured pace.
 func catch_up(sec: float) -> Dictionary:
-	leave_hall(false); leave_lab(); sec = minf(sec, away_limit()); var total := int(sec / TICK); var n := mini(total, 12000); quiet = true
+	leave_hall(false); leave_lab(); leave_trek(true); sec = minf(sec, away_limit()); var total := int(sec / TICK); var n := mini(total, 12000); quiet = true
 	var g := gold; var s := stage; var l: int = lvl[party[0]]; var b := bag.size(); var half := 0.0; var xh := 0.0; var got := 0.0
 	for i in n:
 		if i == n / 2: half = gold; xh = lvl[party[0]]
@@ -1368,13 +1524,16 @@ func catch_up(sec: float) -> Dictionary:
 	quiet = false; events = []
 	return {sec = sec, gold = gold - g, stages = stage - s, levels = lvl[party[0]] - l, items = bag.size() - b}
 
-const KEYS := ["stones", "runes", "gold", "shards", "ash", "stage", "best", "record", "runs", "party", "lvl", "xp", "tree", "master", "orders", "worn", "bag", "boons", "trips", "tasks", "tasks_done", "opts", "retry", "tally", "feats", "daily", "goals", "favor", "seen", "grudge", "pity", "relics", "seals", "keys", "maze", "ascent"]
+const KEYS := ["stones", "runes", "gold", "shards", "ash", "stage", "best", "record", "runs", "party", "lvl", "xp", "tree", "master", "orders", "worn", "bag", "boons", "trips", "tasks", "tasks_done", "opts", "retry", "tally", "feats", "daily", "goals", "favor", "seen", "grudge", "pity", "relics", "seals", "keys", "maze", "ascent", "maps", "atlas", "gifts", "frags", "trophies"]
 func base() -> int: # the floor of the descent, wherever they fight right now
-	return duel.back if duel else (lab.back if lab else stage)
+	return duel.back if duel else (lab.back if lab else (trek.back if trek else stage))
 func pack() -> Dictionary:
 	var d := {v = 1, time = Time.get_unix_time_from_system(), heard = heard.keys()}
 	for k in KEYS: d[k] = get(k)
-	if duel or lab: d.stage = base()
+	if duel or lab or trek: d.stage = base()
+	if trek: # closing the game in the middle of a map costs nothing
+		if trek.lord < 0: d.maps = maps + [trek.m]
+		else: d.frags = frags.duplicate(); for k in Trek.cost(trek.lord): d.frags[k] += Trek.cost(trek.lord)[k]
 	return d
 
 ## Written beside the old file first, and the last good one stays as a second copy.
@@ -1416,6 +1575,10 @@ func sound(d: Dictionary) -> bool:
 	if d.has("runes") and not (d.runes is Dictionary and d.runes.keys().all(func(k): return rune_ok.call(k) and num.call(d.runes[k], 0, 1e9))): return false
 	if d.has("tree") and not (d.tree is Array and d.tree.size() == 6 and d.tree.all(func(q): return q is Array and q.size() < 1e5 and q.all(func(n): return num.call(n, 0, Stars.N.size() - 1) and n == floorf(n)))): return false
 	for k in ["keys", "maze"]: if d.has(k) and not num.call(d[k], 0, 1e4): return false
+	if d.has("maps") and not (d.maps is Array and d.maps.size() <= MAPS_MAX + 1 and d.maps.all(func(m): return m is Dictionary and num.call(m.get("t"), 1, Trek.PLACES.size()) and num.call(m.get("r"), 0, 3) and m.get("af") is Dictionary and m.af.keys().all(func(k): return Trek.RISKS.has(k) and num.call(m.af[k], 0, 200)))): return false
+	if d.has("atlas") and not (d.atlas is Array and d.atlas.size() == Trek.PLACES.size() and d.atlas.all(func(v): return num.call(v, 0, 2))): return false
+	if d.has("gifts") and not (d.gifts is Dictionary and d.gifts.keys().all(func(k): return Trek.GIFTS.has(k) and num.call(d.gifts[k], 0, Trek.GIFTS[k][3]))): return false
+	for k in ["frags", "trophies"]: if d.has(k) and not (d[k] is Array and d[k].size() == (6 if k == "frags" else 4) and d[k].all(func(v): return num.call(v, 0, 1e6))): return false
 	if d.has("ascent") and not (d.ascent is Array and d.ascent.size() == 6 and d.ascent.all(func(q): return q is Array and q.size() == 2 and num.call(q[0], -1, 1) and q[1] is Array and q[1].size() <= 4 and (q[0] >= 0 or q[1].is_empty()) and q[1].all(func(n): return num.call(n, 0, 5) and n == floorf(n)))): return false
 	if d.has("grudge") and not num.call(d.grudge, 0, 1e6): return false
 	if d.has("pity") and not (d.pity is Array and d.pity.size() == 2 and d.pity.all(func(v): return num.call(v, 0, 1000))): return false
@@ -1475,7 +1638,8 @@ func load_save() -> float:
 	return -1
 
 func apply(d: Dictionary) -> float:
-	duel = {}; lab = {}; keys = 0; maze = 0; ascent = [[-1, []], [-1, []], [-1, []], [-1, []], [-1, []], [-1, []]]; relics = [0, 0, 0, 0, 0, 0, 0]; seals = {day = 0, n = 0}
+	duel = {}; lab = {}; trek = {}; maps = []; atlas = []; for i in Trek.PLACES.size(): atlas.append(0)
+	gifts = {}; frags = [0, 0, 0, 0, 0, 0]; trophies = [0, 0, 0, 0]; keys = 0; maze = 0; ascent = [[-1, []], [-1, []], [-1, []], [-1, []], [-1, []], [-1, []]]; relics = [0, 0, 0, 0, 0, 0, 0]; seals = {day = 0, n = 0}
 	stones = {}; runes = {}; tally = {}; feats = {}; daily = {day = 0, n = 0}; seen = {}; goals = 0; grudge = 0; favor = 0; pity = [0, 0]
 	for k in KEYS:
 		if not d.has(k) or k in ["gold", "opts", "xp", "retry", "favor"]: continue
@@ -1494,5 +1658,5 @@ func apply(d: Dictionary) -> float:
 	for k in STORY: if k > 51 and k <= record: heard[k] = true # was deeper before these were told
 	if not d.has("tally"): tally = {task = tasks_done, gate = runs} # saves from before 0.5
 	for it in bag + worn[0] + worn[1] + worn[2] + worn[3] + worn[4] + worn[5]: if it != null and it.leg != "" and not tally.has("leg_" + it.leg): tally["leg_" + it.leg] = 1 # found before there was a collection
-	fill_tasks(); begin()
+	first_maps(); fill_tasks(); begin()
 	return maxf(0, Time.get_unix_time_from_system() - d.time)

@@ -104,7 +104,7 @@ func place_foes(from := 0) -> void:
 		a.pos = (Vector2(3.2, -3.5) if d.boss else SPOTS[f % 5]) + Vector2(0, -goal)
 		if d.elite != "" and not d.boss: a.scale = Vector2(1.28, 1.28); a.add_child(crest(d))
 		if d.boss: # comes down from above
-			a.scale = Vector2.ONE * float(B.get("bs", 1.35)); a.lift = 260; a.hang = 0.3
+			a.scale = Vector2.ONE * float(d.get("size", B.get("bs", 1.35))); a.lift = 260; a.hang = 0.3
 			a.landed = func(): shake = 18; hold = 0.06; Snd.play("quake"); spark("ring", a.position, 0.7, Color("ffcf9a"), 4.5); spark("smoke", a.position, 0.9, Color("c8b8a0"), 2.6); spray(a.position, Color("d8c0a0"), 18, 2.0)
 		a.play("spawn" if from > 0 and a.ref.has("spawn") else "stance"); a.t = randf() * 0.3; a.animate(0); ents.add_child(a); foes.append(a)
 		var life_bar := bar(func(): return -1.0 if d.boss else d.hp / d.max, Color("e0301c") if d.elite == "" else Color("ff9a2a"), 34); a.add_child(life_bar); a.move_child(life_bar, 0)
@@ -213,7 +213,7 @@ func show_now(e: Dictionary) -> void:
 			var a := foe_at(0)
 			if a: number(a.position - Vector2(0, 50), "Ohne Rudel!", Color("ffd24a"), true); spark("ring", a.position, 0.6, Color("ffd24a"), 2.6); worn(a, "swirl", 1.0, Color("ffd24a"), 1.6); shake = 6; Snd.play("shield")
 		"wrath": # below half his life he changes
-			hush_omen(); var a := foe_at(0); var c := OMEN[Core.biome()]
+			hush_omen(); var a := foe_at(0); var c := OMEN[Core.wrath_no()]
 			if a:
 				a.play("cast" if a.ref.has("cast") else "swing", 0.7, true); a.sq_v -= 9.0; a.hop(200); shake = 16; hold = maxf(hold, 0.12); darken(c.lerp(Color(0.5, 0.5, 0.6), 0.6), 1.6); Snd.play("zorn"); Snd.duck(1.4)
 				for i in 3: var r := 2.4 + i * 1.5; later(i * 0.11, func(): if is_instance_valid(a): spark("ring", a.position, 0.7, c, r))
@@ -272,7 +272,7 @@ func flame(at: Vector2, sc: float, hot: Color = B.torch) -> CPUParticles2D:
 	return p
 
 func a_tint(d: Dictionary) -> Color:
-	return B.get("bt", Color.WHITE) if d.boss else (Core.TRAITS[d.elite][2].lerp(Color.WHITE, 0.45) * 1.15 if d.elite != "" else (Color(1.7, 1.4, 0.5) if d.flee > 0 else Color.WHITE))
+	return d.get("tint", B.get("bt", Color.WHITE)) if d.boss else (Core.TRAITS[d.elite][2].lerp(Color.WHITE, 0.45) * 1.15 if d.elite != "" else (Color(1.7, 1.4, 0.5) if d.flee > 0 else Color.WHITE))
 
 func foe_at(i: int) -> ActorSprite:
 	return foes[i] if i >= 0 and i < foes.size() and is_instance_valid(foes[i]) and not foes[i].has_meta("dead") else null
@@ -426,7 +426,7 @@ func back_row() -> Array:
 
 func omen() -> void:
 	var a := foe_at(0); if a == null: return
-	hush_omen(); var b := Core.biome(); var c := OMEN[b]; var us := ActorSprite.iso(Vector2(3.0, 0.2 - goal)); var red := Color("ff4a2a"); var no := omen_no
+	hush_omen(); var b := Core.move_no(); var c := OMEN[b]; var us := ActorSprite.iso(Vector2(3.0, 0.2 - goal)); var red := Color("ff4a2a"); var no := omen_no
 	a.play("cast" if a.ref.has("cast") else "swing", 0.45, true); Snd.play("warcry", -6); var g := Spark.make("gather", Vector2(0, -44) / a.scale.y, 1.8, c); g.r = 1.2 / a.scale.y; a.add_child(g); omens.append(g)
 	match Core.MOVES[b][1]:
 		"slam": sign_of("warn", us, red, 2.8); later(1.25, func(): if omen_no == no and is_instance_valid(a): a.hop(290))
@@ -437,7 +437,7 @@ func omen() -> void:
 		"bury": for h in back_row(): sign_of("warn", heroes[h].position, red, 1.0)
 
 func unleash(e: Dictionary) -> void:
-	hush_omen(); var a := foe_at(0); var c := OMEN[Core.biome()]; var us := ActorSprite.iso(Vector2(3.0, 0.2 - goal)); var few: bool = Core.opts.eco or tight
+	hush_omen(); var a := foe_at(0); var c := OMEN[e.b]; var us := ActorSprite.iso(Vector2(3.0, 0.2 - goal)); var few: bool = Core.opts.eco or tight
 	shake = 14; Snd.play({slam = "quake", breath = "burn", adds = "warcry", freeze = "freeze", drain = "timestop", bury = "quake"}[e.m])
 	if a: a.play("swing", 1.0, true); a.knock(Vector2(-0.9, 0.45), 1.6)
 	match e.m:
@@ -445,7 +445,7 @@ func unleash(e: Dictionary) -> void:
 			hold = maxf(hold, 0.06); fx("quake", us, 1.6); spark("scorch", us, 2.2, c, 2.8); spark("ring", us, 0.5, c, 3.4); later(0.1, func(): spark("ring", us, 0.6, Color("ffe2b0"), 4.4))
 			for i in (3 if few else 7): var at := us + ActorSprite.iso(Vector2.from_angle(i * TAU / 7) * 1.7); later(i * 0.02, func(): spark("smoke", at, 0.9, Color("c8b8a0"), 1.5); spray(at, c, 4, 1.2))
 		"breath": # fire or acid sweeps over the party
-			var fire := Core.biome() == 3
+			var fire: bool = e.b == 3
 			if a: var s := Spark.make("jet", a.position - Vector2(0, 40), 0.9, c); s.pts = [us - Vector2(0, 14) - s.position]; s.r = 1.0; top.add_child(s)
 			darken(Color(1.15, 0.6, 0.4) if fire else Color(0.75, 1.05, 0.5), 1.1)
 			for h in heroes:

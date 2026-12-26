@@ -110,6 +110,16 @@ func _process(dt: float) -> void:
 						if w == "altar": Core.offer(); Core.lab.doors = ["altar", "rast", "truhe"]; Core.pick_door(0)
 						if w == "blades": Core.offer(); Core.lab.doors = ["falle"]; Core.pick_door(0)
 						if w == "labboss": Core.lab.step = 5; Core.offer(); Core.pick_door(0)
+				"maps", "onemap", "atlas", "lord", "trek", "trekboss", "lordfight":
+					Core.record = maxi(Core.record, 72); Core.best = Core.record; H.tab = "trips"; H.road = 5
+					if Core.maps.size() < 9: Core.rng.seed = 7; Core.atlas[0] = 2; Core.atlas[1] = 2; Core.atlas[2] = 1; Core.gifts = {fund = 2}; Core.frags = [5, 2, 1, 1, 0, 0]; for k_z in 14: Core.find_map(1 + k_z % 6)
+					if w == "onemap": Core.stones.merge({laeuter = 3, herz = 2}); H.atlas.at = range(Core.maps.size()).filter(func(q): return Core.maps[q].r > 1)[0]; H.over = {k = "map"}
+					if w == "atlas": H.over = {k = "atlas"}
+					if w == "lord": H.over = {k = "lord", i = 0}
+					if w.begins_with("trek") or w == "lordfight": Core.leave_trek(true)
+					if w.begins_with("trek"): Core.open_map(0)
+					if w == "trekboss": Core.trek.step = 4; Core.new_wave()
+					if w == "lordfight": Core.frags = [4, 4, 4, 1, 1, 1]; Core.call_lord(1)
 				"drag": # a finger pulls the map, two bring it closer, a pull never picks a node
 					H.stars.open(1); var a0: Vector2 = H.stars.at; var z0: float = H.stars.zoom; var c0: Vector2 = H.stars.view().get_center()
 					var press := InputEventMouseButton.new(); press.button_index = MOUSE_BUTTON_LEFT; press.pressed = true; press.position = c0; H.stars.input(press)
