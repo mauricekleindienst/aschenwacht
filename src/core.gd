@@ -142,6 +142,9 @@ const MAP_AT := 61 # floor from which maps are found
 const MAPS_MAX := 24
 const RECLASS := 60 # shards for another class
 const TRIPS := [["Streifzug", 1800, "Etwas Gold"], ["Erkundung", 7200, "Gold und ein Fund"], ["Weite Reise", 28800, "Viel Gold, seltene Funde"]]
+## What each of them is good for on a journey: what it brings, how much, what they say at the gate.
+const GIFT := [["Bringt auch Splitter mit", 0, "Alte Schmieden stehen überall. Man muss nur graben."], ["Findet mehr Steine", 1, "Was glüht, will gefunden werden."], ["Bringt 30% mehr Gold", 0.3, "Sie haben mich nicht gehen lassen, ehe ich satt war."],
+	["Bringt ein Stück mehr mit", 1, "Es lag nur da. Fast."], ["Findet mehr Runen", 1, "Die Zeichen reden, wenn man ihnen Zeit lässt."], ["Ist ein Viertel schneller", 0.25, "Durch die Schatten ist es kürzer."]]
 const TASKS := {kill = ["Besiege %d Gegner", 120], boss = ["Besiege %d Wächter", 1], react = ["Löse %d Reaktionen aus", 40], skill = ["Setze %d Fähigkeiten ein", 100], up = ["Schmiede %d-mal", 5], salvage = ["Zerlege %d Stücke", 8], craft = ["Bearbeite %d-mal ein Stück mit Steinen", 5], brk = ["Unterbrich Wächter %d-mal", 3], heal = ["Heile %d-mal", 25]}
 const BAG := 30
 ## What gold builds in the camp and what stays through the gate: name, what it does, levels, floor whose gold pays the first one, what a level adds.
@@ -1509,21 +1512,29 @@ func raise(it: Dictionary) -> bool:
 	gold -= raise_gold(it); shards -= raise_shards(it); it.il = best; it.keep = true; title(it); did("raise"); refresh(); save(); return true
 
 # --- journeys and tasks ------------------------------------------------------------------------
-func trip_len(k: int) -> float:
-	return TRIPS[k][1] * (1 - 0.08 * camp[2])
+func trip_len(k: int, h := -1) -> float:
+	return TRIPS[k][1] * (1 - 0.08 * camp[2]) * (1 - GIFT[5][1] if h == 5 else 1.0)
 func trip_slots() -> int:
 	return 1 if record < 31 else 2
 func send_off(h: int, k: int) -> bool:
 	if h in party or not known(h) or away(h) or trips.size() >= trip_slots(): return false
 	trips.append({h = h, k = k, start = Time.get_unix_time_from_system()}); save(); return true
 func trip_left(t: Dictionary) -> float:
-	return maxf(0, trip_len(t.k) - (Time.get_unix_time_from_system() - t.start))
-func come_home(t: Dictionary) -> Dictionary: # {gold, items}
+	return maxf(0, trip_len(t.k, t.h) - (Time.get_unix_time_from_system() - t.start))
+func come_home(t: Dictionary) -> Dictionary: # {gold, items, shards, stones, runes}
 	if not t in trips or trip_left(t) > 0: return {}
-	var g: float = foe_gold(maxi(1, record - 3)) * [150, 700, 3200][t.k]; gold += g; did("trip"); trips.erase(t); var got: Array = []
-	for i in [0, 1, 3][t.k]: var it := make([1, 2, 3][t.k], record); got.append(it); take(it)
-	learn(t.h, foe_xp(record) * [40, 160, 600][t.k]); find_stone([1, 3, 8][t.k]); find_rune([0, 1, 2][t.k]); save()
-	return {gold = g, items = got}
+	var k: int = t.k; var h: int = t.h; var g: float = foe_gold(maxi(1, record - 3)) * [150, 700, 3200][k] * (1 + GIFT[2][1] if h == 2 else 1.0); gold += g; did("trip"); trips.erase(t); var got: Array = []
+	for i in [0, 1, 3][k] + int(h == 3):
+		var it := make([1, 2, 3][k], record)
+		if k == 2 and i == 0: for n in 60: if it.r < 2: it = make(3, record) # the long way is always worth it
+		got.append(it); take(it)
+	var s0 := stones.duplicate(); var r0 := runes.duplicate(); var sh: int = [4, 14, 45][k] * (1 + record / 30) if h == 0 else 0; shards += sh
+	learn(h, foe_xp(record) * [40, 160, 600][k]); find_stone([1, 3, 8][k] + (k + 1 if h == 1 else 0)); find_rune([0, 1, 2][k] + (maxi(1, k) if h == 4 else 0)); save()
+	var more := func(now: Dictionary, was: Dictionary) -> Dictionary:
+		var d := {}
+		for n in now: if now[n] > was.get(n, 0): d[n] = now[n] - was.get(n, 0)
+		return d
+	return {gold = g, items = got, shards = sh, stones = more.call(stones, s0), runes = more.call(runes, r0)}
 
 func fill_tasks() -> void:
 	while tasks.size() < 3:

@@ -40,6 +40,7 @@ var maze: Maze
 var atlas: Atlas
 var pages: Pages
 var camp: Camp
+var road_book: Road
 var juice: Juice
 var spots := {} # name -> rectangle, for the guide
 var rise := 0.0 # 0 = only the picture, 1 = the panel is up
@@ -65,7 +66,7 @@ const TAP := 0.24
 const OPENS := {trips = 5, ash = 20} # floor from which a tab is there
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; guide = Guide.new(self); craft = Craft.new(self); stars = Starmap.new(self); maze = Maze.new(self); atlas = Atlas.new(self); pages = Pages.new(self); camp = Camp.new(self); gold_shown = Core.gold; juice = Juice.new(); add_child(juice)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; guide = Guide.new(self); craft = Craft.new(self); stars = Starmap.new(self); maze = Maze.new(self); atlas = Atlas.new(self); pages = Pages.new(self); camp = Camp.new(self); road_book = Road.new(self); gold_shown = Core.gold; juice = Juice.new(); add_child(juice)
 
 var land: Array = ["", "", "", GOLD, 9.0] # name, floor, a line, colour, how long it has been there
 func arrive() -> void: # the party enters another region
@@ -276,6 +277,7 @@ func card_stars() -> void: lay(); stars.draw(step)
 func card_craft() -> void: craft.draw(step)
 func card_title() -> void: guide.title()
 func card_intro() -> void: guide.prologue(step)
+func card_home() -> void: road_book.card()
 func card_path() -> void: guide.path()
 func card_fallen() -> void: guide.fallen()
 func card_explain() -> void: guide.explain()
@@ -589,17 +591,16 @@ func beast(id: String, foot: Vector2, high := 70.0, most := 1.0, time := 0.0) ->
 
 func draw_out() -> void:
 	label(Vector2(24, y0 + 94), "Wer nicht kämpft, kann auf Reisen gehen und Beute mitbringen.", 21, DIM, Db.font_text, 0, size.x - 48)
+	var two := Core.trip_slots() > 1
 	for i in 2:
-		var r := Rect2(18, y0 + 112 + i * 84, size.x - 36, 78); box(r, 0.5)
-		if i >= Core.trip_slots(): label(r.get_center() + Vector2(0, 7), "Zweite Reise ab Ebene 31", 21, DIM, Db.font_text, 1); continue
+		var r := Rect2(18, y0 + 112 + i * 84, size.x - 36, 80) if two else (Rect2(18, y0 + 112, size.x - 36, 126) if i == 0 else Rect2(18, y0 + 244, size.x - 36, 34))
+		if i >= Core.trip_slots(): label(r.get_center() + Vector2(0, 7), "Zweite Reise ab Ebene 31", 19, DIM, Db.font_text, 1); continue
 		if i >= Core.trips.size():
-			var can := free_heroes().size() > 0; label(r.position + Vector2(20, 46), "Niemand unterwegs" if can else "Alle Helden kämpfen oder reisen", 22, INK if can else DIM)
-			if can: mark("send", Rect2(r.end.x - 250, r.position.y + 9, 240, 60)); button(Rect2(r.end.x - 250, r.position.y + 9, 240, 60), "Losschicken", true, func(): over = {k = "trip", h = free_heroes()[0]})
+			var can := free_heroes().size() > 0; box(r, 0.5); var p := r.grow(-5); road_book.land(p, i * 2, 400); draw_rect(p, Color(0, 0, 0, 0.55))
+			label(Vector2(r.position.x + 22, r.get_center().y + 8), "Der Weg ist frei" if can else "Alle Helden kämpfen oder reisen", 23, Color("fff0d0") if can else DIM, Db.font_title if can else Db.font_text)
+			if can: var b := Rect2(r.end.x - 256, r.get_center().y - 31, 244, 62); mark("send", b); button(b, "Losschicken", true, func(): over = {k = "trip", h = free_heroes()[0]})
 			continue
-		var q: Dictionary = Core.trips[i]; var left := Core.trip_left(q)
-		face(Rect2(r.position + Vector2(12, 7), Vector2(58, 64)), q.h); label(r.position + Vector2(84, 34), "%s: %s" % [Core.HEROES[q.h].n, Db.t(Core.TRIPS[q.k][0])], 22)
-		if left > 0: Ui.meter(self, Rect2(r.position.x + 86, r.position.y + 46, 330, 14), 1 - left / Core.trip_len(q.k), Color("6aa0e0")); label(Vector2(r.end.x - 18, r.position.y + 48), Db.t("noch %s") % clock(left), 21, INK, Db.font_text, 2)
-		else: button(Rect2(r.end.x - 250, r.position.y + 9, 240, 60), "Willkommen heißen", true, func(): game.home(q))
+		road_book.row(r, Core.trips[i])
 	label(Vector2(24, y0 + 312), "Aufträge", 26, INK, Db.font_title); var rw := Core.task_reward(); label(Vector2(size.x - 24, y0 + 312), Db.t("je %s Gold und %d Splitter") % [Core.short(rw[0]), rw[1]], 20, GOLD, Db.font_text, 2)
 	for i in Core.tasks.size():
 		var q: Dictionary = Core.tasks[i]; var r := Rect2(18, y0 + 326 + i * 86, size.x - 36, 80); var ok: bool = q.have >= q.n; box(r, 0.62 if ok else 0.45)
@@ -720,13 +721,19 @@ func card_order() -> void:
 		area(q, func(): Core.orders[over.h][over.j] = o; Core.save(); over = {})
 
 func card_trip() -> void:
-	var free := free_heroes(); var r := card(480, "Wohin geht die Reise?")
+	var free := free_heroes(); var r := card(676, "Wer geht, und wohin?"); var who: int = over.h
 	if free.is_empty(): over = {}; return
+	if not who in free: who = free[0]; over.h = who
+	var p := Rect2(r.position.x + 20, r.position.y + 78, r.size.x - 40, 150); road_book.land(p, 1, t * 12); draw_rect(p, Color("a9834a"), false, 2)
 	for i in free.size():
-		var c := Vector2(size.x / 2 + (i - (free.size() - 1) / 2.0) * 110, r.position.y + 116); face(Rect2(c - Vector2(38, 44), Vector2(76, 84)), free[i], over.h == free[i]); draw_rect(Rect2(c - Vector2(38, 44), Vector2(76, 84)), Color("ffe0a0") if over.h == free[i] else Color("4a4754"), false, 3); label(c + Vector2(0, 64), Core.HEROES[free[i]].n, 20, INK, Db.font_text, 1); area(Rect2(c - Vector2(50, 44), Vector2(100, 110)), func(): over.h = free[i])
+		var c := Vector2(p.get_center().x + (i - (free.size() - 1) / 2.0) * minf(120, p.size.x / free.size()), p.end.y - 16); var on: bool = free[i] == who
+		if on: pages.shine(c - Vector2(0, 40), Vector2(150, 170), Color(1, 0.75, 0.4, 0.5))
+		road_book.figure(free[i], c, 2.2 if on else 1.7, "run" if on else "stance", 5 if on else 6, t * 0.8 + i); area(Rect2(c - Vector2(50, 130), Vector2(100, 146)), func(): over.h = free[i]; Snd.play("inventory_cloth", -8))
+	label(Vector2(r.get_center().x, p.end.y + 36), Core.HEROES[who].n, 27, Core.EL[Core.HEROES[who].el], Db.font_title, 1); label(Vector2(r.get_center().x, p.end.y + 64), Core.GIFT[who][0], 21, GOOD, Db.font_text, 1)
 	for k in 3:
-		var q := Rect2(r.position.x + 22, r.position.y + 200 + k * 86, r.size.x - 44, 78); box(q, 0.65); label(q.position + Vector2(18, 34), Core.TRIPS[k][0], 24, Color("fff0d0"), Db.font_title); label(q.position + Vector2(18, 62), Core.TRIPS[k][2], 19, INK); label(Vector2(q.end.x - 18, q.position.y + 46), clock(Core.trip_len(k)), 22, GOLD, Db.font_text, 2)
+		var q := Rect2(r.position.x + 22, p.end.y + 82 + k * 84, r.size.x - 44, 78); box(q, 0.65); label(q.position + Vector2(18, 34), Core.TRIPS[k][0], 24, Color("fff0d0"), Db.font_title); label(q.position + Vector2(18, 62), Core.TRIPS[k][2], 19, INK); label(Vector2(q.end.x - 18, q.position.y + 46), clock(Core.trip_len(k, who)), 22, GOLD, Db.font_text, 2)
 		area(q, func(): if Core.send_off(over.h, k): Snd.play("inventory_cloth"); over = {})
+	button(Rect2(size.x / 2 - 130, r.end.y - 86, 260, 62), "Zurück", true, func(): over = {})
 
 func percent(k: String, v: float) -> String:
 	return ("+%.1f%% %s" % [v * 100, Db.t(Core.AFFIX[k][0])]).replace(".", Db.point)

@@ -1355,3 +1355,34 @@ Kraft der Gruppe: %s|Party strength: %s
 Noch einmal zum Wächter|Face the guardian again
 Meilenstein erreicht|Milestone reached
 Verstärken|Upgrade
+Der Hügel wird klein hinter mir.|The hill grows small behind me.
+Ich sehe schon euer Licht.|I can already see your light.
+Frische Spuren im Staub. Nicht von uns.|Fresh tracks in the dust. Not ours.
+Rast an einer kalten Feuerstelle.|Resting by a cold campfire.
+Eine Meute. Ich nahm den langen Weg.|A pack. I took the long way round.
+Einer verkauft hier Dinge, die er nicht erklärt.|Someone here sells things he will not explain.
+Glocken. Hier steht keine Kirche.|Bells. There is no church here.
+Brot geteilt mit einem Fremden.|Shared bread with a stranger.
+Die Truhe war offen. Leer war sie nicht.|The chest was open. It was not empty.
+Nebel bis zu den Knien.|Fog up to my knees.
+Auf einem Baum geschlafen. Unten schnüffelte etwas.|Slept in a tree. Something sniffed about below.
+Ein Dorf ohne Türen.|A village without doors.
+Der Fluss trägt Asche.|The river carries ash.
+Ein Name im Stein: einer von uns.|A name in the stone: one of ours.
+Wieder da!|Back again!
+%s ist zurück|%s is back
+Gleich wieder los|Off again
+Der Weg ist frei|The road is open
+Wer geht, und wohin?|Who goes, and where?
+Bringt auch Splitter mit|Also brings back shards
+Alte Schmieden stehen überall. Man muss nur graben.|Old forges are everywhere. You just have to dig.
+Findet mehr Steine|Finds more stones
+Was glüht, will gefunden werden.|What glows wants to be found.
+Bringt 30% mehr Gold|Brings 30% more gold
+Sie haben mich nicht gehen lassen, ehe ich satt war.|They would not let me leave hungry.
+Bringt ein Stück mehr mit|Brings back one more item
+Es lag nur da. Fast.|It was just lying there. Almost.
+Findet mehr Runen|Finds more runes
+Die Zeichen reden, wenn man ihnen Zeit lässt.|The signs speak if you give them time.
+Ist ein Viertel schneller|Is a quarter faster
+Durch die Schatten ist es kürzer.|It is shorter through the shadows.

@@ -325,6 +325,11 @@ func _ready() -> void:
 	# Places: every piece exists, the way stays free, no place twice in a row, every place comes up
 	for h_r in 2: Core.lvl[h_r] = 9; var tip_r: Array = Core.advise(h_r); ok(tip_r.size() > 0 and tip_r.size() <= Core.points(h_r) and not tip_r.any(func(q): return Core.learned(h_r).has(q)), "Vorschlag im Talentbaum fuer %d" % h_r)
 	setup(10, 1); Core.record = 10; Core.stage = 10; Core.grudge = 1; ok(absf(Core.lesson() - 1.2) < 1e-6, "der erste Waechter lehrt schneller"); Core.record = 11; ok(absf(Core.lesson() - 1.08) < 1e-6, "danach wie sonst"); Core.grudge = 0
+	for h_t in 6: # everybody brings something else home
+		setup(40, 40); Core.party = [0] if h_t != 0 else [1]; Core.party.append(5 if h_t != 5 else 4); Core.trips = []; Core.stones = {}; Core.runes = {}; var sh_t := Core.shards; ok(Core.send_off(h_t, 1), "Reise von %d" % h_t); Core.trips[0].start -= Core.trip_len(1, h_t) + 1; var q_t := Core.come_home(Core.trips[0])
+		ok(q_t.gold > 0 and q_t.items.size() == (2 if h_t == 3 else 1) and (q_t.shards > 0) == (h_t == 0) and Core.shards >= sh_t + q_t.shards and q_t.stones.values().reduce(func(p, v): return p + v, 0) >= (5 if h_t == 1 else 3) and q_t.runes.values().reduce(func(p, v): return p + v, 0) == (2 if h_t == 4 else 1), "Mitbringsel von %d" % h_t)
+	for n_t in 30: Core.trips = [{h = 2, k = 2, start = 0.0}]; ok(Core.come_home(Core.trips[0]).items.any(func(it): return it.r >= 2), "weite Reise bringt Seltenes"); Core.bag = []
+	ok(is_equal_approx(Core.trip_len(1, 5), Core.trip_len(1) * 0.75), "Tamsin ist schneller")
 	for set_r in Rooms.SETS:
 		var tor_r := Rooms.gate(set_r, Color.WHITE); ok(tor_r.w.all(func(id): return Db.tiles[set_r].has(str(id))) if tor_r.has("w") else true, "Tor in %s" % set_r); ok(tor_r.cross[1].slice(1, 4) == [0, 0, 0] and tor_r.cross[1].all(func(id): return id == 0 or Db.tiles.dungeon.has(str(id))) and tor_r.p.is_empty(), "Durchgang in %s" % set_r)
 		var all_r: Array = Rooms.SETS[set_r] + [Rooms.arena(set_r), Rooms.arena(set_r, 2), Rooms.arena(set_r, -1, true)] + (Rooms.LAB.values() if set_r == "dungeon" else []); var have_r: Dictionary = Db.tiles[set_r]

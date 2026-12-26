@@ -134,7 +134,7 @@ func announce(e: Dictionary) -> void:
 
 func home(q: Dictionary) -> void:
 	var r := Core.come_home(q)
-	if r: Snd.play("inventory_coins"); hud.note(Db.t("%s bringt %s Gold%s") % [Core.HEROES[q.h].n, Core.short(r.gold), Db.t(" und %d Funde") % r.items.size() if r.items.size() > 1 else (Db.t(" und einen Fund") if r.items.size() else "")], Hud.GOLD)
+	if r: hud.road_book.welcome(q, r)
 
 func gate() -> void:
 	var g := Core.reward(); Core.gate(); hush(); hud.flash = 1.0; hud.tab = "ash"; Snd.play("teleport", 3)
