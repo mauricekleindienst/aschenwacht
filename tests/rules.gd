@@ -404,4 +404,20 @@ func _ready() -> void:
 		for leg_n in Core.LEGEND:
 			var it_n := Core.make(9.0); it_n.s = 1; it_n.h = 2; it_n.leg = ""; it_n.set = set_n; Core.title(it_n); it_n.leg = leg_n
 			ok(Db.item_name(it_n) == Db.t(Core.WARES[1][2][mini(2, it_n.il / 20)]) + " " + Db.t(Core.LEGEND[leg_n][0]), "Name %s %s" % [set_n, leg_n])
+	setup(50, 80); Core.record = 50; ok(not Core.light(), "Nacht vor Ebene 51 zu"); Core.record = 80; Core.best = 80; Core.stage = 50; Core.longest = 0; Core.torches = {day = 0, n = 2}; Core.night = {}
+	ok(Core.torches_left() == 3 and Core.first_hour() == 4 and Core.light() and Core.stage == Core.hour_floor(4) and Core.torches.n == 2 and Core.base() == 50, "Nacht beginnt"); ok(not Core.challenge(0) and Core.omen() == "", "nichts anderes neben der Nacht")
+	var pk_n := Core.pack(); ok(pk_n.stage == 50 and pk_n.torches.n == 3 and not pk_n.has("night"), "mitten in der Stunde kommt die Fackel zurueck"); var hp_n: float = Core.stats(0).hp
+	for w_n in 3: ok(Core.night.at == "fight" and Core.foes.size() > 0, "Welle %d" % w_n); Core.night_on()
+	ok(Core.night.at == "choice" and Core.longest == 4 and Core.night.pot.ash == 3 and Core.night.pot.shards == 10 and Core.night.offers.size() == 2 and Core.night.offers[0].k != Core.night.offers[1].k, "erste Stunde gehalten"); ok(absf(Core.stats(0).hp / hp_n - 1.08) < 0.001, "Stunden machen fuer immer staerker")
+	pk_n = JSON.parse_string(JSON.stringify(Core.pack(), "", false, true)); ok(Core.sound(pk_n) and pk_n.owed.ash == 3.0, "zwischen den Stunden gehoert ihnen der Topf")
+	var pr_n := Core.promise(0); var of_n: Dictionary = Core.night.offers[0].duplicate(); ok(Core.night.af.is_empty() and Core.night.h == 4, "Versprechen aendert nichts"); Core.team[0].hp = 1.0; Core.next_hour(0); ok(Core.night.h == 5 and Core.night.af[of_n.k] == of_n.v and Core.hour_pay() == pr_n and Core.team[0].hp < Core.team[0].max * 0.5, "Last genommen, Wunden bleiben")
+	ok(of_n.k in ["horde", "banner"] or is_equal_approx(Core.risk(of_n.k), of_n.v / 100.0), "Last wirkt"); for w_n in 3: Core.night_on()
+	Core.team[1].up = false; Core.next_hour(2); ok(Core.team.all(func(q): return q.up and is_equal_approx(q.hp, q.max)) and Core.night.wood == 0 and Core.night.half and Core.boss_hour(), "Holz heilt alle"); Core.night.step = 2; Core.new_wave(); ok(Core.foes[0].boss and Core.foes.size() == 1, "Waechter in der dritten Stunde"); Core.night_on()
+	Core.next_hour(2); ok(Core.night.at == "choice", "Holz nur einmal"); var ash_n := Core.ash; var pot_n: Dictionary = Core.night.pot.duplicate(); Core.go_home(); ok(Core.night.is_empty() and Core.stage == 50 and Core.ash == ash_n + pot_n.ash, "heim mit allem")
+	Core.light(); for w_n in 3: Core.night_on()
+	Core.next_hour(1); ash_n = Core.ash; pot_n = Core.night.pot.duplicate(); Core.wiped(); ok(Core.night.is_empty() and Core.ash == ash_n + pot_n.ash / 3 and Core.opts.push, "wer faellt, behaelt ein Drittel")
+	Core.apply(pk_n); ok(Core.owed.is_empty() and Core.ash >= int(pk_n.ash) + 3 and Core.night.is_empty(), "Topf nach dem Laden"); pk_n.owed = {gold = 1.0}; ok(not Core.sound(pk_n), "falscher Topf abgelehnt"); pk_n.owed = {}; pk_n.longest = 21.0; ok(not Core.sound(pk_n), "zu lange Nacht abgelehnt")
+	setup(50, 80); Core.record = 80; Core.best = 80; Core.torches = {day = Core.today(), n = 1}; Core.light(); Core.night.at = "choice"; Core.night.t = 0.05; Core.night.offers = Core.burdens(); Core.tick(); ok(Core.night.is_empty(), "wer nicht antwortet, geht heim"); ok(not Core.light(), "ohne Fackel keine Nacht")
+	Core.torches = {day = Core.today() - 9, n = 0}; ok(Core.torches_left() == 3, "Fackeln sammeln sich"); Core.light(); Core.night.h = 20; Core.stage = Core.hour_floor(20); Core.bag = []; Core.longest = 19; Core.tally.vigil = 15; for w_n in 3: Core.night_on()
+	ok(Core.night.is_empty() and Core.longest == 20 and Core.done("dawn") == 1 and Core.done("legend") > 0, "Morgen nach zwanzig Stunden"); ok(Rooms.NIGHT.p.all(func(q): return Db.tiles.grassland.has(str(q[0]))) and Rooms.NIGHT.e[0].all(func(i): return Db.tiles.grassland.has(str(i))), "Teile am Feuer")
 	print("REGELN ok" if bad == 0 else "REGELN %d Fehler" % bad); get_tree().quit(bad)

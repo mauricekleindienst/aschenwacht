@@ -23,6 +23,8 @@ func trade() -> void: # first the camp, then goods that are worth it, and luck w
 		if not g.sold and Core.good_cost(i) < Core.gold * 0.5 and (g.k != "gear" or Core.wearer(g.it) >= 0): Core.buy(i)
 	while Core.gold > Core.luck_cost() * 8: Core.try_luck(Core.party[Core.rng.randi() % Core.party.size()], Core.rng.randi() % 3)
 
+var nights: Array = []
+var vigil := false
 func deep() -> void: # classes, the labyrinth, maps and lords as soon as they are a fair fight
 	if Core.lab:
 		if Core.lab.at == "door":
@@ -31,7 +33,16 @@ func deep() -> void: # classes, the labyrinth, maps and lords as soon as they ar
 		elif Core.lab.at == "blade": Core.blade(Core.rng.randf() < 0.7)
 		elif Core.lab.at == "altar": Core.take_gift_of(0)
 		return
+	if Core.night: # stays while the party is well, goes home with a good pot
+		if Core.night.at == "choice":
+			var fit: float = Core.team.reduce(func(a, m): return a + (m.hp / m.max if m.up else 0.0), 0.0) / Core.team.size(); nights[-1][1] = Core.night.h; nights[-1][2] = Core.night.pot.duplicate()
+			if fit > 0.55: Core.next_hour(0 if Core.rng.randf() < 0.5 else 1)
+			elif Core.night.wood > 0 and fit > 0.2: Core.next_hour(2)
+			else: Core.go_home(); nights[-1][3] = "heim"
+		return
 	if Core.trek or Core.duel: return
+	if vigil and Core.night_why() == "" and Core.record >= Core.NIGHT_AT and Core.stage % 10 and Core.best >= Core.record - 10: # twice the torches of a day in one hour
+		if Core.light(): nights.append([Core.night.h, 0, {}, "gefallen", Core.best]); return
 	for h in 6:
 		if Core.ascent[h][0] < 0: Core.choose_class(h, 0)
 		for n in 6: Core.ascend(h, n)
@@ -53,14 +64,16 @@ func _ready() -> void:
 			"craft": craft = v > 0
 			"deep": far = v > 0
 			"trade": buys = v > 0
+			"night": vigil = v > 0; Core.torches = {day = Core.today(), n = 3}
 			"oath": vow = s.get_slice("=", 1)
 			"hp", "atk", "boss", "early", "bite": Core.tune[s.get_slice("=", 0)] = v
 	Core.persist = false; Core.quiet = true; Core.reset_all()
 	var t := 0.0; var next := 0.0; var last := 1; var last_t := 0.0; var run_t := 0.0; var mark := {}; var wipes := 0; var was := true; var leg := 0; var walls := {}
 	while t < hours * 3600:
 		Core.tick(); t += Core.TICK
-		if Core.lab or Core.trek: side += Core.TICK
-		if far and (int(t * 10) % 50 == 0 or Core.lab and Core.lab.at != "fight"): deep()
+		if vigil and int(t * 10) % 36000 == 0: Core.torches.n = mini(3, Core.torches.n + 1)
+		if Core.aside(): side += Core.TICK
+		if far and (int(t * 10) % 50 == 0 or Core.lab and Core.lab.at != "fight" or Core.night and Core.night.at != "fight"): deep()
 		if was and not Core.opts.push: wipes += 1
 		was = Core.opts.push
 		if Core.stage % 10 == 0 and Core.stage == Core.best and Core.runs == 0: walls[Core.stage] = 0 + wipes
@@ -86,5 +99,6 @@ func _ready() -> void:
 					for k in ["kraft", "herz", "xp", "pfad", "gold", "fund", "gut"]: if Core.buy_boon(k): got = true
 	for h in 6: for it in Core.worn[h]: if it != null and it.leg != "": leg += 1
 	print("Niederlagen bis zum Waechter: ", walls); if far: print("Nebenher %.0f min, Labyrinth %d, Karten %d von %d gefunden, Atlas %s, Herrscher %s, Fragmente %s" % [side / 60, Core.maze, Core.done("trek"), Core.done("map"), Core.atlas, Core.trophies, Core.frags])
+	for q in nights: print("   Nacht von Stunde %d bis %d (%s) bei Ebene %d: %s" % [q[0], q[1], q[3], q[4], q[2]])
 	print("Lager %s, gekauft %d, Glueck %d" % [Core.camp, Core.done("buy"), Core.done("luck")])
 	print("BALANCE ok: Rekord %d, Neuanfaenge %d, Niederlagen %d, Legendaere getragen %d, Steine %d, bearbeitet %d, nachgezogen %d" % [Core.record, Core.runs, wipes, leg, Core.done("stone"), Core.done("craft"), Core.done("raise")]); get_tree().quit()

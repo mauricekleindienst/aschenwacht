@@ -70,10 +70,10 @@ func got(n: int) -> void:
 	Snd.play("inventory_gem"); h.cheer(Hud.GOLD, 20 + n); h.juice.send(h.tap_r.get_center(), Vector2(30, h.inset.y + 70), Juice.SHARD, n)
 
 # --- kinds of foes -----------------------------------------------------------------------------
-func beasts() -> void:
-	var y := h.y0 + 78; var w := (h.size.x - 36) / 3
+func beasts(y: float) -> void:
+	var X := 48.0; var W := h.size.x - 2 * X; var w := W / 3
 	for i in 6:
-		var B: Array = Core.BEASTS[i]; var n := Core.done("beast_" + B[0]); var k := Core.rank(B[0]); var r := Rect2(18 + w * (i % 3), y + 208 * (i / 3), w, 208).grow(-4); h.dip(r); h.box(r, 0.6 if i == kind else 0.4)
+		var B: Array = Core.BEASTS[i]; var n := Core.done("beast_" + B[0]); var k := Core.rank(B[0]); var r := Rect2(X + w * (i % 3), y + 208 * (i / 3), w, 208).grow(-4); h.dip(r); h.box(r, 0.6 if i == kind else 0.4)
 		var f := Vector2(r.get_center().x, r.position.y + 128)
 		if n: shine(f - Vector2(0, 34), Vector2(230, 170), Color(1, 0.5, 0.2, 0.3)); shine(f, Vector2(150, 40), Color(0, 0, 0, 0.8)); h.beast(B[2], f + Vector2(0, 8), 116, 2.3, h.t if i == kind else 0.0)
 		else: h.label(f - Vector2(0, 14), "?", 60, Color("4a4656"), Db.font_title, 1)
@@ -81,7 +81,7 @@ func beasts() -> void:
 		if k: h.label(Vector2(r.end.x - 12, r.position.y + 30), "+%d%%" % (k * 3), 22, Hud.GOLD, Db.font_text, 2)
 		for j in 5: h.draw_circle(Vector2(f.x + (j - 2) * 20, r.position.y + 180), 6, Color("0e0c12"), true, -1, true); h.draw_circle(Vector2(f.x + (j - 2) * 20, r.position.y + 180), 4.5, Hud.GOLD if j < k else Color("4a4656"), true, -1, true)
 		h.area(r, func(): turn(); kind = i)
-	var B: Array = Core.BEASTS[kind]; var n := Core.done("beast_" + B[0]); var k := Core.rank(B[0]); var b := Rect2(22, y + 420, h.size.x - 44, 118); h.box(b); glide(); var x := b.position.x + 20
+	var B: Array = Core.BEASTS[kind]; var n := Core.done("beast_" + B[0]); var k := Core.rank(B[0]); var b := Rect2(X + 4, y + 420, W - 8, 118); h.box(b); glide(); var x := b.position.x + 20
 	if n == 0: h.label(b.get_center() + Vector2(0, 8), "Diese Art ist euch noch nicht begegnet.", 21, Hud.DIM, Db.font_text, 1, b.size.x - 40); still(); return
 	h.label(Vector2(x, b.position.y + 32), Core.HABITS[B[0]], 21, Hud.INK, Db.font_text, 0, b.size.x - 40)
 	Ui.meter(h, Rect2(x, b.position.y + 48, b.size.x - 40, 15), 1.0 if k == 5 else float(n) / Core.RANKS[k], Color("d0502c"))
@@ -96,6 +96,7 @@ func locked(title: String, at: int, about: String, what: String) -> void:
 			shine(mid + Vector2(0, 40), Vector2(620, 240), Color(1, 0.55, 0.25, 0.4))
 			for i in [0, 1, 5, 6, 2, 4, 3]:
 				var x: float = (i - 3) * 92.0; h.beast(Core.BIOMES[i].boss, Vector2(mid.x + x, r.end.y - 34 - absf(x) * 0.16), 150 - absf(x) * 0.26, 1.7)
+		"night": h.night.sky(r.grow(-6), 0); h.night.fire(Vector2(mid.x, r.end.y - 26), [0, 1, 2, 4])
 		"maze":
 			shine(mid, Vector2(640, 260), Color(0.5, 0.65, 1, 0.3)); var P := PackedVector2Array()
 			for i in 9: P.append(Vector2(r.position.x + 56 + i * (r.size.x - 112) / 8, mid.y + (34 if i % 2 else -30)))

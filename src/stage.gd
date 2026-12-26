@@ -81,9 +81,11 @@ func scenery() -> void:
 	var own := site_of() if force < 0 else {}
 	if own and arena != goal or gate >= 0 and force < 0: last_biome = -1
 	if force < 0 and Core.lab: now += 100 # built, not grown
+	elif force < 0 and Core.night: now = 205
 	elif force < 0 and Core.deep(): now += 10
 	if last_biome == now: return
-	last_biome = now; B = (Core.region() if now >= 10 and now < 100 else Core.BIOMES[now % 100]).duplicate(); if now >= 100: B.t = "dungeon"
+	last_biome = now; B = (Core.region() if now >= 10 and now < 100 else Core.BIOMES[now % 100]).duplicate(); if now >= 200: B.amb = Color(0.25, 0.27, 0.50); B.sky = Color("05060f")
+	elif now >= 100: B.t = "dungeon"
 	frail = []; amb.color = B.amb
 	RenderingServer.set_default_clear_color(B.sky)
 	for y in rows: for n in rows[y]: n.queue_free()
@@ -92,6 +94,7 @@ func scenery() -> void:
 
 ## A place of its own for guardians, lords, duels and everything in the labyrinth; empty = just the way.
 func site_of() -> Dictionary:
+	if Core.night: return Rooms.NIGHT
 	var t: String = Core.BIOMES[Core.biome()].t; var boss: bool = Core.foes.any(func(f): return f.boss)
 	if Core.lab: return Rooms.arena("dungeon") if boss else (Rooms.LAB[behind] if Rooms.LAB.has(behind) else Rooms.pick("dungeon", int(Core.lab.step), int(Core.lab.n)))
 	return Rooms.arena(t, int(Core.trek.get("lord", -1)), not Core.duel.is_empty()) if boss else {}
@@ -252,6 +255,7 @@ func show_now(e: Dictionary) -> void:
 			if at and "gabel" in e.n: for i in foes.size(): var q := foe_at(i); if q and q != at: streak(at.position - Vector2(0, 20), q.position - Vector2(0, 20), Core.RUNES.gabel[3])
 		"heir": heirloom(e.h, foe_at(e.i))
 		"meet": goal += 5.0; clear_foes(); scenery(); line_up(); come_upon(e.m)
+		"hour": clear_foes(); scenery(); line_up(); for q in heroes.values(): spark("ring", q.position, 0.7, Color("ffcf80"), 1.6)
 		"lab": behind = "tuer"; step_on(); clear_foes(); scenery(); line_up()
 		"room": if e.n in ["falle", "altar"]: behind = e.n; step_on(); clear_foes(); scenery(); line_up()
 		"blessed": for q in heroes.values(): pillar(q.position, Color("ffdf9a"))
@@ -582,13 +586,14 @@ var omen_no := 0
 
 func step_on() -> void: # to the next fight; a guardian waits further on, in his own place
 	if Core.lab: goal = roundf(goal) + 30; way = goal; last_biome = -1; return # through a door
+	if Core.night and arena >= 0 and arena == goal and site.get("n") == "nacht": return # they do not leave the fire
 	var own := site_of(); goal = roundf(goal) + (11.0 if own else 5.0)
 	if own:
 		arena = goal; site = own
 		for y in rows.keys(): if -y - arena >= -3: for m in rows[y]: m.queue_free(); rows.erase(y)
 
 func leave() -> void: # the guardian has fallen: through the gate into the next region
-	if Core.lab or Core.trek or Core.duel or scene >= 0 or Core.stage % 10 != 1 or Core.biome() + (10 if Core.deep() else 0) == last_biome: return
+	if Core.aside() or scene >= 0 or Core.stage % 10 != 1 or Core.biome() + (10 if Core.deep() else 0) == last_biome: return
 	goal = roundf(goal) + 15; gate = goal - 7; Snd.play("erwachen", -8)
 	for y in rows.keys(): if -y - gate >= 0: for m in rows[y]: m.queue_free(); rows.erase(y)
 
@@ -835,8 +840,8 @@ func furnish(P: Dictionary, r: int, y: int, n: Array) -> void:
 		var at := ActorSprite.iso(Vector2(q[0] + 0.5, y + 0.5 - fposmod(q[1], 1.0)))
 		if B.t == "dungeon": n.append(tile(151, q[0], y, ents))
 		else: n.append(tile(102, q[0], y, ents, "grassland" if B.t == "cave" else B.t))
-		var g := glow(at - Vector2(0, 16), Color(B.torch, 0.7), 0.5); top.add_child(g); n.append(g); var f := flame(at - Vector2(0, 14), 0.9); ents.add_child(f); n.append(f)
-		if P.n == "arena" and q[0] > 0: var l := light(B.torch, 0.9, 1.5); l.position = at - Vector2(0, 14); ents.add_child(l); n.append(l); flames.append([g, l, y * 1.7])
+		var g := glow(at - Vector2(0, 16), Color(B.torch, 0.7), 0.5); top.add_child(g); n.append(g); var f := flame(at - Vector2(0, 14), 1.5 if P.n == "nacht" and q[0] == 2.5 else 0.9); ents.add_child(f); n.append(f)
+		if P.n in ["arena", "nacht"] and q[0] > 0: var l := light(B.torch, 0.9, 1.5); l.position = at - Vector2(0, 14); ents.add_child(l); n.append(l); flames.append([g, l, y * 1.7])
 	if Core.opts.eco: return # the thrifty picture does without light that only decorates
 	for q in P.get("s", []):
 		if q[1] != r or scene >= 0: continue
@@ -993,7 +998,7 @@ func _process(dt: float) -> void:
 	for a in extra_still: if is_instance_valid(a): a.animate(dt)
 	for a in extra.duplicate(): a.animate(dt); if a.progress() >= 1: extra.erase(a); a.queue_free()
 	var z := zoom * (1 + clampf(near, -0.02, 0.06) * float(Core.opts.shake)); scale = Vector2(z, z)
-	low = lerpf(low, zoom * 88 if Core.lab and Core.lab.at != "fight" and scene < 0 else 0.0, minf(1, real * 5))
+	low = lerpf(low, (zoom * 88 if Core.lab and Core.lab.at != "fight" else (zoom * 34 if Core.night and Core.night.at != "fight" else 0.0)) if scene < 0 else 0.0, minf(1, real * 5))
 	position = center + Vector2(-zoom * 14, zoom * 88) * (low / (zoom * 88)) - ActorSprite.iso(Vector2(3.3, -1.7 - way)) * z + (cam + Vector2(sin(wob * 71) + 0.5 * sin(wob * 113 + 1), cos(wob * 83) + 0.5 * sin(wob * 127 + 2)) * shake * 0.55) * float(Core.opts.shake)
 
 func step_of(a: ActorSprite, dt: float) -> Vector2:

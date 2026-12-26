@@ -238,6 +238,10 @@ var goals := 0 # rewards of the way already taken
 var relics: Array = [0, 0, 0, 0, 0, 0, 0] # ranks won in the hall
 var seals := {day = 0, n = 0}
 var duel := {} # {b, n, back} while a guardian of the hall is challenged
+var night := {} # {h, step, from, back, at, t, af, pot, extra, half, wood, offers, b} while they hold the fire
+var longest := 0 # the last hour they ever held through
+var torches := {day = 0, n = 2}
+var owed := {} # the pot of a night that ended with the game
 var keys := 0 # to the labyrinth
 var maze := 0 # the deepest labyrinth won
 var lab := {} # {n, step, back, at, doors, t, gift, hits} while the party is inside
@@ -284,7 +288,7 @@ func _ready() -> void:
 
 func reset_all() -> void:
 	way = {}; oath = ""; annals = []; bond = []; accord = 0.0
-	duel = {}; lab = {}; trek = {}; maps = []; atlas = []; for i in Trek.PLACES.size(): atlas.append(0)
+	duel = {}; lab = {}; trek = {}; night = {}; owed = {}; longest = 0; torches = {day = 0, n = 2}; maps = []; atlas = []; for i in Trek.PLACES.size(): atlas.append(0)
 	gifts = {}; frags = [0, 0, 0, 0, 0, 0]; trophies = [0, 0, 0, 0]; keys = 0; maze = 0; ascent = [[-1, []], [-1, []], [-1, []], [-1, []], [-1, []], [-1, []]]; relics = [0, 0, 0, 0, 0, 0, 0]; seals = {day = 0, n = 0}
 	camp = [0, 0, 0, 0, 0, 0]; shop = {}; gold = 0; shards = 0; ash = 0; stage = 1; best = 1; record = 1; runs = 0; party = [0]; lvl = [1, 1, 1, 1, 1, 1]; xp = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 	stones = {}; runes = {}; bag = []; boons = {}; trips = []; tasks = []; tasks_done = 0; tally = {fight = 0}; feats = {}; daily = {day = 0, n = 0}; heard = {}; opts.push = true; seen = {}; goals = 0; grudge = 0; favor = 0; pity = [0, 0]; rate = 0; retry = 0; master = [-1, -1, -1, -1, -1, -1]
@@ -376,28 +380,31 @@ func xp_need(l: int) -> float:
 	return 26 * pow(1.145, l - 1) + 8 * l
 func omen(n := -1) -> String:
 	if n < 0: n = stage
-	if n >= FORK_AT and not duel and not lab and not trek and way.get("b", -1) == (n - 1) / 10: return way.o
+	if n >= FORK_AT and not aside() and way.get("b", -1) == (n - 1) / 10: return way.o
 	return usual(n)
 func usual(n: int) -> String: # the sign of ten floors if nobody chooses another one
-	return "" if n < 31 or duel or lab or trek else OMENS.keys()[((n - 1) / 10 * 5 + runs) % OMENS.size()]
+	return "" if n < 31 or aside() else OMENS.keys()[((n - 1) / 10 * 5 + runs) % OMENS.size()]
 func on_way() -> bool:
-	return not way.is_empty() and not duel and not lab and not trek and int(way.b) == (stage - 1) / 10
+	return not way.is_empty() and not aside() and int(way.b) == (stage - 1) / 10
 func hard() -> bool:
 	return on_way() and int(way.hard) == 1
 func prize(k: String) -> float:
 	return PRIZE[k][1] * (HARD_PAY if way.hard else 1) if on_way() and way.p == k else 0.0
 func forks() -> bool:
-	return stage >= FORK_AT and stage % 10 != 0 and not duel and not lab and not trek and (stage - 1) / 10 > int(way.get("b", -1))
+	return stage >= FORK_AT and stage % 10 != 0 and not aside() and (stage - 1) / 10 > int(way.get("b", -1))
 func ways() -> Array: # both ways: the usual one and the hard one
 	var b := (stage - 1) / 10; var o := usual(stage); var K := OMENS.keys(); var P := PRIZE.keys(); var p := (b + runs) % 4
 	return [{b = b, o = o, p = P[p], hard = 0}, {b = b, o = K[(K.find(o) + 1 + (b * 3 + runs) % 5) % 6], p = P[(p + 1 + b % 3) % 4], hard = 1}]
+func aside() -> bool: # somewhere else than on the way down
+	return not (duel.is_empty() and lab.is_empty() and trek.is_empty() and night.is_empty())
 func biome(n := -1) -> int:
+	if n < 0 and night: return night.b
 	if n < 0 and duel: return duel.b
 	if n < 0 and trek: return Trek.LORDS[trek.lord].b if trek.lord >= 0 else Trek.PLACES[trek.m.t - 1][1]
 	if n < 0 and lab: return [0, 4, 3, 6, 5][(lab.n - 1) % 5]
 	return (((stage if n < 0 else n) - 1) / 10) % BIOMES.size()
 func deep(n := -1) -> bool: # every other descent of seventy floors is the changed one
-	return not (n < 0 and (duel or lab or trek)) and ((stage if n < 0 else n) - 1) / 70 % 2 == 1
+	return not (n < 0 and aside()) and ((stage if n < 0 else n) - 1) / 70 % 2 == 1
 var lands := {}
 func region(n := -1) -> Dictionary: # where floor n lies; without n: where they are now
 	var b := biome(n)
@@ -409,7 +416,7 @@ func reward() -> int: # ash for walking through the gate now
 func ash_at(n: int) -> int: # what a way down to floor n is worth
 	return int(pow(n / 10.0, 2.15) * (1 + (OATHS[oath][3] if oath else 0.0))) if n >= 30 else 0
 func sworn(k: String) -> float: # what an oath does in this fight, 0 = nothing
-	return OATHS[k][2] if oath == k and not duel and not lab and not trek else 0.0
+	return OATHS[k][2] if oath == k and not aside() else 0.0
 func swear(k: String) -> void: # only at the very beginning of a way down
 	if can_swear() and (k == "" or OATHS.has(k)): oath = "" if oath == k else k; refresh(); begin(); save()
 func can_swear() -> bool:
@@ -454,7 +461,7 @@ func stats(h: int) -> Dictionary:
 	st.own = gain(h, "own"); st.plain = 1.0
 	for q in party: st.atk *= 1 + gain(q, "schar"); st.dr = 1 - (1 - st.dr) * (1 - gain(q, "hut")); if legend(q, "erster"): st.atk *= 1.15; st.dr = 1 - (1 - st.dr) * 0.9
 	if lab: var G: Dictionary = lab.gift; st.atk *= 1 + G.get("atk", 0.0); st.hp *= 1 + G.get("hp", 0.0); st.dr = 1 - (1 - st.dr) * (1 - G.get("dr", 0.0)); st.cdr /= 1 + G.get("cdr", 0.0); st.crit += G.get("crit", 0.0)
-	st.atk *= 1 + trophy(1) + trophy(3); st.hp *= 1 + trophy(0) + trophy(3); st.fx.skill += trophy(2)
+	st.atk *= (1 + trophy(1) + trophy(3)) * (1 + WATCH * longest); st.hp *= (1 + trophy(0) + trophy(3)) * (1 + WATCH * longest); st.fx.skill += trophy(2)
 	st.cdr *= 1 + risk("schwer"); st.fx.react = (1 + st.fx.react) * (1 - risk("stumpf")) - 1
 	if gain(h, "wille"): st.dr = 1 - (1 - st.dr) * 0.65; st.plain *= 0.8; st.fx.skill = (1 + st.fx.skill) * 0.8 - 1
 	if gain(h, "gabe"): st.plain *= 0.85; st.fx.skill = (1 + st.fx.skill) * 0.85 - 1
@@ -492,12 +499,12 @@ func skill_power(h: int, j: int) -> float:
 	return 1 + 0.08 * (skill_rank(h, j) - 1)
 ## What a lost fight against a guardian teaches: 8% more damage against it each time, up to 40%.
 func lesson() -> float:
-	return 1 + LESSON[int(record <= 10)] * mini(grudge, 5) if stage % 10 == 0 and not duel and not lab and not trek else 1.0
+	return 1 + LESSON[int(record <= 10)] * mini(grudge, 5) if stage % 10 == 0 and not aside() else 1.0
 ## After the ash gate they know the way: up to half their record one wave is enough, and it counts for three.
 func known_to() -> int:
 	return record / 2 if runs > 0 else 0
 func known_way() -> bool:
-	return stage <= known_to() and stage == best and stage % 10 != 0 and opts.push and not lab and not trek and not duel
+	return stage <= known_to() and stage == best and stage % 10 != 0 and opts.push and not aside()
 func foe_xp(n: int) -> float:
 	return 4.0 * pow(1.105, n - 1) * (1 + 0.2 * boon("xp")) * (1 + relic(5))
 func foe_gold(n: int) -> float:
@@ -528,7 +535,7 @@ func refresh() -> void: # something about the heroes changed in the middle of a 
 
 func new_wave() -> void:
 	meet = {}
-	if lab and lab.at != "fight": foes = []; return
+	if lab and lab.at != "fight" or night and night.at != "fight": foes = []; return
 	if forks():
 		foes = []; focus = -1; meet = {k = "weg", t = FORK_FOR, ways = ways()}
 		if quiet: choose(0)
@@ -538,6 +545,7 @@ func new_wave() -> void:
 	var B := region()
 	if lab: lab_foes(B)
 	elif trek: trek_foes(B)
+	elif night: night_foes()
 	elif stage % 10 == 0:
 		foes.append(foe(B.boss, tune.boss * (tune.wrath if stage >= 20 else 1.0), 2.0, 2.0, true))
 		if duel and duel.n >= 3: # from the third rank on he brings something of his own
@@ -561,7 +569,7 @@ func new_wave() -> void:
 ## From here on the last wave of some floors is another kind of fight.
 const CROWD_AT := 25
 func crowd() -> String:
-	if stage < CROWD_AT or wave != 2 or lab or trek or duel: return ""
+	if stage < CROWD_AT or wave != 2 or aside(): return ""
 	return {2: "koloss", 4: "horde"}.get(stage % 5, "")
 
 func foe(id: String, hp: float, atk: float, spd: float, boss: bool) -> Dictionary:
@@ -655,7 +663,7 @@ func hasten(m: Dictionary, k: float) -> void: # all skills come sooner by a part
 
 func slain(f: Dictionary, m) -> void:
 	f.gone = true
-	if duel or lab: # the hall pays with its relics, the labyrinth after each room
+	if duel or lab or night: # the hall pays with its relics, the labyrinth after each room, the night when they go home
 		count("kill"); if m != null: hasten(m, gain(m.h, "eile"))
 		return
 	if f.burn > 0 and fights(1, 0):
@@ -861,9 +869,12 @@ func tick() -> void:
 	if meet:
 		meet.t -= TICK; if meet.t <= 0: choose(0)
 		return
-	if tally.has("fight") and not duel and not lab and not trek: tally.fight += TICK
+	if tally.has("fight") and not aside(): tally.fight += TICK
 	if lab and lab.at != "fight": # a door, a blade or an altar waits
 		lab.t -= TICK; if lab.t <= 0: lab_idle()
+		return
+	if night and night.at != "fight": # nobody answers: they go home with what they have
+		night.t -= TICK; if night.t <= 0: go_home()
 		return
 	favor = maxf(0, favor - TICK)
 	if walk > 0: walk -= TICK; return
@@ -1017,7 +1028,7 @@ func seals_left() -> int:
 	var d := today(); if d > seals.day: seals = {day = d, n = mini(SEALS * 2, int(seals.n) + SEALS)}
 	return seals.n
 func challenge(b: int) -> bool:
-	if duel or trek or lab or record < HALL_AT or not beaten(b) or seals_left() < 1: return false
+	if aside() or record < HALL_AT or not beaten(b) or seals_left() < 1: return false
 	duel = {b = b, n = int(relics[b]) + 1, back = stage}; stage = duel_floor(b, duel.n); begin(); return true
 func leave_hall(won: bool) -> void: # only a win costs a seal
 	if not duel: return
@@ -1033,7 +1044,7 @@ func lab_why(n: int) -> String: # why this one is closed, "" = open
 	if best < lab_floor(n) - 2: return Db.t("Offen ab Ebene %d") % (lab_floor(n) - 2)
 	return "" if keys > 0 else "Ihr braucht einen Schlüssel. Wächter tragen sie bei sich."
 func enter(n: int) -> bool:
-	if lab or duel or trek or lab_why(n) != "": return false
+	if aside() or lab_why(n) != "": return false
 	lab = {n = n, step = 0, back = stage, at = "door", doors = [], t = 20.0, gift = {}, hits = 0}; stage = lab_floor(n); begin(); offer(); return true
 func lab_boss(k := -1) -> bool:
 	return (lab.step if k < 0 else k) % 3 == 2
@@ -1107,9 +1118,95 @@ func ascend(h: int, n: int) -> bool:
 	if A[0] < 0 or n in A[1] or ascent_points(h) < 1 or n % 2 == 1 and not n - 1 in A[1]: return false
 	A[1].append(n); grown[h] = null; refresh(); save(); return true
 
+# --- the long night ----------------------------------------------------------------------------
+## They hold one fire, hour after hour. Each hour fills the pot; who falls keeps only a third of it. Since the sun went out a night has twenty hours.
+const NIGHT_AT := 51
+const DAWN := 20
+const TORCHES := 3 # one a day, so many can be saved up
+const WATCH := 0.02 # attack and life for ever, for each hour held through
+const NIGHT_WAIT := 25.0
+const POT := ["ash", "shards", "stone", "rune"]
+func hour_floor(n: int) -> int:
+	return 40 + 5 * n
+func first_hour() -> int: # the early hours are no match for those who have been deep
+	return clampi((best - 60) / 5, 1, DAWN - 2)
+func torches_left() -> int:
+	var d := today(); if d > torches.day: torches = {day = d, n = maxi(torches.n, mini(TORCHES, int(torches.n) + (d - int(torches.day) if torches.day > 0 else 1)))}
+	return torches.n
+func night_why() -> String: # why they cannot go, "" = they can
+	if best < hour_floor(1): return Db.t("Offen ab Ebene %d in diesem Abstieg") % hour_floor(1)
+	return "" if torches_left() > 0 else "Morgen gibt es eine neue Fackel"
+func light() -> bool:
+	if aside() or record < NIGHT_AT or night_why() != "": return false
+	torches.n -= 1; did("night"); var n := first_hour()
+	night = {h = n, from = n, step = 0, back = stage, at = "fight", t = 0.0, af = {}, pot = {ash = 0, shards = 0, stone = 0, rune = 0}, extra = "", half = false, wood = 1, offers = [], b = n % 7}
+	stage = hour_floor(n); begin(); say({k = "night"}); return true
+func boss_hour() -> bool:
+	return night.h % 3 == 0
+func night_foes() -> void:
+	var B: Dictionary = BIOMES[night.b]
+	if night.step == 2 and boss_hour():
+		var f := foe(B.boss, tune.boss * 0.75 * (1 + risk("wucht")), 1.9, 2.0, true); if B.has("bs"): f.size = B.bs
+		foes.append(f); return
+	for i in 3 + int(night.h > 8) + int(night.af.get("horde", 0)): foes.append(foe(B.foes[(i + night.step) % 3], rng.randf_range(1.0, 1.25), 1.0, 1.9, false))
+	foes.sort_custom(func(p, q): return int(far(p.id)) < int(far(q.id)))
+	if night.step < int(night.af.get("banner", 0)) or night.step == 2: crown(foes[rng.randi() % foes.size()])
+func night_loot() -> float: # what the burdens add, 1 = nothing
+	var v := 0.0; for k in night.af: v += night.af[k] * Trek.RISKS[k][3] / 100.0
+	return 1 + v
+func hour_pay() -> Dictionary: # what this hour brings if they hold it
+	var n: int = night.h; var L := night_loot() * (0.5 if night.half else 1.0); var P := {ash = roundi((1 + n * 0.5) * L), shards = roundi((4 + n * 1.5) * L), stone = 0, rune = 0}
+	match night.extra:
+		"ash", "shards": P[night.extra] *= 2
+		"stone": P.stone += 3 + n / 5
+		"rune": P.rune += 1 + n / 8
+	return P
+func promise(i: int) -> Dictionary: # what the next hour brings with this answer
+	var was := night; night = night.duplicate(true); take_on(i); night.h += 1; var P := hour_pay(); night = was; return P
+func take_on(i: int) -> void:
+	night.half = i > 1; night.extra = ""
+	if i < 2:
+		var o: Dictionary = night.offers[i]; var top := 80 if o.k in ["fluch", "stumpf"] else 200; night.af[o.k] = mini(top, int(night.af.get(o.k, 0)) + o.v); night.extra = o.p
+func night_on() -> void:
+	for m in team: if m.up: m.hp = minf(m.max, m.hp + m.max * 0.12)
+	night.step += 1
+	if night.step < 3: new_wave(); return
+	var P := hour_pay(); for k in P: night.pot[k] += P[k]
+	var n: int = night.h; var fresh := n > longest; longest = maxi(longest, n); say({k = "hour", h = n, fresh = fresh}); did("hour")
+	if fresh:
+		refresh(); for i in range(5, n + 1, 5): if done("vigil") < i: tally.vigil = i; var it := make_rare(4); say({k = "loot", it = it}); take(it)
+	if n >= DAWN: did("dawn"); go_home(true); return
+	night.at = "choice"; night.t = NIGHT_WAIT; night.offers = burdens(); foes = []; focus = -1; windup = -1; save()
+func burdens() -> Array: # two to choose from: a danger that stays, and what the next hour brings more of
+	var K: Array = Trek.RISKS.keys().filter(func(k): return not night.af.has(k)); if K.size() < 2: K = Trek.RISKS.keys()
+	var P := POT.duplicate(); var L: Array = []
+	for i in 2:
+		var k := str(K.pop_at(rng.randi() % K.size())); L.append({k = k, v = mini(rng.randi_range(Trek.RISKS[k][1], Trek.RISKS[k][2]), 2 if k == "banner" else 200), p = str(P.pop_at(rng.randi() % P.size()))})
+	return L
+func next_hour(i: int) -> void: # 0 and 1 = under that burden, 2 = first the wood goes on the fire
+	if not night or night.at != "choice" or i == 2 and night.wood < 1: return
+	take_on(i)
+	if i == 2: night.wood -= 1; for m in team: m.up = true; m.hp = m.max; m.rose = false
+	night.h += 1; night.step = 0; night.at = "fight"; night.b = night.h % 7; stage = hour_floor(night.h); refresh(); say({k = "burden", i = i}); new_wave()
+func bank(P: Dictionary) -> void:
+	ash += int(P.get("ash", 0)); shards += int(P.get("shards", 0)); if int(P.get("stone", 0)): find_stone(int(P.stone))
+	if int(P.get("rune", 0)): find_rune(int(P.rune))
+func go_home(dawn := false) -> void: # with everything in the pot
+	if not night or night.at != "choice" and not dawn: return
+	var P: Dictionary = night.pot; var n: int = night.h; leave_night(); bank(P); say({k = "home", h = n, pot = P, dawn = dawn}); save()
+func lose_night() -> void:
+	var P: Dictionary = night.pot; for k in P: P[k] = int(P[k]) / 3
+	say({k = "wipe", boss = false, n = 0, night = night.h, pot = P}); leave_night(); bank(P); save()
+func leave_night() -> void:
+	stage = night.back; night = {}; begin()
+func break_night() -> void: # something else ends it: nothing is lost that was theirs already
+	if not night: return
+	if night.at == "choice": go_home()
+	else: torches.n += 1; leave_night()
+
 # --- maps and atlas ----------------------------------------------------------------------------
 func risk(k: String) -> float: # a danger of the map they are on
-	return trek.m.af.get(k, 0) / 100.0 if trek and trek.lord < 0 else 0.0
+	return (night.af if night else trek.m.af).get(k, 0) / 100.0 if night or trek and trek.lord < 0 else 0.0
 func atl(k: String) -> int:
 	return int(gifts.get(k, 0))
 func trophy(k: int) -> float:
@@ -1137,14 +1234,14 @@ func first_maps() -> void:
 	if record < MAP_AT or done("map") > 0: return
 	find_map(1); find_map(1); find_map(2)
 func open_map(i: int) -> bool:
-	if duel or lab or trek or record < MAP_AT or i < 0 or i >= maps.size(): return false
+	if aside() or record < MAP_AT or i < 0 or i >= maps.size(): return false
 	trek = {m = maps.pop_at(i), step = 0, back = stage, lord = -1}; stage = Trek.floor_of(trek.m.t); begin(); say({k = "trek"}); return true
 func lord_floor(k: int) -> int:
 	return Trek.LORDS[k].f + 4 * mini(trophies[k], 20)
 func can_call(k: int) -> bool:
 	var C := Trek.cost(k); return record >= MAP_AT and C.keys().all(func(q): return frags[q] >= C[q])
 func call_lord(k: int) -> bool:
-	if duel or lab or trek or not can_call(k): return false
+	if aside() or not can_call(k): return false
 	var C := Trek.cost(k); for q in C: frags[q] -= C[q]
 	trek = {m = {t = 1, r = 0, af = {}}, step = 0, back = stage, lord = k}; stage = lord_floor(k); begin(); say({k = "trek"}); return true
 func trek_foes(B: Dictionary) -> void:
@@ -1242,6 +1339,7 @@ func timed() -> Dictionary:
 func cleared() -> void:
 	if lab: room_won(); return
 	if trek: trek_on(); return
+	if night: night_on(); return
 	if duel: say({k = "clear", boss = true, clean = false, duel = duel.b}); leave_hall(true); return
 	wave += 1
 	for m in team: if m.up: m.hp = minf(m.max, m.hp + m.max * 0.12)
@@ -1312,6 +1410,7 @@ func sort_party() -> void: # Bran leads unless the player decides otherwise
 func wiped() -> void:
 	if duel: say({k = "wipe", boss = true, n = 0, duel = duel.b}); leave_hall(false); return
 	if trek: lose_trek(); return
+	if night: lose_night(); return
 	if lab: keys -= 1; say({k = "wipe", boss = false, n = 0, lab = lab.step}); leave_lab(); return
 	did("wipe")
 	if stage % 10 == 0: grudge += 1
@@ -1790,7 +1889,7 @@ func buy_boon(k: String) -> bool:
 
 ## Levels, talents, gold and depth burn away. What is worn stays, but only as strong as the new beginning.
 func gate() -> void:
-	leave_hall(false); leave_lab(); leave_trek(true)
+	leave_hall(false); leave_lab(); leave_trek(true); break_night()
 	var T: float = tally.get("time", 0.0); var known_time := runs == 0 or tally.has("since"); annals.append({f = best, a = reward(), t = int(T - float(tally.get("since", 0.0))) if known_time else 0})
 	if annals.size() > ANNALS: annals.pop_front()
 	tally.since = T; did("gate"); way = {}; ash += reward(); oath = ""; tally.fight = 0; runs += 1; gold = 0; shop = {}; lvl = [1, 1, 1, 1, 1, 1]; xp = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]; tree = [[], [], [], [], [], []]; grown = [null, null, null, null, null, null]
@@ -1803,7 +1902,7 @@ func gate() -> void:
 # --- time without the player -------------------------------------------------------------------
 ## Plays up to twenty minutes for real, then adds the rest at the measured pace.
 func catch_up(sec: float) -> Dictionary:
-	leave_hall(false); leave_lab(); leave_trek(true); sec = minf(sec, away_limit()); var total := int(sec / TICK); var n := mini(total, 12000); quiet = true
+	leave_hall(false); leave_lab(); leave_trek(true); break_night(); sec = minf(sec, away_limit()); var total := int(sec / TICK); var n := mini(total, 12000); quiet = true
 	var g := gold; var s := stage; var l: int = lvl[party[0]]; var b := bag.size(); var half := 0.0; var xh := 0.0; var got := 0.0
 	for i in n:
 		if i == n / 2: half = gold; xh = lvl[party[0]]
@@ -1817,13 +1916,16 @@ func catch_up(sec: float) -> Dictionary:
 	quiet = false; events = []
 	return {sec = sec, gold = gold - g, stages = stage - s, levels = lvl[party[0]] - l, items = bag.size() - b}
 
-const KEYS := ["stones", "runes", "gold", "shards", "ash", "stage", "best", "record", "runs", "party", "lvl", "xp", "tree", "master", "orders", "worn", "bag", "boons", "trips", "tasks", "tasks_done", "opts", "retry", "tally", "feats", "daily", "goals", "favor", "seen", "grudge", "pity", "relics", "seals", "keys", "maze", "ascent", "maps", "atlas", "gifts", "frags", "trophies", "camp", "shop", "bond", "way", "annals", "oath"]
+const KEYS := ["stones", "runes", "gold", "shards", "ash", "stage", "best", "record", "runs", "party", "lvl", "xp", "tree", "master", "orders", "worn", "bag", "boons", "trips", "tasks", "tasks_done", "opts", "retry", "tally", "feats", "daily", "goals", "favor", "seen", "grudge", "pity", "relics", "seals", "keys", "maze", "ascent", "maps", "atlas", "gifts", "frags", "trophies", "camp", "shop", "bond", "way", "annals", "oath", "longest", "torches", "owed"]
 func base() -> int: # the floor of the descent, wherever they fight right now
-	return duel.back if duel else (lab.back if lab else (trek.back if trek else stage))
+	return duel.back if duel else (lab.back if lab else (trek.back if trek else (night.back if night else stage)))
 func pack() -> Dictionary:
 	var d := {v = 1, time = Time.get_unix_time_from_system(), heard = heard.keys()}
 	for k in KEYS: d[k] = get(k)
-	if duel or lab or trek: d.stage = base()
+	if aside(): d.stage = base()
+	if night: # between two hours the pot is theirs; in the middle of one the torch comes back
+		if night.at == "fight": d.torches = {day = torches.day, n = torches.n + 1}
+		else: d.owed = night.pot
 	if trek: # closing the game in the middle of a map costs nothing
 		if trek.lord < 0: d.maps = maps + [trek.m]
 		else: d.frags = frags.duplicate(); for k in Trek.cost(trek.lord): d.frags[k] += Trek.cost(trek.lord)[k]
@@ -1881,6 +1983,9 @@ func sound(d: Dictionary) -> bool:
 	if d.has("pity") and not (d.pity is Array and d.pity.size() == 2 and d.pity.all(func(v): return num.call(v, 0, 1000))): return false
 	if d.has("relics") and not (d.relics is Array and d.relics.size() == 7 and d.relics.all(func(v): return num.call(v, 0, 1000))): return false
 	if d.has("seals") and not (d.seals is Dictionary and num.call(d.seals.get("day"), 0, 1e9) and num.call(d.seals.get("n"), 0, SEALS * 2)): return false
+	if d.has("torches") and not (d.torches is Dictionary and num.call(d.torches.get("day"), 0, 1e9) and num.call(d.torches.get("n"), 0, TORCHES + 1)): return false
+	if d.has("longest") and not num.call(d.longest, 0, DAWN): return false
+	if d.has("owed") and not (d.owed is Dictionary and d.owed.keys().all(func(k): return k in POT and num.call(d.owed[k], 0, 1e7))): return false
 	if d.has("goals") and not (d.goals is float and d.goals >= 0 and d.goals <= GOALS.size()): return false
 	for k in ["tally", "feats", "daily", "seen"]: if d.has(k) and not d[k] is Dictionary: return false
 	if d.stage < 1 or d.best < d.stage and d.best < 1 or d.party.is_empty() or d.party.size() > 4: return false
@@ -1937,7 +2042,7 @@ func load_save() -> float:
 	return -1
 
 func apply(d: Dictionary) -> float:
-	duel = {}; lab = {}; trek = {}; maps = []; atlas = []; for i in Trek.PLACES.size(): atlas.append(0)
+	duel = {}; lab = {}; trek = {}; night = {}; owed = {}; longest = 0; torches = {day = 0, n = 2}; maps = []; atlas = []; for i in Trek.PLACES.size(): atlas.append(0)
 	gifts = {}; frags = [0, 0, 0, 0, 0, 0]; trophies = [0, 0, 0, 0]; keys = 0; maze = 0; ascent = [[-1, []], [-1, []], [-1, []], [-1, []], [-1, []], [-1, []]]; relics = [0, 0, 0, 0, 0, 0, 0]; seals = {day = 0, n = 0}
 	way = {}; oath = ""; annals = []; bond = []; accord = 0.0; camp = [0, 0, 0, 0, 0, 0]; shop = {}; stones = {}; runes = {}; tally = {}; feats = {}; daily = {day = 0, n = 0}; seen = {}; goals = 0; grudge = 0; favor = 0; pity = [0, 0]
 	for k in KEYS:
@@ -1958,4 +2063,5 @@ func apply(d: Dictionary) -> float:
 	if not d.has("tally"): tally = {task = tasks_done, gate = runs} # saves from before 0.5
 	for it in bag + worn[0] + worn[1] + worn[2] + worn[3] + worn[4] + worn[5]: if it != null and it.leg != "" and not tally.has("leg_" + it.leg): tally["leg_" + it.leg] = 1 # found before there was a collection
 	first_maps(); fill_tasks(); begin()
+	if owed: bank(owed); owed = {}
 	return maxf(0, Time.get_unix_time_from_system() - d.time)

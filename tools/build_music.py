@@ -291,6 +291,26 @@ def herrscher():  # an organ that nobody plays any more, and those who still sin
     s.line('choir', b, 100, 0, 114, 64); s.line('trumpet', b, 90, 0, 84, 78); s.line('horn', b, 96, -12, 112, 44); s.pad('organ', B, 74, 48, 92, 64); drive(B, 82, 8, True); s.drum('timp', ((0, 1), (1.5, .8), (3, .9)), 8, [41, 43], 90); s.hit([49], [0, 4], 78); s.go(8)
     s.render('herrscher', gain=-13.5)
 
-ALL = dict(herrscher=herrscher, katakomben=katakomben, bruthoehlen=bruthoehlen, pestgewoelbe=pestgewoelbe, glutminen=glutminen, frostgruft=frostgruft, aschefelder=aschefelder, schneepass=schneepass, waechter=waechter, sieg=sieg)
+def lange_nacht():  # they sit around one fire and count the hours; a heart that beats, a watchman who calls and is answered, E minor
+    s = Song(84, seed=29); I = 'Em Em C B'.split(); A = 'Em C G D Am Em C B'.split(); B = 'G D Em C G D C/Am B'.split(); T = tr(CA, 2)
+    call = mel('B4:.5 E5:2.5 r:1 | r:4 | B4:.5 E5:1.5 D5:1 B4:1 | r:4'); answer = mel('r:4 | E4:.5 G4:2.5 r:1 | r:4 | B3:.5 F#4:3.5')
+    a = mel('E5:1.5 F#5:.5 G5:2 | E5:1 C5:3 | D5:1.5 C5:.5 B4:2 | A4:3 F#4:1 | C5:1.5 B4:.5 A4:1 C5:1 | B4:1 E5:3 | G5:1.5 F#5:.5 E5:1 C5:1 | D#5:2 B4:2')
+    b = mel('B4:1 D5:1 G5:2 | F#5:1.5 E5:.5 D5:2 | E5:1 G5:1 B5:2 | A5:1 G5:.5 F#5:.5 E5:2 | D5:1 G5:1 B5:2 | A5:1.5 G5:.5 F#5:2 | E5:1 G5:1 C5:1 E5:1 | D#5:2 F#5:2')
+    turn = (0, 2, 3, 2, 4, 2, 3, 2)
+    def heart(bars, v): s.drum('taiko', ((0, 1), (.5, .55)), bars, 41, v, 104); s.drum('timp', ((2, .6),), bars, 40, v - 10, 88)
+    # dusk: only the heart, the coals and somebody far away
+    heart(4, 46); s.arp('lute', I, .5, turn, 46, 52, 80, 88, 1.8); s.pad('ooh', I, 34, 52, 78); s.line('horn', call, 74, -12, 106, 44); s.line('cor', answer, 58, 0, 106, 50); s.low('bass', I, 48, 28); s.go(4)
+    s.line('cor', a, 74, 0, 106, 50); s.arp('lute', A, .5, turn, 46, 52, 80, 88, 1.8); s.pad('slow', A, 38, 52, 76); s.low('bass', A, 50, 28); heart(8, 40); s.go(8)
+    # the middle of the night: the strings take over, the choir hums below them
+    s.line('violin', a, 86, 0, 98, 52); s.second('viola', a, A, 62, 84, 80); s.arp('harp', A, .5, turn, 48, 45, 86, 42); s.pad('ooh', A, 50, 52, 86); s.low('cello', A, 64, 36, pan=76); s.low('bass', A, 56, 28); heart(8, 48); s.go(8)
+    s.line('strings', b, 90, 0, 88, 60); s.line('horn', b, 74, -12, 106, 44); s.pad('choir', B, 58, 53, 84); s.arp('harp', B, .5, turn, 52, 45, 86, 42); s.low('cello', B, 70, 36, pan=76); s.low('bass', B, 62, 28); heart(8, 58); s.roll('timp', 28, 4, 47, 22, 78); s.go(8)
+    # the old theme of the watch, alone over the coals
+    s.line('cello', TA, 84, -10, 104, 76); s.arp('lute', T, .5, turn, 42, 52, 80, 88, 1.8); s.pad('ooh', T, 38, 53, 80); s.low('bass', T, 46, 28); heart(8, 36); s.go(8)
+    # the hour before dawn: everybody stands
+    s.line('strings', b, 100, 0, 90, 60); s.line('horn', b, 90, -12, 110, 44); s.line('choir', b, 78, 0, 104, 64); s.pad('brass', B, 48, 48, 60, 72); s.arp('harp', B, .25, v=48, lo=45, vol=86, pan=42); s.low('cello', B, 80, 36, pan=76); s.low('bass', B, 76, 28); s.drum('taiko', ((0, 1), (.5, .6), (2, .8), (3, .5), (3.5, .7)), 8, [41, 45], 78, 104); s.hit([49], [0], 58); s.go(8)
+    s.line('cor', call, 62, 0, 106, 50); s.line('horn', answer, 56, 0, 106, 44); s.arp('lute', I, .5, turn, 42, 52, 80, 88, 1.8); s.pad('slow', I, 36, 52, 76); s.low('bass', I, 46, 28); heart(4, 42); s.go(4)
+    s.render('lange_nacht')
+
+ALL = dict(lange_nacht=lange_nacht, herrscher=herrscher, katakomben=katakomben, bruthoehlen=bruthoehlen, pestgewoelbe=pestgewoelbe, glutminen=glutminen, frostgruft=frostgruft, aschefelder=aschefelder, schneepass=schneepass, waechter=waechter, sieg=sieg)
 if __name__ == '__main__':
     with ThreadPoolExecutor(3) as ex: list(ex.map(lambda k: ALL[k](), sys.argv[1:] or ALL))

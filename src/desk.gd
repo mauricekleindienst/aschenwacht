@@ -48,6 +48,7 @@ func record() -> void:
 		var r := Rect2(18 + w * (i % 4), y + 100 * (i / 4), w, 100).grow(-3); h.box(r)
 		h.draw_texture_rect(Ui.t("sp_" + L[i][0]), Rect2(r.position + Vector2(14, 14), Vector2(38, 38)), false, Color(1, 1, 1, 0.9)); h.label(r.position + Vector2(64, 43), L[i][2], 26, Color("fff0d0"), Db.font_title, 0, r.size.x - 72)
 		h.label(Vector2(r.get_center().x, r.end.y - 14), L[i][1], 19, Hud.DIM, Db.font_text, 1, r.size.x - 12)
+	var br := Rect2(p.position.x + 214, p.position.y + 86, 122, 46); h.chip(br, "Arten", false, func(): h.over = {k = "beasts"})
 	y += 208; y += h.para(Vector2(26, y + 18), W - 52, Db.t("Gespeichert wird von selbst, mit Sicherung. Ohne dich kämpft die Gruppe bis zu %d Stunden weiter. Mit dem Code nimmst du den Spielstand auf ein anderes Gerät mit.") % int(Core.away_limit() / 3600), 20, Hud.DIM) + 10
 	w = (W - 44) / 2; h.button(Rect2(18, y, w, 58), "Code kopieren", true, func(): DisplayServer.clipboard_set(Core.to_code()); h.note("Der Code liegt in der Zwischenablage.", Hud.GOOD))
 	h.button(Rect2(26 + w, y, w, 58), "Code einfügen", true, func():

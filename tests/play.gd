@@ -98,7 +98,18 @@ func _process(dt: float) -> void:
 				"hall": H.tab = "trips"; H.road = 3; Core.relics = [4, 3, 1, 1, 0, 0, 0]
 				"shut0", "shut1", "shut2", "shut3", "shut4": Core.record = [24, 24, 24, 9, 6][int(w[4])]; H.tab = "trips" if int(w[4]) < 3 else "loot"; H.road = 3 + int(w[4]); H.mart = 2 if w[4] == "3" else 1
 				"duel": H.tab = "trips"; H.road = 3; Core.relics = [2, 3, 1, 1, 0, 0, 0]; Core.challenge(0)
-				"feats", "beasts": H.tab = "trips"; H.road = 1 if w == "feats" else 2
+				"feats": H.tab = "trips"; H.road = 1
+				"beasts": H.over = {k = "beasts"}
+				"rec": H.tab = "more"; H.more = 1
+				"shut5": Core.record = 40; H.tab = "trips"; H.road = 2
+				"night", "vigil", "stay", "watch", "nboss", "ndawn", "nfall": # the page, inside, the choice, the fight, a guardian, the end
+					Core.stage = Core.best; H.tab = "trips" if w in ["night", "vigil"] else "group"; H.road = 2; Core.longest = 7; Core.torches = {day = Core.today(), n = 2}; Core.night = {}; for q in H.guide.steps: Core.seen[q[0]] = 1
+					if w != "night":
+						Core.light(); Core.night.h = {nboss = 9, ndawn = 20}.get(w, 8); Core.night.pot = {ash = 23, shards = 87, stone = 5, rune = 1}; Core.night.af = {wut = 25, horde = 1}; Core.stage = Core.hour_floor(3)
+						if w == "nboss": Core.night.step = 2
+						Core.new_wave(); Core.walk = 0.4
+						if w in ["stay", "ndawn"]: Core.night.step = 2; Core.foes = []; Core.team[0].hp *= 0.4; Core.night_on()
+						if w == "nfall": Core.lose_night()
 				"gift": H.over = {k = "gift"}
 				"hold": Core.opts.push = false; Core.retry = 60; H.banner("Inzwischen", "")
 				"wipe": H.over = {k = "wipe", n = 0}

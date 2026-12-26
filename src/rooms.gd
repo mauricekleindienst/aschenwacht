@@ -40,6 +40,8 @@ const ARENA := {
 	grassland = {n = "arena", road = 0.0, e = [[132, 133, 134, 135], 0.9], p = [[264, 2, 3], [132, 0, 1], [134, 0, 5], [133, 8, 0], [135, 8, 3], [132, 8, 6], [134, 6, 9], [133, 3, 10], [142, 7, 2], [140, 7, 5]], g = [[0, 3], [7, -1], [7, 4], [5, 8]]},
 	snowplains = {n = "arena", road = 0.0, e = [[132, 133, 134, 135], 0.9], p = [[264, 2, 3], [132, 0, 1], [134, 0, 5], [133, 8, 0], [135, 8, 3], [132, 8, 6], [134, 6, 9], [133, 3, 10], [564, 7, 2], [553, 7, 6]], g = [[0, 3], [7, -1], [7, 4], [5, 8]]}}
 
+## The one fire of the long night. It burns in the middle of the party, the old stones of the watch stand around it.
+const NIGHT := {n = "nacht", road = 0.0, e = [[132, 133, 134, 135], 0.7], p = [[264, 2, 3], [140, 0, 2], [142, 0, 5], [104, -1, 0], [140, 7, 1], [142, 7, 4], [104, 6, 7], [134, 0, 8], [133, 7, 8], [140, 3, 10], [142, 5, 9]], g = [[2.5, 0]], m = [[2.4, 3, Color("6a80ff"), 1.1], [0, 5.5, Color("90b8ff"), 0.4], [6, 7, Color("90b8ff"), 0.4]]}
 ## The labyrinth is built of stone wherever it lies. tuer = three doors to choose from, cross = [row, pieces] a wall across the way, behind it lies nothing.
 const LAB := {
 	tuer = {n = "tuer", w = [106, 64, 98, 64, 96], f = SLAB, c = 0.0, cross = [4, [65, 113, 107, 113, 107, 113, 65, 103, 65, 65]], p = [[130, 0, 0], [130, 7, 2]], g = [[0, 2.5], [6, 2.5]],

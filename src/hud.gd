@@ -5,7 +5,7 @@ extends Control
 const PIC := ["slash", "fireball", "wall_k", "jagd", "nova", "chain"]
 const FACE := ["hroald", "hedda", "tamir", "sigga", "jorun", "neria"]
 const CROP := [Vector2(50, 40), Vector2(53, 30), Vector2(50, 15), Vector2(85, 45), Vector2(58, 62), Vector2(14, 55)] # where the faces are
-const QUIET := ["Zurück", "Neue Ware", "Alles löschen", "Löschen", "Behalten", "Code einfügen", "Geschichte lesen", "Anleitung neu starten", "Zerlegen", "Alles zerlegen", "Später", "Abbrechen", "Bleiben", "Tauschen", "Verschmelzen", "Werkstatt"]
+const QUIET := ["Holz nachlegen", "Zurück", "Neue Ware", "Alles löschen", "Löschen", "Behalten", "Code einfügen", "Geschichte lesen", "Anleitung neu starten", "Zerlegen", "Alles zerlegen", "Später", "Abbrechen", "Bleiben", "Tauschen", "Verschmelzen", "Werkstatt"]
 const NAV := [["group", "Gruppe"], ["loot", "Beute"], ["trips", "Reisen"], ["ash", "Aschetor"], ["more", "Mehr"]]
 const INK := Color("ece7dd")
 const DIM := Color("a09baa")
@@ -37,6 +37,7 @@ var guide: Guide
 var craft: Craft
 var stars: Starmap
 var maze: Maze
+var night: Night
 var atlas: Atlas
 var pages: Pages
 var camp: Camp
@@ -69,7 +70,7 @@ const TAP := 0.24
 const OPENS := {trips = 5, ash = 20} # floor from which a tab is there
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; guide = Guide.new(self); craft = Craft.new(self); stars = Starmap.new(self); maze = Maze.new(self); atlas = Atlas.new(self); pages = Pages.new(self); camp = Camp.new(self); desk = Desk.new(self); road_book = Road.new(self); reborn = Reborn.new(self); pact = Pact.new(self); gold_shown = Core.gold; juice = Juice.new(); add_child(juice)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; guide = Guide.new(self); craft = Craft.new(self); stars = Starmap.new(self); maze = Maze.new(self); night = Night.new(self); atlas = Atlas.new(self); pages = Pages.new(self); camp = Camp.new(self); desk = Desk.new(self); road_book = Road.new(self); reborn = Reborn.new(self); pact = Pact.new(self); gold_shown = Core.gold; juice = Juice.new(); add_child(juice)
 
 var land: Array = ["", "", "", GOLD, 9.0] # name, floor, a line, colour, how long it has been there
 func arrive() -> void: # the party enters another region
@@ -272,20 +273,21 @@ func _draw() -> void:
 	call("card_" + over.k); lay()
 
 func card_quit() -> void: # out of the labyrinth
-	var on: bool = not Core.trek.is_empty(); var r := card(300, "Karte verlassen?" if on else "Labyrinth verlassen?"); para(r.position + Vector2(36, 100), r.size.x - 72, "Sie ist dann verloren. Was ihr gefunden habt, behaltet ihr." if on else "Der Schlüssel zerbricht dabei. Was ihr gefunden habt, behaltet ihr.", 23); var w := (r.size.x - 72) / 2
+	var on: bool = not Core.trek.is_empty(); var dark: bool = not Core.night.is_empty(); var r := card(300, "Das Feuer verlassen?" if dark else ("Karte verlassen?" if on else "Labyrinth verlassen?")); para(r.position + Vector2(36, 100), r.size.x - 72, "Mitten in der Stunde bleibt euch nur ein Drittel aus dem Topf. Haltet sie zu Ende, dann gehört euch alles." if dark else "Sie ist dann verloren. Was ihr gefunden habt, behaltet ihr." if on else "Der Schlüssel zerbricht dabei. Was ihr gefunden habt, behaltet ihr.", 23); var w := (r.size.x - 72) / 2
 	button(Rect2(r.position.x + 28, r.end.y - 100, w, 70), "Bleiben", true, func(): over = {}); button(Rect2(r.position.x + 44 + w, r.end.y - 100, w, 70), "Verlassen", true, leave)
 func card_map() -> void: atlas.card_map()
 func card_lord() -> void: atlas.card_lord()
 func card_atlas() -> void: atlas.card_atlas()
 func leave() -> void:
 	over = {}
-	if Core.trek: Core.lose_trek()
+	if Core.night: Core.lose_night()
+	elif Core.trek: Core.lose_trek()
 	elif Core.lab: Core.keys -= 1; Core.leave_lab()
 func card_ascend() -> void: maze.card()
 func meeting() -> bool: # they stand in front of it; before that a victory has the stage
 	return not Core.meet.is_empty() and not game.stage.stand.is_empty()
 func busy() -> bool: # something on the way waits for an answer
-	return meeting() or not Core.lab.is_empty() and Core.lab.at != "fight"
+	return meeting() or not Core.lab.is_empty() and Core.lab.at != "fight" or not Core.night.is_empty() and Core.night.at != "fight"
 func card_stars() -> void: lay(); stars.draw(step)
 func card_craft() -> void: craft.draw(step)
 func card_title() -> void: guide.title()
@@ -342,7 +344,7 @@ func draw_top() -> void:
 	var gp := 5 * juice.pulse; draw_texture_rect(Db.icon(88), Rect2(14, y + 16, 34, 34).grow(gp), false); label(Vector2(54, y + 43), Core.short(gold_shown), 27 + int(gp * 0.8), GOLD.lerp(Color.WHITE, juice.pulse * 0.6))
 	var sp := 5 * juice.pulse_s; draw_texture_rect(Db.icon(71), Rect2(14, y + 54, 32, 32).grow(sp), false); label(Vector2(54, y + 79), Core.short(roundf(roll("shards", Core.shards))), 23 + int(sp * 0.8), Color("cfe4ff").lerp(Color.WHITE, juice.pulse_s * 0.6))
 	if Core.runs > 0 or Core.ash > 0: draw_texture_rect(Ui.t("sp_fire"), Rect2(size.x - 46, y + 18, 30, 30), false); label(Vector2(size.x - 54, y + 43), Core.short(Core.ash), 27, Color("ffb07a"), Db.font_text, 2)
-	label(Vector2(cx, y + 42), Db.t("Ebene %d") % Core.stage if not Core.duel and not Core.lab and not Core.trek else (Db.t("Halle, Rang %d") % Core.duel.n if Core.duel else (Db.t("Labyrinth %d") % Core.lab.n if Core.lab else (Db.t("Karte %d") % Core.trek.m.t if Core.trek.lord < 0 else "Thronsaal"))), 32, INK, Db.font_title, 1)
+	label(Vector2(cx, y + 42), Db.t("Ebene %d") % Core.stage if not Core.aside() else Db.t("Stunde %d") % Core.night.h if Core.night else (Db.t("Halle, Rang %d") % Core.duel.n if Core.duel else (Db.t("Labyrinth %d") % Core.lab.n if Core.lab else (Db.t("Karte %d") % Core.trek.m.t if Core.trek.lord < 0 else "Thronsaal"))), 32, INK, Db.font_title, 1)
 	var B := Core.region()
 	if Core.foes.size() and Core.foes[0].boss:
 		var b: Dictionary = Core.foes[0]
@@ -357,20 +359,22 @@ func draw_top() -> void:
 		elif b.open > 0 and b.hp > 0: Ui.meter(self, Rect2(cx - 80, y + 124, 160, 10), b.open / 5.0, Color("ffd24a")); label(Vector2(cx, y + 158), "Steht offen!", 24, GOLD, Db.font_title, 1)
 		elif Core.windup >= 0: label(Vector2(cx, y + 144), "%s!" % Db.t(Core.MOVES[Core.move_no()][0]), 28, Color("ff6a4a").lerp(Color.WHITE, 0.4 + 0.4 * sin(t * 18)), Db.font_title, 1)
 	else:
-		label(Vector2(cx, y + 70), B.n if not Core.trek else Trek.PLACES[Core.trek.m.t - 1][0], 21, DIM, Db.font_text, 1)
+		label(Vector2(cx, y + 70), "Die lange Nacht" if Core.night else B.n if not Core.trek else Trek.PLACES[Core.trek.m.t - 1][0], 21, DIM, Db.font_text, 1)
 		if Core.lab: maze.pips(y + 94)
 		elif Core.trek: atlas.pips(y + 94)
+		elif Core.night: night.pips(y + 94)
 		elif Core.known_way(): label(Vector2(cx, y + 96), "Vertrauter Weg", 20, GOOD, Db.font_text, 1)
 		else: for i in 3: draw_circle(Vector2(cx - 18 + i * 18, y + 88), 5, GOLD if i < Core.wave else Color(1, 1, 1, 0.2))
 	if meeting(): draw_meet(y + 62); return
-	if Core.trek: chip(Rect2(size.x - 150, y + 60, 136, 44), "Aufgeben", false, func(): over = {k = "quit"})
+	if Core.night and Core.night.at != "fight": night.inside(y + 108); return
+	if Core.trek or Core.night: chip(Rect2(size.x - 150, y + 60, 136, 44), "Aufgeben", false, func(): over = {k = "quit"})
 	if Core.lab: chip(Rect2(size.x - 150, y + 60, 136, 44), "Aufgeben", false, func(): over = {k = "quit"}); if busy(): maze.inside(y + 118); return
 	if Core.favor > 0: label(Vector2(16, y + (184 if Core.runs > 0 else 132)), Db.t("Segen %d:%02d") % [int(Core.favor) / 60, int(Core.favor) % 60], 19, Color("ffe08a"))
 	var om := Core.omen()
 	if om: var q := Rect2(size.x - 190, y + 112, 176, 44); chip(q, Core.OMENS[om][0], false, func(): over = {k = "omen", o = om})
 	if Core.runs > 0: chip(Rect2(14, y + 112, 76, 44), "2×" if Core.opts.fast else "1×", Core.opts.fast, func(): Core.opts.fast = not Core.opts.fast)
 	if Core.duel: chip(Rect2(size.x - 150, y + 112, 136, 44), "Aufgeben", false, func(): Core.leave_hall(false))
-	elif not Core.opts.push and not Core.lab and not Core.trek:
+	elif not Core.opts.push and not Core.aside():
 		button(Rect2(cx - 155, y + 108, 310, 68), "Vorrücken", true, func(): Core.opts.push = true, Db.t("von selbst in %d s") % ceili(Core.retry) if Core.retry > 0 else "ihr sammelt hier Kraft")
 	for i in notes.size():
 		var nw := minf(size.x * 0.7, Db.font_text.get_string_size(Db.t(notes[i][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x) + 60; var na := 0.62 * minf(1, notes[i][2]); var nr := Rect2(size.x - nw, y0 - 95 - i * 27, nw, 28) # dark behind it, whatever burns there
@@ -379,7 +383,7 @@ func draw_top() -> void:
 	if land[4] < 3.6: draw_land()
 	elif ban[3] < 2.6:
 		var a := minf(1, ban[3] * 5) * clampf((2.6 - ban[3]) * 2, 0, 1)
-		var z := 1 + 0.6 * pow(maxf(0, 1 - ban[3] / 0.22), 2); var by := y + (218 if Core.opts.push or Core.lab or Core.trek or Core.duel else 256); var wide := size.x * 0.5 * minf(1, ban[3] / 0.25)
+		var z := 1 + 0.6 * pow(maxf(0, 1 - ban[3] / 0.22), 2); var by := y + (218 if Core.opts.push or Core.aside() else 256); var wide := size.x * 0.5 * minf(1, ban[3] / 0.25)
 		draw_polygon([Vector2(cx - wide, by - 54), Vector2(cx, by - 54), Vector2(cx + wide, by - 54), Vector2(cx + wide, by + 50), Vector2(cx, by + 50), Vector2(cx - wide, by + 50)], [Color(0, 0, 0, 0), Color(0, 0, 0, 0.75 * a), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.75 * a), Color(0, 0, 0, 0)])
 		for v in [by - 54, by + 50]: draw_polygon([Vector2(cx - wide, v), Vector2(cx, v - 1.5), Vector2(cx + wide, v), Vector2(cx, v + 1.5)], [Color(ban[2], 0), Color(ban[2], a), Color(ban[2], 0), Color(ban[2], a)])
 		draw_set_transform(Vector2(cx, by) * (1 - z), 0, Vector2(z, z)); label(Vector2(cx, by - 6), ban[0], 46, Color(ban[2], a), Db.font_title, 1, size.x - 40); draw_set_transform(Vector2.ZERO); label(Vector2(cx, by + 30), ban[1], 23, Color(INK, a), Db.font_text, 1, size.x - 40)
@@ -408,7 +412,7 @@ func draw_nav() -> void:
 		var d := false
 		match n[0]:
 			"group": d = range(6).any(func(h): return Core.known(h) and todo(h))
-			"trips": d = hall_open() or can_rise() or maps_wait() or range(Core.FEATS.size()).any(Core.feat_ready) or Core.tasks.any(func(q): return q.have >= q.n) or Core.trips.any(func(q): return Core.trip_left(q) <= 0) or (free_heroes().size() > 0 and Core.trips.size() < Core.trip_slots())
+			"trips": d = night_waits() or hall_open() or can_rise() or maps_wait() or range(Core.FEATS.size()).any(Core.feat_ready) or Core.tasks.any(func(q): return q.have >= q.n) or Core.trips.any(func(q): return Core.trip_left(q) <= 0) or (free_heroes().size() > 0 and Core.trips.size() < Core.trip_slots())
 			"ash": d = Core.BOONS.keys().any(func(k): return Core.boon(k) < Core.BOONS[k][4] and Core.ash >= Core.boon_cost(k))
 			"more": d = Upd.state in ["new", "ready"]
 		mark("nav_" + n[0], Rect2(w * i + 6, y, w - 12, 96))
@@ -623,11 +627,11 @@ func clock(s: float) -> String:
 	var m := ceili(s / 60); return (Db.t("%d Std") % (m / 60) + (Db.t(" %d Min") % (m % 60) if m % 60 else "")) if m >= 60 else Db.t("%d Min") % m
 
 func draw_trips() -> void:
-	segs(y0 + 14, ["Unterwegs", "Erfolge", "Arten", "Halle", "Labyrinth", "Karten"], road, func(i): road = i, ([1] if range(Core.FEATS.size()).any(Core.feat_ready) else []) + ([3] if hall_open() else []) + ([4] if can_rise() else []) + ([5] if maps_wait() else [])); for i in 6: mark("road%d" % i, Rect2(18 + (size.x - 36) / 6 * i, y0 + 14, (size.x - 36) / 6, 50))
+	segs(y0 + 14, ["Unterwegs", "Erfolge", "Nacht", "Halle", "Labyrinth", "Karten"], road, func(i): road = i, ([1] if range(Core.FEATS.size()).any(Core.feat_ready) else []) + ([2] if night_waits() else []) + ([3] if hall_open() else []) + ([4] if can_rise() else []) + ([5] if maps_wait() else [])); for i in 6: mark("road%d" % i, Rect2(18 + (size.x - 36) / 6 * i, y0 + 14, (size.x - 36) / 6, 50))
 	match road:
 		0: draw_out()
 		1: draw_feats()
-		2: draw_beasts()
+		2: night.page()
 		3: draw_hall()
 		4: maze.page()
 		5: atlas.page()
@@ -638,12 +642,15 @@ func maps_wait() -> bool:
 func can_rise() -> bool:
 	return range(6).any(func(i): return Core.known(i) and Core.ascent_points(i) > 0)
 
+func night_waits() -> bool:
+	return Core.record >= Core.NIGHT_AT and not Core.aside() and Core.night_why() == ""
+
 func hall_open() -> bool: # a seal waits, and somebody can be challenged
 	return Core.record >= Core.HALL_AT and Core.seals_left() > 0 and range(7).any(func(b): return Core.beaten(b) and Core.duel_floor(b, Core.relics[b] + 1) <= Core.best)
 
 func draw_hall() -> void: pages.hall()
 func draw_feats() -> void: pages.feats()
-func draw_beasts() -> void: pages.beasts()
+func card_beasts() -> void: var r := card(650, "Arten"); pages.beasts(r.position.y + 78)
 
 ## A creature standing at a point. With a time it breathes, and strikes now and then.
 func beast(id: String, foot: Vector2, high := 70.0, most := 1.0, time := 0.0) -> void:

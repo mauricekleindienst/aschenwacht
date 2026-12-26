@@ -1544,3 +1544,56 @@ Wollt ihr einen Eid schwören? Er gilt für diesen Abstieg.|Will you swear an oa
 +%d%% Asche|+%d%% ash
 Weniger Licht und Effekte, das Handy bleibt kühler|Less light and fewer effects; the phone stays cooler
 %d Std %d Min gespielt|%d h %d min played
+Nacht|Night
+Die lange Nacht|The Long Night
+Haltet ein Feuer, Stunde um Stunde. Jede füllt den Topf. Wer zu lange bleibt, verliert das meiste davon.|Hold one fire, hour after hour. Each hour fills the pot. Stay too long and you lose most of it.
+Längste Wacht|Longest watch
+%d Stunden|%d hours
+1 Stunde|1 hour
+Für immer|Forever
++%d%% je neuer Stunde|+%d%% per new hour
+Als Nächstes|Coming up
+Stunde %d: Legendäres|Hour %d: a legendary
+Ihr habt den Morgen gesehen|You have seen the morning
+Ihr beginnt in Stunde %d, das ist wie Ebene %d. Nach jeder Stunde wählt ihr: heimgehen oder unter einer neuen Last bleiben.|You start in hour %d, which is like floor %d. After every hour you choose: go home, or stay under a new burden.
+Fackel entzünden|Light the torch
+Kostet eine Fackel. Jeden Tag gibt es eine neue.|Costs one torch. You get a new one every day.
+Morgen gibt es eine neue Fackel|A new torch comes tomorrow
+Offen ab Ebene %d in diesem Abstieg|Opens at floor %d of this descent
+Stunde %d|Hour %d
+%d Stunden gehalten|Hours held: %d
+Im Topf|In the pot
+Lasten|Burdens
+Noch keine. Mit jeder Stunde kommt eine dazu.|None yet. Every hour can add one.
+Stunde %d ist gehalten|Hour %d is held
+Mehr %s|More %s
+Holz nachlegen|Add the firewood
+alle heil, halber Lohn, keine Last|all healed, half pay, no burden
+das Holz ist verbraucht|the wood is used up
+Heimgehen|Go home
+Haltet das Feuer.|Keep the fire burning.
+Stunde %d gehalten!|Hour %d held!
+Für immer: +%d%% Angriff und Leben|Forever: +%d%% attack and health
+Das Feuer brennt wieder hoch.|The fire burns high again.
+Der Morgen graut!|Dawn breaks!
+Heimgekehrt|Home safe
+Ein heller Streifen, einen Atemzug lang. Ihr habt ihn gesehen.|A bright line, for one breath. You saw it.
+Das Feuer ist aus|The fire is out
+Gerettet: %s|Saved: %s
+Er kommt ans Feuer.|He comes to the fire.
+Das Feuer verlassen?|Leave the fire?
+Mitten in der Stunde bleibt euch nur ein Drittel aus dem Topf. Haltet sie zu Ende, dann gehört euch alles.|In the middle of an hour you keep only a third of the pot. Hold it to the end and all of it is yours.
+Es wird dunkel. Haltet ein Feuer, solange ihr euch traut, und geht heim, bevor es euch holt.|It is getting dark. Hold a fire as long as you dare, and go home before the night takes you.
+Stunden|Hours
+Jede Stunde hat drei Wellen, in jeder dritten kommt ein Wächter. Eure Wunden bleiben.|Every hour has three waves. Every third hour brings a guardian. Your wounds stay.
+Der Topf|The pot
+Nach jeder Stunde geht ihr heim und behaltet alles, oder ihr bleibt unter einer neuen Last. Fallt ihr, bleibt ein Drittel.|After every hour you go home and keep it all, or you stay under a new burden. If you fall, a third is left.
+Holz|Firewood
+Einmal je Nacht heilt es alle. Die Stunde danach zahlt nur halb.|Once a night it heals everyone. The next hour pays only half.
+Jede Stunde, die ihr zum ersten Mal haltet, macht alle stärker. Nach zwanzig wird es Morgen.|Every hour you hold for the first time makes everyone stronger. After twenty, morning comes.
+Die nächste ist wie Ebene %d.|The next one is like floor %d.
+Die nächste ist wie Ebene %d, und ein Wächter kommt.|The next one is like floor %d, and a guardian comes.
+Asche %s|ash %s
+Splitter %s|shards %s
+Steine %s|stones %s
+Runen %s|runes %s
