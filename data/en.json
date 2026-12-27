@@ -1954,5 +1954,13 @@
 "Blutschwur": "Blood Oath",
 "Fällt ein Gegner, schlagen die übrigen 15% härter zu. Sie haben 15% weniger Leben.": "When a foe falls, the others hit 15% harder. They have 15% less health.",
 "Grabdunst": "Grave Mist",
-"Heilung wirkt 35% schwächer. Gegner haben 20% weniger Leben.": "Healing is 35% weaker. Foes have 20% less health."
+"Heilung wirkt 35% schwächer. Gegner haben 20% weniger Leben.": "Healing is 35% weaker. Foes have 20% less health.",
+"des Keils": "of the Wedge",
+"35% mehr Schaden, solange drei oder mehr Gegner stehen.": "35% more damage while three or more foes stand.",
+"der Vergeltung": "of Vengeance",
+"15% mehr Schaden für jeden gefallenen Gegner der Welle, höchstens 45%.": "15% more damage for each fallen foe of the wave, up to 45%.",
+"der Quelle": "of the Wellspring",
+"Jede Fähigkeit heilt den Träger um 8% seines Lebens. Kein Fluch und kein Dunst schwächt das.": "Every skill heals the bearer for 8% of their health. No curse and no mist weakens it.",
+"Unter Ebene 100": "Below Floor 100",
+"Liegt nur unter Ebene 100": "Found only below floor 100"
 }

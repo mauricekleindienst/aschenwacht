@@ -38,6 +38,14 @@ func _ready() -> void:
 	# a device that cannot keep up: the glow of the ground goes out at once and comes back
 	var stg := Stage.new(); stg.last_biome = 13; stg.B = Core.BIOMES[3]; var gm: ShaderMaterial = stg.soil(true); var full = gm.get_shader_parameter("vein"); stg.plain(gm, true)
 	ok(full != Vector3.ZERO and gm.get_shader_parameter("vein") == Vector3.ZERO and gm.get_shader_parameter("heap") == 0.0, "sparsamer Boden"); stg.plain(gm, false); ok(gm.get_shader_parameter("vein") == full, "Boden wieder voll"); stg.free()
+	setup(105, 90); Core.way = {b = 10, o = "gold", p = Core.PRIZE.keys()[0], hard = 0}; var legs_l := {}; for i_l in 400: legs_l[Core.any_leg(120)] = 1; ok(not Core.any_leg(100) in Core.DEEP_LEG, "oben gibt es sie nicht")
+	ok(Core.DEEP_LEG.all(func(q): return legs_l.has(q)) and legs_l.size() == Core.COMMON + 3, "tiefe Legenden fallen"); var with_l := func(leg: String, fallen_l: int) -> float:
+		Core.worn[0][2] = {s = 2, h = -1, il = 100, r = 4, up = 0, af = {}, leg = leg, set = "", n = "", id = 0}; Core.refresh(); Core.foes = range(5).map(func(_i): return Core.foe("skeleton", 1e6, 1.0, 1.0, false)); var sum_l := 0.0
+		for i_l in fallen_l: Core.foes[4 - i_l].hp = 0.0
+		for i_l in 600: var was_l: float = Core.foes[0].hp; Core.hurt(0, 1000.0, Core.team[0], "stahl"); sum_l += was_l - Core.foes[0].hp
+		return sum_l
+	var none_l: float = with_l.call("", 0); ok(absf(with_l.call("keil", 0) / none_l - 1.35) < 0.08 and absf(with_l.call("keil", 3) / none_l - 1) < 0.08, "Keil"); ok(absf(with_l.call("rache", 2) / none_l - 1.3) < 0.08 and absf(with_l.call("rache", 4) / none_l - 1.45) < 0.08, "Vergeltung")
+	with_l.call("quell", 0); Core.way.o = "dunst"; var bran_l: Dictionary = Core.team[0]; bran_l.hp = bran_l.max * 0.5; Core.act(bran_l, 0); ok(bran_l.hp >= bran_l.max * 0.579, "Quelle trotz Dunst"); Core.worn[0][2] = null; Core.refresh()
 	setup(105, 90); Core.way = {}; var deep_o := {}; for i_o in 9: deep_o[Core.usual(101 + i_o * 10)] = 1
 	ok(deep_o.size() == Core.OMENS.size() and Core.OMENS.keys().all(func(q): return Hud.OMEN_PIC.has(q)), "unter 100 gibt es jedes Zeichen")
 	for i_o in 40: Core.stage = 101 + i_o * 10; var W_o: Array = Core.ways(); ok(W_o[0].o != W_o[1].o, "zwei verschiedene Zeichen")

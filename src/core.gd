@@ -152,7 +152,12 @@ const LEGEND := {echo = ["des Widerhalls", "Fähigkeiten wirken mit 20% Chance d
 	beben = ["des Bebens", "Spalter trifft alle Gegner, und ein Nachbeben trifft sie noch einmal mit 60%."], komet = ["des Kometen", "Jeder zweite Feuerball ist ein Komet mit dreifachem Schaden. Eddas Brände brennen doppelt so stark."], morgen = ["des Morgens", "Heilung verbrennt auch den vordersten Gegner mit 250%."],
 	falke = ["des Falken", "Fächerschuss verschießt neun Pfeile statt fünf."], gletscher = ["des Gletschers", "Eislanze durchbohrt bis zu drei Gegner. Steht nur einer da, trifft sie ihn 60% härter."], sturm = ["des Sturms", "Kettenblitz springt siebenmal statt viermal und beschleunigt die ganze Gruppe 3 s lang um 35%."],
 	knochen = ["des Knochenkönigs", "Jede Fähigkeit schützt die ganze Gruppe kurz mit einem Schild."], glutherz = ["der letzten Glut", "Kritische Treffer entzünden. 25% mehr Schaden gegen Brennende."],
-	schweigen = ["der langen Stille", "Jede vierte Fähigkeit friert alle Gegner ein und lädt die anderen zur Hälfte nach."], erster = ["des Ersten Wächters", "Die ganze Gruppe richtet 15% mehr Schaden an und erleidet 10% weniger."]}
+	schweigen = ["der langen Stille", "Jede vierte Fähigkeit friert alle Gegner ein und lädt die anderen zur Hälfte nach."], erster = ["des Ersten Wächters", "Die ganze Gruppe richtet 15% mehr Schaden an und erleidet 10% weniger."],
+	keil = ["des Keils", "35% mehr Schaden, solange drei oder mehr Gegner stehen."], rache = ["der Vergeltung", "15% mehr Schaden für jeden gefallenen Gegner der Welle, höchstens 45%."],
+	quell = ["der Quelle", "Jede Fähigkeit heilt den Träger um 8% seines Lebens. Kein Fluch und kein Dunst schwächt das."]}
+const DEEP_LEG := ["keil", "rache", "quell"] # only in things from below floor 100: each an answer to a sign down there
+func any_leg(il: int) -> String:
+	var n := rng.randi() % (COMMON + (DEEP_LEG.size() if il > 100 else 0)); return LEGEND.keys()[n] if n < COMMON else DEEP_LEG[n - COMMON]
 const COMMON := 8 # so many of them can be found anywhere
 const CROWNS := ["knochen", "glutherz", "schweigen", "erster"] # only the lords carry these
 const HEIR := ["beben", "komet", "morgen", "falke", "gletscher", "sturm"] # weapons only one hero can carry, by hero: each changes a skill
@@ -746,6 +751,8 @@ func hurt(i: int, v: float, m, el: String, skill := false, sure := false, meets 
 		crit = sure or rng.randf() < m.st.crit
 		if crit: v *= m.st.critd; hasten(m, gain(m.h, "takt")); if legend(m.h, "glutherz") and not f.gone: ignite(f, m)
 		if f.burn > 0 and legend(m.h, "glutherz"): v *= 1.25
+		if legend(m.h, "keil") and alive() > 2: v *= 1.35
+		if legend(m.h, "rache"): v *= 1 + 0.15 * mini(3, foes.filter(func(q): return q.hp <= 0).size())
 		if f.hp < f.max * 0.35: v *= 1 + gain(m.h, "henk")
 		elif f.hp > f.max * 0.8: v *= 1 + gain(m.h, "jagd")
 		if skill and meets:
@@ -963,6 +970,7 @@ func act(m: Dictionary, j: int) -> void:
 	var R: Dictionary = m.st.rune[j]; pw *= 1 + R.get("wucht", 0.0); a *= (1 + R.get("wucht", 0.0)) * (1 + R.get("bresche", 0.0) * float(f >= 0 and foes[f].boss))
 	m.sk[j] = K[2] * m.st.cdr * (1 - R.get("hast", 0.0)); count("skill"); warm(2.4); say({k = "skill", h = m.h, j = j, i = f})
 	if legend(m.h, "knochen"): for q in team: if q.up: q.wall = maxf(q.wall, 1.2)
+	if legend(m.h, "quell") and m.hp < m.max: var got: float = minf(m.max - m.hp, m.max * 0.08); m.hp += got; say({k = "heal", h = m.h, v = got})
 	if legend(m.h, "schweigen"):
 		m.quiet = m.get("quiet", 0) + 1
 		if m.quiet % 4 == 0: hasten(m, 0.5); m.sk[j] = K[2] * m.st.cdr; for q in foes: if q.hp > 0: chill(q, 1.2)
@@ -1854,7 +1862,7 @@ func make(luck: float, il := -1) -> Dictionary:
 	var s := rng.randi() % 3; var here: Array = range(6).filter(known); var h: int = here[rng.randi() % here.size()] if s < 2 else -1
 	var it := {s = s, h = h, il = il, r = r, up = 0, af = {}, leg = "", set = "", n = "", id = rng.randi()}
 	for i in r: roll(it)
-	if r == 4: it.leg = HEIR[h] if s == 0 and rng.randf() < 0.45 else LEGEND.keys()[rng.randi() % COMMON]
+	if r == 4: it.leg = HEIR[h] if s == 0 and rng.randf() < 0.45 else any_leg(il)
 	elif r >= 2 and il >= 25 and rng.randf() < 0.3: it.set = SETS.keys()[rng.randi() % SETS.size()]
 	if r >= 2 and il >= 20 and rng.randf() < 0.25: it.so = 1
 	title(it)
@@ -2122,7 +2130,7 @@ func corrupt(it: Dictionary) -> String:
 		var ks: Array = AFFIX.keys().filter(func(k): return not it.af.has(k) and fits(it, k)); var k: String = ks[rng.randi() % ks.size()]
 		it.af[k] = value(k, top_tier(it.il)); return "mehr"
 	if x < 0.5: for k in it.af: it.af[k] = snappedf(it.af[k] * 1.3, 0.001)
-	elif x < 0.6 and it.leg == "": it.leg = HEIR[it.h] if it.s == 0 else LEGEND.keys()[rng.randi() % COMMON]; did("leg_" + it.leg); return "macht"
+	elif x < 0.6 and it.leg == "": it.leg = HEIR[it.h] if it.s == 0 else any_leg(it.il); did("leg_" + it.leg); return "macht"
 	elif x < 0.8: return "nichts"
 	else: reroll(it); return "wirr"
 	return "stark"

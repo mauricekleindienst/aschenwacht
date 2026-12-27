@@ -2,7 +2,7 @@ class_name Pages extends RefCounted
 ## The quiet pages: feats, kinds of foes, hall of guardians, gate of ash, collection. Pictures to touch first, words below.
 const FEAT_PIC := {kill = "stahl", boss = "fire_k", record = "rift", react = "nova", brk = "storm", skill = "t0", up = "fireball", salvage = "quake", legend = "bounty", trip = "jagd_n", task = "codex", gate = "whirl", maze = "wall_n", trek = "lance", lord = "echo", craft = "frost_k", hour = "fire_n", rune = "orb", duel = "slash", meet = "jagd_k"}
 const BOON_PIC := {kraft = "stahl_n", herz = "wall_k", gold = "bounty", xp = "codex", fund = "guard", gut = "jagd_k", pfad = "rift", nacht = "blitz_k"}
-const LEG_PIC := {echo = "blitz_n", thorns = "quake", leech = "stahl", phoenix = "cry", giant = "slash", swift = "jagd_n", chill = "nova", greed = "bounty"}
+const LEG_PIC := {keil = "lance", rache = "fire_k", quell = "wall_k", echo = "blitz_n", thorns = "quake", leech = "stahl", phoenix = "cry", giant = "slash", swift = "jagd_n", chill = "nova", greed = "bounty"}
 const RIM := [Color("5c5868"), Color("b8763e"), Color("c8ccd8"), Color("ffca52"), Color("ff8a3a"), Color("d07aff")] # by rank
 var h: Hud
 var feat := 0
@@ -197,9 +197,10 @@ func legends() -> void: # every kind of legendary, found or not
 	var r := h.card(900, "Sammlung"); var x := r.position.x + 20; var W := r.size.x - 40; var y := r.position.y + 84; var mid := r.get_center().x
 	h.label(Vector2(mid, y), Db.t("Jede gefundene Art: +%d%% Schaden für alle, für immer. Zusammen +%d%%.") % [roundi(Core.COLLECT * 100), roundi(Core.COLLECT * 100 * Core.legends())], 20, Hud.DIM, Db.font_text, 1, W); y += 40
 	var L := Core.LEGEND.keys()
-	for row in [["Überall zu finden", 4, L.slice(0, 4)], ["", 4, L.slice(4, 8)], ["Waffen der Helden", 6, Core.HEIR], ["Kronen der Herrscher", 4, Core.CROWNS]]:
+	for row in [["Überall zu finden", 4, L.slice(0, 4)], ["", 4, L.slice(4, 8)], ["Waffen der Helden", 6, Core.HEIR], ["Kronen der Herrscher", 7, Core.CROWNS + Core.DEEP_LEG]]:
 		if row[0]: h.label(Vector2(x, y), row[0], 21, Hud.GOLD, Db.font_title); y += 16
-		var w: float = W / row[1]; var s := 40.0
+		if row[1] == 7: h.label(Vector2(x + W / 7 * 4 + 8, y - 16), "Unter Ebene 100", 21, Hud.GOLD, Db.font_title)
+		var w: float = W / row[1]; var s := 40.0 if row[1] < 7 else 36.0
 		for i in row[2].size():
 			var k: String = row[2][i]; var n := Core.done("leg_" + k); var c := Vector2(x + w * (i + 0.5), y + s + 6); var q := Rect2(c - Vector2(w / 2, s + 8), Vector2(w, s * 2 + 16))
 			if n: shine(c, Vector2(150, 150), Color(1, 0.55, 0.15, 0.55))
@@ -214,6 +215,7 @@ func legends() -> void: # every kind of legendary, found or not
 	h.label(b.position + Vector2(20, 38), T, 25, Core.RARITY[4][1] if n else Hud.DIM, Db.font_title, 0, W - 250); h.label(Vector2(b.end.x - 20, b.position.y + 37), Db.t("%d× gefunden") % n if n else "Noch nicht gefunden", 20, Hud.INK if n else Hud.DIM, Db.font_text, 2)
 	h.para(b.position + Vector2(20, 74), W - 40, Core.LEGEND[leg][1], 22, Hud.INK, 2)
 	if leg in Core.CROWNS: h.label(b.position + Vector2(20, 128), Db.t("Trägt nur: %s") % Db.t(Trek.LORDS[Core.CROWNS.find(leg)].n), 20, Hud.GOLD)
+	elif leg in Core.DEEP_LEG: h.label(b.position + Vector2(20, 128), "Liegt nur unter Ebene 100", 20, Hud.GOLD)
 	elif leg in Core.HEIR: h.label(b.position + Vector2(20, 128), Db.t("Nur für %s") % Core.HEROES[Core.HEIR.find(leg)].n, 20, Hud.GOLD)
 	still(); h.button(Rect2(r.position.x + 150, r.end.y - 86, r.size.x - 300, 64), "Weiter", true, func(): h.over = {})
 
