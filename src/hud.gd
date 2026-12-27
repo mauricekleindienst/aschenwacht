@@ -76,6 +76,8 @@ var firm := false # writing on a bright button
 var tab_was := "group"
 var tab_t := 9.0
 var marks := {} # row of tabs: where its light stands, and when it was last drawn
+var below := 0.0 # what changes under a row of tabs: its lower edge, 0 = the whole page is new
+var rail_end := 0.0
 var veil := 0.0 # how dark the picture behind a card is
 var opened := true # a card that opens grows, one that follows another does not
 var cost := 0.0 # thousandths of a second that one picture takes
@@ -212,7 +214,7 @@ func _process(dt: float) -> void:
 		if win.x > 0: inset = Vector4(0, sa.position.y, 0, maxi(0, win.y - sa.end.y)) * (size.x / win.x)
 	rise = move_toward(rise, 0.0 if over and over.k in ["title", "intro"] else 1.0, dt * 1.5); var up := ease(rise, -2.4); low = lerpf(size.y + 16, size.y - inset.w - 740, up); edge = size.x - COLUMN * up; zone("field"); step = dt + (0.0 if drawn else step); drawn = false
 	if game.on_desk: var m := get_viewport().get_mouse_position(); hand(hot.any(func(q): return q[0].size.y < 300 and q[0].has_point(m)))
-	var k := "%s %d %d %d %d" % [tab, page, road, more, mart]; if k != page_was: from_right = 1.0 if place_of(k) > place_of(page_was) else -1.0; page_was = k; page_t = 0
+	var k := "%s %d %d %d %d" % [tab, page, road, more, mart]; if k != page_was: from_right = 1.0 if place_of(k) > place_of(page_was) else -1.0; below = rail_end if k.get_slice(" ", 0) == page_was.get_slice(" ", 0) else 0.0; page_was = k; page_t = 0
 	if tab != tab_was: tab_was = tab; tab_t = 0
 	tab_t += dt
 	k = over.get("k", ""); if k != over_was:
@@ -312,6 +314,7 @@ func segs(y: float, names: Array, cur: int, pick: Callable, dots := []) -> void:
 		if i in dots: dot(Vector2(r.end.x - 13, r.position.y + 13))
 		area(r, func(): pick.call(i))
 func mark_tab(r: Rect2) -> void: # light from below, no box
+	if r.position.y < y0 + 600: rail_end = maxf(rail_end, r.end.y + 3)
 	var key := roundi(r.position.y); var was: Array = marks.get(key, [r.get_center().x, -9.0]); var m: float = lerpf(was[0], r.get_center().x, 1 - exp(-step * 18)) if t - was[1] < 0.25 else r.get_center().x; marks[key] = [m, t] # it glides over from its neighbour
 	var y := r.end.y - 4; var c := Color("ffcf7a"); var w := r.size.x * 1.1; var up := minf(r.size.y * 0.8, 60); draw_texture_rect_region(Ui.t("light"), Rect2(m - w / 2, y - up, w, up), Rect2(0, 0, 128, 64), Color(1, 0.62, 0.2, 0.5)) # soft on every side
 	for s in [-1, 1]: draw_polygon([Vector2(m, y - 1.5), Vector2(m + s * r.size.x * 0.42, y), Vector2(m, y + 1.5)], [c, Color(c, 0), c])
@@ -368,8 +371,8 @@ func _draw() -> void:
 			if not over: pact.cut_in()
 			if not busy(): draw_find(); spoils.draw()
 		zone("page"); lay(); Ui.wall(self, Rect2(0, 0 if wide else y0, room.x, room.y - (0.0 if wide else y0) + 20))
-		var k := pow(maxf(0, 1 - page_t / 0.24), 2); lay(Vector2(14 * (1.0 if wide else from_right) * k, 0)); gather = true; call("draw_" + tab); write(); lay()
-		if k > 0: Ui.veil(self, Rect2(0, 0 if wide else y0, room.x, room.y - (0.0 if wide else y0) + 20), k)
+		var k := pow(maxf(0, 1 - page_t / 0.24), 2); rail_end = 0.0; lay(Vector2((0 if below > 0 else 14) * (1.0 if wide else from_right) * k, 0)); gather = true; call("draw_" + tab); write(); lay()
+		if k > 0: Ui.veil(self, Rect2(0, 0 if wide else y0, room.x, room.y - (0.0 if wide else y0) + 20), k, below)
 		if wide and rise > 0.6: crest()
 		gather = true; draw_nav(); write()
 	zone("all"); lay()
@@ -497,7 +500,7 @@ func draw_top() -> void:
 		elif b.open > 0 and b.hp > 0: Ui.meter(self, Rect2(cx - 80, y + 124, 160, 10), b.open / 5.0, Color("ffd24a")); label(Vector2(cx, y + 158), "Steht offen!", 24, GOLD, Db.font_title, 1)
 		elif Core.windup >= 0: label(Vector2(cx, y + 144), "%s!" % Db.t(Core.MOVES[Core.move_no()][0]), 28, Color("ff6a4a").lerp(Color.WHITE, 0.4 + 0.4 * sin(t * 18)), Db.font_title, 1)
 	elif fallen: label(Vector2(cx, y + 76), fallen[1], 24, Color("ffb08a", 0.6), Db.font_title, 1)
-	else:
+	elif not meeting(): # a choice in the way covers these lines
 		label(Vector2(cx, y + 70), place_name("Die lange Nacht" if Core.night else B.n if not Core.trek else Trek.PLACES[Core.trek.m.t - 1][0]), 21, DIM.lerp(GOLD, clampf(minf(4.0 - placed, placed * 3.0), 0, 0.75)), Db.font_text, 1)
 		if Core.lab: maze.pips(y + 94)
 		elif Core.trek: atlas.pips(y + 94)

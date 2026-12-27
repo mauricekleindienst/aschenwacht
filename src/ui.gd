@@ -44,8 +44,8 @@ static func wall(ci: CanvasItem, r: Rect2) -> void:
 	for s in [-1, 1]: ci.draw_polygon([Vector2(w / 2, e), Vector2(w / 2 + s * w * 0.52, e), Vector2(w / 2 + s * w * 0.52, e + 2), Vector2(w / 2, e + 2)], [g, Color(g, 0.12), Color(g, 0.12), g])
 	for q in [[9.0, Color("0a090d")], [7.0, g], [4.0, Color("8a3d10")]]: ci.draw_colored_polygon([Vector2(w / 2 - q[0], e + 1), Vector2(w / 2, e + 1 - q[0]), Vector2(w / 2 + q[0], e + 1), Vector2(w / 2, e + 1 + q[0])], q[1])
 
-static func veil(ci: CanvasItem, r: Rect2, a: float) -> void: # the same wall again: what lies under it comes out of the dark, without an edge
-	ci.draw_texture_rect(t("wall"), r, false, Color(1, 1, 1, a))
+static func veil(ci: CanvasItem, r: Rect2, a: float, from := 0.0) -> void: # the same wall again: what lies under it comes out of the dark, without an edge
+	var k := clampf((from - r.position.y) / r.size.y, 0, 1); var s := t("wall").get_size(); ci.draw_texture_rect_region(t("wall"), Rect2(r.position + Vector2(0, r.size.y * k), Vector2(r.size.x, r.size.y * (1 - k))), Rect2(0, s.y * k, s.x, s.y * (1 - k)), Color(1, 1, 1, a))
 
 static func panel(ci: CanvasItem, r: Rect2, _shade := 0.55, _thin := false) -> void:
 	skin(ci, "pop", r.grow(6), Color.WHITE, 0.62)

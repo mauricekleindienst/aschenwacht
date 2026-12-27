@@ -68,6 +68,8 @@ func _process(dt: float) -> void:
 	if A.has("go") and int(t / 15) != int((t - dt) / 15): # somebody who looks in now and then
 		if H.over: H.over = {}
 		Core.forge_all(); if Core.goal_ready(): Core.claim_goals()
+	if A.has("cards"): for q in A.cards.split(","): # cards=4/legends,4.5/quit: one card after another
+		if t < float(q.get_slice("/", 0)) and t + dt >= float(q.get_slice("/", 0)): H.over = {k = q.get_slice("/", 1)} if q.get_slice("/", 1) else {}
 	if A.has("taps"): for q in A.taps.split(","): # taps=1.5/360/235: when, and where below the fight
 		var w3: PackedStringArray = q.split("/"); if t < float(w3[0]) and t + dt >= float(w3[0]): tap(Vector2(float(w3[1]), H.y0 + float(w3[2])))
 	if A.has("look"): # only the place, from further away
