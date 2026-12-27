@@ -25,6 +25,7 @@ var over := {} # open card: {k = story | back | item | order | trip, ...}
 var t := 0.0
 var inset := Vector4.ZERO
 var y0 := 560.0
+var fallen := [] # floor and name of the guardian who has just fallen, until they walk on
 var ban: Array = ["", "", GOLD, 99.0]
 var bans: Array = []
 var notes: Array = []
@@ -350,7 +351,7 @@ func draw_top() -> void:
 	var gp := 5 * juice.pulse; draw_texture_rect(Db.icon(88), Rect2(14, y + 16, 34, 34).grow(gp), false); label(Vector2(54, y + 43), Core.short(gold_shown), 27 + int(gp * 0.8), GOLD.lerp(Color.WHITE, juice.pulse * 0.6))
 	var sp := 5 * juice.pulse_s; draw_texture_rect(Db.icon(71), Rect2(14, y + 54, 32, 32).grow(sp), false); label(Vector2(54, y + 79), Core.short(roundf(roll("shards", Core.shards))), 23 + int(sp * 0.8), Color("cfe4ff").lerp(Color.WHITE, juice.pulse_s * 0.6))
 	if Core.runs > 0 or Core.ash > 0: draw_texture_rect(Ui.t("nav_ash"), Rect2(size.x - 49, y + 15, 36, 36), false, Color("ff9a50")); label(Vector2(size.x - 54, y + 43), Core.short(Core.ash), 27, Color("ffb07a"), Db.font_text, 2)
-	label(Vector2(cx, y + 42), Db.t("Ebene %d") % Core.stage if not Core.aside() else Db.t("Stunde %d") % Core.night.h if Core.night else (Db.t("Halle, Rang %d") % Core.duel.n if Core.duel else (Db.t("Labyrinth %d") % Core.lab.n if Core.lab else (Db.t("Karte %d") % Core.trek.m.t if Core.trek.lord < 0 else "Thronsaal"))), 32, INK, Db.font_title, 1)
+	label(Vector2(cx, y + 42), Db.t("Ebene %d") % (fallen[0] if fallen else Core.stage) if not Core.aside() else Db.t("Stunde %d") % Core.night.h if Core.night else (Db.t("Halle, Rang %d") % Core.duel.n if Core.duel else (Db.t("Labyrinth %d") % Core.lab.n if Core.lab else (Db.t("Karte %d") % Core.trek.m.t if Core.trek.lord < 0 else "Thronsaal"))), 32, INK, Db.font_title, 1)
 	var B := Core.region()
 	if Core.foes.size() and Core.foes[0].boss:
 		var b: Dictionary = Core.foes[0]
@@ -364,6 +365,7 @@ func draw_top() -> void:
 			label(Vector2(cx, y + 158), Db.t("Bollwerk! Brecht es: %d") % left, 27, Color("9fdcff") if left > 3 else Color("ff6a4a").lerp(Color.WHITE, 0.4 + 0.4 * sin(t * 18)), Db.font_title, 1); label(Vector2(cx, y + 184), "Tippt darauf. Reaktionen zählen dreifach.", 19, INK, Db.font_text, 1)
 		elif b.open > 0 and b.hp > 0: Ui.meter(self, Rect2(cx - 80, y + 124, 160, 10), b.open / 5.0, Color("ffd24a")); label(Vector2(cx, y + 158), "Steht offen!", 24, GOLD, Db.font_title, 1)
 		elif Core.windup >= 0: label(Vector2(cx, y + 144), "%s!" % Db.t(Core.MOVES[Core.move_no()][0]), 28, Color("ff6a4a").lerp(Color.WHITE, 0.4 + 0.4 * sin(t * 18)), Db.font_title, 1)
+	elif fallen: label(Vector2(cx, y + 76), fallen[1], 24, Color("ffb08a", 0.6), Db.font_title, 1)
 	else:
 		label(Vector2(cx, y + 70), "Die lange Nacht" if Core.night else B.n if not Core.trek else Trek.PLACES[Core.trek.m.t - 1][0], 21, DIM, Db.font_text, 1)
 		if Core.lab: maze.pips(y + 94)

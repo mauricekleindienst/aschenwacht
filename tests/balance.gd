@@ -1,5 +1,7 @@
 extends Node
 ## The game played by a sensible person, without pictures. args: hours=, seed=, loops=<look at the game every n seconds>
+var klass := 0 # which class everybody takes
+
 func work() -> void: # a player who uses every stone with some sense
 	for k in Core.RUNES: Core.melt_rune(k)
 	for it in Core.bag.duplicate():
@@ -44,7 +46,7 @@ func deep() -> void: # classes, the labyrinth, maps and lords as soon as they ar
 	if vigil and Core.night_why() == "" and Core.record >= Core.NIGHT_AT and Core.stage % 10 and Core.best >= Core.record - 10: # twice the torches of a day in one hour
 		if Core.light(): nights.append([Core.night.h, 0, {}, "gefallen", Core.best]); return
 	for h in 6:
-		if Core.ascent[h][0] < 0: Core.choose_class(h, 0)
+		if Core.ascent[h][0] < 0: Core.choose_class(h, klass)
 		for n in 6: Core.ascend(h, n)
 	for k in Trek.GIFTS: Core.learn_gift(k)
 	if Core.stage % 10 == 0: return
@@ -65,6 +67,7 @@ func _ready() -> void:
 			"deep": far = v > 0
 			"trade": buys = v > 0
 			"night": vigil = v > 0; Core.torches = {day = Core.today(), n = 3}
+			"class": klass = int(v)
 			"rival": Core.tune.wait = int(v); if v < 0: Core.tune.rival = 0.0
 			"oath": vow = s.get_slice("=", 1)
 			"hp", "atk", "boss", "early", "bite": Core.tune[s.get_slice("=", 0)] = v

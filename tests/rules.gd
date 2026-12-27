@@ -217,7 +217,7 @@ func _ready() -> void:
 		Core.walk = 0
 	many.call(3); Core.aim(2); ok(Core.front() == 2, "Ziel gewaehlt"); Core.aim(2); ok(Core.front() == 0, "Ziel frei"); Core.aim(1); Core.foes[1].hp = 0; ok(Core.front() == 0, "totes Ziel"); Core.aim(99); Core.aim(-3); ok(Core.focus == -1, "falsches Ziel")
 	for k in Core.TRAITS: # each does what its text says
-		many.call(3); var e: Dictionary = Core.foes[1]; while e.elite != k: Core.crown(e); e.max = Core.foe_hp(21) * 3; e.hp = e.max
+		many.call(3); var e: Dictionary = Core.foes[1]; Core.crown(e, k); e.max = Core.foe_hp(21) * 3; e.hp = e.max
 		for q in Core.team: q.hp = q.max # whole again before each one
 		var life: Array = Core.team.map(func(q): return q.hp)
 		match k:
@@ -227,6 +227,9 @@ func _ready() -> void:
 				for _k in 2: Core.hurt(1, 1e15, Core.team[0], "holz") # the undead one gets up once
 				ok(e.gone and Core.team.all(func(q): return q.hp < q.max * 0.999), "Glutträger") # as a share: what he drops may be put on at once
 			"ruf": Core.team = Core.team.slice(0, 1); Core.rng.seed = 4; Core.strike(0); var hard: float = life[0] - Core.team[0].hp; Core.foes[1].hp = 0; Core.team[0].hp = life[0]; Core.rng.seed = 4; Core.strike(0); ok(absf(hard / (life[0] - Core.team[0].hp) - 1.6) < 0.01, "Anführer")
+			"spiegel":
+				Core.hurt(1, 1.0, Core.team[0], "holz"); ok(Core.team[0].hp == Core.team[0].max, "Angriffe wirft er nicht zurueck"); Core.hurt(1, 1.0, Core.team[0], "holz", true); ok(Core.team[0].hp < Core.team[0].max, "Spiegelhaut")
+			"teilung": var n_v := Core.foes.size(); e.rose = true; Core.hurt(1, 1e15, Core.team[0], "holz"); ok(e.gone and Core.foes.size() == n_v + 2 and Core.foes[-1].elite == "" and Core.foes[-1].hp > 0, "Gespaltener")
 			"raserei": ok(e.spd < Core.foes[0].spd * 0.7, "Raserei")
 		Core.begin()
 	many.call(3); var run: Dictionary = Core.foe("goblin_runner", 2.6, 0.0, 9.0, false); run.flee = 0.3; run.hp = 1e15; Core.foes = [run, Core.foes[0]]; Core.foes[1].hp = 1e15; var g0 := Core.gold; for i in 6: Core.tick()
@@ -388,6 +391,9 @@ func _ready() -> void:
 	Core.stage = 10; Core.best = 10; ok(not Core.known_way(), "Waechter bleiben Waechter"); Core.stage = 21; Core.best = 21; Core.begin(); Core.cleared(); ok(Core.stage == 21, "Dahinter wieder drei Wellen")
 	Core.stage = 5; Core.best = 9; ok(not Core.known_way(), "Zurueck in die Tiefe gibt es nichts dreifach")
 	setup(54, 60); Core.begin(); ok(Core.crowd() == "" and Core.foes.size() < 6, "erste Welle wie immer"); Core.wave = 2; Core.new_wave(); ok(Core.foes.size() == 9, "Horde"); Core.stage = 52; Core.new_wave(); ok(Core.foes.size() == 1 and Core.foes[0].worth > 4 and not Core.foes[0].boss, "Koloss")
+	Core.stage = 58; ok(Core.crowd() == "" and Core.traits().size() == 5, "Paare und neue Arten erst tiefer"); Core.stage = 73; Core.new_wave(); ok(Core.foes.size() == 2 and Core.foes[0].elite != Core.foes[1].elite and Core.foes[1].elite != "" and Core.traits().size() == 7 and Core.traits(false).size() == 5, "Paar")
+	for f_v in Core.foes: f_v.elite = "blut"; f_v.rose = true
+	var rage_v: float = Core.foes[1].atk; Core.hurt(0, 1e18, Core.team[0], "holz"); ok(absf(Core.foes[1].atk / rage_v - 1.5) < 0.01, "der andere tobt")
 	Core.stage = 12; Core.new_wave(); ok(Core.crowd() == "", "Am Anfang keine Horden")
 	setup(60, 60); Core.begin(); Core.walk = 0; var wb: Dictionary = Core.foes[0]; wb.wrath = true; wb.hp = wb.max * 0.19; Core.guardian(); var hp_w: float = wb.hp; ok(wb.ward > 0 and Core.windup < 0, "Bollwerk steht")
 	Core.hurt(0, wb.ward_max * 0.5, null, "stahl"); ok(wb.hp == hp_w and is_equal_approx(wb.ward, wb.ward_max * 0.5), "Bollwerk faengt alles ab"); for i_t in 12: Core.tap_ward()

@@ -82,7 +82,7 @@ func _process(dt: float) -> void:
 				"gate": H.over = {k = "gate"}
 				"burn", "reborn": Core.runs = maxi(Core.runs, 0); game.gate(); if w == "reborn": H.reborn.through(); H.reborn.t = 5.0
 				"inside": Core.maze = maxi(Core.maze, 1); Core.keys = 2; H.tab = "trips"; H.road = 4; Core.enter(1); game.stage.show_now({k = "wave"}); Core.lab.gift = {atk = 0.35, dr = 0.12}; Core.lab.step = 4; Core.offer(); Core.team[0].hp *= 0.4; Core.team[1].up = false
-				"horde", "koloss": H.tab = "group"; Core.stage = 54 if w == "horde" else 52; Core.wave = 2; Core.new_wave(); Core.walk = 0.5
+				"horde", "koloss", "paar": H.tab = "group"; Core.stage = {horde = 54, koloss = 52, paar = 73}[w]; Core.wave = 2; Core.new_wave(); Core.walk = 0.5; if A.has("who"): Core.foes[0].elite = "teilung"; Core.foes[1].elite = "spiegel"; Core.foes[0].hp *= 0.12; Core.foes[0].rose = true
 				"ward": H.tab = "group"; Core.stage = 60; Core.begin(); Core.walk = 0; Core.foes[0].hp = Core.foes[0].max * 0.19; Core.foes[0].wrath = true; Core.foes[0].max *= 4
 				"stuck": H.over = {k = "back", lines = []}; Core.encounter("truhe")
 				"fork": Core.way = {}; Core.begin()

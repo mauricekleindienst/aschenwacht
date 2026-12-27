@@ -1692,3 +1692,9 @@ Vier Fragmente rufen einen Herrscher|Four fragments call a lord
 Atlaspunkte lenken die Beute|Atlas points shape the loot
 Makelloser Sieg: doppelte Splitter.|Flawless victory: double shards.
 Der Weg in die Tiefe ist frei.|The way down is open.
+Spiegelhaut|Mirrorskin
+Jede Fähigkeit, die ihn trifft, verletzt auch euch.|Every skill that hits him hurts you as well.
+Gespaltener|Cloven One
+Zerfällt beim Tod in zwei Kleinere.|Falls apart into two smaller ones when he dies.
+Zwei Anführer: Fällt einer, tobt der andere|Two champions: when one falls, the other rages
+Tobt!|Enraged!

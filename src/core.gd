@@ -149,7 +149,13 @@ const TRAITS := {panzer = ["Gepanzerter", "Normale Angriffe richten nur 40% Scha
 	raserei = ["Rasender", "Schlägt mehr als doppelt so schnell zu.", Color("ff6a4a")],
 	blut = ["Blutsauger", "Heilt sich mit jedem Schlag.", Color("ff4a8a")],
 	glut = ["Glutträger", "Zerbirst beim Tod und verbrennt die Gruppe.", Color("ffa03a")],
-	ruf = ["Anführer", "Solange er lebt, schlagen die anderen 60% härter zu.", Color("ffe27a")]}
+	ruf = ["Anführer", "Solange er lebt, schlagen die anderen 60% härter zu.", Color("ffe27a")],
+	spiegel = ["Spiegelhaut", "Jede Fähigkeit, die ihn trifft, verletzt auch euch.", Color("7af0e0")],
+	teilung = ["Gespaltener", "Zerfällt beim Tod in zwei Kleinere.", Color("c78aff")]}
+const LATER := {spiegel = 62, teilung = 72} # these are met further down only, and no rival has them
+const PAIR_AT := 63
+func traits(all := true) -> Array:
+	return TRAITS.keys().filter(func(k): return not LATER.has(k) or all and stage >= LATER[k])
 const FLEES := 14.0 # seconds until a treasure bearer is gone
 ## Sets, found from stage 25 on: name, with two pieces, with all three
 const SETS := {glut = ["der Glutwacht", "Reaktionen richten 50% mehr Schaden an.", "Jede Reaktion verkürzt die eigenen Abklingzeiten um 1 s."],
@@ -582,6 +588,10 @@ func new_wave() -> void:
 		foes.sort_custom(func(p, q): return int(far(p.id)) < int(far(q.id))); say({k = "crowd", n = "horde"})
 	elif crowd() == "koloss": # a single one, as big as a guardian
 		var ids: Array = B.foes.filter(func(q): return not far(q)); var f := foe(ids[-1], 4.0, 2.7, 3.4, false); f.size = 1.35 if "wyvern" in f.id else 2.0; f.worth = 4.4; foes.append(f); say({k = "crowd", n = "koloss"})
+	elif crowd() == "paar": # two champions who belong together
+		var K := traits(); var a := rng.randi() % K.size()
+		for i in 2: var f := foe(B.foes[(i + stage / 5) % 3], 0.8, 0.9, 1.9, false); f.pair = true; crown(f, K[(a + i * (1 + rng.randi() % (K.size() - 1))) % K.size()]); foes.append(f)
+		foes.sort_custom(func(p, q): return int(far(p.id)) < int(far(q.id))); say({k = "crowd", n = "paar"})
 	else:
 		for i in mini(3 + (stage + wave) % 3, 1 + stage): foes.append(foe(B.foes[(i * i + wave + stage) % 3], rng.randf_range(0.85, 1.15), 1.0, 1.9, false))
 		foes.sort_custom(func(p, q): return int(far(p.id)) < int(far(q.id))) # bows and staffs stand behind
@@ -596,7 +606,7 @@ func new_wave() -> void:
 const CROWD_AT := 25
 func crowd() -> String:
 	if stage < CROWD_AT or wave != 2 or aside(): return ""
-	return {2: "koloss", 4: "horde"}.get(stage % 5, "")
+	return {2: "koloss", 3: "paar" if stage >= PAIR_AT else "", 4: "horde"}.get(stage % 5, "")
 
 func foe(id: String, hp: float, atk: float, spd: float, boss: bool) -> Dictionary:
 	var o := omen(); var v := foe_hp(stage) * hp * (0.8 if o == "raserei" else (1.25 if o == "gold" else 1.0)); if o == "raserei": spd /= 1.35
@@ -609,8 +619,8 @@ func habit(f: Dictionary) -> String:
 	if f.boss or stage < HABIT_AT or f.flee > 0: return ""
 	return "archer" if "archer" in f.id else ("mage" if "mage" in f.id else kind(f.id))
 
-func crown(f: Dictionary) -> void: # makes a champion of a common foe
-	f.elite = TRAITS.keys()[rng.randi() % TRAITS.size()]; f.max *= 3.2; f.hp = f.max; f.atk *= 1.35
+func crown(f: Dictionary, k := "") -> void: # makes a champion of a common foe
+	f.elite = k if k else traits()[rng.randi() % traits().size()]; f.max *= 3.2; f.hp = f.max; f.atk *= 1.35
 	if f.elite == "raserei": f.spd /= 2.2
 	say({k = "champion", t = f.elite})
 func aim(i: int) -> void: # again on the same one: let them choose for themselves
@@ -678,6 +688,7 @@ func hurt(i: int, v: float, m, el: String, skill := false, sure := false, meets 
 	if v >= f.hp and habit(f) == "zombie" and not f.rose and f.burn <= 0: # falls, and gets up once more
 		f.rose = true; f.hp = f.max * 0.3; say({k = "hit", i = i, v = v, crit = crit, el = el, dead = false}); say({k = "risen", i = i}); return
 	f.hp -= v; crack(f, "hurt", v / f.max / 0.16)
+	if f.elite == "spiegel" and skill and m != null and m.up: say({k = "mirror", i = i, h = m.h}); wound(m, m.max * 0.08, -1)
 	say({k = "hit", i = i, v = v, crit = crit, el = el, dead = f.hp <= 0})
 	if crit and m.st.set.nacht > 2:
 		var to := i
@@ -694,6 +705,10 @@ const EARLY := [16, 26, 36, 46, 58, 70, 84, 98] # with these foes the first part
 func slain(f: Dictionary, m) -> void:
 	f.gone = true
 	if f.has("rival"): rival_dead()
+	if f.elite == "teilung":
+		for i in 2: var q := foe(f.id, 0.55, 0.6, 1.7, false); q.size = 0.85; q.worth = 0.3; q.rose = true; foes.append(q)
+		say({k = "adds"})
+	if f.has("pair"): for q in foes: if q.hp > 0 and q.has("pair"): q.atk *= 1.5; q.spd /= 1.25; say({k = "rage", i = foes.find(q)})
 	if f.burn > 0 and fights(1, 0): # a burning foe goes off, everywhere they fight
 		say({k = "boom", i = foes.find(f)}); var by: float = team.filter(func(q): return q.h == 1)[0].st.atk
 		for i in foes.size(): if foes[i].hp > 0: foes[i].burn = 5.0; foes[i].burn_v = maxf(foes[i].burn_v, f.burn_v); hurt(i, by * 4.0, null, "feuer")
@@ -1455,7 +1470,7 @@ func rival_due() -> bool:
 	rival.met += 1; return true
 func new_rival() -> void: # never the same one twice in a row
 	var k := rng.randi() % RIVALS.size(); if rival and k == rival.k: k = (k + 1) % RIVALS.size()
-	rival = {k = k, t = TRAITS.keys()[rng.randi() % TRAITS.size()], n = 0, hp = 1.0, met = 0}
+	rival = {k = k, t = traits(false)[rng.randi() % traits(false).size()], n = 0, hp = 1.0, met = 0}
 func fame(more := 0) -> float: # attack and life for ever: every head counts a little less than the last
 	return 0.5 * (heads + more) / (heads + more + 150.0)
 func fame_text(n: int) -> String: # what his fall would add now
@@ -1497,7 +1512,7 @@ func tap_rival() -> bool:
 	if foes.is_empty() or foes[0].get("wind", 0.0) <= 0: return false
 	crack(foes[0], "tap", SIG_TAP); return true
 func rival_gone(f: Dictionary) -> void: # the wounds stay, most of them; next time he comes with another trick
-	did("rival_gone"); rival.hp = minf(1, f.hp / f.max + 0.1); f.hp = 0.0; f.gone = true; var K: Array = TRAITS.keys().filter(func(q): return q != rival.t); rival.t = K[rng.randi() % K.size()]; focus = -1; say({k = "rival", what = "gone"})
+	did("rival_gone"); rival.hp = minf(1, f.hp / f.max + 0.1); f.hp = 0.0; f.gone = true; var K: Array = traits(false).filter(func(q): return q != rival.t); rival.t = K[rng.randi() % K.size()]; focus = -1; say({k = "rival", what = "gone"})
 func rival_dead() -> void:
 	var n: int = rival.n; var up := fame_text(n); heads += HEADS[n]; did("rival"); refresh(); say({k = "rival", what = "dead", up = up, who = rival.k, name = RIVALS[rival.k][0]})
 	if rival.get("purse", 0.0) > 0: gold += rival.purse * 1.5; say({k = "purse", v = rival.purse * 1.5})

@@ -81,8 +81,10 @@ func _process(dt: float) -> void:
 	if hud.over and hud.over.k in ["story", "title", "intro", "reborn"] or hud.over and hud.busy() and idle < PATIENCE or pause > 0: clock = 0 # the world listens
 	while clock >= Core.TICK: clock -= Core.TICK; Core.tick()
 	queue += Core.events; Core.events = []; pause -= dt
+	if pause <= 0: hud.fallen = []
 	while queue and pause <= 0:
 		var e: Dictionary = queue.pop_front(); stage.show_event(e); announce(e)
+		if e.k == "clear" and e.boss and not Core.aside(): hud.fallen = [Core.stage - 1, Core.BIOMES[Core.biome(Core.stage - 1)].bn]
 		if e.k == "clear" and e.boss: pause = 2.4 if Core.aside() or Core.stage % 10 != 1 else 5.0 # the victory has the stage to itself, then they walk on
 		if e.k == "wave" and hud.land[4] == 0: pause = 1.6 # a look around
 	if Core.meet:
@@ -129,7 +131,7 @@ func announce(e: Dictionary) -> void:
 		"mastered": hud.note(Db.t("Gefährlicher Weg gemeistert: +%d Splitter") % e.n, Color("ffb45a"))
 		"forged": hud.note(Db.t("%s ist jetzt +%d") % [Db.item_name(e.it), e.it.up], Hud.GOLD); Snd.play("schlag", -4)
 		"dice": hud.note("Gewonnen! Das Dreifache zurück." if e.won else "Verloren. Er grinst, wie nur Knochen grinsen.", Hud.GOOD if e.won else Color("ff9a7a")); Snd.play("inventory_coins" if e.won else "inventory_metal", 0)
-		"crowd": hud.note(Db.t("Ein Koloss versperrt den Weg") if e.n == "koloss" else Db.t("Eine Horde stürmt heran"), Color("ff9a6a")); buzz(40)
+		"crowd": hud.note(Db.t("Ein Koloss versperrt den Weg") if e.n == "koloss" else Db.t("Zwei Anführer: Fällt einer, tobt der andere" if e.n == "paar" else "Eine Horde stürmt heran"), Color("ff9a6a")); buzz(40)
 		"bond": hud.pact.step_up(e); buzz(80 if e.touched else 40); stage.hold = 0.12
 		"bulwark", "doom", "unward": buzz(70)
 		"bearer": Snd.play("inventory_coins", 2); buzz(30)
