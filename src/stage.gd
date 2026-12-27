@@ -1107,7 +1107,7 @@ func answer(k: String, i: int) -> void:
 		for h in heroes: spark("motes", heroes[h].position - Vector2(0, 10), 0.9, c, 1.1); spark("ring", heroes[h].position, 0.6, c, 1.0)
 
 const GROUND := """shader_type canvas_item;
-uniform vec3 low; uniform vec3 high; uniform vec2 fade; uniform vec3 vein; uniform float sky = 0.0; uniform float heap = 1.0;
+uniform vec3 low; uniform vec3 high; uniform vec2 fade; uniform vec3 vein; uniform float sky = 0.0; uniform float heap = 1.0; uniform vec4 film = vec4(0.0); uniform vec4 pool = vec4(0.0); uniform float glint = 0.0;
 varying vec2 w;
 uniform sampler2D grain : repeat_enable, filter_linear;
 float n(vec2 p) { return textureLod(grain, p / 32.0, 0.0).r; }
@@ -1115,25 +1115,42 @@ void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
 	float l = dot(COLOR.rgb, vec3(0.34, 0.5, 0.16));
 	float green = clamp((COLOR.g - COLOR.b) * 6.0, 0.0, 1.0);
-	float drift = 0.0;
-	if (heap > 0.0) { drift = heap * smoothstep(0.35, 0.75, n(w * vec2(0.014, 0.028)) * 0.65 + n(w * vec2(0.05, 0.1)) * 0.35); }
+	// four readings of the noise serve everything that lies on the ground
+	float wide = n(w * vec2(0.012, 0.024) + 13.0); float mid = n(w * vec2(0.05, 0.1) + 5.0); float fine = n(w * vec2(0.21, 0.42)); float other = n(w * vec2(0.013, 0.028) + 51.0);
+	float drift = heap * smoothstep(0.35, 0.75, wide * 0.65 + mid * 0.35);
 	COLOR.rgb = mix(COLOR.rgb, l * mix(low, high, drift), clamp(fade.x + fade.y * green + 0.5 * drift * (1.0 - fade.x), 0.0, 0.95));
+	if (film.a > 0.0) { // moss, frost or ash: patches with a ragged edge
+		float g = smoothstep(0.50, 0.62, wide * 0.6 + mid * 0.28 + fine * 0.12); COLOR.rgb = mix(COLOR.rgb, (l * 0.75 + 0.06) * film.rgb * COLOR.a * (0.8 + 0.5 * fine), g * film.a);
+	}
+	float p = other * 0.72 + mid * 0.28;
+	if (pool.a > 0.0 && p > 0.735) { // puddles: dark, smooth, with a bright rim and a sheen that wanders
+		float in_it = smoothstep(0.735, 0.785, p); float s = smoothstep(0.62, 0.8, n(w * vec2(0.03, 0.075) + vec2(TIME * 0.12, TIME * 0.05)));
+		COLOR.rgb = mix(COLOR.rgb, pool.rgb * l * (0.55 + 0.9 * s), in_it * pool.a) + pool.rgb * l * 0.5 * pool.a * in_it * smoothstep(0.82, 0.77, p);
+	}
+	if (glint > 0.0) { // crystals of snow and ice catch the light
+		float q = n(w * vec2(0.9, 1.7)) * n(w * vec2(0.61, 1.13) + 9.0); COLOR.rgb += glint * l * smoothstep(0.62, 0.75, q) * (0.5 + 0.5 * sin(TIME * 2.2 + 40.0 * mid));
+	}
 	if (sky > 0.0) { // the lights of the sky wander over the snow
 		float a = sin(w.x * 0.011 + w.y * 0.02 + TIME * 0.35 + 3.0 * n(w * vec2(0.004, 0.008) + TIME * 0.05));
 		COLOR.rgb *= mix(vec3(1.0), mix(vec3(1.1, 0.75, 1.3), vec3(0.5, 1.55, 0.95), smoothstep(-0.8, 0.8, a)), sky * smoothstep(0.0, 1.0, abs(a)));
 	}
 	if (vein.r + vein.g + vein.b > 0.0) {
-		float d = abs(n(w * vec2(0.021, 0.042) + 7.0) + 0.35 * n(w * vec2(0.07, 0.14)) - 0.675);
-		float here = smoothstep(0.48, 0.7, n(w * vec2(0.008, 0.016) + 31.0));
+		float d = abs(n(w * vec2(0.021, 0.042) + 7.0) + 0.35 * mid - 0.675);
+		float here = smoothstep(0.42, 0.62, 1.0 - other);
 		float beat = 0.8 + 0.2 * sin(TIME * 1.6 + w.x * 0.02);
 		COLOR.rgb += vein * here * beat * (smoothstep(0.02, 0.0, d) + 0.22 * smoothstep(0.1, 0.0, d)) * COLOR.a;
 	}
 }"""
 ## What lies on the ground of a region: its tint where it is bare, its drifts, how much of the old colour is lost (all, green), veins of light
-const SOIL := {5: [Vector3(0.92, 0.80, 0.76), Vector3(1.75, 1.62, 1.6), Vector2(0.35, 0.57), Vector3.ZERO], 10: [Vector3(0.9, 1.0, 1.0), Vector3(2.3, 2.25, 2.0), Vector2(0.25, 0.0), Vector3.ZERO],
+const SOIL := {0: [Vector3.ONE, Vector3(1.25, 1.2, 1.1), Vector2.ZERO, Vector3.ZERO], 1: [Vector3(1.05, 0.95, 1.15), Vector3(1.7, 1.45, 1.75), Vector2(0.25, 0.0), Vector3(0.10, 0.26, 0.50)],
+	2: [Vector3.ONE, Vector3(1.1, 1.2, 0.8), Vector2.ZERO, Vector3(0.10, 0.34, 0.02)], 3: [Vector3(0.95, 0.85, 0.8), Vector3(1.5, 1.2, 1.1), Vector2(0.25, 0.0), Vector3(1.25, 0.36, 0.04)],
+	4: [Vector3(0.95, 1.0, 1.1), Vector3(1.5, 1.7, 1.95), Vector2(0.1, 0.0), Vector3.ZERO], 6: [Vector3(0.80, 0.88, 1.06), Vector3(1.18, 1.18, 1.22), Vector2(0.45, 0.0), Vector3.ZERO], 5: [Vector3(0.92, 0.80, 0.76), Vector3(1.75, 1.62, 1.6), Vector2(0.35, 0.57), Vector3.ZERO], 10: [Vector3(0.9, 1.0, 1.0), Vector3(2.3, 2.25, 2.0), Vector2(0.25, 0.0), Vector3.ZERO],
 	12: [Vector3(1.0, 0.7, 0.7), Vector3(0.7, 0.3, 0.3), Vector2(0.2, 0.0), Vector3(1.05, 0.05, 0.04)], 13: [Vector3(0.75, 0.8, 0.95), Vector3(0.6, 0.65, 0.8), Vector2(0.5, 0.0), Vector3(0.16, 0.75, 1.7)],
 	11: [Vector3(1.0, 0.85, 0.98), Vector3(1.5, 1.05, 1.45), Vector2(0.3, 0.0), Vector3.ZERO], 14: [Vector3(1.05, 0.95, 0.72), Vector3(2.1, 1.7, 0.95), Vector2(0.3, 0.0), Vector3.ZERO], 16: [Vector3.ONE, Vector3.ONE, Vector2(0.0, 0.0), Vector3.ZERO],
 	15: [Vector3(0.5, 0.52, 0.5), Vector3(0.8, 0.85, 0.75), Vector2(0.4, 0.5), Vector3(0.25, 1.35, 0.2)]}
+## What grows, lies or stands on it: patches (colour, how much), puddles (colour, how much), glitter
+const COVER := {0: [Color(0.72, 0.95, 0.52, 0.42), Color(0.6, 0.85, 1.0, 0.7), 0.0], 1: [Color(0.5, 1.2, 1.0, 0.6), Color(0.7, 0.85, 1.35, 0.8), 0.0], 2: [Color(0.75, 1.25, 0.3, 0.65), Color(0.65, 1.3, 0.25, 0.8), 0.0], 3: [Color(0.45, 0.38, 0.40, 0.6), Color(0, 0, 0, 0), 0.0],
+	4: [Color(1.5, 1.9, 2.3, 0.6), Color(0.7, 1.1, 1.6, 0.7), 0.7], 5: [Color(0.42, 0.38, 0.40, 0.5), Color(0, 0, 0, 0), 0.0], 6: [Color(1.05, 1.15, 1.35, 0.35), Color(0.6, 0.85, 1.3, 0.55), 0.9], 11: [Color(1.5, 0.6, 1.2, 0.5), Color(1.6, 0.7, 1.2, 0.7), 0.0], 15: [Color(0.4, 1.0, 0.35, 0.5), Color(0, 0, 0, 0), 0.0], 16: [Color(1.1, 1.05, 1.35, 0.3), Color(0.8, 0.7, 1.5, 0.5), 0.9]}
 static var soils := {}
 static func grain() -> ImageTexture: # soft noise worked out once: a phone reads it far faster than it could compute it for every pixel
 	const N := 32; const Q := 8; var R := RandomNumberGenerator.new(); R.seed = 77; var V := PackedFloat32Array(); for i in N * N: V.append(R.randf())
@@ -1146,7 +1163,7 @@ static func grain() -> ImageTexture: # soft noise worked out once: a phone reads
 ## Veins, drifts and northern lights can be put out at any moment, while everybody walks on.
 var thrifty := false
 func plain(m: ShaderMaterial, on: bool) -> void:
-	for k in ["vein", "sky", "heap"]:
+	for k in ["vein", "sky", "heap", "film", "pool", "glint"]:
 		if not m.has_meta(k): m.set_meta(k, m.get_shader_parameter(k))
 		m.set_shader_parameter(k, m.get_meta(k) * (0.0 if on else 1.0))
 func soil(ground_only := false) -> ShaderMaterial: # null: as it has been drawn
@@ -1155,6 +1172,8 @@ func soil(ground_only := false) -> ShaderMaterial: # null: as it has been drawn
 	if not soils.has(k):
 		var L: Array = SOIL[last_biome]; var m := ShaderMaterial.new(); m.shader = soils.get("sh", Shader.new()); soils.sh = m.shader; if m.shader.code == "": m.shader.code = GROUND
 		m.set_shader_parameter("low", L[0]); m.set_shader_parameter("high", L[1]); m.set_shader_parameter("fade", L[2]); m.set_shader_parameter("vein", L[3] if ground_only else Vector3.ZERO); m.set_shader_parameter("sky", 0.42 if last_biome == 16 else 0.0); m.set_shader_parameter("heap", 0.0 if last_biome == 16 or not ground_only else 1.0)
+		var O: Array = COVER.get(last_biome, [Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0.0]) if ground_only else [Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0.0]; for i in 2: m.set_shader_parameter(["film", "pool"][i], Vector4(O[i].r, O[i].g, O[i].b, O[i].a))
+		m.set_shader_parameter("glint", O[2])
 		if not soils.has("grain"): soils.grain = grain()
 		m.set_shader_parameter("grain", soils.grain); soils[k] = m; plain(m, thrifty)
 	return soils[k]
@@ -1203,6 +1222,8 @@ func land_row(y: int, P: Dictionary, r: int, R: RandomNumberGenerator) -> Array:
 		if q[2] != r: continue
 		var flat: bool = q[0] in [264, 265]; if not Db.tiles[B.t].has(str(q[0])): continue
 		var s := tile(q[0], q[1], y, ground if flat else ents); up.call(s, q[1]); s.self_modulate = Color(q[3], q[3], q[3] * 1.03); n.append(s)
+		if P.n == "pilze" and B.t == "cave" and q[0] in range(132, 136): # they shine by themselves
+			var hue: Color = B.torch.lerp(Color("5ff0e0"), 0.55) if last_biome == 1 else B.torch; s.self_modulate = Color.WHITE.lerp(hue, 0.35) * 1.5; if not Core.opts.eco and (q[1] + y) % 2 == 0: var g := glow(s.position - Vector2(0, 12 + land.level(q[1], y) * Land.RISE), Color(hue, 0.42), 0.34); g.scale.y *= 0.7; top.add_child(g); n.append(g)
 		if flat: ground.move_child(s, 1)
 		elif q[1] in [6, 7]: veils.append([s, y])
 		if BREAKS.has(B.t) and BREAKS[B.t].has(q[0]): frail.append([s, BREAKS[B.t][q[0]]])

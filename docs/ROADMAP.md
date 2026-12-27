@@ -72,6 +72,7 @@
 - [x] 0.71.0: finds beside the way, a page of discovered places
 - [x] 0.72.0: new level shapes, rare landmarks, fires to knock over
 - [x] 0.73.0: calmer lava, visible canals, real carpets, closed stairs, quieter messages
+- [x] 0.74.0: every region has its own ground, brighter caves, Windows and Linux
 - [ ] Test on real devices (performance, battery, legibility, installing an update); tune the pace over several days with real players, revise the music after feedback
 - [ ] Play Store (AAB, without the built-in updater) and iOS through TestFlight; settle the CC-BY-SA licence question for the App Store
 - [ ] 1.0 Bug fixes only, texts and pictures for the stores
