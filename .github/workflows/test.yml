@@ -26,7 +26,11 @@ jobs:
       - name: With a controller, as on a Steam Deck
         run: GFX="--rendering-driver opengl3 --audio-driver Dummy" LIMIT=200 xvfb-run -a -s "-screen 0 1400x900x24" tools/run.sh desk --desk --shop pad
       - name: Draw calls in dense fights
-        run: GFX="--rendering-driver opengl3 --audio-driver Dummy --resolution 72x157 --disable-vsync" LIMIT=180 xvfb-run -a -s "-screen 0 720x1280x24" tools/run.sh speed
+        run: |
+          export GFX="--rendering-driver opengl3 --audio-driver Dummy --resolution 72x157 --disable-vsync" LIMIT=180
+          XDG_DATA_HOME=/tmp/parts xvfb-run -a -s "-screen 0 720x1280x24" tools/run.sh speed parts & a=$!
+          sleep 2; XDG_DATA_HOME=/tmp/tour xvfb-run -a -s "-screen 0 720x1280x24" tools/run.sh speed tour & b=$!
+          wait $a; x=$?; wait $b; y=$?; [ $x = 0 ] && [ $y = 0 ]
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 20
