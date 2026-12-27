@@ -158,6 +158,18 @@ func _draw() -> void:
 			var u := p.duplicate(); for i in 13: var w := PI * i / 12; u.append(Vector2(cos(w) * 30, sin(w) * 11 + 6) * r * g)
 			draw_colored_polygon(u.slice(0, 25) + u.slice(26, 37), Color(col, 0.13 * a)); p.append_array(u.slice(26, 38)); p.append(p[0]); draw_polyline(p, Color(col.lerp(Color.WHITE, 0.3), 0.6 * a), 1.8, true)
 			var x := fmod(age * 0.9, 1.0) * 2 - 1; draw_line(Vector2(x * 24, -sqrt(1 - x * x) * 56 + 6) * r * g, Vector2(x * 27, 8 + sqrt(1 - x * x) * 7) * r * g, Color(1, 1, 1, 0.35 * a), 3.0, true)
+		"aegis": # four shields of light that turn around somebody
+			var up := minf(1, k * 9) * minf(1, (1 - k) * 5)
+			for i in 4:
+				var w := k * life * 2.4 + i * TAU / 4; var f := sin(w); var c := Vector2(cos(w) * 27, f * 9 - 22 + 14 * (1 - up)) * r; var x := (3.0 + 7.5 * absf(f)) * r; var a := up * (0.5 + 0.4 * f)
+				var P := PackedVector2Array([c + Vector2(-x, -13 * r), c + Vector2(0, -16 * r), c + Vector2(x, -13 * r), c + Vector2(x * 0.9, 3 * r), c + Vector2(0, 17 * r), c + Vector2(-x * 0.9, 3 * r)])
+				draw_colored_polygon(P, Color(col, a * 0.3)); P.append(P[0]); draw_polyline(P, Color(col, a * 0.85), 1.5, true); draw_line(c + Vector2(0, -13 * r), c + Vector2(0, 13 * r), Color(col, a * 0.5), 1.4, true); draw_line(c + Vector2(-x * 0.8, -3 * r), c + Vector2(x * 0.8, -3 * r), Color(col, a * 0.5), 1.4, true)
+		"sigil": # a sign on the ground: two circles, a star between them, runes that wander
+			var a := minf(1, k * 7) * (1 - k * k); var R := 118.0 * r * (0.6 + 0.4 * (1 - pow(1 - minf(1, k * 4), 3))); var turn := k * 1.1; var flat := Vector2(1, 0.5)
+			for q in [1.0, 0.86]: draw_polyline(PackedVector2Array(range(49).map(func(i): return Vector2.from_angle(i * TAU / 48) * R * q * flat)), Color(col, a * 0.7), 1.8, true)
+			for q in 2: draw_polyline(PackedVector2Array(range(5).map(func(i): return Vector2.from_angle(turn + q * PI / 4 + i * TAU / 4) * R * 0.86 * flat)), Color(col, a * 0.5), 1.5, true)
+			for i in 24: var v := Vector2.from_angle(-turn * 0.7 + i * TAU / 24); draw_line(v * R * 0.885 * flat, v.rotated(0.05 * (i % 3 - 1)) * R * (0.95 + 0.02 * (i % 2)) * flat, Color(col, a * 0.55), 1.5, true)
+			draw_colored_polygon(PackedVector2Array(range(32).map(func(i): return Vector2.from_angle(i * TAU / 32) * R * flat)), Color(col, a * 0.07))
 		"cloud": # hangs over the ground and drifts apart
 			for i in 9: var w := i * 2.4 + position.x; var q := Vector2(cos(w) * 30, sin(w) * 12) * r * (0.35 + 0.65 * k) * (0.5 + 0.06 * i) + Vector2(sin(age * 1.7 + i) * 4, -10 - k * 16); draw_circle(q, (9 + 3 * sin(i * 1.7)) * r * (0.7 + 0.5 * k), Color(col, 0.17 * minf(1, k * 6) * (1 - k)))
 		"rays": # a crown of light behind somebody

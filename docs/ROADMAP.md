@@ -54,6 +54,7 @@
 - [x] 0.53.0: Saves that repair themselves, clearer blows
 - [x] 0.54.0: Burnt Ash Fields, Malgrin and his dead, advice for the Ash Gate
 - [x] 0.55.0: Deep regions with a face of their own, marks for Morvath and Ossarius, four milestones
+- [x] 0.56.0: Marks for all guardians, all deep regions, new Shield Wall and Blessing
 - [ ] Test on real devices (performance, battery, legibility, installing an update); tune the pace over several days with real players, revise the music after feedback
 - [ ] Play Store (AAB, without the built-in updater) and iOS through TestFlight; settle the CC-BY-SA licence question for the App Store
 - [ ] 1.0 Bug fixes only, texts and pictures for the stores

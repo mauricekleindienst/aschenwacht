@@ -142,7 +142,7 @@ func place_foes(from := 0) -> void:
 		if d.boss: # comes down from above
 			a.scale = Vector2.ONE * float(d.get("size", B.get("bs", 1.35))); a.lift = 260; a.hang = 0.3
 			a.landed = func(): thump(3, Vector2(0, 1)); Snd.play("quake"); spark("ring", a.position, 0.7, Color("ffcf9a"), 4.5); spark("smoke", a.position, 0.9, Color("c8b8a0"), 2.6); spray(a.position, Color("d8c0a0"), 18, 2.0)
-		if d.boss and B.bn in ["Morvath", "Ossarius"] and not d.has("tint"): for back in ([true] if B.bn == "Morvath" else [true, false]): a.add_child(regalia(d, back))
+		if d.boss and REGALIA.has(B.bn) and not d.has("tint"): for back in ([true] if B.bn == "Morvath" else [true, false]): a.add_child(regalia(d, back))
 		if d.boss and B.bn == "Malgrin" and not d.has("tint"): for back in [true, false]: a.add_child(souls(d, back))
 		if d.has("tint"): # a lord: the hall goes dark, then he falls into it
 			var c: Color = [Color("d8b878"), Color("ff6a28"), Color("5ab8ff"), Color("b060ff")][maxi(0, Core.trek.get("lord", 0))]; a.lift = 520; a.hang = 0.8; darken(Color(0.25, 0.22, 0.3), 2.6); worn(a, "rays", 3.5, c, 2.6)
@@ -182,23 +182,50 @@ func souls(d: Dictionary, back: bool) -> Node2D: # the dead he has woken circle 
 				n.draw_texture_rect(light_tex, Rect2(p - Vector2(s, s), Vector2(s, s) * 2), false, Color(Color("a8ffd8") if q == 0 else Color("3adf9a"), (1 - free[i]) * (0.85 if q == 0 else 0.42 - q * 0.04))))
 	return n
 
-func regalia(d: Dictionary, back: bool) -> Node2D: # Morvath carries the blades of the watch he buried, Ossarius a crown of ice; piece by piece they lose them
-	var n := Node2D.new(); n.material = Spark.make("text", Vector2.ZERO, 1, Color.WHITE).material; n.show_behind_parent = back; var tw := n.create_tween().set_loops(); tw.tween_interval(0.03); tw.tween_callback(n.queue_redraw)
-	var ice: bool = B.bn == "Ossarius"; var N := 7; var gone := []; gone.resize(N); gone.fill(0.0); var last := [tm]
-	n.draw.connect(func():
+## The mark of a guardian: what it is, how far it circles (0 = a fan behind him), how high. Piece by piece he loses it.
+const REGALIA := {Morvath = ["blade", 0, 34], Ossarius = ["ice", 17, 70], Vyrkath = ["acid", 40, 62], Gorrak = ["skull", 34, 30], Zharuun = ["fire", 42, 66], Hrungar = ["rock", 38, 40]}
+func regalia(d: Dictionary, back: bool) -> Node2D:
+	var n := Node2D.new(); n.show_behind_parent = back; var tw := n.create_tween().set_loops(); tw.tween_interval(0.03); tw.tween_callback(n.queue_redraw); var Q: Array = REGALIA[B.bn]; var k: String = Q[0]; var N := 7; var gone := []; gone.resize(N); gone.fill(0.0); var last := [tm]
+	n.material = Spark.make("text", Vector2.ZERO, 1, Color.WHITE).material
+	var paint := func(): # a match cannot end inside a bracket
 		var dt := clampf(tm - last[0], 0, 0.1); last[0] = tm; var left := ceili(clampf(d.hp / d.max, 0, 1) * N)
 		for i in N:
 			if i >= left: gone[i] = minf(1, gone[i] + dt * 1.3)
 			var g: float = gone[i]; if g >= 1: continue
-			var c: Vector2; var v: Vector2; var L: float; var wide: float; var A: Color; var Z: Color
-			if ice:
-				var w := tm * 0.7 + i * TAU / N; if (sin(w) < 0) != back: continue
-				c = Vector2(cos(w) * 17, sin(w) * 6 - 70 + 2 * sin(tm * 2 + i)); v = Vector2(cos(w) * 0.35, -1).normalized(); L = 7.5; wide = 2.4; A = Color("eafaff"); Z = Color("58a8e8")
-			else:
-				var o := i - (N - 1) / 2.0; v = Vector2.from_angle(-PI / 2 + o * 0.36 + 0.02 * sin(tm * 1.7 + i)); c = Vector2(0, -34) + v * (40 + 1.5 * sin(tm * 2.2 + i * 1.3)); L = 17; wide = 2.8; A = Color("b8b2ac"); Z = Color("5c5668")
-			c.y += 95 * g * g; v = v.rotated(g * 2.6 * (1 if i % 2 else -1)); var s := v.orthogonal() * wide; var al := minf(1, (1 - g) * 2.5)
-			n.draw_colored_polygon(PackedVector2Array([c + v * L, c + v * L * 0.55 + s, c - v * L * (0.5 if ice else 0.7) + s * 0.8, c - v * L * (0.9 if ice else 0.7)]), Color(Z, al)); n.draw_colored_polygon(PackedVector2Array([c + v * L, c + v * L * 0.55 - s, c - v * L * (0.5 if ice else 0.7) - s * 0.8, c - v * L * (0.9 if ice else 0.7)]), Color(A, al))
-			if not ice: n.draw_line(c - v * L * 0.7 - s * 2.1, c - v * L * 0.7 + s * 2.1, Color(Color("b08a4a"), al), 2.6); n.draw_line(c - v * L * 0.7, c - v * L * 1.1, Color(Color("4a3a30"), al), 2.4))
+			var w := tm * (0.7 if k != "rock" else 0.45) + i * TAU / N; if Q[1] and (sin(w) < 0) != back: continue
+			var al := minf(1, (1 - g) * 2.5); var c := Vector2(cos(w) * Q[1], sin(w) * Q[1] * 0.34 - Q[2] + 2 * sin(tm * 2 + i)) + Vector2(0, 95 * g * g)
+			match k:
+				"blade":
+					var v := Vector2.from_angle(-PI / 2 + (i - (N - 1) / 2.0) * 0.36 + 0.02 * sin(tm * 1.7 + i)); c = Vector2(0, -34) + v * (40 + 1.5 * sin(tm * 2.2 + i * 1.3)) + Vector2(0, 95 * g * g); v = v.rotated(g * 2.6 * (1 if i % 2 else -1)); splinter(n, c, v, 17, 2.8, 0.7, Color("b8b2ac"), Color("5c5668"), al)
+					var s := v.orthogonal() * 5.9; n.draw_line(c - v * 11.9 - s, c - v * 11.9 + s, Color(Color("b08a4a"), al), 2.6); n.draw_line(c - v * 11.9, c - v * 18.7, Color(Color("4a3a30"), al), 2.4)
+				"ice": splinter(n, c, Vector2(cos(w) * 0.35, -1).normalized().rotated(g * 2.6), 7.5, 2.4, 0.5, Color("eafaff"), Color("58a8e8"), al)
+				"rock": # lumps with a light top
+					var R := 5.0 + 2.4 * fmod(i * 0.618, 1.0); var P := PackedVector2Array(); var T := PackedVector2Array(); var tilt := i * 1.9 + tm * 0.25 + g * 4
+					for q in 7: var v := Vector2.from_angle(tilt + q * TAU / 7) * R * (0.82 + 0.3 * fmod((q * 3 + i) * 0.618, 1.0)); P.append(c + v); T.append(c + v * 0.62 + Vector2(-1.2, -1.8))
+					n.draw_colored_polygon(P, Color(Color("2e3548"), al)); n.draw_colored_polygon(T, Color(Color("66728e"), al))
+				"skull":
+					var m := Color(Color("8e8568"), al); n.draw_circle(c, 3.9, m, true, -1, true); n.draw_circle(c + Vector2(-0.8, -1.1), 2.5, Color(Color("b8ae8c"), al), true, -1, true); n.draw_rect(Rect2(c + Vector2(-1.9, 2.2), Vector2(3.8, 3.0)), m)
+					for q in [-1, 1]: n.draw_circle(c + Vector2(q * 1.5, 0.7), 0.95, Color(0.08, 0.09, 0.04, al), true, -1, true)
+				_: ember(n, c, i, k == "fire", al)
+	n.draw.connect(paint); return n
+func ember(n: Node2D, c: Vector2, i: int, hot: bool, al: float) -> void: # a drop of acid or a spark with its trail
+	var C := Color("ff7a28") if hot else Color("8ee83a")
+	if not hot: # it drips
+		var f := fmod(tm * 0.9 + i * 0.37, 1.0); n.draw_circle(c + Vector2(0, 4 + 46 * f * f), 1.5, Color(C, al * (1 - f)), true, -1, true); n.draw_circle(c, 6, Color(C, al * 0.16), true, -1, true)
+	else: n.draw_circle(c, 8, Color(C, al * 0.16), true, -1, true)
+	for q in 5: n.draw_circle(c + Vector2(sin(tm * 6 + i + q) * q * 0.5, (-2.9 if hot else -1.9) * q), 2.9 - q * 0.52, Color(C.lerp(Color.WHITE, 0.4 if q == 0 else 0.0), al * (0.9 - q * 0.16)), true, -1, true)
+func splinter(n: Node2D, c: Vector2, v: Vector2, L: float, wide: float, tail: float, A: Color, Z: Color, al: float) -> void: # a long piece with a light and a dark side
+	var s := v.orthogonal() * wide; var e := c - v * L * (0.9 if tail < 0.7 else 0.7)
+	n.draw_colored_polygon(PackedVector2Array([c + v * L, c + v * L * 0.55 + s, c - v * L * tail + s * 0.8, e]), Color(Z, al)); n.draw_colored_polygon(PackedVector2Array([c + v * L, c + v * L * 0.55 - s, c - v * L * tail - s * 0.8, e]), Color(A, al))
+
+func egg(at: Vector2, sc: float, turn: float) -> Node2D: # of glass; something moves in it
+	var n := Node2D.new(); n.material = Spark.unshaded; n.position = at; n.scale = Vector2(sc, sc); var tw := n.create_tween().set_loops(); tw.tween_interval(0.06); tw.tween_callback(n.queue_redraw)
+	n.draw.connect(func():
+		var P := PackedVector2Array(); for i in 24: var v := Vector2.from_angle(i * TAU / 24); P.append(Vector2(v.x * (11 - 2.0 * maxf(0, -v.y)), v.y * 15 - 13))
+		n.draw_circle(Vector2(0, 1), 10, Color(0, 0, 0, 0.3), true, -1, true); n.draw_colored_polygon(P, Color(0.85, 0.42, 0.72, 0.42)); var L := PackedVector2Array()
+		for i in 9: var u := i / 8.0; L.append(Vector2(sin(u * 5 + tm * 2.2 + turn) * 4.6 * sin(u * PI), -23 + u * 19))
+		n.draw_polyline(L, Color(0.32, 0.06, 0.24, 0.9), 3.4, true); n.draw_circle(L[0], 2.6, Color(1, 0.75, 0.9, 0.6 + 0.4 * sin(tm * 3 + turn)), true, -1, true)
+		P.append(P[0]); n.draw_polyline(P, Color(1, 0.75, 0.92, 0.75), 1.4, true); n.draw_arc(Vector2(-3, -16), 6, PI * 1.02, PI * 1.45, 8, Color(1, 1, 1, 0.8), 2, true))
 	return n
 
 func saw(ok: bool) -> void: # a blade out of the wall: it passes in front of them, or right through
@@ -602,7 +629,7 @@ func burst(e: Dictionary, a: ActorSprite, K: Array, c: Color, el: String) -> voi
 				thump(2, Vector2(0.9, 0.3)); fx("cleave", t.position, 1.2); fx("quake", t.position, 0.9); spark("scorch", t.position, 1.3, Color("ffb87a"), 1.5); shake = maxf(shake, 6)
 				var s := Spark.make("slash", t.position - Vector2(0, 20), 0.32, Color("ffd9a0")); s.pts = [Vector2(-0.4, 1)]; s.r = 2.0; top.add_child(s)
 			Snd.play("quake", -8)
-		"01": worn(a, "dome", 1.8, Color("ffe2b0"), 1.0); spark("ring", a.position, 0.8, Color("ffe2b0"), 1.8); Snd.play("shield")
+		"01": worn(a, "aegis", 2.6, Color("ffd890"), 1.0); spark("scorch", a.position, 1.2, Color("ffd890"), 1.0); spray(a.position, Color("ffe2b0"), 10, 1.0); thump(1, Vector2(0, 1)); Snd.play("shield")
 		"02": # Richtspruch: a sword of light comes down on one
 			if t: spark("beam", t.position, 0.45, Color("ffdf9a"), 1.5); spark("ring", t.position, 0.5, Color("ffdf9a"), 2.4); spark("scorch", t.position, 1.6, Color("ffc070"), 1.3); spray(t.position, Color("ffe2b0"), 14, 1.6); shake = maxf(shake, 8); hold = maxf(hold, 0.05)
 			Snd.play("melee_attack", -2); Snd.play("quake", -8)
@@ -619,7 +646,9 @@ func burst(e: Dictionary, a: ActorSprite, K: Array, c: Color, el: String) -> voi
 			for i in up: comet(foes[i].position, 0.09, 1.2, c)
 			for i in (3 if few else 8): var at := mid + ActorSprite.iso(Vector2(randf_range(-2.6, 2.6), randf_range(-2.2, 2.2))); later(0.12 + i * 0.09, func(): comet(at, 0.26, randf_range(0.6, 1.0), c))
 		"20": for m in Core.team: if m.up and heroes.has(m.h) and m.hp / m.max == Core.team[Core.weakest()].hp / Core.team[Core.weakest()].max: spark("beam", heroes[m.h].position, 0.6, Color("9affa8"), 1.1); spark("motes", heroes[m.h].position - Vector2(0, 8), 0.9, Color("b8ffb0"), 1.2); break
-		"21": for h in heroes: worn(heroes[h], "rays", 1.1, c, 1.0); spark("ring", heroes[h].position, 0.7, c, 1.5)
+		"21": # Segen: one sign under all of them, light rises from it
+			var us := Vector2.ZERO; for h in heroes: us += heroes[h].position / heroes.size()
+			var s := Spark.make("sigil", us, 2.0, c); s.r = 1.0; ground.add_child(s); for h in heroes: worn(heroes[h], "rays", 1.3, c, 0.8); spark("motes", heroes[h].position, 1.3, c, 1.1)
 		"22":
 			darken(Color(1.15, 1.05, 0.75), 1.0)
 			for h in heroes: spark("beam", heroes[h].position, 0.9, c, 1.5); worn(heroes[h], "rays", 1.3, c, 1.3); spark("motes", heroes[h].position, 1.0, c, 1.4)
@@ -905,7 +934,7 @@ func answer(k: String, i: int) -> void:
 		for h in heroes: spark("motes", heroes[h].position - Vector2(0, 10), 0.9, c, 1.1); spark("ring", heroes[h].position, 0.6, c, 1.0)
 
 const GROUND := """shader_type canvas_item;
-uniform vec3 low; uniform vec3 high; uniform vec2 fade; uniform vec3 vein; uniform float heap = 1.0;
+uniform vec3 low; uniform vec3 high; uniform vec2 fade; uniform vec3 vein; uniform float sky = 0.0; uniform float heap = 1.0;
 varying vec2 w;
 float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float n(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
@@ -915,6 +944,10 @@ void fragment() {
 	float green = clamp((COLOR.g - COLOR.b) * 6.0, 0.0, 1.0);
 	float drift = heap * smoothstep(0.35, 0.75, n(w * vec2(0.014, 0.028)) * 0.65 + n(w * vec2(0.05, 0.1)) * 0.35);
 	COLOR.rgb = mix(COLOR.rgb, l * mix(low, high, drift), clamp(fade.x + fade.y * green + 0.5 * drift * (1.0 - fade.x), 0.0, 0.95));
+	if (sky > 0.0) { // the lights of the sky wander over the snow
+		float a = sin(w.x * 0.011 + w.y * 0.02 + TIME * 0.35 + 3.0 * n(w * vec2(0.004, 0.008) + TIME * 0.05));
+		COLOR.rgb *= mix(vec3(1.0), mix(vec3(1.1, 0.75, 1.3), vec3(0.5, 1.55, 0.95), smoothstep(-0.8, 0.8, a)), sky * smoothstep(0.0, 1.0, abs(a)));
+	}
 	if (vein.r + vein.g + vein.b > 0.0) {
 		float d = abs(n(w * vec2(0.021, 0.042) + 7.0) + 0.35 * n(w * vec2(0.07, 0.14)) - 0.675);
 		float here = smoothstep(0.48, 0.7, n(w * vec2(0.008, 0.016) + 31.0));
@@ -925,6 +958,7 @@ void fragment() {
 ## What lies on the ground of a region: its tint where it is bare, its drifts, how much of the old colour is lost (all, green), veins of light
 const SOIL := {5: [Vector3(0.92, 0.80, 0.76), Vector3(1.75, 1.62, 1.6), Vector2(0.35, 0.57), Vector3.ZERO], 10: [Vector3(0.9, 1.0, 1.0), Vector3(2.3, 2.25, 2.0), Vector2(0.25, 0.0), Vector3.ZERO],
 	12: [Vector3(1.0, 0.7, 0.7), Vector3(0.7, 0.3, 0.3), Vector2(0.2, 0.0), Vector3(1.05, 0.05, 0.04)], 13: [Vector3(0.75, 0.8, 0.95), Vector3(0.6, 0.65, 0.8), Vector2(0.5, 0.0), Vector3(0.16, 0.75, 1.7)],
+	11: [Vector3(1.0, 0.85, 0.98), Vector3(1.5, 1.05, 1.45), Vector2(0.3, 0.0), Vector3.ZERO], 14: [Vector3(1.05, 0.95, 0.72), Vector3(2.1, 1.7, 0.95), Vector2(0.3, 0.0), Vector3.ZERO], 16: [Vector3.ONE, Vector3.ONE, Vector2(0.0, 0.0), Vector3.ZERO],
 	15: [Vector3(0.5, 0.52, 0.5), Vector3(0.8, 0.85, 0.75), Vector2(0.4, 0.5), Vector3(0.25, 1.35, 0.2)]}
 static var soils := {}
 func soil(ground_only := false) -> ShaderMaterial: # null: as it has been drawn
@@ -932,7 +966,7 @@ func soil(ground_only := false) -> ShaderMaterial: # null: as it has been drawn
 	var k := last_biome * 2 + int(ground_only)
 	if not soils.has(k):
 		var L: Array = SOIL[last_biome]; var m := ShaderMaterial.new(); m.shader = soils.get("sh", Shader.new()); soils.sh = m.shader; if m.shader.code == "": m.shader.code = GROUND
-		m.set_shader_parameter("low", L[0]); m.set_shader_parameter("high", L[1]); m.set_shader_parameter("fade", L[2]); m.set_shader_parameter("vein", L[3] if ground_only else Vector3.ZERO); m.set_shader_parameter("heap", 1.0); soils[k] = m
+		m.set_shader_parameter("low", L[0]); m.set_shader_parameter("high", L[1]); m.set_shader_parameter("fade", L[2]); m.set_shader_parameter("vein", L[3] if ground_only else Vector3.ZERO); m.set_shader_parameter("sky", 0.42 if last_biome == 16 else 0.0); m.set_shader_parameter("heap", 0.0 if last_biome == 16 else 1.0); soils[k] = m
 	return soils[k]
 func tile(id: int, x: float, y: float, to: Node2D, set_of: String = B.t) -> Sprite2D:
 	var a: Array = Db.tiles[set_of][str(id)]; var s := Sprite2D.new()
@@ -1005,6 +1039,8 @@ func build_row(y: int) -> void:
 	var hot: bool = B.m == "glutminen"
 	if end < 99 and (hot and not Core.opts.eco or posmod(y, 2) == 0) and not (B.t in ["grassland", "snowplains"]): # light from far below
 		var g := glow(ActorSprite.iso(Vector2(end + 2.4, y + 0.5)) + Vector2(0, 26), Color(fire_of(P), 0.85 if hot else 0.25), 1.0); g.scale.y = 0.6; base.add_child(g); n.append(g)
+	if last_biome == 11 and scene < 0 and P.n not in ["arena", "tor"]: # the brood
+		for q in [[0.15, 0.45], [6.5, 0.4], [0.75, 0.2]]: if R.randf() < q[1] and end == 99: var o := egg(ActorSprite.iso(Vector2(q[0] + R.randf() * 0.4, y + 0.3 + R.randf() * 0.4)), R.randf_range(0.7, 1.15), R.randf() * 9); ents.add_child(o); n.append(o)
 	furnish(P, r, y, n); rows[y] = n
 
 ## What stands in a row of a place: things, fires, lights.

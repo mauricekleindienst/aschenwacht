@@ -67,6 +67,7 @@ func _process(dt: float) -> void:
 	if A.has("skill") and t > 1.5 and int(t / 1.6) != int((t - dt) / 1.6): # one skill after the other: skill=12,42,52
 		var L := (A.skill as String).split(","); var w := L[int(t / 1.6) % L.size()]; for f in Core.foes: f.max = 1e15; f.hp = 1e15
 		for m in Core.team: m.sk = [99.0, 99.0, 99.0]; m.hp = m.max
+		if not Core.team.any(func(m): return m.h == int(w[0])): Core.party[-1] = int(w[0]); Core.begin(); game.stage.line_up()
 		for m in Core.team: if m.h == int(w[0]): Core.cast(m, int(w[1]))
 	if t >= next:
 		next += float(A.every); var S := (A.show as String).split(",", false)
