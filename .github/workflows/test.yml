@@ -32,6 +32,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4 # Gradle 8.11 does not know newer ones
+        with: { distribution: temurin, java-version: '21' }
       - uses: ./.github/actions/godot
         with: { android: 'true' }
       - name: Build an APK with a throwaway key
