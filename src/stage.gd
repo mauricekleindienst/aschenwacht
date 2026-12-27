@@ -1002,7 +1002,7 @@ var lure := [] # the thing, its light, its glow
 var lure_t := 0.0
 func hide_find() -> void:
 	var here: Dictionary = land.at(-floori(goal) - 2)[0]
-	if not Core.aside() and scene < 0 and not here.has("round") and Core.visit(here.n): juice.get_parent().note(Db.t("Neuer Ort entdeckt: %s") % Db.t(Land.NOUN[here.n][0]), Color("ffdf9a"))
+	if not Core.aside() and scene < 0 and not here.has("round") and Core.visit(here.n): var H = juice.get_parent(); H.fresh = here.n; H.fresh_t = 14.0; H.placed = 0.0
 	if Core.find.is_empty() and here.has("rare") and not here.has("taken") and not Core.aside() and scene < 0 and Core.stage >= Core.FIND_AT and Core.foes and not Core.foes[0].boss: here.taken = true; Core.find = {k = here.n, n = Core.stage}
 	if Core.find.is_empty(): return
 	for q in lure: if is_instance_valid(q): q.queue_free()

@@ -105,17 +105,20 @@ func draw_card(L: Array, s: float, till: float, y: float) -> void: # a name that
 	draw_multiline_string(Db.font_text, Vector2(cx - size.x * 0.38, y + 78), Db.t(L[2]), HORIZONTAL_ALIGNMENT_CENTER, size.x * 0.76, 24, 3, Color(INK, a * clampf(s * 2 - 1.2, 0, 1)))
 var placed := 9.0 # how long the name of a new place has been up
 var place := ""
+var fresh := "" # the kind of place just discovered
+var fresh_t := 0.0
 func place_name(usual: String) -> String:
 	var st = game.stage; if st.land == null or Core.lab or Core.night or st.scene >= 0: return usual
 	var a: Array = st.land.name_of(-floori(st.way) - 2); var now := "%s %s" % [Db.t(a[0]), Db.t(a[1])] if a else ""
 	if now != place: place = now; placed = 0.0
+	fresh_t -= get_process_delta_time(); if fresh_t > 0 and now and st.land.at(-floori(st.way) - 2)[0].n == fresh and placed < 4.0: placed += get_process_delta_time(); return Db.t("Neuer Ort entdeckt: %s") % Db.t(Land.NOUN[fresh][0])
 	if Db.testing: Db.words[now] = now # put together from two translated words
 	placed += get_process_delta_time(); return place if placed < 4.0 and place != "" else usual
 func banner(a: String, b: String, c := GOLD) -> void:
 	if ban[3] < 2.2: bans.append([a, b, c, 0.0]); bans = bans.slice(-3) # one after the other
 	else: ban = [a, b, c, 0.0]
 func note(tx: String, c := INK) -> void:
-	notes.push_front([tx, c, 3.0]); notes = notes.slice(0, 3)
+	notes = notes.filter(func(n): return n[0] != tx); notes.push_front([tx, c, 3.0]); notes = notes.slice(0, 2)
 
 const STILL := ["title", "intro", "reborn", "story", "spoils"] # cards that have a sound of their own
 var slide: Callable # a knob under the finger

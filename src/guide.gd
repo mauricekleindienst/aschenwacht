@@ -234,7 +234,7 @@ func strip() -> void:
 	else:
 		var from: int = Core.GOALS[i - 1][0] if i else 1
 		h.label(r.position + Vector2(14, 29), Db.t("Ebene %d: %s") % [G[0], Db.t(G[1])], 21, Hud.INK, Db.font_text, 0, r.size.x - 220)
-		Ui.meter(h, Rect2(r.end.x - 186, r.position.y + 15, 120, 14), float(Core.record - from) / (G[0] - from), Color("e0a030")); h.label(Vector2(r.end.x - 12, r.position.y + 29), "%d/%d" % [Core.record, G[0]], 19, Hud.GOLD, Db.font_text, 2)
+		Ui.meter(h, Rect2(r.end.x - 186, r.position.y + 15, 120, 14), float(Core.record - from + 1) / (G[0] - from + 1), Color("e0a030")); h.label(Vector2(r.end.x - 12, r.position.y + 29), "%d/%d" % [Core.record, G[0]], 19, Hud.GOLD, Db.font_text, 2)
 	h.area(r, func(): look = -1; h.over = {k = "path"}; first = clampi(Core.goals - 1, 0, Core.GOALS.size() - 7))
 
 func path() -> void:

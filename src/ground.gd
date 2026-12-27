@@ -18,11 +18,11 @@ uniform vec3 dark; uniform vec3 bright; uniform float glow = 0.0;
 uniform sampler2D grain : repeat_enable, filter_linear;
 float n(vec2 p) { return textureLod(grain, p / 32.0, 0.0).r; }
 void fragment() {
-	vec2 p = UV * 1.7; p.y -= COLOR.b * TIME * mix(2.6, 0.7, glow); float t = TIME * mix(0.32, 0.13, glow);
+	vec2 p = UV * 1.7; p.y -= COLOR.b * TIME * mix(2.6, 0.7, glow); float t = TIME * mix(0.32, 0.10, glow); if (glow > 0.6) p *= 0.6;
 	float a = n(p * 1.3 + vec2(t, t * 0.6)); float b = n(p * 2.9 - vec2(t * 0.7, t * 1.1) + a * 1.5);
 	float m = abs(a + b - 1.0); vec3 c;
 	if (glow > 0.6) { // crusts drift on something molten
-		float crack = smoothstep(0.34, 0.02, m); c = mix(dark * 0.55, bright, crack * crack); c += bright * 0.5 * smoothstep(0.1, 0.0, m);
+		float crack = smoothstep(0.22, 0.0, m); c = mix(dark * (0.35 + 0.5 * b), bright * 0.6, crack * crack * crack); c += bright * 0.16 * smoothstep(0.04, 0.0, m);
 	} else { // ripples and what glitters on them
 		c = mix(dark, bright, 0.16 + 0.30 * a * b); c += bright * smoothstep(0.045, 0.0, m) * (0.35 + 0.65 * smoothstep(0.5, 0.8, n(p * 0.8 + t)));
 	}
@@ -52,7 +52,9 @@ func _init(l: Land) -> void:
 func down(x: int, y: int) -> float: # how far below the way the ground of a cell lies, in picture points
 	var k := land.kind(x, y)
 	if k == Land.VOID: return DEEP
-	return -land.level(x, y) * Land.RISE + (POOL_LOW if k == Land.POOL else 0.0)
+	return -land.level(x, y) * Land.RISE + (low(land.level(x, y)) if k == Land.POOL else 0.0)
+func low(level: int) -> float: # sunken water stands high, or a narrow canal would hide behind its own bank
+	return -6.0 if level < 0 else POOL_LOW
 func high(x: int, y: int) -> bool:
 	return land.kind(x, y) == Land.WALL
 func quad(P: Array, U: Array, C: Array) -> void:
@@ -62,7 +64,8 @@ func quad(P: Array, U: Array, C: Array) -> void:
 func top(id: int, at: Vector2, C: Array, from := 0.0, to := 1.0) -> void: # from, to: which part along x, for steps
 	var a: Array = V[str(id)]; var m := Vector2(a[0] + a[4], a[1] + a[5])
 	var g := func(u: float, v: float) -> Vector2: return Vector2((u - v) * 32, (u + v - 1) * 16)
-	var K := [[from, 0.0], [to, 0.0], [to, 1.0], [from, 1.0]]; quad(K.map(func(q): return at + g.call(q[0], q[1])), K.map(func(q): return (m + g.call(q[0], q[1]) * 0.95) / big), C)
+	var whole := from == 0.0 and to == 1.0 # a hair larger than its place, or water glitters through the joints
+	var K := [[from, 0.0], [to, 0.0], [to, 1.0], [from, 1.0]]; quad(K.map(func(q): return at + g.call(q[0], q[1]) * (1.02 if whole else 1.0)), K.map(func(q): return (m + g.call(q[0], q[1]) * 0.95) / big), C)
 
 ## The upright face at the upper left (side 0) or upper right (side 1) edge of a cell, between two depths.
 func face(side: int, at: Vector2, d0: float, d1: float, k: float, dim := 1.0) -> void:
@@ -106,7 +109,7 @@ func row(y: int, R: RandomNumberGenerator, rock: Material, wet: Material) -> Arr
 		pt = PackedVector2Array(); uv = PackedVector2Array(); co = PackedColorArray() # what is liquid
 		for x in range(x0, mini(x0 + CHUNK, Land.X1 + 1)):
 			var k := land.kind(x, y); if k != Land.POOL and (k != Land.BRIDGE or P.has("dry") or P.n == "tor"): continue
-			var at := ActorSprite.iso(Vector2(x - x0, 0)) + Vector2(0, (Land.RISE if k == Land.BRIDGE else -land.level(x, y) * Land.RISE) + POOL_LOW); var C := []
+			var at := ActorSprite.iso(Vector2(x - x0, 0)) + Vector2(0, (Land.RISE + low(-1) if k == Land.BRIDGE else down(x, y))); var C := []
 			for q in [[-1, -1], [1, -1], [1, 1], [-1, 1]]:
 				var near := 0.0; for w in [[q[0], 0], [0, q[1]], [q[0], q[1]]]: if not land.kind(x + w[0], y + w[1]) in [Land.POOL, Land.BRIDGE, Land.VOID]: near = 1.0
 				C.append(Color(near, 0.45 if k == Land.BRIDGE else maxf(0.55, shine(x)), 0))
@@ -125,7 +128,7 @@ func row(y: int, R: RandomNumberGenerator, rock: Material, wet: Material) -> Arr
 				if l > -9: var g := shine(x) * 0.62; var c := Color(g, g, g); top(Land.FLOORS[land.set_of][0], ActorSprite.iso(Vector2(x - x0, 0)) - Vector2(0, l * Land.RISE), [c, c, c, c])
 				continue
 			var own := down(x, y); var at := ActorSprite.iso(Vector2(x - x0, 0)); var b := shine(x)
-			if k == Land.BRIDGE: own = Land.RISE + POOL_LOW
+			if k == Land.BRIDGE: own = Land.RISE + low(-1)
 			for side in 2: # the faces of whatever stands higher behind this cell
 				var nx := x - 1 if side == 0 else x; var ny := y if side == 0 else y - 1; var nk := land.kind(nx, ny)
 				if nk == Land.WALL and own <= 0: continue
@@ -139,22 +142,45 @@ func row(y: int, R: RandomNumberGenerator, rock: Material, wet: Material) -> Arr
 			if k == Land.BRIDGE: id = {dungeon = 32 + posmod(x, 4), cave = 234 + posmod(x + y, 2), grassland = 201 + 2 * posmod(x + y, 2), snowplains = 301 + 2 * posmod(x + y, 2)}[land.set_of]
 			var C := []; for q in [[-1, -1], [1, -1], [1, 1], [-1, 1]]:
 				var v := corner(x, y, q[0], q[1], own, b); var c := Color(v, v, v)
-				if P.has("rug") and not P.has("round") and x >= 2 and x <= 4 and k == Land.FLOOR: c = Color(v * P.rug.r, v * P.rug.g, v * P.rug.b)
+				if cloth(x, y): c = Color(v * P.rug.r, v * P.rug.g, v * P.rug.b)
 				C.append(c)
 			if k == Land.STAIR: # three steps up to the left
 				for i in 3:
 					var h := own - Land.RISE * (3 - i) / 3.0; var u0 := i / 3.0; var u1 := (i + 1) / 3.0; top(16 if land.set_of == "dungeon" else id, at + Vector2(0, h), C.map(func(c): return c * (1.12 - 0.06 * i)), u0, u1)
 					var e := at + Vector2(u1 * 32 - 0, u1 * 16 - 16); step(e, h, h + Land.RISE / 3.0, b * 0.62)
+				if land.kind(x, y + 1) != Land.STAIR: cheek(at + Vector2(0, own), b * 0.7)
 			else: top(id, at + Vector2(0, own), C)
+			if cloth(x, y): hem(x, y, at, P.rug, b)
 			if k == Land.FLOOR: # a lighter line where the ground ends
 				for side in 2:
 					var nx := x + 1 if side == 0 else x; var ny := y if side == 0 else y + 1
 					if land.kind(nx, ny) != Land.WALL and land.kind(nx, ny) != Land.STAIR and down(nx, ny) > own + 4: rim(side, at + Vector2(0, own), id, b)
 		var m := mesh(Db.tex("tiles_" + land.set_of), rock, x0, y, 0.0); if m: out.append(m)
 	return out
+func cloth(x: int, y: int) -> bool: # a carpet begins and ends before the next place does
+	var a := land.at(y); return x >= 2 and x <= 4 and a[0].has("rug") and not a[0].has("round") and a[1] >= 1 and a[1] <= 8 and land.kind(x, y) == Land.FLOOR
+func hem(x: int, y: int, at: Vector2, c: Color, k: float) -> void: # a dark edge and a golden band along it
+	var id: int = Land.FLOORS[land.set_of][0]; var a: Array = V[str(id)]; var m := Vector2(a[0] + a[4], a[1] + a[5]); var g := func(q: Vector2) -> Vector2: return Vector2((q.x - q.y) * 32, (q.x + q.y - 1) * 16)
+	for d in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]:
+		if cloth(x + d.x, y + d.y): continue
+		for b in [[0.0, 0.07, c.darkened(0.55)], [0.13, 0.22, Color(1.0, 0.84, 0.5)], [0.27, 0.30, c.darkened(0.45)]]:
+			var lo := 0.0; var hi := 1.0; var K := []; var e: Color = b[2] * k; e.a = 1.0
+			var side := Vector2i(d.y, d.x).abs(); if not cloth(x - side.x, y - side.y): lo = b[0] # bands meet in the corners
+			if not cloth(x + side.x, y + side.y): hi = 1.0 - b[0]
+			for q in [[lo, b[0]], [hi, b[0]], [hi, b[1]], [lo, b[1]]]:
+				var w: float = q[1] if d.x + d.y < 0 else 1.0 - q[1]; K.append(Vector2(w, q[0]) if d.x != 0 else Vector2(q[0], w))
+			quad(K.map(func(q): return at + g.call(q)), K.map(func(q): return (m + g.call(q) * 0.95) / big), [e, e, e, e])
+func cheek(at: Vector2, k: float) -> void: # the open side of a flight of steps, without it one looks underneath
+	var A: Vector2; var Z: Vector2; var up := -1.0
+	if land.set_of == "dungeon": var a: Array = V["50"]; var o := Vector2(a[0] + a[4], a[1] + a[5]); A = o + T + Vector2(0, 6); Z = o + E + Vector2(0, 6); up = 1.0
+	else: var F: Array = FACE[land.set_of]; var a: Array = V[str(F[0])]; var o := Vector2(a[0] + a[4], a[1] + a[5]); A = o + Vector2(F[1], F[3]); Z = o + Vector2(F[2], F[3] + (F[2] - F[1]) / 2.0)
+	for i in 3:
+		var tall := Land.RISE * (3 - i) / 3.0; var u0 := i / 3.0; var u1 := (i + 1) / 3.0; var p := at + L.lerp(S, u0); var q := at + L.lerp(S, u1); var a := A.lerp(Z, u0); var z := A.lerp(Z, u1); var h := Vector2(0, tall * (1.0 if up > 0 else 0.8)); var c := Color(k, k, k); var d := Color(k * 0.7, k * 0.7, k * 0.7)
+		if up > 0: quad([p - Vector2(0, tall), q - Vector2(0, tall), q, p], [a / big, z / big, (z + h) / big, (a + h) / big], [c, c, d, d])
+		else: quad([p - Vector2(0, tall), q - Vector2(0, tall), q, p], [(a - h) / big, (z - h) / big, z / big, a / big], [c, c, d, d])
 func step(e: Vector2, d0: float, d1: float, k: float) -> void: # the front of a step: from its far end to the near one
-	var a: Array = V[str(16)]; var m := (Vector2(a[0] + a[4], a[1] + a[5])) / big; var c := Color(k, k, k); var p := e; var q := e + Vector2(-32, 16)
-	quad([q + Vector2(0, d0), p + Vector2(0, d0), p + Vector2(0, d1), q + Vector2(0, d1)], [m + Vector2(-14, 2) / big, m + Vector2(10, -4) / big, m + Vector2(10, 0) / big, m + Vector2(-14, 6) / big], [c, c, c * 0.8, c * 0.8])
+	var a: Array = V[str(16)]; var m := (Vector2(a[0] + a[4], a[1] + a[5])) / big; var c := Color(k, k, k); var lo := Color(k * 0.8, k * 0.8, k * 0.8); var p := e; var q := e + Vector2(-32, 16)
+	quad([q + Vector2(0, d0), p + Vector2(0, d0), p + Vector2(0, d1), q + Vector2(0, d1)], [m + Vector2(-14, 2) / big, m + Vector2(10, -4) / big, m + Vector2(10, 0) / big, m + Vector2(-14, 6) / big], [c, c, lo, lo])
 func rim(side: int, at: Vector2, id: int, k: float) -> void:
 	var a: Array = V[str(id)]; var m := Vector2(a[0] + a[4], a[1] + a[5]) / big; var p := [E, S] if side == 0 else [S, L]; var c := Color(k * 1.55, k * 1.5, k * 1.4); var n := Vector2(-3.2, -1.6) if side == 0 else Vector2(3.2, -1.6)
 	quad([at + p[0], at + p[1], at + p[1] + n, at + p[0] + n], [m + Vector2(-6, 0) / big, m + Vector2(6, 0) / big, m + Vector2(6, 2) / big, m + Vector2(-6, 2) / big], [c, c, c, c])
