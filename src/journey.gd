@@ -70,13 +70,16 @@ static func dusk() -> GradientTexture2D:
 func head() -> void:
 	var r := Rect2(18, h.y0 + 14, h.size.x - 36, 50); Ui.skin(h, "trough", r); var b := Rect2(r.position, Vector2(150, 50)); var c := Vector2(b.position.x + 22, b.get_center().y)
 	h.draw_polyline([c + Vector2(5, -9), c + Vector2(-4, 0), c + Vector2(5, 9)], Hud.GOLD, 3, true); h.label(c + Vector2(16, 8), "Reisen", 21, Hud.INK, Db.font_text)
-	if h.road == 3 and Core.record >= Core.HALL_AT: # two halves of one hall
+	if h.road == 1 or h.road == 3 and Core.record >= Core.HALL_AT: # two halves of one place
+		var hall: bool = h.road == 3
 		var w := (r.size.x - 170) / 2
 		for i in 2:
-			var q := Rect2(r.position.x + 160 + w * i, r.position.y, w, 50); var on: bool = i == int(h.trials); if on: h.mark_tab(q)
-			h.label(q.get_center() + Vector2(0, 8), ["Relikte", "Wochenprüfung"][i], 22, Color("fff0d0") if on else Hud.DIM, Db.font_title, 1, w - 30); h.mark("half%d" % i, q)
-			if not on and (h.trial.waits() if i else h.hall_open()): h.dot(Vector2(q.end.x - 14, q.position.y + 14))
-			h.area(q, func(): h.trials = i == 1)
+			var q := Rect2(r.position.x + 160 + w * i, r.position.y, w, 50); var on: bool = i == int(h.trials if hall else h.lands); if on: h.mark_tab(q)
+			h.label(q.get_center() + Vector2(0, 8), (["Relikte", "Wochenprüfung"] if hall else ["Erfolge", "Orte"])[i], 22, Color("fff0d0") if on else Hud.DIM, Db.font_title, 1, w - 30); h.mark("half%d" % i, q)
+			if not on and ((h.trial.waits() if i else h.hall_open()) if hall else i == 0 and ready_feats() > 0): h.dot(Vector2(q.end.x - 14, q.position.y + 14))
+			h.area(q, func():
+				if hall: h.trials = i == 1
+				else: h.lands = i == 1)
 	else: h.label(Vector2(r.get_center().x, r.get_center().y + 9), PLACES[h.road][0], 26, Color("fff0d0"), Db.font_title, 1, r.size.x - 320)
 	if range(6).any(func(i): return i != h.road and open(i) and waits(i)): h.dot(Vector2(b.end.x - 28, r.position.y + 15))
 	h.area(b.grow_individual(0, 6, 10, 6), func(): h.road = -1)

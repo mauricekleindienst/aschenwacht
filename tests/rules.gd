@@ -588,4 +588,26 @@ func _ready() -> void:
 	var T_h: Array = Desk.TOPICS.map(func(q): return q[0]) # the book of help knows every page, and nothing that is not there
 	ok(T_h.all(func(k): return Guide.EXPLAIN.has(k)) and Guide.EXPLAIN.keys().all(func(k): return k in T_h or k == "trips-1"), "die Hilfe kennt jede Seite")
 	ok(Desk.TOPICS.all(func(q): return not Ui.t("o_sp_" + q[2]) == null) and Core.REACT.size() == 6, "jedes Thema hat ein Bild")
+	# an "else" after a line with two "if" belongs to the inner one: such lines hide mistakes
+	var str_e := RegEx.create_from_string("\"[^\"]*\""); var two_e := RegEx.create_from_string("^\\t*(if|elif|else)\\b.*[:;]\\s*if\\b[^;]*:")
+	for f_e in DirAccess.get_files_at("res://src"): if f_e.ends_with(".gd"):
+		var L_e := FileAccess.get_file_as_string("res://src/" + f_e).split("\n")
+		for i_e in L_e.size() - 1:
+			var n_e := L_e[i_e + 1].lstrip("\t"); if not (n_e.begins_with("else") or n_e.begins_with("elif")) or L_e[i_e].length() - L_e[i_e].lstrip("\t").length() != L_e[i_e + 1].length() - n_e.length() or "func(" in L_e[i_e]: continue
+			ok(two_e.search(str_e.sub(L_e[i_e], "", true)) == null, "doppeltes if vor else: %s:%d" % [f_e, i_e + 1])
+	# what glints beside the way, and the kinds of place
+	var K_p: Array = []; for q in Land.THEMES.values(): for t_p in q: if not t_p.n in K_p: K_p.append(t_p.n)
+	ok(K_p.size() == Core.PLACES.size() and K_p.all(func(k): return Core.PLACES.has(k) and Land.NOUN.has(k) and Pages.VIEW.has(k) and Db.tiles[Pages.VIEW[k][0]].has(str(Pages.VIEW[k][1]))), "jeder Ort steht im Verzeichnis")
+	for k_p in Core.PLACES:
+		var got_p := []
+		for hand_p in [true, false]:
+			setup(40, 40); Core.places = {}; Core.stones = {}; Core.favor = 0; Core.find = {k = k_p, n = 40}; var was_p := [Core.gold, Core.shards, Core.lvl[0] * 1e12 + Core.xp[0], Core.favor, Core.stones.values().reduce(func(p, v): return p + v, 0)]
+			Core.take_find(hand_p); var now_p := [Core.gold, Core.shards, Core.lvl[0] * 1e12 + Core.xp[0], Core.favor, Core.stones.values().reduce(func(p, v): return p + v, 0)]
+			var i_p: int = ["gold", "shards", "xp", "favor", "stone"].find(Core.PLACES[k_p]); got_p.append(now_p[i_p] - was_p[i_p]); ok(Core.find.is_empty() and Core.places[k_p] == 1 and Core.place_rank(k_p) == 1 and is_equal_approx(Core.lore(), Core.LORE), "Fund gezaehlt: %s" % k_p)
+		ok(got_p[0] > 0 and got_p[1] <= got_p[0] * 0.67 + (1 if Core.PLACES[k_p] == "stone" else 0), "Fund %s: von Hand mehr %s" % [k_p, got_p])
+	var before_p: int = Core.places.values()[0]; Core.take_find(true); ok(Core.places.values()[0] == before_p, "ohne Fund kein Lohn"); Core.places = {gruft = 20, hain = 5, eis = 4}; ok(is_equal_approx(Core.lore(), Core.LORE * 6), "Raenge zaehlen zusammen")
+	ok(not Core.visit("hain") and Core.visit("nest") and not Core.visit("arena") and Core.places.nest == 0, "entdeckt wird nur einmal")
+	var P_p: Dictionary = Core.read(JSON.stringify(Core.pack(), "", false, true)); ok(not P_p.is_empty() and P_p.places.gruft == 20.0, "Orte im Spielstand"); P_p.places = {unsinn = 3.0}; ok(not Core.sound(P_p), "unbekannter Ort wird abgelehnt"); P_p.erase("places"); ok(Core.sound(P_p), "alter Spielstand ohne Orte")
+	var n_p := 0; setup(44, 44); for i in 4000: Core.find = {}; Core.wave = 0; Core.new_wave(); n_p += int(not Core.find.is_empty())
+	ok(n_p > 160 and n_p < 330, "Funde bleiben selten: %d" % n_p); Core.find = {}
 	print("REGELN ok" if bad == 0 else "REGELN %d Fehler" % bad); get_tree().quit(bad)

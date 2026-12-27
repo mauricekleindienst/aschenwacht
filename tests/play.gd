@@ -48,6 +48,7 @@ func _process(dt: float) -> void:
 	if A.monkey == "1" and H.hot.size(): # touches anything that can be touched
 		var at := range(3).map(func(_i): var r: Rect2 = H.hot[randi() % H.hot.size()][0]; return r.position + Vector2(randf(), randf()) * r.size)
 		for q in at: tap(q); taps += 1
+		if randf() < 0.25 and H.over.is_empty(): tap(Vector2(randf_range(60, H.size.x - 60), randf_range(200, H.y0 - 80))) # and into the fight
 		if randf() < 0.002: game._notification(NOTIFICATION_WM_GO_BACK_REQUEST) if H.over or H.tab != "group" else null
 		if randf() < 0.1 and Core.read(JSON.stringify(Core.pack(), "", false, true)).is_empty(): print("FEHLER Spielstand nicht lesbar ", Core.pack()); get_tree().quit(1); A.monkey = "0"
 		if Core.team.is_empty() or Core.party.is_empty() or is_nan(Core.gold) or Core.gold < 0 or Core.shards < 0 or Core.ash < 0 or Core.bag.size() > Core.BAG or Core.party.size() > 4: print("FEHLER Zustand ", [Core.party, Core.team.size(), Core.gold, Core.shards, Core.ash, Core.bag.size()]); get_tree().quit(1)
@@ -122,6 +123,18 @@ func _process(dt: float) -> void:
 				"trial": H.tab = "trips"; H.road = 3; H.trials = true; Core.weekly.top = 7; Core.enter_trial(); if A.has("n"): Core.trial.n = int(A.n); Core.trial.b = Core.trial_biome(Core.trial.n); Core.stage = Core.trial_floor(Core.trial.n); Core.begin(); if A.has("weak"): Core.foes[0].hp *= float(A.weak)
 				"duel": H.tab = "trips"; H.road = 3; Core.relics = [2, 3, 1, 1, 0, 0, 0]; Core.challenge(0)
 				"hub": H.tab = "trips"; for q in H.guide.steps: Core.seen[q[0]] = 1
+				"lands":
+					for q in H.guide.steps: Core.seen[q[0]] = 1
+					for q in Core.PLACES.keys().slice(0, 13): Core.places[q] = [0, 1, 3, 7, 24][Core.PLACES.keys().find(q) % 5]
+					H.tab = "trips"; H.road = 1; H.lands = true
+				"find", "lift": # something beside the way
+					for q in H.guide.steps: Core.seen[q[0]] = 1
+					Core.find = {k = "gruft", n = Core.stage}; game.stage.hide_find()
+					if A.show == "lift": get_tree().create_timer(2.5).timeout.connect(func():
+						if game.stage.lure.is_empty() or H.over: print("FEHLER nichts zum Antippen da"); return
+						tap(game.stage.seen(game.stage.lure[0].position - Vector2(0, 16))); if not Core.find.is_empty(): print("FEHLER der Fund laesst sich nicht antippen")
+						var n_l := range(Core.foes.size()).filter(func(i): return Core.foes[i].hp > 0)
+						if n_l: Core.focus = -1; var a_l = game.stage.foe_at(n_l[0]); tap(game.stage.seen(a_l.position - Vector2(0, 20 * a_l.scale.y))); print("Ziel gewaehlt: ", Core.focus); if Core.focus < 0: print("FEHLER kein Ziel gewaehlt"))
 				"feats":
 					for q in H.guide.steps: Core.seen[q[0]] = 1
 					H.tab = "trips"; H.road = 1

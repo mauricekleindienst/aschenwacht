@@ -29,6 +29,7 @@ void fragment() {
 	float shore = COLOR.r; float lap = 0.5 + 0.5 * sin(TIME * 1.6 - shore * 9.0 + a * 7.0);
 	c += bright * smoothstep(0.62, 1.0, shore) * (0.18 + 0.34 * lap) * mix(1.0, 0.6, glow);
 	c += bright * COLOR.b * (0.12 + 0.4 * smoothstep(0.4, 0.8, a) * (1.0 - glow)); // foam
+	c *= 1.0 - 0.42 * COLOR.b * glow; // what falls and burns must not outshine the fight
 	COLOR = vec4(c * COLOR.g, 1.0);
 }"""
 static var shaders := {}

@@ -50,6 +50,15 @@ const WRATHS := [["Knochenpanzer", "Normale Angriffe richten nur noch halben Sch
 ## What the party comes across between two waves: name, text, two ways to go on (name, what it brings, price in gold per foe). The first one is taken when nobody answers.
 const MEET_AT := 4
 const MEET_FOR := 20.0
+## Something glints beside the way now and then. Whoever reaches for it gets all of it; passed by, the party still picks up half. What it is depends on the kind of place.
+const FIND_AT := 6
+const FIND_ODDS := 0.06 # for each wave
+const PLACES := {gruft = "gold", saeulen = "xp", bibliothek = "xp", kerker = "shards", ritual = "favor", einsturz = "shards", wachstube = "shards", schatz = "gold", stollen = "stone", pilze = "favor", nest = "gold", tropfstein = "stone",
+	friedhof = "gold", hain = "xp", felsen = "stone", ruine = "gold", rastplatz = "favor", eis = "shards"}
+const PLACE_RANK := [1, 5, 20] # finds in one kind of place
+const LORE := 0.005 # gold and experience for each rank, for ever
+var places := {} # kind of place -> finds there; 0 = only seen
+var find := {} # k = kind of place, n = floor
 const FAVOR := 180.0
 const MEETS := {
 	truhe = ["Verschlossene Truhe", "Schwere Beschläge, Knochen ringsum. Jemand wollte sie nicht teilen.", [["Vorsichtig öffnen", "Gold und ein paar Splitter", 0], ["Aufbrechen", "Ein guter Fund, doch der Lärm weckt etwas", 0]]],
@@ -332,7 +341,7 @@ func _ready() -> void:
 	rng.randomize(); reset_all(); blank = JSON.parse_string(JSON.stringify(pack(), "", false, true))
 
 func reset_all() -> void:
-	team = []
+	team = []; places = {}; find = {}
 	way = {}; oath = ""; annals = []; bond = []; accord = 0.0
 	duel = {}; lab = {}; trek = {}; night = {}; trial = {}; weekly = {w = 0, floor = 0, best = 0, paid = 0, top = 0}; owed = {}; longest = 0; torches = {day = 0, n = 2}; rival = {}; rival_in = 3; heads = 0; maps = []; atlas = []; for i in Trek.PLACES.size(): atlas.append(0)
 	gifts = {}; frags = [0, 0, 0, 0, 0, 0]; trophies = [0, 0, 0, 0]; keys = 0; maze = 0; ascent = [[-1, []], [-1, []], [-1, []], [-1, []], [-1, []], [-1, []]]; relics = [0, 0, 0, 0, 0, 0, 0]; seals = {day = 0, n = 0}
@@ -596,7 +605,7 @@ func refresh() -> void: # something about the heroes changed in the middle of a 
 		var s := stats(m.h); m.hp = m.hp / m.max * s.hp; m.max = s.hp; m.st = s
 
 func new_wave() -> void:
-	meet = {}
+	take_find(false); meet = {}
 	if lab and lab.at != "fight" or night and night.at != "fight": foes = []; return
 	if forks():
 		foes = []; focus = -1; meet = {k = "weg", t = FORK_FOR, ways = ways()}
@@ -632,7 +641,28 @@ func new_wave() -> void:
 			var g := foe("goblin_runner", 2.6, 0.0, 9.0, false); g.flee = FLEES; foes[-1] = g; say({k = "bearer"})
 		elif stage >= 7 and x < 0.17: crown(foes[rng.randi() % foes.size()])
 	for m in team: m.rose = m.rose and not lab and not trek; m.wall = maxf(m.wall, gain(m.h, "schild"))
+	if stage >= FIND_AT and stage % 10 and not aside() and randf() < FIND_ODDS: find = {k = PLACES.keys().pick_random(), n = stage} # the picture knows better which place it is
 	say({k = "wave"})
+
+func place_rank(k: String) -> int:
+	return PLACE_RANK.filter(func(n): return places.get(k, 0) >= n).size()
+func lore() -> float:
+	var n := 0; for k in places: n += place_rank(k)
+	return n * LORE
+func visit(k: String) -> bool: # true the first time
+	if not PLACES.has(k) or places.has(k): return false
+	places[k] = 0; return true
+func take_find(by_hand: bool) -> void:
+	if find.is_empty(): return
+	var q := find; find = {}; var full := 1.0 if by_hand else 0.5; var what: String = PLACES[q.k]; var r := place_rank(q.k); var v := 0.0
+	if what == "stone" and record < STONES_AT: what = "gold"
+	match what:
+		"gold": v = foe_gold(q.n) * 7 * full; gold += v
+		"xp": for h in 6: if known(h): learn(h, foe_xp(q.n) * 6 * full * (1.0 if h in party else yard_share()))
+		"shards": v = maxi(1, roundi((2 + q.n / 25) * full)); shards += int(v)
+		"stone": if by_hand or randf() < 0.5: find_stone()
+		"favor": favor = maxf(favor, FAVOR * 0.5 * full)
+	places[q.k] = places.get(q.k, 0) + 1; did("find"); say({k = "found", n = q.k, what = what, v = v, hand = by_hand, up = place_rank(q.k) > r})
 
 ## From here on the last wave of some floors is another kind of fight.
 const CROWD_AT := 25
@@ -751,7 +781,7 @@ func slain(f: Dictionary, m) -> void:
 		count("kill"); if m != null: hasten(m, gain(m.h, "eile"))
 		return
 	count("kill"); did("beast_" + kind(f.id)); var x := foe_xp(stage) * (14 if f.boss else 1) * (0.5 if trek else 1.0); var g := foe_gold(stage) * (16 if f.boss else 1) * (2 if omen() == "gold" else 1) * (1 - sworn("arm")); var bonus := 0.0; var luck := 1.0; if known_way(): x *= 3; g *= 3
-	x *= f.worth * (1 + prize("xp")); g *= f.worth * (1 + prize("gold"))
+	x *= f.worth * (1 + prize("xp")) * (1 + lore()); g *= f.worth * (1 + prize("gold")) * (1 + lore())
 	for q in team:
 		bonus += aff(q.h, "gold"); if legend(q.h, "greed"): luck = 2.0
 	g *= 1 + bonus; if trek: g *= map_loot(trek.m)
@@ -2210,7 +2240,7 @@ func catch_up(sec: float) -> Dictionary:
 	quiet = false; asleep = false; events = []
 	return {sec = sec, gold = gold - g, stages = stage - s, levels = lvl[party[0]] - l, items = bag.size() - b}
 
-const KEYS := ["trail", "rival", "rival_in", "heads", "stones", "runes", "gold", "shards", "ash", "stage", "best", "record", "runs", "party", "lvl", "xp", "tree", "master", "orders", "worn", "bag", "boons", "trips", "tasks", "tasks_done", "opts", "retry", "tally", "feats", "daily", "goals", "favor", "seen", "grudge", "pity", "relics", "seals", "keys", "maze", "ascent", "maps", "atlas", "gifts", "frags", "trophies", "camp", "shop", "bond", "way", "annals", "oath", "longest", "torches", "owed", "weekly"]
+const KEYS := ["places", "trail", "rival", "rival_in", "heads", "stones", "runes", "gold", "shards", "ash", "stage", "best", "record", "runs", "party", "lvl", "xp", "tree", "master", "orders", "worn", "bag", "boons", "trips", "tasks", "tasks_done", "opts", "retry", "tally", "feats", "daily", "goals", "favor", "seen", "grudge", "pity", "relics", "seals", "keys", "maze", "ascent", "maps", "atlas", "gifts", "frags", "trophies", "camp", "shop", "bond", "way", "annals", "oath", "longest", "torches", "owed", "weekly"]
 func base() -> int: # the floor of the descent, wherever they fight right now
 	return duel.back if duel else (lab.back if lab else (trek.back if trek else (night.back if night else (trial.back if trial else stage))))
 func pack() -> Dictionary:
@@ -2283,6 +2313,7 @@ func sound(d: Dictionary) -> bool:
 	if d.has("weekly") and not (d.weekly is Dictionary and ["w", "floor"].all(func(k): return num.call(d.weekly.get(k), 0, 1e6)) and ["best", "top"].all(func(k): return num.call(d.weekly.get(k), 0, TRIAL_N)) and num.call(d.weekly.get("paid"), 0, PRIZES.size())): return false
 	if d.has("longest") and not num.call(d.longest, 0, DAWN): return false
 	if d.has("owed") and not (d.owed is Dictionary and d.owed.keys().all(func(k): return k in POT and num.call(d.owed[k], 0, 1e7))): return false
+	if d.has("places") and not (d.places is Dictionary and d.places.keys().all(func(k): return PLACES.has(k) and num.call(d.places[k], 0, 1e7))): return false
 	if d.has("trail") and not num.call(d.trail, 2, 99): return false
 	if d.has("goals") and not (d.goals is float and d.goals >= 0 and d.goals <= GOALS.size()): return false
 	for k in ["tally", "feats", "daily", "seen"]: if d.has(k) and not d[k] is Dictionary: return false
@@ -2370,6 +2401,7 @@ func load_save() -> float:
 	return -1
 
 func apply(d: Dictionary) -> float:
+	places = {}; find = {}
 	duel = {}; lab = {}; trek = {}; night = {}; trial = {}; weekly = {w = 0, floor = 0, best = 0, paid = 0, top = 0}; owed = {}; longest = 0; torches = {day = 0, n = 2}; rival = {}; rival_in = 3; heads = 0; maps = []; atlas = []; for i in Trek.PLACES.size(): atlas.append(0)
 	gifts = {}; frags = [0, 0, 0, 0, 0, 0]; trophies = [0, 0, 0, 0]; keys = 0; maze = 0; ascent = [[-1, []], [-1, []], [-1, []], [-1, []], [-1, []], [-1, []]]; relics = [0, 0, 0, 0, 0, 0, 0]; seals = {day = 0, n = 0}
 	way = {}; oath = ""; annals = []; bond = []; accord = 0.0; camp = [0, 0, 0, 0, 0, 0]; shop = {}; stones = {}; runes = {}; tally = {}; feats = {}; daily = {day = 0, n = 0}; seen = {}; goals = 0; grudge = 0; favor = 0; pity = [0, 0]

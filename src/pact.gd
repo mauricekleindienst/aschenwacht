@@ -48,7 +48,8 @@ func gauge() -> void: # on the edge of the fight
 	if full: h.label(c + Vector2(r + 16, 8), "Jetzt!", 24, Color("fff0c0"), Db.font_title)
 	h.mark("bond", Rect2(c - Vector2(46, 46), Vector2(92, 92)))
 	h.area(Rect2(c - Vector2(48, 48), Vector2(96, 100)), func():
-		if Core.accord >= FULL: if Core.unite(true): h.game.buzz(60)
+		if Core.accord >= FULL:
+			if Core.unite(true): h.game.buzz(60)
 		else: h.over = {k = "bond"})
 
 func step_up(e: Dictionary) -> void:

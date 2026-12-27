@@ -69,6 +69,7 @@
 - [x] 0.68.0: the Weekly Trial
 - [x] 0.69.0: generated levels with rooms, heights, rivers and bridges, named places
 - [x] 0.70.0: waterfalls, chasms, new Labyrinth rooms, Long Night and gates on the generator
+- [x] 0.71.0: finds beside the way, a page of discovered places
 - [ ] Test on real devices (performance, battery, legibility, installing an update); tune the pace over several days with real players, revise the music after feedback
 - [ ] Play Store (AAB, without the built-in updater) and iOS through TestFlight; settle the CC-BY-SA licence question for the App Store
 - [ ] 1.0 Bug fixes only, texts and pictures for the stores

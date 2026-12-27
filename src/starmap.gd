@@ -115,7 +115,8 @@ func map() -> void:
 		h.draw_texture_rect_region(signs, Rect2(P[n] - Vector2(s, s) / 2, Vector2(s, s)), Rect2(i % 8 * 32, i / 8 * 32, 32, 32), Color.WHITE if have.has(n) else Color(1, 1, 1, 0.5))
 	for n in seen:
 		var q: Dictionary = Stars.N[n]
-		if q.k == Stars.START: var r: float = R[q.k] * zoom * 0.86; Ui.disc(h, P[n], r, "sp_" + Core.SKILLS[q.s][0][7], Color.WHITE if q.s == who else Color(0.45, 0.45, 0.5)); if zoom > 0.6: h.label(P[n] + Vector2(0, 40 * zoom + 20), Core.HEROES[q.s].n, 19, Color("fff0d0") if q.s == who else Hud.DIM, Db.font_title, 1)
+		if q.k == Stars.START:
+			var r: float = R[q.k] * zoom * 0.86; Ui.disc(h, P[n], r, "sp_" + Core.SKILLS[q.s][0][7], Color.WHITE if q.s == who else Color(0.45, 0.45, 0.5)); if zoom > 0.6: h.label(P[n] + Vector2(0, 40 * zoom + 20), Core.HEROES[q.s].n, 19, Color("fff0d0") if q.s == who else Hud.DIM, Db.font_title, 1)
 		elif zoom > 0.8 and q.k in [Stars.NAMED, Stars.TURN]: h.label(P[n] + Vector2(0, R[q.k] * zoom + 18), q.n, 16, Color("ffe8b0") if have.has(n) else Hud.DIM, Db.font_text, 1)
 	if have.has(0) and Core.tree[who].count(0) > 1: h.label(P[0] + Vector2(24, 34) * zoom, "×%d" % Core.tree[who].count(0), 20, Hud.GOLD)
 ## The part of the sky around somebody's own stars, small, for the page before the map.

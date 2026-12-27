@@ -280,11 +280,12 @@ func crest(d: Dictionary) -> Node2D: # name and light of a champion
 
 ## A touch on the fight: the foe nearest to the finger becomes the target of all.
 func touch(p: Vector2) -> bool:
-	var b := -1; var near := 46.0 * zoom
+	var b := -1; var near := 46.0 * zoom; var own: Vector2 = lure[0].position - Vector2(0, 16) if lure and is_instance_valid(lure[0]) else Vector2.INF; var off := seen(own).distance_to(p) if own != Vector2.INF else INF
 	for i in foes.size():
 		var a := foe_at(i); if a == null: continue
 		var d := (seen(a.position - Vector2(0, 20 * a.scale.y)) - p).length() / a.scale.x
 		if d < near: near = d; b = i
+	if not Core.find.is_empty() and off < 50.0 * zoom and off <= near: Core.take_find(true); return true
 	if b < 0: return false
 	if b == 0 and Core.foes and Core.foes[0].ward > 0:
 		if Core.tap_ward(): var a := foe_at(0); thump(1, Vector2(0.6, -0.3)); snd("shield", -3, a.position); spray(a.position - Vector2(0, 44), OMEN[Core.biome()], 8, 1.4); juice.get_parent().game.buzz(20)
@@ -362,12 +363,13 @@ func show_now(e: Dictionary) -> void:
 	match e.k:
 		"wave":
 			if Core.lab: behind = Core.lab.get("room", "tuer") # a wave from outside may still be on its way in
-			step_on(); bury(); clear_foes(); scenery(); line_up(); place_foes(); var old := stand; stand = []
+			step_on(); bury(); clear_foes(); scenery(); line_up(); place_foes(); hide_find(); var old := stand; stand = []
 			later(3.5, func(): for q in old: if is_instance_valid(q): q.queue_free())
 		"rune":
 			var at := foe_at(e.i)
 			if at and heroes.has(e.h) and not (Core.opts.eco or tight): for r in e.n: var c: Color = Core.RUNES[r][3]; var own: bool = r in ["wucht", "hast", "hall", "blut", "wall"]; spark("ring" if own else "flare", heroes[e.h].position if own else at.position - Vector2(0, 22), 0.4, c, 1.1 if own else 1.7); spray((heroes[e.h] if own else at).position - Vector2(0, 16), c, 5, 0.9)
 			if at and "gabel" in e.n: for i in foes.size(): var q := foe_at(i); if q and q != at: streak(at.position - Vector2(0, 20), q.position - Vector2(0, 20), Core.RUNES.gabel[3])
+		"found": lift_find(e)
 		"heir": heirloom(e.h, foe_at(e.i))
 		"meet": goal += 5.0; bury(); clear_foes(); scenery(); line_up(); come_upon(e.m)
 		"hour": clear_foes(); scenery(); line_up(); for q in heroes.values(): spark("ring", q.position, 0.7, Color("ffcf80"), 1.6)
@@ -476,7 +478,8 @@ func show_now(e: Dictionary) -> void:
 		"move": unleash(e)
 		"crowd":
 			later(0.5, func():
-				if e.n == "koloss": var a := foe_at(0); if a and a.get_meta("foe").worth > 2: a.hop(240); thump(2, Vector2(0, 1)); Snd.play("quake", -5); voice(a, "war", -2); spark("ring", a.position, 0.6, Color("ffcf9a"), 3.0); spark("smoke", a.position, 0.9, Color("c8b8a0"), 1.8)
+				if e.n == "koloss":
+					var a := foe_at(0); if a and a.get_meta("foe").worth > 2: a.hop(240); thump(2, Vector2(0, 1)); Snd.play("quake", -5); voice(a, "war", -2); spark("ring", a.position, 0.6, Color("ffcf9a"), 3.0); spark("smoke", a.position, 0.9, Color("c8b8a0"), 1.8)
 				else: Snd.play("warcry", -4))
 		"ward": var a := foe_at(e.i); if a and randf() < 0.5: spray(a.position - Vector2(randf_range(-20, 20), randf_range(20, 70)), Color("ffe9c0"), 3, 0.9)
 		"bulwark":
@@ -765,7 +768,7 @@ func step_on() -> void: # to the next fight; a guardian waits further on, in his
 	if Core.night and arena >= 0 and arena == goal and site.get("n") == "nacht": return # they do not leave the fire
 	var own := site_of(); goal = ceilf((roundf(goal) + (11.0 if own else 5.0)) / 5.0) * 5.0 # every fight has one half of a stretch to itself
 	if own:
-		arena = goal; site = own; settle()
+		arena = goal; site = own; settle(); if Core.night: way = goal; last_biome = -1 # they are there at once
 		for y in rows.keys(): if -y - arena >= -4: for m in rows[y]: m.queue_free(); rows.erase(y)
 
 func leave() -> void: # the guardian has fallen: through the gate into the next region
@@ -965,6 +968,43 @@ func number(at: Vector2, tx: String, c: Color, big: bool, sz := 1.0) -> void:
 		at.y = hit[0][0].y + (hit[0][1].y + me.y + 1) * way_v
 		if way_v < 0 and seen(at).y < roof: way_v = 1; at.y += (roof - seen(at).y) / zoom # no room above: look below
 	var s := Spark.make("text", at, 0.8, c); s.text = tx if tx[0] in "+0123456789" else Db.t(tx); s.big = big; s.size = sz; s.wide = half; top.add_child(s); texts.append([s, me])
+
+## Something glints beside the way: closed, opened.
+const LURE := {gold = ["dungeon", 144, 160], xp = ["dungeon", 164, 148], shards = ["dungeon", 147, 163], stone = ["cave", 130, 128], favor = ["dungeon", 151, 151]}
+const SHINE := {gold = Color("ffcf6a"), xp = Color("b8a0ff"), shards = Color("8fe0ff"), stone = Color("8dffb0"), favor = Color("ffa860")}
+var lure := [] # the thing, its light, its glow
+var lure_t := 0.0
+func hide_find() -> void:
+	var here: Dictionary = land.at(-floori(goal) - 2)[0]
+	if not Core.aside() and scene < 0 and not here.has("round") and Core.visit(here.n): juice.get_parent().note(Db.t("Neuer Ort entdeckt: %s") % Db.t(Land.NOUN[here.n][0]), Color("ffdf9a"))
+	if Core.find.is_empty(): return
+	for q in lure: if is_instance_valid(q): q.queue_free()
+	lure = []; var go := seen(ActorSprite.iso(Vector2(0, -goal))) - seen(ActorSprite.iso(Vector2(0, -way))); var best := []; var top_y: float = juice.get_parent().inset.y + 200; var low_y: float = juice.get_parent().y0 - 110
+	for y in range(-roundi(goal) - 6, -roundi(goal) + 3):
+		var P: Array = land.at(y); if not Core.PLACES.has(P[0].n) or P[0].has("round"): continue
+		for x in [-4, -3, -2, -1, 0, 6, 7, 8, 9]:
+			if land.kind(x, y) != Land.FLOOR or land.level(x, y) < -1 or P[0].things.any(func(q): return q[1] == x and q[2] == P[1]) or P[0].fires.any(func(q): return q[0] == x and q[1] == P[1]): continue
+			if x >= 6 and (land.kind(x, y + 1) == Land.WALL or land.kind(x + 1, y + 1) == Land.WALL or land.kind(x + 1, y) == Land.WALL): continue # hidden behind a wall
+			var at := ActorSprite.iso(Vector2(x + 0.5, y + 0.5)) - Vector2(0, land.level(x, y) * Land.RISE); var on := seen(at) - go
+			if on.x > 60 and on.x < center.x * 2 - 60 and on.y > top_y and on.y < low_y: best.append([on.distance_to(Vector2(center.x, center.y - 40)) + randf() * 60, x, y, at, P[0].n])
+	if best.is_empty(): Core.find = {}; return # nowhere to put it
+	best.sort_custom(func(a, b): return a[0] < b[0]); var q: Array = best[mini(randi() % 4, best.size() - 1)]; Core.find.k = q[4]; var what: String = Core.PLACES[q[4]]; var c: Color = SHINE[what]; var T: Array = LURE[what]
+	var s := tile(T[1], q[1], q[2], ents, T[0]); s.offset.y -= land.level(q[1], q[2]) * Land.RISE; s.self_modulate = Color(1.35, 1.3, 1.25); s.set_meta("up", land.level(q[1], q[2]) * Land.RISE); s.set_meta("what", what)
+	var l := light(c, 0.9, 1.0); l.position = q[3] - Vector2(0, 18); ents.add_child(l); var g := glow(q[3] - Vector2(0, 14), Color(c, 0.55), 0.55); top.add_child(g); lure = [s, l, g]; lure_t = 1.2
+	if Core.done("find") < 3: juice.get_parent().note("Am Wegrand glänzt etwas. Tippe darauf!", Color("ffdf9a"))
+func glint(dt: float) -> void: # it catches the eye, but does not shout
+	if lure.is_empty() or Core.find.is_empty() or not is_instance_valid(lure[0]): return
+	lure_t -= dt; lure[2].modulate.a = 0.42 + 0.16 * sin(tm * 3.4)
+	if lure_t <= 0: lure_t = 1.7; var at: Vector2 = lure[0].position - Vector2(0, 20 + lure[0].get_meta("up")); var c: Color = SHINE[lure[0].get_meta("what")]; spark("flare", at, 0.5, c.lightened(0.4), 0.9); if not (Core.opts.eco or tight): spark("motes", at + Vector2(0, 10), 1.5, c, 0.9)
+func lift_find(e: Dictionary) -> void:
+	if lure.is_empty() or not is_instance_valid(lure[0]): lure = []; return
+	var L := lure; lure = []; var s: Sprite2D = L[0]; var c: Color = SHINE[s.get_meta("what")]; var up: float = s.get_meta("up"); var at := s.position - Vector2(0, 14 + up)
+	var T: Array = LURE[s.get_meta("what")]; var a: Array = Db.tiles[T[0]][str(T[2])]; s.region_rect = Rect2(a[0], a[1], a[2], a[3]); s.offset = Vector2(-a[4], -a[5] - up)
+	if e.hand:
+		spray(at, c, 22, 1.7); spark("rays", at, 0.9, c, 1.5); Snd.play("holz", -6); Snd.play({gold = "inventory_coins", xp = "page", shards = "inventory_gem", stone = "stein", favor = "heal"}[s.get_meta("what")], 1)
+		s.scale = Vector2(1.18, 0.84); s.create_tween().tween_property(s, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	for q in [L[1], L[2]]: if is_instance_valid(q): var tw: Tween = q.create_tween(); tw.tween_property(q, "modulate:a" if q == L[2] else "energy", 0.0, 0.7); tw.tween_callback(q.queue_free)
+	var out := s.create_tween(); out.tween_interval(7.0); out.tween_callback(s.queue_free)
 
 const FIND := Vector2(4.9, -2.6) # where it stands, beside the way
 const THING := {truhe = 288, schrein = 197, grab = 129, feuer = 151}
@@ -1280,7 +1320,7 @@ func _process(dt: float) -> void:
 	flames = flames.filter(func(f): return is_instance_valid(f[0]) and not f[0].is_queued_for_deletion())
 	for f in flames:
 		var k := 1 + 0.12 * sin(tm * 9 + f[2]) + 0.08 * sin(tm * 23 + f[2]); f[0].scale = Vector2(0.34, 0.34) * k; f[1].energy = 1.35 * k
-	wait_here(dt)
+	wait_here(dt); glint(dt)
 	for h in heroes:
 		var a: ActorSprite = heroes[h]; var home: Vector2 = a.get_meta("place") + Vector2(0, -way); var no: int = Core.party.find(h)
 		if stride > 0: home += Vector2(sin(tm * 2.1 + h * 1.9) * 0.22, 0.16 * no - 0.2 + sin(tm * 1.5 + h * 2.7) * 0.3) * smoothstep(0, 1, stride) # nobody marches in step

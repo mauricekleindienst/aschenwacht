@@ -148,6 +148,10 @@ func announce(e: Dictionary) -> void:
 		"sig": buzz(50)
 		"sigbrk": buzz(90); hud.flash = 0.2
 		"sighit": buzz(110); if e.gold > 0: hud.note(Db.t("Er hat %s Gold gestohlen. Holt es euch zurück!") % Core.short(e.gold), Color("ff9a6a"))
+		"found":
+			var W: String = {gold = Db.t("+%s Gold") % Core.short(e.v), xp = Db.t("Erfahrung für alle"), shards = Db.t("+%d Splitter") % int(e.v), stone = Db.t("ein Stein"), favor = Db.t("Gunst: +20% Schaden")}[e.what]
+			hud.note(Db.t("Fund: %s") % W if e.hand else Db.t("Im Vorbeigehen: %s") % W, Color("ffdf9a") if e.hand else Hud.INK); if e.hand: buzz(35)
+			if e.up: hud.note(Db.t("%s, Rang %d: +%s%% Gold und Erfahrung für immer") % [Db.t(Land.NOUN[e.n][0]), Core.place_rank(e.n), str(Core.LORE * 100)], Hud.GOLD); Snd.play("neu", -5)
 		"purse": hud.note(Db.t("Zurückgeholt: %s Gold") % Core.short(e.v), Hud.GOLD)
 		"rival" when e.what == "dead": buzz(150); hud.flash = 0.4; Snd.music("sieg", false); after = 6.0; hud.banner(Db.t("%s ist gefallen") % e.name, Db.t("Für immer: +%s%% Angriff und Leben") % e.up, Color("ffcf80")); hud.note(Core.RIVALS[e.who][4], Color("ffd9a8"))
 		"rival": hud.note("Er zieht sich zurück. Seine Wunden bleiben." if e.what == "gone" else "Er hat gewonnen. Sein Preis sinkt.", Color("ff9a6a"))

@@ -41,6 +41,7 @@ var stars: Starmap
 var maze: Maze
 var night: Night
 var trial: Trial
+var lands := false # which half of the feats is open
 var trials := false # which half of the hall is open
 var spoils: Spoils
 var rival: Rival
@@ -137,7 +138,8 @@ func press(p: Vector2) -> void:
 			a[1].call()
 			if a[2]: held = a[1]; held_t = 0.38
 			return
-	if over: if not over.k in ["story", "gift", "title", "intro", "reborn"]: over = {}
+	if over:
+		if not over.k in ["story", "gift", "title", "intro", "reborn"]: over = {}
 	elif p.y < y0 - 60 and game.stage.fall > game.stage.REWARD: game.stage.fall = game.stage.REWARD + 0.01
 	elif p.y < y0 - 60 and game.stage.look > 0: game.stage.look = minf(game.stage.look, 0.4) # seen enough
 	elif p.y < y0 - 60 and rise == 1: game.stage.touch(p)
@@ -449,7 +451,8 @@ func draw_top() -> void:
 		if a and f.hp > 0 and (f.elite != "" or f.flee > 0): # the one worth pointing at
 			var q := Rect2(game.stage.seen(a.position) - Vector2(48, 92) * a.scale.x, Vector2(96, 104) * a.scale.x); mark("elite", q); area(q, func(): game.stage.touch(q.get_center()))
 			if f.flee > 0: var fy := y + (112 if Core.opts.push else 186); Ui.meter(self, Rect2(cx - 110, fy, 220, 12), f.flee / Core.FLEES, Color("ffd24a")); label(Vector2(cx, fy + 38), "Schatzträger! Lass ihn nicht entkommen.", 21, GOLD, Db.font_text, 1)
-			elif f.has("rival"): if ban[3] >= 2.6: rival.inside(f, y + 128)
+			elif f.has("rival"):
+				if ban[3] >= 2.6: rival.inside(f, y + 128)
 			elif (Core.focus == i or Core.duel or Core.trial) and Core.windup < 0 and ban[3] >= 2.6: label(Vector2(cx, y + 180), Db.t(Core.TRAITS[f.elite][1]), 20, Core.TRAITS[f.elite][2], Db.font_text, 1, size.x - 30)
 			break
 	mark("stage", Rect2(4, y + 4, size.x - 8, y0 - y - 70)); mark("level", Rect2(cx - 130, y + 6, 260, 96))
@@ -739,7 +742,9 @@ func hall_open() -> bool: # a seal waits, and somebody can be challenged
 func draw_hall() -> void:
 	if trials: trial.page()
 	else: pages.hall()
-func draw_feats() -> void: pages.feats()
+func draw_feats() -> void:
+	if lands: pages.lands()
+	else: pages.feats()
 func card_beasts() -> void: var r := card(650, "Arten"); pages.beasts(r.position.y + 78)
 
 ## A creature standing at a point. With a time it breathes, and strikes now and then.

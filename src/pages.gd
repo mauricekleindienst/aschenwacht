@@ -38,6 +38,28 @@ func glide(from := 34.0) -> void:
 func still() -> void:
 	h.lay(home, h.lay_z)
 
+# --- places ------------------------------------------------------------------------------------
+var place := "gruft"
+const VIEW := {gruft = ["dungeon", 134], saeulen = ["dungeon", 129], bibliothek = ["dungeon", 164], kerker = ["dungeon", 182], ritual = ["dungeon", 197], einsturz = ["dungeon", 122], wachstube = ["dungeon", 146], schatz = ["dungeon", 288], stollen = ["cave", 130],
+	pilze = ["cave", 132], nest = ["cave", 150], tropfstein = ["cave", 147], friedhof = ["grassland", 142], hain = ["grassland", 252], felsen = ["grassland", 133], ruine = ["grassland", 296], rastplatz = ["grassland", 103], eis = ["snowplains", 134]}
+const HIDES := {gold = "Hier liegt Gold verborgen.", xp = "Hier wartet altes Wissen: Erfahrung für alle.", shards = "Hier liegen Splitter verborgen.", stone = "Hier findet ihr Steine.", favor = "Hier findet ihr Gunst: +20% Schaden für eine Weile."}
+const WHERE := {dungeon = "Irgendwo in den Hallen", cave = "Irgendwo in den Höhlen", grassland = "Irgendwo unter freiem Himmel", snowplains = "Irgendwo im Schnee"}
+func lands() -> void: # every kind of place, seen or not
+	var K := Core.PLACES.keys(); var w := (h.size.x - 36) / 6; var rise := 129.0; var y := h.y0 + 72
+	for i in K.size():
+		var k: String = K[i]; var on: bool = Core.places.has(k); var n: int = Core.places.get(k, 0); var g := Core.place_rank(k); var c := Vector2(18 + w * (i % 6 + 0.5), y + 50 + rise * (i / 6)); var r := Rect2(c - Vector2(w / 2, 54), Vector2(w, rise)).grow(-2)
+		h.dip(r); medal(c, 42, "", on, RIM[[0, 1, 2, 4][g]] if on else RIM[0], 1.0 if g == 3 or g == 0 else float(n) / Core.PLACE_RANK[g]); var V: Array = VIEW[k]; var a: Array = Db.tiles[V[0]][str(V[1])]; var f := minf(1.7, minf(64.0 / a[2], 64.0 / a[3])); var z := Vector2(a[2], a[3]) * f
+		h.draw_texture_rect_region(Db.tex("tiles_" + V[0]), Rect2(c - z / 2, z), Rect2(a[0], a[1], a[2], a[3]), Color(1.5, 1.45, 1.4) if on else Color(0.1, 0.1, 0.13))
+		if not on: h.label(c + Vector2(0, 11), "?", 32, Hud.DIM, Db.font_title, 1)
+		if k == place: chosen(c, 42)
+		for j in 3: var m := c + Vector2((j - 1) * 17, 58); Ui.spot(h, m, 6, Color("0e0c12")); Ui.spot(h, m, 4, Hud.GOLD if j < g else Color("4a4654"))
+		h.lay(h.lay_o, h.lay_z); h.area(r, func(): turn(); place = k)
+	var b := Rect2(18, y + 392, h.size.x - 36, 152); h.box(b, 0.5); glide(); var x := b.position.x + 20; var wide := b.size.x - 40; var on: bool = Core.places.has(place); var n: int = Core.places.get(place, 0); var g := Core.place_rank(place)
+	h.label(Vector2(x, b.position.y + 36), (Db.t(Land.NOUN[place][0]) + "  ·  " + Db.t(Land.NOUN[place][1])) if on else "Noch nicht entdeckt", 25, Hud.GOLD if on else Hud.DIM, Db.font_title, 0, wide - 150)
+	h.label(Vector2(x + wide, b.position.y + 36), "%d / %d" % [n, Core.PLACE_RANK[mini(g, 2)]], 21, Hud.GOOD if g == 3 else Hud.INK, Db.font_text, 2)
+	h.label(Vector2(x, b.position.y + 68), HIDES[Core.PLACES[place]] if on else WHERE[VIEW[place][0]], 21, Hud.INK, Db.font_text, 0, wide); Ui.meter(h, Rect2(x, b.position.y + 82, wide, 12), minf(1, float(n) / Core.PLACE_RANK[mini(g, 2)]), Hud.GOLD); still()
+	h.label(Vector2(b.position.x + 20, b.position.y + 130), Db.t("Je Rang +%s%% Gold und Erfahrung. Zusammen +%s%%.") % [str(Core.LORE * 100), str(snappedf(Core.lore() * 100, 0.1))], 20, Hud.DIM, Db.font_text, 0, b.size.x - 40)
+
 # --- feats -------------------------------------------------------------------------------------
 func feats() -> void:
 	var y := h.y0 + 76; var w := (h.size.x - 36) / 5; var all := 0; var ash := 0; var rise := 100.0 # five in a row; the name stands below, for the chosen one
