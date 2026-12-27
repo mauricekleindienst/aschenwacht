@@ -1,0 +1,12 @@
+"AppBuild"
+{
+	"AppID" "0"            // the number Steam gives the game
+	"Desc" "Ashwatch"
+	"ContentRoot" "../../../build/steam"
+	"BuildOutput" "../../../build/steam/output"
+	"Depots"
+	{
+		"0" { "FileMapping" { "LocalPath" "windows/*" "DepotPath" "." "Recursive" "1" } }   // Windows depot
+		"0" { "FileMapping" { "LocalPath" "linux/*" "DepotPath" "." "Recursive" "1" } }     // Linux and Steam Deck depot
+	}
+}

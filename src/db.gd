@@ -14,10 +14,12 @@ var point := "." # decimal mark
 var missing := {} # only filled while testing
 var testing := false
 
-## On a computer one clicks.
-func clicks() -> void:
-	var r := RegEx.create_from_string("\\b(T|t)ap(s?)\\b")
-	for k in words: for m in r.search_all(words[k]): words[k] = r.sub(words[k], ("C" if m.get_string(1) == "T" else "c") + "lick$2", false)
+## On a phone one taps, on a computer one clicks, with a controller one selects.
+var plain := {}
+func say(verb: String) -> void:
+	var big := RegEx.create_from_string("\\bTap(s?)\\b"); var small := RegEx.create_from_string("\\btap(s?)\\b")
+	if plain.is_empty(): for k in words: if big.search(words[k]) or small.search(words[k]): plain[k] = words[k]
+	for k in plain: words[k] = small.sub(big.sub(plain[k], verb.capitalize() + "$1", true), verb + "$1", true)
 func t(s: String) -> String:
 	if words.is_empty(): return s
 	if words.has(s): return words[s]

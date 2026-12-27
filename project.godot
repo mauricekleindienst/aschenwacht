@@ -2,8 +2,8 @@ config_version=5
 
 [application]
 
-config/name="Aschenwacht"
-config/version="0.75.0"
+config/name="Ashwatch"
+config/version="0.76.0"
 config/update_repo="mauricekleindienst/aschenwacht"
 config/quit_on_go_back=false
 run/main_scene="res://src/main.tscn"

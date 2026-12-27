@@ -31,8 +31,9 @@ func _ready() -> void:
 ## On a computer: the fight on the left and the pages on the right; a narrow window looks like the phone.
 var on_desk := false
 func desk() -> void:
-	on_desk = true; Db.clicks(); var w := get_window(); var free := DisplayServer.screen_get_usable_rect(w.current_screen); var high := minf(free.size.y * 0.85, free.size.x * 0.9 / 1.6)
+	on_desk = true; Db.say("click"); var w := get_window(); var free := DisplayServer.screen_get_usable_rect(w.current_screen); var high := minf(free.size.y * 0.85, free.size.x * 0.9 / 1.6)
 	w.min_size = Vector2i(320, 480); w.size = Vector2i(roundi(high * 1.6), roundi(high)); w.position = free.position + (free.size - w.size) / 2
+	recall(w, free)
 	w.size_changed.connect(bars); bars(); set_process_unhandled_key_input(true)
 const WIDE := 1.3 # from this shape on there is room for both
 func bars() -> void:
@@ -40,10 +41,23 @@ func bars() -> void:
 	var a := float(w.size.x) / w.size.y; hud.wide = a >= WIDE; var high := maxf(860, 1440 / a) # both halves are at least a phone wide
 	w.content_scale_size = Vector2i(ceili(high * a), ceili(high)) if hud.wide else Vector2i(720, 1280)
 	w.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP if a > 0.5625 and not hud.wide else Window.CONTENT_SCALE_ASPECT_EXPAND
+const FRAME := "user://window.cfg" # how the window was left
+func recall(w: Window, free: Rect2i) -> void:
+	var c := ConfigFile.new(); var deck := OS.get_environment("SteamDeck") == "1" or OS.get_environment("SteamGamepadUI") == "1"
+	if c.load(FRAME) == OK and not deck:
+		var s: Vector2i = c.get_value("w", "size", w.size); var p: Vector2i = c.get_value("w", "at", w.position); if s.x >= 320 and s.y >= 480 and s.x <= free.size.x and s.y <= free.size.y: w.size = s; w.position = p.clamp(free.position, free.end - s)
+	if deck or c.get_value("w", "full", false): w.mode = Window.MODE_FULLSCREEN
+func remember() -> void:
+	if not on_desk or not Core.persist: return
+	var w := get_window(); var c := ConfigFile.new(); c.load(FRAME); c.set_value("w", "full", full()); if w.mode == Window.MODE_WINDOWED: c.set_value("w", "size", w.size); c.set_value("w", "at", w.position)
+	c.save(FRAME)
+func leave() -> void: # out of the game, from its own button
+	Core.save(); remember(); get_tree().quit()
 func full() -> bool:
 	return get_window().mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
 func toggle_full() -> void:
 	get_window().mode = Window.MODE_WINDOWED if full() else Window.MODE_FULLSCREEN
+	remember()
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not e.pressed or e.echo: return
 	idle = 0.0
@@ -264,7 +278,7 @@ func _notification(what: int) -> void:
 				hush(); var b := welcome(s); if s > 60: hud.over = b
 				stage.goal = stage.way; stage.clear_foes(); stage.scenery(); stage.line_up(); stage.place_foes()
 			left_at = 0; clock = 0
-		NOTIFICATION_WM_CLOSE_REQUEST: Core.save()
+		NOTIFICATION_WM_CLOSE_REQUEST: Core.save(); remember()
 		NOTIFICATION_WM_GO_BACK_REQUEST:
 			if hud.over and hud.over.k == "title": Core.save(); get_tree().quit()
 			elif hud.over and hud.over.k == "intro": leave_prologue()

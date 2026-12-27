@@ -42,7 +42,7 @@ func picture(y: float, W: float) -> float:
 	choice(Rect2(18, y + 60, W - 36, 60).grow(-3), "Schadenszahlen", ["keine", "kritische", "alle"], 0 if not Core.opts.numbers else (1 if Core.opts.crits else 2), func(i): Core.opts.numbers = i > 0; Core.opts.crits = i == 1)
 	choice(Rect2(18, y + 120, W - 36, 60).grow(-3), "Bilder pro Sekunde", ["30", "60", "120"], 0 if Core.opts.eco else {30: 0, 60: 1, 120: 2}.get(int(Core.opts.fps), 1), func(i): Core.opts.fps = [30, 60, 120][i]; Core.opts.eco = Core.opts.eco and i == 0)
 	y += 180; var w := (W - 36) / 2
-	switch(Rect2(18, y, w, 62).grow(-3), "glare", "Helles Aufblitzen"); if h.game.on_desk: tick(Rect2(18 + w, y, w, 62).grow(-3), "Vollbild  (F11)", h.game.full(), h.game.toggle_full)
+	switch(Rect2(18, y, w, 62).grow(-3), "glare", "Helles Aufblitzen"); if h.game.on_desk: tick(Rect2(18 + w, y, w, 62).grow(-3), "Vollbild" if h.pad.on else "Vollbild  (F11)", h.game.full(), h.game.toggle_full)
 	else: switch(Rect2(18 + w, y, w, 62).grow(-3), "awake", "Bildschirm bleibt an")
 	switch(Rect2(18, y + 62, W - 36, 74).grow(-3), "scenes", "Szenen der Wächter", "Das Bild geht zu ihnen, wenn sie kommen und wenn sie fallen")
 	switch(Rect2(18, y + 136, W - 36, 74).grow(-3), "eco", "Akku sparen", "Weniger Licht und Effekte, das Handy bleibt kühler" if not h.game.on_desk else "Weniger Licht und Effekte, der Rechner bleibt leise"); return y + 210
@@ -62,15 +62,21 @@ func play(y: float, W: float) -> float:
 	return y + 74
 
 func app(y: float, W: float) -> void:
+	if Upd.shop(): # the store looks after new versions
+		h.box(Rect2(18, y, W - 36, 150)); h.label(Vector2(36, y + 38), Db.t("Version %s") % Upd.here, 25, Color("fff0d0"), Db.font_title); h.para(Vector2(36, y + 74), W - 72, "Der Store hält das Spiel aktuell. Das Spiel selbst geht nie ins Netz und sammelt nichts.", 21, Hud.INK, 3); rest(y + 160, W); return
 	h.box(Rect2(18, y, W - 36, 150)); h.label(Vector2(36, y + 38), "Updates", 25, Color("fff0d0"), Db.font_title); h.label(Vector2(36, y + 70), Upd.line(), 21, Hud.GOLD if Upd.state in ["new", "ready"] else Hud.INK, Db.font_text, 0, 360)
 	if Upd.state in ["new", "load", "ready"]: h.button(Rect2(W - 18 - 270, y + 14, 256, 62), "Ansehen", true, func(): h.over = {k = "update"})
 	else: h.button(Rect2(W - 18 - 270, y + 14, 256, 62), "Jetzt suchen", Upd.state != "check", func(): Upd.check())
 	Ui.fill(h, Rect2(36, y + 86, W - 72, 1), Color(1, 1, 1, 0.08))
 	h.label(Vector2(36, y + 122), "Beim Start auf GitHub nachsehen", 21, Hud.INK, Db.font_text, 0, 480); h.toggle(Rect2(W - 18 - 100, y + 92, 86, 46), Core.opts.upd, func(): Core.opts.upd = not Core.opts.upd; Core.save())
-	y += 160; var clean: bool = PARTS.all(func(P): return tidy(P[2]))
+	rest(y + 160, W)
+
+func rest(y: float, W: float) -> void:
+	var clean: bool = PARTS.all(func(P): return tidy(P[2]))
 	for L in [["Einstellungen zurücksetzen", "Alles ist, wie es am Anfang war." if clean else "Ton, Bild und Spielhilfen wie am ersten Tag. Der Spielstand bleibt.", "Rückgängig" if fresh() else "Zurücksetzen", fresh() or not clean, back if fresh() else func(): h.over = {k = "plain"}, Color("fff0d0")], ["Neu beginnen", "Löscht Helden, Beute und Fortschritt. Es wird zweimal gefragt.", "Alles löschen", true, func(): h.over = {k = "wipe", n = 0}, Color("ffa08c")]]:
 		h.box(Rect2(18, y, W - 36, 112)); h.label(Vector2(36, y + 38), L[0], 24, L[5], Db.font_title, 0, 370); h.para(Vector2(36, y + 66), 370, L[1], 20, Hud.DIM, 2)
 		h.button(Rect2(W - 18 - 270, y + 24, 256, 62), L[2], L[3], L[4], "", false, false); y += 120
+	if h.game.on_desk: h.button(Rect2(W / 2 - 170, y + 2, 340, 58), "Spiel beenden", true, h.game.leave, "", false, false)
 
 func foot(y: float, W: float) -> void: # back to the beginning, and back again
 	var K: Array = PARTS[part][2]; var r := Rect2(W / 2 - 170, y, 340, 46)
@@ -126,7 +132,8 @@ func slider(r: Rect2, k: String, tx: String, silent := false) -> void:
 	for i in range(1, 4): Ui.spot(h, Vector2(q.position.x + q.size.x * i / 4.0, c.y), 2, Color(1, 1, 1, 0.22))
 	Ui.spot(h, c + Vector2(0, 3), 20, Color(0, 0, 0, 0.55)); Ui.spot(h, c, 19, Color("b98a3c")); Ui.spot(h, c, 16, Color("fff0cc")); Ui.spot(h, c, 6, Color("d9a24a"))
 	h.label(Vector2(r.end.x - 18, c.y + 8), Db.t("aus") if v < 0.01 else "%d%%" % roundi(v * 100), 21, Hud.GOLD if v > 0.01 else Hud.DIM, Db.font_text, 2)
-	h.area(Rect2(q.position.x - 24, r.position.y, q.size.x + 48, r.size.y), func():
+	var field := Rect2(q.position.x - 24, r.position.y, q.size.x + 48, r.size.y); h.pad.turns.append([h.real_rect(field), func(d: int): Core.opts[k] = clampf(snappedf(Core.opts[k] + d * 0.05, 0.05), 0, 1); Core.opts.mute = false; h.game.comfort(); Core.save()])
+	h.area(field, func():
 		h.slide = func(at: float):
 			var n := snappedf(clampf((at - q.position.x) / q.size.x, 0, 1), 0.05)
 			if n != Core.opts[k]: Core.opts[k] = n; Core.opts.mute = false; h.game.comfort(); if k != "music": Snd.play("tap", -5) # so that one hears how loud it is
@@ -210,12 +217,13 @@ func help() -> void:
 		h.over = {k = "story", lines = all, i = 0})
 
 # --- the people whose work is in this game --------------------------------------------------------
-const MADE := [["echo", "Musik", "Für dieses Spiel komponiert. Orchester: VS Chamber Orchestra CE von Versilian Studios (CC0). Chor, Laute, Trommeln: MuseScore General von S. Christian Collins, nach Frank Wen und Michael Cowgill (MIT)."], ["whirl", "Geräusche", "Für dieses Spiel gemischt aus gemeinfreien Aufnahmen von OpenGameArt (CC0)."], ["", "Figuren, Porträts, Kacheln", "FLARE, Free/Libre Action Roleplaying Engine (CC-BY-SA 3.0)."],
+const MADE := [["echo", "Musik", "Für dieses Spiel komponiert. Orchester: VS Chamber Orchestra CE von Versilian Studios (CC0). Chor, Laute, Trommeln: MuseScore General von S. Christian Collins, nach Frank Wen und Michael Cowgill (MIT)."], ["whirl", "Geräusche", "Für dieses Spiel gemischt aus gemeinfreien Aufnahmen von OpenGameArt (CC0)."], ["", "Figuren, Porträts, Kacheln", "FLARE, Free/Libre Action Roleplaying Engine, bearbeitet (creativecommons.org/licenses/by-sa/3.0)."],
 	["bounty", "Symbole und Rahmen", "J. W. Bjerk, eleazzaar (CC-BY 3.0). Rahmen von Lamoot (CC-BY 3.0)."], ["fireball", "Schriften und Technik", "Cinzel und Alegreya Sans (OFL). Gebaut mit der Godot Engine (MIT)."],
 	["guard", "Datenschutz", "Kein Konto, keine Werbung, keine Auswertung. Der Spielstand bleibt auf deinem Gerät. Nur die Suche nach Updates fragt GitHub."]]
+const QUIETLY := "Kein Konto, keine Werbung, keine Auswertung. Der Spielstand bleibt auf deinem Gerät. Das Spiel geht nie ins Netz."
 func credits(y: float) -> void:
 	for L in MADE:
-		var tall := 104.0 if L[0] == "guard" else (122.0 if L[0] == "echo" else 74.0); var r := Rect2(18, y, h.room.x - 36, tall); h.box(r, 0.5); var c := Vector2(r.position.x + 52, r.get_center().y)
+		var tall := 104.0 if L[0] == "guard" else (122.0 if L[0] == "echo" else 74.0); var r := Rect2(18, y, h.room.x - 36, tall); h.box(r, 0.5); var tx: String = QUIETLY if L[0] == "guard" and Upd.shop() else L[2]; var c := Vector2(r.position.x + 52, r.get_center().y)
 		if L[0] == "": h.pages.shine(c, Vector2(110, 90), Color(1, 0.6, 0.25, 0.3)); h.road_book.figure(4, Vector2(c.x, r.end.y - 12), 1.5, "stance", 6, h.t)
 		else: h.pages.medal(c, 27, "sp_" + L[0], true, Pages.RIM[1])
-		h.label(Vector2(r.position.x + 100, y + 31), L[1], 22, Hud.GOLD, Db.font_title, 0, r.size.x - 116); h.para(Vector2(r.position.x + 100, y + 58), r.size.x - 116, L[2], 19); y += tall + 6
+		h.label(Vector2(r.position.x + 100, y + 31), L[1], 22, Hud.GOLD, Db.font_title, 0, r.size.x - 116); h.para(Vector2(r.position.x + 100, y + 58), r.size.x - 116, tx, 19); y += tall + 6

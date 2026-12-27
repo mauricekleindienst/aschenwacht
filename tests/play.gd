@@ -14,6 +14,8 @@ func _ready() -> void:
 	for k in ["l", "r", "x", "rare"]: if A.has(k): Land.only[k] = A[k]
 	for k in ["sfx", "music", "amb"]: if A.has(k): Core.opts[k] = float(A[k]) # one of them alone, for measuring
 	game = load("res://src/main.tscn").instantiate(); add_child(game)
+	if A.has("win"): var ws: PackedStringArray = A.win.split("x"); get_window().size = Vector2i(int(ws[0]), int(ws[1])); get_window().position = Vector2i.ZERO # pictures for the stores: win=1920x1080
+	if A.has("art"): game.hud.modulate.a = 0.0; game.hud.juice.modulate.a = 0.0 # only the scene
 	if A.state != "new" and not "title" in A.show and A.monkey != "1": game.enter()
 func prepare(st: int) -> void:
 	Core.record = st; Core.best = st; Core.stage = st; Core.heard = {1: true, 11: true, 21: true, 31: true, 41: true, 51: true, 61: true, 71: true}; Core.goals = Core.GOALS.filter(func(g): return g[0] < st - 5).size()

@@ -1,4 +1,4 @@
-# Aschenwacht
+# Ashwatch
 
 An idle RPG for Android and iPhone, made with Godot 4.5. Up to four of six heroes fight on their own through seven regions.
 You decide who comes along, what they wear, which talents they learn and **which tactics they follow**:
@@ -27,7 +27,7 @@ This only works while the repository (`application/config/update_repo` in `proje
 To publish a new version: `tools/release.sh` (instructions in the file). Test: `tools/test_update.sh`.
 
 ## Credits
-- Figures, portraits, animations, tiles, effects: FLARE (Free/Libre Action Roleplaying Engine), CC-BY-SA 3.0
+- Figures, portraits, animations, tiles, effects: FLARE (Free/Libre Action Roleplaying Engine), [CC-BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The changed pictures in this repository are under the same licence
 - Icons: J. W. Bjerk (eleazzaar), CC-BY 3.0 · Frames: Lamoot, CC-BY 3.0 · Fonts: Cinzel, Alegreya Sans (OFL)
 - Music: composed for this game. Orchestra: VS Chamber Orchestra CE by Versilian Studios (CC0). Choir, lute, celesta, drums: MuseScore General by S. Christian Collins, after FluidR3 by Frank Wen and FluidR3Mono by Michael Cowgill ([MIT](docs/licenses/MuseScore_General.txt))
 - Sounds: mixed for this game from public domain recordings (CC0), listed in [docs/SOUNDS.md](docs/SOUNDS.md)
@@ -37,4 +37,4 @@ To publish a new version: `tools/release.sh` (instructions in the file). Test: `
 - Every push to `main` runs the checks (`.github/workflows/test.yml`): texts, rules, save, updater, pacing, random touches, APK build.
 - A release is started by hand: Actions > Release > Run workflow. It needs the secrets `ANDROID_KEY_BASE64`, `ANDROID_KEY_USER` and `ANDROID_KEY_PASS` once.
 - The game is shown in English only. The lines in the code are German keys; their English text goes into `tools/en.txt`, then run `python3 tools/build_text.py`.
-- [Road to 1.0](docs/ROADMAP.md) · [Privacy](docs/PRIVACY.md)
+- [Road to 1.0](docs/ROADMAP.md) · [Privacy](docs/PRIVACY.md) · [Play Store and Steam](docs/store/STORE.md)

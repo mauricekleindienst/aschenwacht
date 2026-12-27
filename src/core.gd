@@ -2401,8 +2401,10 @@ func whole(v, keep := false):
 	return v
 
 ## Returns the seconds since the last save, or -1 without a usable save.
+const OLD := "user://../Aschenwacht/aschenwacht.json" # on a computer the folder is named after the game, and that had another name until 0.75
 func load_save() -> float:
-	broken = ""
+	broken = ""; var old := ProjectSettings.globalize_path(OLD).simplify_path()
+	if persist and OS.has_feature("pc") and not FileAccess.file_exists(SAVE) and FileAccess.file_exists(old): DirAccess.copy_absolute(old, SAVE)
 	for p in [SAVE, SAVE + ".bak", SAVE + "+", SAVE + ".bak+"]: # both copies as they are, then both again with what can be repaired
 		var fix: bool = p.ends_with("+"); p = p.trim_suffix("+"); if not FileAccess.file_exists(p): continue
 		var d := rescue(FileAccess.get_file_as_string(p)) if fix else read(FileAccess.get_file_as_string(p))

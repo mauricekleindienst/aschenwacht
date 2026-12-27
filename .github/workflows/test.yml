@@ -23,6 +23,8 @@ jobs:
         run: GFX="--rendering-driver opengl3 --audio-driver Dummy --resolution 270x480 --fixed-fps 10" LIMIT=400 xvfb-run -a -s "-screen 0 720x1280x24" tools/run.sh play state=late monkey=1 time=90 every=999
       - name: On a computer, mouse and keys
         run: GFX="--rendering-driver opengl3 --audio-driver Dummy" LIMIT=200 xvfb-run -a -s "-screen 0 1920x1080x24" tools/run.sh desk --desk
+      - name: With a controller, as on a Steam Deck
+        run: GFX="--rendering-driver opengl3 --audio-driver Dummy" LIMIT=200 xvfb-run -a -s "-screen 0 1400x900x24" tools/run.sh desk --desk --shop pad
       - name: Draw calls in dense fights
         run: GFX="--rendering-driver opengl3 --audio-driver Dummy --resolution 72x157 --disable-vsync" LIMIT=180 xvfb-run -a -s "-screen 0 720x1280x24" tools/run.sh speed
   apk:
@@ -34,3 +36,8 @@ jobs:
         with: { android: 'true' }
       - name: Build an APK with a throwaway key
         run: ANDROID_KEY=/tmp/debug.keystore ANDROID_KEY_USER=androiddebugkey ANDROID_KEY_PASS=android tools/release.sh --build-only
+      - name: Build the bundle for the Play Store with a throwaway key
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "build-tools;36.0.0" >/dev/null
+          keytool -genkeypair -keystore /tmp/upload.keystore -storepass android -keypass android -alias upload -keyalg RSA -validity 9999 -dname CN=Throwaway 2>/dev/null
+          UPLOAD_KEY=/tmp/upload.keystore UPLOAD_KEY_USER=upload UPLOAD_KEY_PASS=android tools/store.sh

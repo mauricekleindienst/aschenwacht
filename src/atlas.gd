@@ -107,8 +107,8 @@ func card_lord() -> void:
 
 # --- the atlas ---------------------------------------------------------------------------------
 func card_atlas() -> void:
-	var W := h.room.x; var r := Rect2(14, h.inset.y + 8, W - 28, minf(1240, h.room.y - h.inset.y - h.inset.w - 16)); Ui.panel(h, r); h.area(h.everywhere(), func(): h.over = {}); h.area(r, func(): pass)
-	var pts := Core.atlas_points(); h.label(Vector2(W / 2, r.position.y + 46), "Der Atlas", 32, Hud.GOLD, Db.font_title, 1); var row := 58.0; var v := Rect2(r.position.x + 16, r.position.y + 64, r.size.x - 32, r.size.y - 64 - 44 - 7 * row - 92)
+	var W := h.room.x; var side := h.wide; var r := Rect2(14, h.inset.y + 8, W - 28, minf(1240, h.room.y - h.inset.y - h.inset.w - 16)) if not side else Rect2((W - 1300) / 2, (h.room.y - 800) / 2, 1300, 800); Ui.panel(h, r); h.area(h.everywhere(), func(): h.over = {}); h.area(r, func(): pass)
+	var pts := Core.atlas_points(); h.label(Vector2(W / 2, r.position.y + 46), "Der Atlas", 32, Hud.GOLD, Db.font_title, 1); var row := 58.0; var v := Rect2(r.position.x + 16, r.position.y + 64, r.size.x - 32, r.size.y - 64 - 44 - 7 * row - 92) if not side else Rect2(r.position + Vector2(18, 74), Vector2(640, 706))
 	Ui.fill(h, v, Color("14100f")); h.draw_texture_rect(Ui.t("parchment"), v, false, Color(0.5, 0.42, 0.36)); Ui.skin(h, "rim", v); var pos := func(i: int) -> Vector2: var q: Array = Trek.PLACES[i]; return v.position + Vector2(28, 26) + Vector2(q[2], q[3]) * (v.size - Vector2(56, 74))
 	for i in Trek.PLACES.size() - 1:
 		var a: Vector2 = pos.call(i); var b: Vector2 = pos.call(i + 1); var n := int(a.distance_to(b) / 13); var on: bool = Core.atlas[i] > 0
@@ -120,6 +120,7 @@ func card_atlas() -> void:
 		h.label(c + Vector2(0, 8), str(i + 1), 23, Color.WHITE if st else (Hud.INK if near else Hud.DIM), Db.font_title, 1); h.area(Rect2(c - Vector2(28, 28), Vector2(56, 56)), func(): spot = i)
 	var S: Array = Trek.PLACES[spot]; Ui.fill(h, Rect2(v.position + Vector2(4, v.size.y - 42), Vector2(v.size.x - 8, 38)), Color(0, 0, 0, 0.72)); var kind: int = Trek.OF[S[1]]
 	h.label(v.position + Vector2(16, v.size.y - 15), S[0], 21, Hud.GOLD, Db.font_title, 0, 250); h.label(Vector2(v.end.x - 14, v.end.y - 15), Db.t("%s · %d/2 Punkte") % [Db.t(Trek.SHARDS[kind]), Core.atlas[spot]], 18, Hud.INK, Db.font_text, 2)
+	if side: v = Rect2(v.end.x + 18, v.position.y, r.end.x - v.end.x - 36, 0); row = 80.0 # beside the map instead of below it
 	var y := v.end.y + 32; h.label(Vector2(v.position.x + 4, y), (Db.t("%d Punkte frei") % pts) if pts != 1 else "1 Punkt frei", 23, Hud.GOLD if pts else Hud.DIM, Db.font_title); h.label(Vector2(v.end.x, y), "Je Ort ein Punkt, als seltene Karte zwei.", 18, Hud.DIM, Db.font_text, 2); y += 12
 	for k in Trek.GIFTS:
 		var G: Array = Trek.GIFTS[k]; var n := Core.atl(k); var q := Rect2(v.position.x, y, v.size.x, row - 5); var can: bool = pts > 0 and n < G[3]; Ui.skin(h, "lit" if can else "card", q)

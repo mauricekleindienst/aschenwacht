@@ -385,7 +385,7 @@
 "Für dieses Spiel gemischt aus gemeinfreien Aufnahmen von OpenGameArt (CC0).": "Mixed for this game from public domain recordings on OpenGameArt (CC0).",
 "Umgebung": "Ambience",
 "Figuren, Porträts, Kacheln": "Figures, portraits, tiles",
-"FLARE, Free/Libre Action Roleplaying Engine (CC-BY-SA 3.0).": "FLARE, Free/Libre Action Roleplaying Engine (CC-BY-SA 3.0).",
+"FLARE, Free/Libre Action Roleplaying Engine, bearbeitet (creativecommons.org/licenses/by-sa/3.0).": "FLARE, Free/Libre Action Roleplaying Engine, modified (creativecommons.org/licenses/by-sa/3.0).",
 "Symbole und Rahmen": "Icons and frames",
 "J. W. Bjerk, eleazzaar (CC-BY 3.0). Rahmen von Lamoot (CC-BY 3.0).": "J. W. Bjerk, eleazzaar (CC-BY 3.0). Frames by Lamoot (CC-BY 3.0).",
 "Schriften und Technik": "Fonts and technology",
@@ -1923,5 +1923,11 @@
 "Die Seite mit der neuen Version öffnet sich im Browser.": "The page with the new version opens in your browser.",
 "Seite öffnen": "Open page",
 "Vollbild  (F11)": "Fullscreen  (F11)",
-"Weniger Licht und Effekte, der Rechner bleibt leise": "Less light and fewer effects; the computer stays quiet"
+"Weniger Licht und Effekte, der Rechner bleibt leise": "Less light and fewer effects; the computer stays quiet",
+"Der Store hält das Spiel aktuell. Das Spiel selbst geht nie ins Netz und sammelt nichts.": "The store keeps the game up to date. The game itself never goes online and collects nothing.",
+"Spiel beenden": "Quit game",
+"Kein Konto, keine Werbung, keine Auswertung. Der Spielstand bleibt auf deinem Gerät. Das Spiel geht nie ins Netz.": "No account, no ads, no analytics. Your save stays on your device. The game never goes online.",
+"Wählen": "Select",
+"Seiten": "Pages",
+"Vollbild": "Fullscreen"
 }

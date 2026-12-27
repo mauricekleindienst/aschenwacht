@@ -125,7 +125,7 @@ const STILL := ["title", "intro", "reborn", "story", "spoils"] # cards that have
 ## On a computer with a wide window the picture has two halves: the fight on the left, the pages on the right, cards in the middle.
 ## Everything is drawn in the measures of its own zone (`room`, `y0`); `real()` and `local()` lead to the whole picture and back.
 const COLUMN := 720.0
-var span := {map = 806.0, ascend = 800.0, atlas = 1256.0, story = 500.0, title = 1.0, intro = 1.0} # how high the cards are: what does not fit is drawn smaller
+var span := {map = 806.0, ascend = 800.0, atlas = 1.0, story = 500.0, stars = 1.0, title = 1.0, intro = 1.0} # how high the cards are: what does not fit is drawn smaller
 var wide := false
 var room := Vector2(720, 1280)
 var in_zone := "field"
@@ -144,7 +144,7 @@ func zone(n: String) -> void:
 			"field": room.x = edge
 			"page": room.x = COLUMN; base_o.x = edge; y0 = size.y - 740
 			"card":
-				var k: String = over.get("k", ""); var whole := k in ["title", "intro", "reborn", "stars"]; base_z = clampf((size.y - 28) / span.get(k, 1280.0), size.y / 1280, 1)
+				var k: String = over.get("k", ""); var whole := k in ["title", "intro", "reborn", "stars", "atlas"]; base_z = clampf((size.y - 28) / span.get(k, 1280.0), size.y / 1280, 1)
 				room = Vector2(size.x / base_z if whole else COLUMN, size.y / base_z); base_o.x = 0.0 if whole else (size.x - COLUMN * base_z) / 2; y0 = room.y * 0.6
 	lay_o = Vector2.ZERO; lay_z = 1.0; now_o = lay_o; now_z = 1.0
 func real(p: Vector2) -> Vector2:
@@ -160,7 +160,9 @@ func put(o: Vector2, z: float, flat := 1.0) -> void:
 
 var slide: Callable # a knob under the finger
 var finger := Vector2.ZERO
+var pad := Pad.new(self)
 func _input(e: InputEvent) -> void:
+	if pad.input(e): return
 	if e is InputEventMouseMotion and slide.is_valid(): zone(knob); slide.call(local(e.position).x); zone("field"); return
 	if over and over.k == "stars":
 		zone("card"); var own := e if base_z == 1 else e.xformed_by(Transform2D(0, Vector2.ONE / base_z, 0, Vector2.ZERO)); var took := stars.input(own); zone("field"); if took: return
@@ -220,7 +222,7 @@ func _process(dt: float) -> void:
 		if was == 0: Snd.play("fund" if great else "fund_klein", 1 if great else -5); if great: Snd.duck(2.2)
 		if great and was < WAKE and find_t >= WAKE: juice.burst(real(at), c, 60, 480); juice.rain(c, 40); game.stage.thump(3, Vector2(0, 1)); flash = 0.22
 		if find_t > (4.6 if great else 2.4): finds.pop_front(); find_t = 0
-	feats_were = n; odd = not odd # every other picture is enough while nothing moves
+	pad.step(dt); feats_were = n; odd = not odd # every other picture is enough while nothing moves
 	if odd or hot.is_empty() or finds or spoils.on() or tap_t > -0.1 or page_t < 0.35 or over_t < 0.35 or tab_t < 0.4 or flash > 0 or rise < 1 or held_t >= 0: queue_redraw()
 
 func place_of(k: String) -> int: # pages lie side by side
@@ -344,7 +346,7 @@ func item_tile(r: Rect2, it, empty := "") -> void:
 	if it.leg != "" or it.get("set", "") != "": Ui.spot(self, Vector2(r.end.x - 11, r.position.y + 11), 5, c if it.leg != "" else GOOD)
 
 func _draw() -> void:
-	drawn = true; hot = []; spots = {}; prime = Callable(); zone("field"); lay(); guide.current()
+	drawn = true; hot = []; spots = {}; pad.turns = []; prime = Callable(); zone("field"); lay(); guide.current()
 	Ui.fill(self, Rect2(Vector2.ZERO, Vector2(room.x, y0)), Color(0, 0, 0, game.stage.fade)); draw_texture_rect(Ui.t("vignette"), Rect2(0, 0, room.x, y0 + 30), false)
 	if pain > 0 and Core.opts.shake:
 		var red := Color(0.85, 0.06, 0.02, 0.5 * pain); var no := Color(red, 0)
@@ -352,7 +354,8 @@ func _draw() -> void:
 	if rise > 0:
 		if rise > 0.6:
 			gather = true; draw_top(); write()
-			if not wide: ask(); guide.strip()
+			if wide: pad.legend(y0 - 40)
+			else: ask(); guide.strip()
 			if not over: pact.cut_in()
 			if not busy(): draw_find(); spoils.draw()
 		zone("page"); lay(); Ui.wall(self, Rect2(0, 0 if wide else y0, room.x, room.y - (0.0 if wide else y0) + 20))
@@ -365,11 +368,11 @@ func _draw() -> void:
 	if flash > 0 and Core.opts.glare: Ui.fill(self, Rect2(Vector2.ZERO, size), Color(1, 0.85, 0.6, flash))
 	if not over:
 		if over_t < 0.14 and rise == 1: Ui.fill(self, Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.66 * (1 - over_t / 0.14)))
-		guide.point(step); zone("field"); return
-	hot = []; prime = Callable(); careful = false; var soft: bool = not over.k in ["title", "intro", "reborn"]
+		guide.point(step); pad.draw(); zone("field"); return
+	hot = []; pad.turns = []; prime = Callable(); careful = false; var soft: bool = not over.k in ["title", "intro", "reborn"]
 	if soft: Ui.fill(self, Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.66 * minf(1, over_t * 7)))
 	zone("card"); lay(); if soft: var z := 1 - 0.07 * pow(maxf(0, 1 - over_t / 0.15), 2); lay(room / 2 * (1 - z), z)
-	call("card_" + over.k); lay(); zone("field")
+	call("card_" + over.k); zone("all"); lay(); pad.draw(); zone("field")
 
 func ask() -> void: # what this screen is about
 	if tab == "more" or rise < 1: return
@@ -549,7 +552,7 @@ func draw_nav() -> void:
 		mark("nav_" + n[0], Rect2(w * i + 6, y, w - 12, 96))
 		if locked: area(Rect2(w * i, y - 4, w, 108), go_to.bind(i)); continue
 		if d: dot(c + Vector2(32, -20))
-		if wide: label(c + Vector2(-w / 2 + 14, -12), str(i + 1), 18, DIM)
+		if wide and not pad.on: label(c + Vector2(-w / 2 + 14, -12), str(i + 1), 18, DIM)
 		area(Rect2(w * i, y - 4, w, 108), go_to.bind(i))
 
 # --- the party ---------------------------------------------------------------------------------

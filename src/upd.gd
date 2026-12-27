@@ -32,8 +32,10 @@ func newer(a: String, b: String) -> bool:
 		if p != q: return p > q
 	return false
 
+func shop() -> bool: # shops update their games themselves
+	return OS.has_feature("store") or "--shop" in OS.get_cmdline_user_args()
 func check() -> void:
-	if OS.has_feature("store"): state = "latest"; return # shops update their games themselves
+	if shop(): state = "latest"; return
 	if state in ["check", "load"]: return
 	state = "check"; ask(api + repo + "/releases/latest", "", answer)
 

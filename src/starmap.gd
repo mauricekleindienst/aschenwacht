@@ -36,7 +36,7 @@ static func paint() -> void: # everything on the map comes from two pictures, so
 
 func open(hero: int) -> void:
 	if sheet == null: paint()
-	h.over = {k = "stars"}; show(hero)
+	h.over = {k = "stars"}; menu = false; show(hero)
 func show(hero: int) -> void:
 	who = hero; pick = -1; way = []; zoom = 0.95; goal = Vector2.INF; at = Stars.N[Stars.starts[who]].p * 0.86; hint()
 func hint() -> void: # with a point to spend a good star is already chosen
@@ -80,6 +80,18 @@ func touch(p: Vector2) -> void:
 		var d := spot(Stars.N[n].p).distance_to(p); if d < bd: bd = d; b = n
 	if b < 0: pick = -1; way = []; return
 	look(b); Snd.play("tab", -8)
+
+var menu := false # a controller is at the buttons above, not among the stars
+func walk(d: Vector2) -> bool: # to the next star in this direction; upwards out of the map to the buttons
+	if menu:
+		if d.y > 0: menu = false; return true
+		return false
+	var from: Vector2 = Stars.N[pick].p if pick >= 0 else at; var best := INF; var n := -1
+	for i in Stars.N.size():
+		var v: Vector2 = Stars.N[i].p - from; var far := v.dot(d); if i == pick or far < 0.15: continue
+		var s := far + absf(v.dot(Vector2(d.y, d.x))) * 1.6; if s < best: best = s; n = i
+	if n < 0: menu = d.y < 0; return menu
+	look(n); goal = Stars.N[n].p; Snd.play("tab", -14); return true
 
 func draw(dt: float) -> void:
 	if goal != Vector2.INF: at = at.lerp(goal, minf(1, dt * 6)); if at.distance_to(goal) < 0.02: goal = Vector2.INF

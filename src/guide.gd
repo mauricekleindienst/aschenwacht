@@ -190,11 +190,11 @@ func fallen() -> void:
 func title() -> void:
 	var W := h.room; var c := W.x / 2; var y := W.y * 0.2; var fresh: bool = h.over.get("fresh", false)
 	shade(0.0, W.y * 0.42, 0.85); shade(W.y, W.y * 0.7, 0.9)
-	var f := Db.font_title; var fs := 82
-	while f.get_string_size("ASCHENWACHT", 0, -1, fs).x > W.x - 60: fs -= 1
-	var w := f.get_string_size("ASCHENWACHT", 0, -1, fs).x
-	for i in 3: h.draw_string_outline(f, Vector2(c - w / 2, y), "ASCHENWACHT", 0, -1, fs, 26 - i * 8, Color(1, 0.35, 0.08, 0.10 + 0.03 * sin(h.t * 2.3)))
-	h.draw_string_outline(f, Vector2(c - w / 2, y), "ASCHENWACHT", 0, -1, fs, 8, Color("1a0d06")); h.draw_string(f, Vector2(c - w / 2, y), "ASCHENWACHT", 0, -1, fs, Color("ffdf9a"))
+	var f := Db.font_title; var fs := 104
+	while f.get_string_size("ASHWATCH", 0, -1, fs).x > W.x - 60: fs -= 1
+	var w := f.get_string_size("ASHWATCH", 0, -1, fs).x
+	for i in 3: h.draw_string_outline(f, Vector2(c - w / 2, y), "ASHWATCH", 0, -1, fs, 26 - i * 8, Color(1, 0.35, 0.08, 0.10 + 0.03 * sin(h.t * 2.3)))
+	h.draw_string_outline(f, Vector2(c - w / 2, y), "ASHWATCH", 0, -1, fs, 8, Color("1a0d06")); h.draw_string(f, Vector2(c - w / 2, y), "ASHWATCH", 0, -1, fs, Color("ffdf9a"))
 	for s in [-1, 1]: h.draw_polygon([Vector2(c, y + 27), Vector2(c + s * 210, y + 28), Vector2(c, y + 29)], [Color("ffb45a"), Color(1, 0.6, 0.3, 0), Color("ffb45a")])
 	h.label(Vector2(c, y + 62), "Bring die Glut zurück", 26, Color("e8c79a"), Db.font_text, 1)
 	h.label(Vector2(c, W.y * 0.84), "Tippen zum Beginnen" if fresh else "Tippen zum Weiterspielen", 30, Color(1, 0.94, 0.8, 0.6 + 0.4 * sin(h.t * 2.6)), Db.font_title, 1)
