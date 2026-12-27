@@ -76,7 +76,7 @@ func tune() -> void:
 	if Core.trek and Core.trek.lord >= 0: Snd.music("herrscher"); return
 	if Core.night: Snd.music("waechter" if Core.night.at == "fight" and Core.night.step == 2 and Core.boss_hour() else "lange_nacht"); return
 	if Core.lab: Snd.music("koloss" if Core.lab_boss() else "labyrinth"); return
-	if Core.trek.step == 4 if Core.trek else Core.stage % 10 == 0: Snd.music("koloss" if deep else "waechter"); return
+	if Core.trek.step == 4 if Core.trek else Core.stage % 10 == 0 or Core.trial: Snd.music("koloss" if deep else "waechter"); return
 	Snd.music(Core.region().m)
 
 func welcome(sec: float) -> Dictionary:
@@ -181,18 +181,23 @@ func announce(e: Dictionary) -> void:
 		"clear":
 			if e.boss: hud.ban[3] = 99.0; hud.bans.clear() # whatever he still had to say
 			if e.has("duel"): var R: Array = Core.RELICS[e.duel]; hud.banner(Db.t("%s, Rang %d") % [Db.t(R[0]), Core.relics[e.duel]], Db.t("Für immer: +%d%% %s") % [roundi(Core.relic(e.duel) * 100), Db.t(R[1])], Color("ffcf80")); hud.flash = 0.35; Snd.music("sieg", false); after = 7.0; buzz(60)
+			elif e.has("trial"): # the next one waits already
+				if e.trial >= Core.TRIAL_N: hud.banner("Prüfung bestanden!", "Zehn Wächter in einem Zug. Holt eure Preise.", Color("ffe08a")); hud.flash = 0.5; Snd.music("sieg", false); after = 7.0; buzz(150)
+				else: hud.banner(Db.t("%d von 10") % e.trial, "Ein Preis liegt in der Halle bereit." if e.fresh and e.trial % 2 == 0 else "Kurz durchatmen: alle heilen um 30%.", Color("ffcf80")); buzz(60)
 			elif e.boss: # his name, and what was special about it
 				var best_v: bool = e.get("saved", 0.0) >= 5
 				hud.banner(Db.t("%s ist gefallen") % Core.BIOMES[Core.biome(Core.stage - 1)].bn, Db.t("Makelloser Sieg: doppelte Splitter.") if e.clean and not best_v else (Db.t("Ebene %d in %s, %s schneller als je zuvor") % [Core.stage - 1, hud.mins(e.t), hud.mins(e.saved)] if best_v else Db.t("Der Weg in die Tiefe ist frei."))); hud.flash = 0.35; Snd.music("sieg", false); after = 7.0; buzz(60)
 		"wipe" when e.has("trek"): buzz(120); lament(); hud.banner("Die Karte ist verloren" if e.lord < 0 else "Er steht noch", "Weniger Gefahren oder eine niedrigere Stufe helfen." if e.lord < 0 else "Ein Teil der Fragmente bleibt euch.", Color("ff7a5a"))
 		"wipe" when e.has("night"): buzz(120); lament(); hud.banner("Das Feuer ist aus", Db.t("Gerettet: %s") % spoils(e.pot), Color("ff7a5a"))
 		"wipe" when e.has("lab"): buzz(120); lament(); hud.banner("Im Labyrinth gefallen", Db.t("Raum %d von 9. Der Schlüssel ist zerbrochen.") % (e.lab + 1), Color("ff7a5a"))
+		"wipe" when e.has("trial"): buzz(120); lament(); hud.banner(Db.t("%d von 10") % e.trial, "Eure Preise bleiben euch. Versucht es, so oft ihr wollt.", Color("ff7a5a"))
 		"wipe" when e.has("duel"): buzz(120); lament(); hud.banner("Noch zu stark", "Euer Siegel behaltet ihr. Kommt stärker zurück.", Color("ff7a5a"))
 		"wipe": fell = e.boss and (Core.record <= Guide.AID_TO or Core.grudge % 3 == 0); buzz(120); lament(); hud.banner("Zurückgeschlagen", Db.t("Ihr kennt ihn jetzt besser: +%d%% Schaden gegen den Wächter.") % e.n if e.boss else ("Bis zum nächsten Versuch geht ihr auf Karten." if Core.opts.treks and Core.can_map() else "Schmiedet, lernt, ändert eure Taktik."), Color("ff7a5a"))
 		"wave":
 			if Core.lab: pass
 			elif Core.night:
 				if Core.foes and Core.foes[0].boss: entrance(Core.BIOMES[Core.night.b].bn, Db.t("Stunde %d") % Core.night.h, "Er kommt ans Feuer.")
+			elif Core.trial: entrance(Core.BIOMES[Core.trial.b].bn, Db.t("Prüfung, %d von 10") % (Core.trial.n + 1), Db.t("„%s“") % Db.t(Core.BIOMES[Core.trial.b].say))
 			elif Core.trek:
 				if Core.trek.lord >= 0: var L: Dictionary = Trek.LORDS[Core.trek.lord]; entrance(L.n, "Thronsaal", Db.t("„%s“") % Db.t(L.say), 16)
 				elif Core.trek.step == 4: entrance(Core.BIOMES[Core.biome()].bn, Db.t("Karte %d") % Core.trek.m.t, "Er bewacht das Ende der Karte.")

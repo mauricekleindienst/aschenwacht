@@ -118,4 +118,13 @@ func _ready() -> void:
 	for q in nights: print("   Nacht von Stunde %d bis %d (%s) bei Ebene %d: %s" % [q[0], q[1], q[3], q[4], q[2]])
 	print("Rivale: %d gefallen, %d Schritte, %d entkommen, %d verloren, jetzt %s" % [Core.done("rival"), Core.heads, Core.done("rival_gone"), Core.done("rival_won"), Core.rival]); print("Grosse Hiebe: %d gebrochen, %d getroffen" % [Core.done("sigbrk"), Core.done("sighit")])
 	print("Lager %s, gekauft %d, Glueck %d" % [Core.camp, Core.done("buy"), Core.done("luck")])
+	if Core.record >= Core.TRIAL_AT: trials()
 	print("BALANCE ok: Rekord %d, Neuanfaenge %d, Niederlagen %d, Legendaere getragen %d, Steine %d, bearbeitet %d, nachgezogen %d" % [Core.record, Core.runs, wipes, leg, Core.done("stone"), Core.done("craft"), Core.done("raise")]); get_tree().quit()
+
+func trials() -> void: # how far this party comes in the trial, in six different weeks
+	Core.quiet = true; Core.leave_hall(false); Core.leave_lab(); Core.leave_trek(true); Core.break_night(); var L: Array = []
+	for w in 6:
+		Core.weekly = {w = Core.week(), floor = 0, best = 0, paid = 0, top = 0}; Core.enter_trial(); Core.weekly.w = 3000 + w * 7; Core.trial.b = Core.trial_biome(0); Core.begin(); var t := 0
+		while Core.trial and t < 9000: Core.tick(); t += 1
+		L.append(Core.weekly.best)
+	print("PRUEFUNG Ebene %d, Rekord %d: %s" % [Core.best, Core.record, L])

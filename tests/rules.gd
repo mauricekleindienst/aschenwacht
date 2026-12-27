@@ -485,6 +485,17 @@ func _ready() -> void:
 		for leg_n in Core.LEGEND:
 			var it_n := Core.make(9.0); it_n.s = 1; it_n.h = 2; it_n.leg = ""; it_n.set = set_n; Core.title(it_n); it_n.leg = leg_n
 			ok(Db.item_name(it_n) == Db.t(Core.WARES[1][2][mini(2, it_n.il / 20)]) + " " + Db.t(Core.LEGEND[leg_n][0]), "Name %s %s" % [set_n, leg_n])
+	for w_t in 40: # the laws of the weeks
+		Core.weekly = {w = 3000 + w_t, floor = 0, best = 0, paid = 0, top = 0}; var pair_t := [Core.LAWS[Core.law()][0], Core.GRACES[Core.grace()][0]]
+		ok(Trek.RISKS.has(pair_t[0]) and not pair_t in [["stumpf", "funken"], ["schwer", "lehre"]], "Gesetz und Gunst heben sich nicht auf"); ok(range(9).all(func(i): return Core.trial_biome(i) != Core.trial_biome(i + 1)), "nie zweimal derselbe Waechter")
+	setup(50, 80); Core.record = 44; ok(not Core.enter_trial(), "Pruefung vor Ebene 45 zu"); Core.record = 80; Core.best = 80; Core.stage = 77; Core.weekly = {w = 0, floor = 0, best = 0, paid = 0, top = 3}
+	ok(Core.enter_trial() and Core.stage == 60 and Core.base() == 77 and Core.pack().stage == 77 and Core.foes.size() == 1 and Core.foes[0].boss, "Pruefung beginnt"); ok(not Core.challenge(0) and not Core.light() and not Core.enter_trial() and Core.toggle_party(0) != "", "nichts anderes neben der Pruefung")
+	Core.team[1].up = false; Core.team[1].hp = 0; Core.trial_on(); Core.trial_on(); ok(Core.stage == 68 and Core.trial.n == 2 and Core.team[1].up and Core.prizes_due() == 1, "sie stehen wieder auf"); Core.wiped()
+	ok(Core.trial.is_empty() and Core.stage == 77 and Core.weekly.best == 2 and Core.weekly.top == 3, "was gewonnen ist, bleibt"); var sh_t: int = Core.shards; Core.fetch_prizes(); Core.fetch_prizes(); ok(Core.shards == sh_t + 40 and Core.prizes_due() == 0, "jeder Preis einmal")
+	Core.best = 95; Core.record = 95; ok(Core.enter_trial() and Core.stage == 60, "die Tiefe der Woche steht fest"); for i_t in 10: Core.trial_on()
+	ok(Core.trial.is_empty() and Core.stage == 77 and Core.weekly.best == 10 and Core.prizes_due() == 4, "alle zehn"); var tx_t := JSON.stringify(Core.pack()); ok(not Core.read(tx_t).is_empty(), "der Spielstand kennt die Pruefung")
+	Core.weekly.w -= 1; sh_t = int(Core.done("stone")); Core.bag = []; Core.this_week(); ok(Core.weekly.best == 0 and Core.weekly.top == 10 and Core.weekly.w == Core.week() and Core.done("stone") >= sh_t + 5 and Core.bag.size() + Core.shards > 0, "eine neue Woche zahlt aus, was liegen blieb"); ok(Core.week_left() in range(1, 8), "Tage der Woche")
+	for T_t in [[["w"], -1], [["best"], 11], [["paid"], 6]]: var p_t := Core.pack(); p_t.weekly = Core.weekly.duplicate(); p_t.weekly[T_t[0][0]] = T_t[1]; ok(not Core.sound(p_t), "falsche Pruefung faellt auf")
 	setup(50, 80); Core.record = 50; ok(not Core.light(), "Nacht vor Ebene 51 zu"); Core.record = 80; Core.best = 80; Core.stage = 50; Core.longest = 0; Core.torches = {day = 0, n = 2}; Core.night = {}
 	ok(Core.torches_left() == 3 and Core.first_hour() == 4 and Core.light() and Core.stage == Core.hour_floor(4) and Core.torches.n == 2 and Core.base() == 50, "Nacht beginnt"); ok(not Core.challenge(0) and Core.omen() == "", "nichts anderes neben der Nacht")
 	var pk_n := Core.pack(); ok(pk_n.stage == 50 and pk_n.torches.n == 3 and not pk_n.has("night"), "mitten in der Stunde kommt die Fackel zurueck"); var hp_n: float = Core.stats(0).hp

@@ -103,7 +103,7 @@ func site_of() -> Dictionary:
 	if Core.night: return Rooms.NIGHT
 	var t: String = Core.BIOMES[Core.biome()].t; var boss: bool = Core.foes.any(func(f): return f.boss)
 	if Core.lab: return Rooms.arena("dungeon") if boss else (Rooms.LAB[behind] if Rooms.LAB.has(behind) else Rooms.pick("dungeon", int(Core.lab.step), int(Core.lab.n)))
-	return Rooms.arena(t, int(Core.trek.get("lord", -1)), not Core.duel.is_empty()) if boss else {}
+	return Rooms.arena(t, int(Core.trek.get("lord", -1)), not (Core.duel.is_empty() and Core.trial.is_empty())) if boss else {}
 
 func line_up() -> void:
 	for h in heroes.keys(): if not h in Core.party: heroes[h].queue_free(); heroes.erase(h)

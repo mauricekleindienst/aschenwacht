@@ -16,7 +16,7 @@ func _ready() -> void:
 	if A.state != "new" and not "title" in A.show and A.monkey != "1": game.enter()
 func prepare(st: int) -> void:
 	Core.record = st; Core.best = st; Core.stage = st; Core.heard = {1: true, 11: true, 21: true, 31: true, 41: true, 51: true, 61: true, 71: true}; Core.goals = Core.GOALS.filter(func(g): return g[0] < st - 5).size()
-	for k in ["fight", "level", "goal", "claim", "edda", "tactic", "order", "talent", "forge", "focus", "trips", "gate", "hall", "open", "master", "trader", "camp", "build"]: Core.seen[k] = 1
+	for k in ["fight", "level", "goal", "claim", "edda", "tactic", "order", "talent", "forge", "focus", "trips", "gate", "hall", "trial", "open", "master", "trader", "camp", "build"]: Core.seen[k] = 1
 	Core.party = Array(A.party.split(",")).map(func(x): return int(x)) if A.has("party") else [0, 1, 2, 4] if st > 21 else [0, 1, 2].filter(func(q): return st >= Core.HEROES[q].at)
 	for h in 6: Core.lvl[h] = maxi(1, int(st * 0.95) + 2); Core.spend(h)
 	for i in 60: Core.take(Core.make(2.5))
@@ -114,6 +114,9 @@ func _process(dt: float) -> void:
 				"gear", "tact", "tal": H.tab = "group"; H.page = ["gear", "tact", "tal"].find(w); H.sel = [1, 4, 3][H.page]; if A.has("who"): H.sel = int(A.who)
 				"hall": H.tab = "trips"; H.road = 3; Core.relics = [4, 3, 1, 1, 0, 0, 0]
 				"shut0", "shut1", "shut2", "shut3", "shut4": Core.record = [24, 24, 24, 9, 6][int(w[4])]; H.tab = "trips" if int(w[4]) < 3 else "loot"; H.road = 3 + int(w[4]); H.mart = 2 if w[4] == "3" else 1
+				"trialpage": H.tab = "trips"; H.road = 3; H.trials = true; Core.this_week(); Core.weekly.merge({floor = Core.trial_floor(0), best = 5, paid = 1, top = 7}, true)
+				"trialnew": H.tab = "trips"; H.road = 3; H.trials = true
+				"trial": H.tab = "trips"; H.road = 3; H.trials = true; Core.weekly.top = 7; Core.enter_trial(); if A.has("n"): Core.trial.n = int(A.n); Core.trial.b = Core.trial_biome(Core.trial.n); Core.stage = Core.trial_floor(Core.trial.n); Core.begin(); if A.has("weak"): Core.foes[0].hp *= float(A.weak)
 				"duel": H.tab = "trips"; H.road = 3; Core.relics = [2, 3, 1, 1, 0, 0, 0]; Core.challenge(0)
 				"hub": H.tab = "trips"; for q in H.guide.steps: Core.seen[q[0]] = 1
 				"feats":

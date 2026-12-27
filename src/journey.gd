@@ -16,7 +16,7 @@ func waits(i: int) -> bool: # something can be fetched or begun there
 		0: return Core.tasks.any(func(q): return q.have >= q.n) or Core.trips.any(func(q): return Core.trip_left(q) <= 0) or idle()
 		1: return ready_feats() > 0
 		2: return h.night_waits()
-		3: return h.hall_open()
+		3: return h.hall_open() or h.trial.waits()
 		4: return h.can_rise()
 		5: return h.maps_wait()
 	return false
@@ -38,7 +38,11 @@ func news(i: int) -> String:
 		2:
 			if Core.night: return Db.t("Stunde %d") % Core.night.h
 			var n := Core.torches_left(); return Db.t("Morgen wieder") if n < 1 else (Db.t("Eine Fackel liegt bereit") if n == 1 else Db.t("%d Fackeln liegen bereit") % n)
-		3: var n := Core.seals_left(); return Db.t("Morgen wieder") if n < 1 else (Db.t("Ein Siegel übrig") if n == 1 else Db.t("%d Siegel übrig") % n)
+		3:
+			if Core.trial: return Db.t("Prüfung, %d von 10") % (Core.trial.n + 1)
+			if Core.record >= Core.TRIAL_AT and Core.prizes_due() > 0: return Db.t("Preise der Prüfung")
+			if h.trial.waits(): return Db.t("Eine neue Wochenprüfung")
+			var n := Core.seals_left(); return Db.t("Morgen wieder") if n < 1 else (Db.t("Ein Siegel übrig") if n == 1 else Db.t("%d Siegel übrig") % n)
 		4: return Db.t("Eure Helden können aufsteigen") if h.can_rise() else (Db.t("Kein Schlüssel") if Core.keys < 1 else (Db.t("Ein Schlüssel") if Core.keys == 1 else Db.t("%d Schlüssel") % Core.keys))
 		5: return Db.t("Atlaspunkte frei") if Core.atlas_points() > 0 else (Db.t("Keine Karte") if Core.maps.is_empty() else (Db.t("Eine Karte") if Core.maps.size() == 1 else Db.t("%d Karten") % Core.maps.size()))
 	return ""
@@ -66,7 +70,14 @@ static func dusk() -> GradientTexture2D:
 func head() -> void:
 	var r := Rect2(18, h.y0 + 14, h.size.x - 36, 50); Ui.skin(h, "trough", r); var b := Rect2(r.position, Vector2(150, 50)); var c := Vector2(b.position.x + 22, b.get_center().y)
 	h.draw_polyline([c + Vector2(5, -9), c + Vector2(-4, 0), c + Vector2(5, 9)], Hud.GOLD, 3, true); h.label(c + Vector2(16, 8), "Reisen", 21, Hud.INK, Db.font_text)
-	h.label(Vector2(r.get_center().x, r.get_center().y + 9), PLACES[h.road][0], 26, Color("fff0d0"), Db.font_title, 1, r.size.x - 320)
+	if h.road == 3 and Core.record >= Core.HALL_AT: # two halves of one hall
+		var w := (r.size.x - 170) / 2
+		for i in 2:
+			var q := Rect2(r.position.x + 160 + w * i, r.position.y, w, 50); var on: bool = i == int(h.trials); if on: h.mark_tab(q)
+			h.label(q.get_center() + Vector2(0, 8), ["Relikte", "Wochenprüfung"][i], 22, Color("fff0d0") if on else Hud.DIM, Db.font_title, 1, w - 30); h.mark("half%d" % i, q)
+			if not on and (h.trial.waits() if i else h.hall_open()): h.dot(Vector2(q.end.x - 14, q.position.y + 14))
+			h.area(q, func(): h.trials = i == 1)
+	else: h.label(Vector2(r.get_center().x, r.get_center().y + 9), PLACES[h.road][0], 26, Color("fff0d0"), Db.font_title, 1, r.size.x - 320)
 	if range(6).any(func(i): return i != h.road and open(i) and waits(i)): h.dot(Vector2(b.end.x - 28, r.position.y + 15))
 	h.area(b.grow_individual(0, 6, 10, 6), func(): h.road = -1)
 	for i in 6: h.mark("road%d" % i, b)

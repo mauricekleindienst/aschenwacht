@@ -40,6 +40,8 @@ var craft: Craft
 var stars: Starmap
 var maze: Maze
 var night: Night
+var trial: Trial
+var trials := false # which half of the hall is open
 var spoils: Spoils
 var rival: Rival
 var journey: Journey
@@ -77,7 +79,7 @@ const TAP := 0.24
 const OPENS := {trips = 5, ash = 20} # floor from which a tab is there
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; guide = Guide.new(self); craft = Craft.new(self); stars = Starmap.new(self); maze = Maze.new(self); night = Night.new(self); spoils = Spoils.new(self); rival = Rival.new(self); journey = Journey.new(self); atlas = Atlas.new(self); pages = Pages.new(self); camp = Camp.new(self); desk = Desk.new(self); road_book = Road.new(self); reborn = Reborn.new(self); pact = Pact.new(self); gold_shown = Core.gold; juice = Juice.new(); add_child(juice)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; guide = Guide.new(self); craft = Craft.new(self); stars = Starmap.new(self); maze = Maze.new(self); night = Night.new(self); trial = Trial.new(self); spoils = Spoils.new(self); rival = Rival.new(self); journey = Journey.new(self); atlas = Atlas.new(self); pages = Pages.new(self); camp = Camp.new(self); desk = Desk.new(self); road_book = Road.new(self); reborn = Reborn.new(self); pact = Pact.new(self); gold_shown = Core.gold; juice = Juice.new(); add_child(juice)
 
 var land: Array = ["", "", "", GOLD, 9.0] # name, floor, a line, colour, how long it has been there
 func arrive() -> void: # the party enters another region
@@ -384,7 +386,7 @@ func draw_top() -> void:
 	var gp := 5 * juice.pulse; draw_texture_rect(Db.icon(88), Rect2(14, y + 16, 34, 34).grow(gp), false); label(Vector2(54, y + 43), Core.short(gold_shown), 27 + int(gp * 0.8), GOLD.lerp(Color.WHITE, juice.pulse * 0.6))
 	var sp := 5 * juice.pulse_s; draw_texture_rect(Db.icon(71), Rect2(14, y + 54, 32, 32).grow(sp), false); label(Vector2(54, y + 79), Core.short(roundf(roll("shards", Core.shards))), 23 + int(sp * 0.8), Color("cfe4ff").lerp(Color.WHITE, juice.pulse_s * 0.6))
 	if Core.runs > 0 or Core.ash > 0: draw_texture_rect(Ui.t("nav_ash"), Rect2(size.x - 49, y + 15, 36, 36), false, Color("ff9a50")); label(Vector2(size.x - 54, y + 43), Core.short(Core.ash), 27, Color("ffb07a"), Db.font_text, 2)
-	var where: String = fallen[0] if fallen else (Db.t("Ebene %d") % Core.stage if not Core.aside() else Db.t("Stunde %d") % Core.night.h if Core.night else (Db.t("Halle, Rang %d") % Core.duel.n if Core.duel else (Db.t("Labyrinth %d") % Core.lab.n if Core.lab else (Db.t("Karte %d") % Core.trek.m.t if Core.trek.lord < 0 else "Thronsaal"))))
+	var where: String = fallen[0] if fallen else (Db.t("Ebene %d") % Core.stage if not Core.aside() else Db.t("Stunde %d") % Core.night.h if Core.night else (Db.t("Halle, Rang %d") % Core.duel.n if Core.duel else Db.t("Prüfung, %d von 10") % mini(10, Core.trial.n + 1) if Core.trial else (Db.t("Labyrinth %d") % Core.lab.n if Core.lab else (Db.t("Karte %d") % Core.trek.m.t if Core.trek.lord < 0 else "Thronsaal"))))
 	if fallen.is_empty(): heads = [where, Db.t(boss_name())]
 	label(Vector2(cx, y + 42), where, 32, INK, Db.font_title, 1)
 	var B := Core.region()
@@ -409,6 +411,7 @@ func draw_top() -> void:
 		if Core.lab: maze.pips(y + 94)
 		elif Core.trek: atlas.pips(y + 94)
 		elif Core.night: night.pips(y + 94)
+		elif Core.trial: trial.pips(y + 94)
 		elif Core.known_way(): label(Vector2(cx, y + 96), "Vertrauter Weg", 20, GOOD, Db.font_text, 1)
 		else: for i in 3: Ui.spot(self, Vector2(cx - 18 + i * 18, y + 88), 5, GOLD if i < Core.wave else Color(1, 1, 1, 0.2))
 	if meeting(): write(); draw_meet(y + 62); return # the panel lies over the words above
@@ -419,7 +422,7 @@ func draw_top() -> void:
 	var om := Core.omen()
 	if om and fallen.is_empty(): var q := Rect2(size.x - 190, y + 112, 176, 44); chip(q, Core.OMENS[om][0], false, func(): over = {k = "omen", o = om})
 	if Core.runs > 0: chip(Rect2(14, y + 112, 76, 44), "2×" if Core.opts.fast else "1×", Core.opts.fast, func(): Core.opts.fast = not Core.opts.fast)
-	if Core.duel: chip(Rect2(size.x - 150, y + 112, 136, 44), "Aufgeben", false, func(): Core.leave_hall(false))
+	if Core.duel or Core.trial: chip(Rect2(size.x - 150, y + 112, 136, 44), "Aufgeben", false, func(): Core.leave_hall(false); Core.leave_trial())
 	elif not Core.opts.push and not Core.aside():
 		button(Rect2(cx - 155, y + 108, 310, 68), "Vorrücken", true, func(): Core.opts.push = true, Db.t("von selbst in %d s") % ceili(Core.retry) if Core.retry > 0 else "ihr sammelt hier Kraft")
 	for i in notes.size():
@@ -439,7 +442,7 @@ func draw_top() -> void:
 			var q := Rect2(game.stage.seen(a.position) - Vector2(48, 92) * a.scale.x, Vector2(96, 104) * a.scale.x); mark("elite", q); area(q, func(): game.stage.touch(q.get_center()))
 			if f.flee > 0: var fy := y + (112 if Core.opts.push else 186); Ui.meter(self, Rect2(cx - 110, fy, 220, 12), f.flee / Core.FLEES, Color("ffd24a")); label(Vector2(cx, fy + 38), "Schatzträger! Lass ihn nicht entkommen.", 21, GOLD, Db.font_text, 1)
 			elif f.has("rival"): if ban[3] >= 2.6: rival.inside(f, y + 128)
-			elif (Core.focus == i or Core.duel) and Core.windup < 0 and ban[3] >= 2.6: label(Vector2(cx, y + 180), Db.t(Core.TRAITS[f.elite][1]), 20, Core.TRAITS[f.elite][2], Db.font_text, 1, size.x - 30)
+			elif (Core.focus == i or Core.duel or Core.trial) and Core.windup < 0 and ban[3] >= 2.6: label(Vector2(cx, y + 180), Db.t(Core.TRAITS[f.elite][1]), 20, Core.TRAITS[f.elite][2], Db.font_text, 1, size.x - 30)
 			break
 	mark("stage", Rect2(4, y + 4, size.x - 8, y0 - y - 70)); mark("level", Rect2(cx - 130, y + 6, 260, 96))
 	pact.gauge()
@@ -725,7 +728,9 @@ func night_waits() -> bool:
 func hall_open() -> bool: # a seal waits, and somebody can be challenged
 	return Core.record >= Core.HALL_AT and Core.seals_left() > 0 and range(7).any(func(b): return Core.beaten(b) and Core.duel_floor(b, Core.relics[b] + 1) <= Core.best)
 
-func draw_hall() -> void: pages.hall()
+func draw_hall() -> void:
+	if trials: trial.page()
+	else: pages.hall()
 func draw_feats() -> void: pages.feats()
 func card_beasts() -> void: var r := card(650, "Arten"); pages.beasts(r.position.y + 78)
 

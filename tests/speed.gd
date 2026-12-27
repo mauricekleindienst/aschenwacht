@@ -21,7 +21,7 @@ func _ready() -> void:
 	Core.persist = false; Core.rng.seed = 7; seed(7); Core.reset_all(); Upd.api = "http://127.0.0.1:9/"; Db.testing = true
 	Core.record = 58; Core.best = 58; Core.stage = 58; Core.party = [0, 1, 4, 5]; Core.goals = 99
 	for i in range(1, 80): Core.heard[i] = true
-	for k in ["fight", "level", "goal", "edda", "tactic", "order", "talent", "forge", "focus", "trips", "gate", "hall", "open", "master"]: Core.seen[k] = 1
+	for k in ["fight", "level", "goal", "edda", "tactic", "order", "talent", "forge", "focus", "trips", "gate", "hall", "trial", "open", "master"]: Core.seen[k] = 1
 	for h in 6: Core.lvl[h] = 57; Core.spend(h)
 	for i in 60: Core.take(Core.make(2.5))
 	Core.begin(); Core.choose(0); game = load("res://src/main.tscn").instantiate(); add_child(game); game.enter()
