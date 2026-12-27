@@ -57,7 +57,7 @@ The APK from GitHub and the version from the Play Store are two different apps a
 ### Missing: still to be built
 - [ ] Steam achievements from the feats (needs the app number and the GodotSteam extension)
 - [ ] Steam Cloud: Auto-Cloud for `aschenwacht.json` in `Godot/app_userdata/Ashwatch` (Windows: AppData/Roaming, Linux: ~/.local/share)
-- [ ] A trailer from scenes of the game
+- [x] A trailer of 48 seconds, 1920x1080, joined by `tools/trailer.sh` (the film itself is not in the repository)
 - [ ] A save code can only be pasted, not typed with a controller. Steam Cloud will make this unnecessary on Steam.
 
 ### Costs money, not required
