@@ -81,7 +81,7 @@ func card_map() -> void:
 	h.button(Rect2(x, y, half, 66), "Verschmelzen", same >= 3 and m.t < Trek.PLACES.size(), func(): if Core.melt_maps(at): Snd.play("rune", -2); h.note("Aus drei Karten wurde eine höhere."); h.over = {}, Db.t("%d von 3 dieser Stufe") % mini(same, 3))
 	h.button(Rect2(x + half + 10, y, half, 66), "Zerreißen", true, func(): Core.tear_map(at); Snd.play("inventory_cloth"); h.over = {}, Db.t("+%d Splitter") % (2 + m.r * 2 + m.t / 3))
 	var busy: bool = not Core.trek.is_empty() or not Core.lab.is_empty() or not Core.duel.is_empty(); h.mark("open", Rect2(x, y + 80, w, 84))
-	h.button(Rect2(x, y + 80, w, 84), "Karte öffnen", not busy, func(): if Core.open_map(at): Snd.play("teleport"); h.over = {}, "Die Karte wird dabei verbraucht." if not busy else "Erst endet der jetzige Kampf.")
+	h.button(Rect2(x, y + 80, w, 84), "Karte öffnen", not busy, func(): if Core.open_map(at): Snd.play("page"); Snd.play("teleport"); h.over = {}, "Die Karte wird dabei verbraucht." if not busy else "Erst endet der jetzige Kampf.")
 const TELL := {funke = "Macht eine gewöhnliche Karte magisch.", wandel = "Würfelt die Gefahren einer magischen Karte neu.", krone = "Macht eine magische Karte selten. Eine Gefahr kommt hinzu.", wirr = "Würfelt alle Gefahren neu. Ab Selten.", fuege = "Fügt eine Gefahr hinzu.", tilg = "Entfernt eine zufällige Gefahr.",
 	richt = "Würfelt nur die Stärke der Gefahren neu.", laeuter = "Macht eine seltene Karte episch: Platz für sechs Gefahren.", herz = "Verdirbt die Karte: höhere Stufe, stärkere Gefahren, sechs neue oder gar nichts."}
 func use() -> void:
@@ -103,7 +103,7 @@ func card_lord() -> void:
 	for q in C: frag(Vector2(x + 20, y + 22 + i * 0), q, 19, Core.frags[q] >= C[q]) if k < 3 else frag(Vector2(x + 20 + i * 48, y + 22), q, 19, Core.frags[q] > 0); i += 1
 	h.label(Vector2(x + (52 if k < 3 else 164), y + 30), Db.t("%s: %d von %d") % [Db.t(Trek.SHARDS[k]), Core.frags[k], Trek.NEED] if k < 3 else "Die Siegel der drei anderen", 21, Hud.INK); y += 52
 	h.label(Vector2(x, y + 22), "Verliert ihr, bleibt euch die Hälfte." if k < 3 else "Verliert ihr, bleiben euch zwei Siegel.", 18, Hud.DIM)
-	h.button(Rect2(x, r.end.y - 104, w, 78), "Rufen", Core.can_call(k) and not Core.trek and not Core.lab and not Core.duel, func(): if Core.call_lord(k): Snd.play("warcry"); h.over = {}, Db.t("wie Ebene %d") % (Core.lord_floor(k) + 8))
+	h.button(Rect2(x, r.end.y - 104, w, 78), "Rufen", Core.can_call(k) and not Core.trek and not Core.lab and not Core.duel, func(): if Core.call_lord(k): Snd.play("waechter"); h.over = {}, Db.t("wie Ebene %d") % (Core.lord_floor(k) + 8))
 
 # --- the atlas ---------------------------------------------------------------------------------
 func card_atlas() -> void:

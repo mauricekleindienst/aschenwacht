@@ -98,6 +98,7 @@ func banner(a: String, b: String, c := GOLD) -> void:
 func note(tx: String, c := INK) -> void:
 	notes.push_front([tx, c, 3.0]); notes = notes.slice(0, 3)
 
+const STILL := ["title", "intro", "reborn", "story", "spoils"] # cards that have a sound of their own
 var slide: Callable # a knob under the finger
 var finger := Vector2.ZERO
 func _input(e: InputEvent) -> void:
@@ -106,14 +107,14 @@ func _input(e: InputEvent) -> void:
 	if not e is InputEventMouseButton or e.button_index != MOUSE_BUTTON_LEFT: return
 	if not e.pressed:
 		held_t = -1
-		if slide.is_valid(): slide = Callable(); Core.save(); Snd.play("inventory_gem", -6)
+		if slide.is_valid(): slide = Callable(); Core.save(); Snd.play("coin", -8)
 		return
 	finger = e.position; press(e.position)
 
 func press(p: Vector2) -> void:
 	for i in range(hot.size() - 1, -1, -1):
 		if hot[i][0].has_point(p):
-			var a: Array = hot[i]; if a[0].size.y < 200 and a[0].size.x > 0: tap_r = a[0]; tap_t = TAP; Snd.play("inventory_cloth", -9)
+			var a: Array = hot[i]; if a[0].size.y < 200 and a[0].size.x > 0: tap_r = a[0]; tap_t = TAP; Snd.play("tap", -9)
 			hot = [] # one touch per picture: the next one may look different
 			a[1].call()
 			if a[2]: held = a[1]; held_t = 0.38
@@ -140,7 +141,9 @@ func _process(dt: float) -> void:
 	var k := "%s %d %d %d %d" % [tab, page, road, more, mart]; if k != page_was: from_right = 1.0 if place_of(k) > place_of(page_was) else -1.0; page_was = k; page_t = 0
 	if tab != tab_was: tab_was = tab; tab_t = 0
 	tab_t += dt
-	k = over.get("k", ""); if k != over_was: over_was = k; over_t = 0
+	k = over.get("k", ""); if k != over_was:
+		if not k in STILL and not over_was in STILL or k == "" and not over_was in STILL: Snd.play("tab" if k == "" else "page", -10)
+		over_was = k; over_t = 0
 	page_t += dt; over_t += dt; tap_t -= dt; gold_shown = Core.gold if absf(Core.gold - gold_shown) < 1 or Core.gold < gold_shown * 0.5 else lerpf(gold_shown, Core.gold, minf(1, dt * 9))
 	var n := range(Core.FEATS.size()).filter(Core.feat_ready).size(); if n > feats_were and rise == 1: note("Neuer Erfolg! Hol ihn unter Reisen ab.", GOLD)
 	spoils.step(dt)
@@ -245,6 +248,7 @@ func face(r: Rect2, h: int, bright := true) -> void:
 
 func button(r: Rect2, tx: String, on: bool, c: Callable, sub := "", repeat := false, loud := true) -> void:
 	if on and not repeat and not tx in QUIET: var then := c; c = func(): game.buzz(12); then.call()
+	if not on: var dead := c; c = func(): Snd.play("no", -7); dead.call()
 	var n := ("main" if loud and not tx in QUIET else "btn") if on else "off"; dip(r); plate(r, n); firm = n == "main"; var y := r.get_center().y
 	label(Vector2(r.get_center().x, y + (8 if sub == "" else -1)), tx, 24, Color("fff8e8") if on else DIM, Db.font_title, 1, r.size.x - 20)
 	if sub: label(Vector2(r.get_center().x, y + 24), sub, 19, Color("fff0c0") if firm else (Color("ffe08a") if on else Color("a08a80")), Db.font_text, 1, r.size.x - 20)
@@ -567,7 +571,7 @@ func talents(y: float) -> void:
 	for i in mini(4, sum.size()): var two: PackedStringArray = (sum[i][0] as String).split(" ", true, 1); label(r0.position + Vector2(96, 70 + i * 26), two[0], 21, GOLD, Db.font_text, 2); label(r0.position + Vector2(108, 70 + i * 26), two[1], 20, INK, Db.font_text, 0, 280)
 	if sum.is_empty(): para(r0.position + Vector2(16, 72), 360, Db.t("Noch nichts gelernt. Alle zwei Stufen gibt es einen Punkt."), 20, DIM, 3)
 	mark("plus", Rect2(18, y + 172, (size.x - 44) * 0.6, 62)); button(Rect2(18, y + 172, (size.x - 44) * 0.6, 62), "Talentbaum", Core.known(sel), func(): stars.open(sel))
-	button(Rect2(26 + (size.x - 44) * 0.6, y + 172, (size.x - 44) * 0.4, 62), "Selbst verteilen", pts > 0, func(): Core.spend(sel); cheer(); Snd.play("stein"))
+	button(Rect2(26 + (size.x - 44) * 0.6, y + 172, (size.x - 44) * 0.4, 62), "Selbst verteilen", pts > 0, func(): Core.spend(sel); cheer(); Snd.play("rune", -4))
 	var open: bool = Core.known(sel) and Core.lvl[sel] >= Core.MASTER_AT; var h := sel; var w := (size.x - 44) / 2; mark("master", Rect2(18, y + 242, size.x - 36, 114))
 	for i in 2: # one of the two, changed at will
 		var M: Array = Core.MASTERY[sel][i]; var on: bool = open and Core.master[sel] == i; var r := Rect2(18 + i * (w + 8), y + 242, w, 114); dip(r); Ui.skin(self, "lit" if on else "card", r)
@@ -607,7 +611,7 @@ func draw_loot() -> void:
 	button(Rect2(18, y, two, 60), "Bestes anlegen" if L else "Bestes angelegt", not L.is_empty(), func():
 		var was: float = Core.party.reduce(func(q, h): return q + Core.strength(h), 0.0); var n := Core.wear_best()
 		var up := roundi((Core.party.reduce(func(q, h): return q + Core.strength(h), 0.0) / maxf(was, 1) - 1) * 100)
-		if n: cheer(GOOD, 30); Snd.play("inventory_metal"); note(Db.t("%d Stücke angelegt, Gruppe +%d%% Kraft") % [n, up] if up > 0 else Db.t("%d Stücke angelegt") % n, GOOD), Db.t("%d bessere Stücke") % L.size() if L.size() > 1 else ("Ein besseres Stück" if L else ""))
+		if n: cheer(GOOD, 30); Snd.play("inventory_metal"); Snd.play("neu", -9); note(Db.t("%d Stücke angelegt, Gruppe +%d%% Kraft") % [n, up] if up > 0 else Db.t("%d Stücke angelegt") % n, GOOD), Db.t("%d bessere Stücke") % L.size() if L.size() > 1 else ("Ein besseres Stück" if L else ""))
 	var wr := Rect2(18, y + 68, half, 50); chip(wr, "Werkstatt", false, func(): craft.open()); mark("craft", wr); if Core.stones.values().any(func(n): return n > 0): dot(Vector2(wr.end.x - 12, wr.position.y + 12))
 	chip(Rect2(26 + half, y + 68, half, 50), Db.t("Sammlung %d/%d") % [Core.legends(), Core.LEGEND.size()], false, func(): over = {k = "legends"})
 	var w := (size.x - 36) / 8
@@ -634,14 +638,14 @@ func draw_loot() -> void:
 			if Core.wearer(it) >= 0: draw_colored_polygon([Vector2(r.end.x - 16, r.position.y + 4), Vector2(r.end.x - 5, r.position.y + 18), Vector2(r.end.x - 27, r.position.y + 18)], GOOD)
 			area(r, func(): over = {k = "item", it = it, h = -1})
 	var fr := Rect2(26 + two, y, two, 60); mark("forge", fr); button(fr, "Gruppe schmieden", Core.shards > 0, func():
-		var n := Core.forge_all(); if n: cheer(Color("ffb45a"), 34); Snd.play("inventory_metal"); note(Db.t("%d-mal geschmiedet") % n, GOLD)
+		var n := Core.forge_all(); if n: cheer(Color("ffb45a"), 34); Snd.play("hammer"); note(Db.t("%d-mal geschmiedet") % n, GOLD)
 		else: note("Dafür fehlen Gold oder Splitter."), "", false, L.is_empty())
 	chip(Rect2(34 + half * 2, y + 68, half, 50), "Alles zerlegen", false, func():
 		var keep: Array = []; var n := 0
 		for it in Core.bag:
 			if it.r < 3 and Core.wearer(it) < 0: Core.scrap_it(it); n += 1
 			else: keep.append(it)
-		Core.bag = keep; if n: Snd.play("inventory_metal")
+		Core.bag = keep; if n: Snd.play("platzen", -5)
 		note(Db.t("%d Stücke zerlegt") % n if n else "Episch und Legendär bleiben immer."))
 	var a := Rect2(18, y + 125, (size.x - 44) / 2, 48); var b := Rect2(26 + (size.x - 44) / 2, y + 125, (size.x - 44) / 2, 48); box(a); box(b); var flip := func(): Core.opts.auto = not Core.opts.auto
 	label(a.position + Vector2(14, 32), "Besseres selbst anlegen", 20, INK, Db.font_text, 0, a.size.x - 110); toggle(Rect2(a.end.x - 88, a.position.y, 80, 50), Core.opts.auto, flip); area(a, flip)
@@ -753,7 +757,7 @@ func card_gift() -> void:
 		label(Vector2(q.get_center().x, q.end.y - 12), "geholt" if i < day else (str(G[1] + Core.record / 4) if G[0] == "shards" else Core.RARITY[G[1]][0]), 20, INK if i >= day else GOOD, Db.font_text, 1, w - 14)
 	label(Vector2(size.x / 2, r.end.y - 106), "Verpasste Tage nehmen dir nichts weg.", 20, DIM, Db.font_text, 1)
 	button(Rect2(size.x / 2 - 150, r.end.y - 88, 300, 66), "Annehmen", true, func():
-		var g = Core.take_gift(); over = {}; Snd.play("inventory_gem"); cheer(GOLD, 40); if g is int: note(Db.t("+%d Splitter") % g, GOLD))
+		var g = Core.take_gift(); over = {}; Snd.play("inventory_gem"); Snd.play("neu", -5); cheer(GOLD, 40); if g is int: note(Db.t("+%d Splitter") % g, GOLD))
 
 func card_bring() -> void:
 	var r := card(400, "Spielstand übernehmen?"); var d: Dictionary = over.d
@@ -830,7 +834,7 @@ func card_trip() -> void:
 	for i in free.size():
 		var c := Vector2(p.get_center().x + (i - (free.size() - 1) / 2.0) * minf(120, p.size.x / free.size()), p.end.y - 16); var on: bool = free[i] == who
 		if on: pages.shine(c - Vector2(0, 40), Vector2(150, 170), Color(1, 0.75, 0.4, 0.5))
-		road_book.figure(free[i], c, 2.2 if on else 1.7, "run" if on else "stance", 5 if on else 6, t * 0.8 + i); area(Rect2(c - Vector2(50, 130), Vector2(100, 146)), func(): over.h = free[i]; Snd.play("inventory_cloth", -8))
+		road_book.figure(free[i], c, 2.2 if on else 1.7, "run" if on else "stance", 5 if on else 6, t * 0.8 + i); area(Rect2(c - Vector2(50, 130), Vector2(100, 146)), func(): over.h = free[i]; Snd.play("tab", -8))
 	label(Vector2(r.get_center().x, p.end.y + 36), Core.HEROES[who].n, 27, Core.EL[Core.HEROES[who].el], Db.font_title, 1); label(Vector2(r.get_center().x, p.end.y + 64), Core.GIFT[who][0], 21, GOOD, Db.font_text, 1)
 	for k in 3:
 		var q := Rect2(r.position.x + 22, p.end.y + 82 + k * 84, r.size.x - 44, 78); box(q, 0.65); label(q.position + Vector2(18, 34), Core.TRIPS[k][0], 24, Color("fff0d0"), Db.font_title); label(q.position + Vector2(18, 62), Core.TRIPS[k][2], 19, INK); label(Vector2(q.end.x - 18, q.position.y + 46), clock(Core.trip_len(k, who)), 22, GOLD, Db.font_text, 2)
@@ -883,7 +887,7 @@ func card_item() -> void:
 		if it.s == 2: # rings fit everybody
 			for i in 6: if Core.known(i): var c := Vector2(size.x / 2 + (i - 2.5) * 84, low - 142); face(Rect2(c - Vector2(30, 32), Vector2(60, 64)), i, i == h); area(Rect2(c - Vector2(40, 34), Vector2(80, 68)), func(): over.who = i)
 		button(Rect2(r.position.x + 24, low - 96, 262, 70), "Anlegen", true, func(): if Core.wear(it, h): Snd.play("inventory_metal"); over = {})
-		button(Rect2(r.end.x - 286, low - 96, 262, 70), "Zerlegen", true, func(): if Core.salvage(it): Snd.play("inventory_metal"); over = {}, Db.t("+%d Splitter") % [1, 2, 5, 14, 40][it.r])
+		button(Rect2(r.end.x - 286, low - 96, 262, 70), "Zerlegen", true, func(): if Core.salvage(it): Snd.play("platzen", -5); over = {}, Db.t("+%d Splitter") % [1, 2, 5, 14, 40][it.r])
 	else:
 		var full: bool = it.up >= Core.top_up(); var can: bool = not full and Core.gold >= Core.upgrade_gold(it) and Core.shards >= Core.upgrade_shards(it)
-		button(Rect2(r.position.x + 24, low - 100, r.size.x - 48, 76), "Voll geschmiedet" if full else Db.t("Schmieden auf +%d") % (it.up + 1), can, func(): if Core.upgrade(it): Snd.play("inventory_metal"); cheer(Color("ffb45a"), 22), "" if full else Db.t("%s Gold, %d Splitter") % [Core.short(Core.upgrade_gold(it)), Core.upgrade_shards(it)], true)
+		button(Rect2(r.position.x + 24, low - 100, r.size.x - 48, 76), "Voll geschmiedet" if full else Db.t("Schmieden auf +%d") % (it.up + 1), can, func(): if Core.upgrade(it): Snd.play("hammer"); cheer(Color("ffb45a"), 22), "" if full else Db.t("%s Gold, %d Splitter") % [Core.short(Core.upgrade_gold(it)), Core.upgrade_shards(it)], true)

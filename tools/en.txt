@@ -381,15 +381,15 @@ Auf jeder zehnten Ebene. Vor dem großen Schlag holen sie aus. Frieren sie in di
 Omen|Omens
 Ab Ebene 31 gilt alle zehn Ebenen eine Regel. Sie steht oben im Kampf. Passe Gruppe und Taktik an.|From floor 31, every ten floors follow a rule, shown at the top of the fight. Adapt your party and tactics.
 Grüner Pfeil: besser als das, was jemand trägt. Überzählige Stücke werden zu Splittern für die Schmiede.|Green arrow: better than what someone wears. Spare items become shards for the forge.
-Für dieses Spiel komponiert. Klänge: FluidR3 GM von Frank Wen (MIT).|Composed for this game. Sounds: FluidR3 GM by Frank Wen (MIT).
-Figuren, Porträts, Kacheln, Geräusche|Figures, portraits, tiles, sounds
+Für dieses Spiel komponiert. Orchester: VS Chamber Orchestra CE von Versilian Studios (CC0). Chor, Laute, Trommeln: MuseScore General von S. Christian Collins, nach Frank Wen und Michael Cowgill (MIT).|Composed for this game. Orchestra: VS Chamber Orchestra CE by Versilian Studios (CC0). Choir, lute, drums: MuseScore General by S. Christian Collins, after Frank Wen and Michael Cowgill (MIT).
+Für dieses Spiel gemischt aus gemeinfreien Aufnahmen von OpenGameArt (CC0).|Mixed for this game from public domain recordings on OpenGameArt (CC0).
+Umgebung|Ambience
+Figuren, Porträts, Kacheln|Figures, portraits, tiles
 FLARE, Free/Libre Action Roleplaying Engine (CC-BY-SA 3.0).|FLARE, Free/Libre Action Roleplaying Engine (CC-BY-SA 3.0).
 Symbole und Rahmen|Icons and frames
 J. W. Bjerk, eleazzaar (CC-BY 3.0). Rahmen von Lamoot (CC-BY 3.0).|J. W. Bjerk, eleazzaar (CC-BY 3.0). Frames by Lamoot (CC-BY 3.0).
-Schriften|Fonts
-Cinzel und Alegreya Sans (OFL).|Cinzel and Alegreya Sans (OFL).
-Technik|Technology
-Gebaut mit der Godot Engine (MIT).|Made with Godot Engine (MIT).
+Schriften und Technik|Fonts and technology
+Cinzel und Alegreya Sans (OFL). Gebaut mit der Godot Engine (MIT).|Cinzel and Alegreya Sans (OFL). Made with Godot Engine (MIT).
 Datenschutz|Privacy
 Kein Konto, keine Werbung, keine Auswertung. Der Spielstand bleibt auf deinem Gerät. Nur die Suche nach Updates fragt GitHub.|No account, no ads, no analytics. Your save stays on your device. Only the update check contacts GitHub.
 Weiter  %d/%d|Next  %d/%d

@@ -79,7 +79,7 @@ func touch(p: Vector2) -> void:
 	for n in Stars.N.size():
 		var d := spot(Stars.N[n].p).distance_to(p); if d < bd: bd = d; b = n
 	if b < 0: pick = -1; way = []; return
-	look(b); Snd.play("inventory_cloth", -8)
+	look(b); Snd.play("tab", -8)
 
 func draw(dt: float) -> void:
 	if goal != Vector2.INF: at = at.lerp(goal, minf(1, dt * 6)); if at.distance_to(goal) < 0.02: goal = Vector2.INF
@@ -171,6 +171,6 @@ func frame() -> void:
 func celebrate(was: Dictionary) -> void:
 	var big := false; var i := 0
 	for n in Core.tree[who]: if not was.has(n): bloom[n] = -0.08 * i; i += 1; big = big or Stars.N[n].k in [Stars.NAMED, Stars.TURN]
-	Snd.play("stein"); if big: Snd.play("level_up", -4)
+	Snd.play("rune", -3); if big: Snd.play("erfolg", -4)
 	if pick >= 0: h.juice.burst(spot(Stars.N[pick].p), Core.EL[Core.HEROES[who].el], 40 if big else 16)
 	h.game.buzz(50 if big else 20); Core.save()

@@ -13,7 +13,7 @@ every skill has an order that says when to use it ("3 or more foes", "Target aff
 
 ## Layout
 `src/core.gd` rules and save · `src/stage.gd` the fight on screen · `src/hud.gd` menus · `src/main.gd` main loop · `src/snd.gd` sound and music · `src/upd.gd` updates.
-`tools/build_music.py` composes and renders the music (needs fluidsynth, FluidR3 GM, ffmpeg).
+`tools/build_music.py` composes and renders the music with a recorded orchestra (`tools/orchestra.py`), `tools/build_sounds.py` mixes the sounds. Where the recordings come from: [docs/SOUNDS.md](docs/SOUNDS.md).
 
 ## Tests
     GFX=--headless tools/run.sh rules                    # rules, save, tactics
@@ -27,9 +27,10 @@ This only works while the repository (`application/config/update_repo` in `proje
 To publish a new version: `tools/release.sh` (instructions in the file). Test: `tools/test_update.sh`.
 
 ## Credits
-- Figures, portraits, animations, tiles, effects, sounds: FLARE (Free/Libre Action Roleplaying Engine), CC-BY-SA 3.0
+- Figures, portraits, animations, tiles, effects: FLARE (Free/Libre Action Roleplaying Engine), CC-BY-SA 3.0
 - Icons: J. W. Bjerk (eleazzaar), CC-BY 3.0 · Frames: Lamoot, CC-BY 3.0 · Fonts: Cinzel, Alegreya Sans (OFL)
-- Music: composed for this game, sounds from FluidR3 GM by Frank Wen (MIT)
+- Music: composed for this game. Orchestra: VS Chamber Orchestra CE by Versilian Studios (CC0). Choir, lute, celesta, drums: MuseScore General by S. Christian Collins, after FluidR3 by Frank Wen and FluidR3Mono by Michael Cowgill ([MIT](docs/licenses/MuseScore_General.txt))
+- Sounds: mixed for this game from public domain recordings (CC0), listed in [docs/SOUNDS.md](docs/SOUNDS.md)
 
 ## Checking and publishing
 

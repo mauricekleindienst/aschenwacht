@@ -217,10 +217,10 @@ func bench(b: Rect2) -> void:
 
 func forge(b: Rect2) -> void:
 	var y := b.position.y; var full: bool = it.up >= Core.top_up()
-	h.button(Rect2(b.position.x, y, b.size.x, 76), "Voll geschmiedet" if full else Db.t("Schmieden auf +%d") % (it.up + 1), not full and Core.gold >= Core.upgrade_gold(it) and Core.shards >= Core.upgrade_shards(it), func(): if Core.upgrade(it): Snd.play("inventory_metal"); h.cheer(Color("ffb45a"), 22), "" if full else Db.t("%s Gold, %d Splitter") % [Core.short(Core.upgrade_gold(it)), Core.upgrade_shards(it)], true)
+	h.button(Rect2(b.position.x, y, b.size.x, 76), "Voll geschmiedet" if full else Db.t("Schmieden auf +%d") % (it.up + 1), not full and Core.gold >= Core.upgrade_gold(it) and Core.shards >= Core.upgrade_shards(it), func(): if Core.upgrade(it): Snd.play("hammer"); h.cheer(Color("ffb45a"), 22), "" if full else Db.t("%s Gold, %d Splitter") % [Core.short(Core.upgrade_gold(it)), Core.upgrade_shards(it)], true)
 	h.para(Vector2(b.position.x, y + 104), b.size.x, "Jeder Schlag macht den Grundwert 8% stärker.", 19, Hud.DIM, 1); y += 134
 	var deep: bool = it.il >= Core.best
-	h.button(Rect2(b.position.x, y, b.size.x, 76), "Auf der Höhe der Zeit" if deep else Db.t("Auf Stufe %d bringen") % Core.best, not deep and Core.gold >= Core.raise_gold(it) and Core.shards >= Core.raise_shards(it), func(): if Core.raise(it): Snd.play("inventory_metal"); Snd.play("erwachen"); h.cheer(Hud.GOLD, 40), "" if deep else Db.t("%s Gold, %d Splitter") % [Core.short(Core.raise_gold(it)), Core.raise_shards(it)])
+	h.button(Rect2(b.position.x, y, b.size.x, 76), "Auf der Höhe der Zeit" if deep else Db.t("Auf Stufe %d bringen") % Core.best, not deep and Core.gold >= Core.raise_gold(it) and Core.shards >= Core.raise_shards(it), func(): if Core.raise(it): Snd.play("hammer"); Snd.play("erwachen"); h.cheer(Hud.GOLD, 40), "" if deep else Db.t("%s Gold, %d Splitter") % [Core.short(Core.raise_gold(it)), Core.raise_shards(it)])
 	h.para(Vector2(b.position.x, y + 104), b.size.x, "Zieht ein geliebtes Stück auf eure jetzige Ebene nach. Neue Steine können dann bessere Ränge treffen.", 19, Hud.DIM, 2); y += 156
 	var keep: bool = it.get("keep", false); h.label(Vector2(b.position.x, y + 28), "Stück schützen", 23, Hud.INK, Db.font_title)
 	h.chip(Rect2(b.end.x - 110, y, 110, 44), "ja" if keep else "nein", keep, func(): it.keep = not keep; Core.save())

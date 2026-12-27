@@ -253,7 +253,7 @@ func path() -> void:
 	h.button(Rect2(r.position.x + 22, y + 34, 84, 70), "<", first > 0, func(): first -= 7); h.button(Rect2(r.end.x - 106, y + 34, 84, 70), ">", first < Core.GOALS.size() - 7, func(): first += 7)
 	h.mark("reward", Rect2(r.position.x + 118, y + 34, r.size.x - 236, 70))
 	if Core.goal_ready(): h.button(Rect2(r.position.x + 118, y + 34, r.size.x - 236, 70), "Belohnung abholen", true, func():
-		var n := Core.claim_goals(); Snd.play("level_up"); h.cheer(Hud.GOLD, 46); h.juice.rain(Color("ffc860"), 40); h.note(Db.t("%d Belohnungen abgeholt") % n if n > 1 else "Belohnung abgeholt", Hud.GOLD); first = Core.goals - 1)
+		var n := Core.claim_goals(); Snd.play("erfolg"); h.cheer(Hud.GOLD, 46); h.juice.rain(Color("ffc860"), 40); h.note(Db.t("%d Belohnungen abgeholt") % n if n > 1 else "Belohnung abgeholt", Hud.GOLD); first = Core.goals - 1)
 	else: h.button(Rect2(r.position.x + 118, y + 34, r.size.x - 236, 70), "Weiter", true, func(): h.over = {})
 
 ## Where the watch has been: fourteen regions, what waits there, and the earlier ways down.

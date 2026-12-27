@@ -48,7 +48,7 @@ func trader() -> void:
 	seen_t = maxf(seen_t, Core.shop.t); var W := h.size.x; var y := h.y0 + 76; var b := Rect2(18, y, W - 36, 112); h.box(b); var f := Vector2(84, y + 98)
 	h.pages.shine(f - Vector2(0, 40), Vector2(210, 170), Color(1, 0.65, 0.2, 0.45)); h.beast("goblin_runner", f, 112, 2.8, h.t)
 	h.label(Vector2(160, y + 38), "Skrit, Händler", 27, Color("fff0d0"), Db.font_title, 0, 280); h.label(Vector2(160, y + 68), SAYS[int(h.t / 9) % SAYS.size()], 20, Hud.INK, Db.font_text, 0, 280); h.label(Vector2(160, y + 96), Db.t("Neue Ware in %s") % h.clock(Core.shop_left()), 20, Hud.DIM, Db.font_text, 0, 280)
-	var c := Core.again_cost(); h.button(Rect2(W - 36 - 216, y + 20, 216, 72), "Neue Ware", Core.gold >= c, func(): if Core.restock(): Snd.play("inventory_cloth"); h.cheer(), Db.t("%s Gold") % Core.short(c))
+	var c := Core.again_cost(); h.button(Rect2(W - 36 - 216, y + 20, 216, 72), "Neue Ware", Core.gold >= c, func(): if Core.restock(): Snd.play("inventory_coins"); h.cheer(), Db.t("%s Gold") % Core.short(c))
 	var w := (W - 36) / 3; y += 118
 	for i in Core.shop.goods.size():
 		var g: Dictionary = Core.shop.goods[i]; var r := Rect2(18 + w * (i % 3), y + 142 * (i / 3), w, 142).grow(-4); var on: bool = not g.sold and Core.gold >= Core.good_cost(i)
@@ -158,7 +158,7 @@ func thing(i: int, o: Vector2, K: float) -> void:
 	if i == 4 and n: h.pages.shine(p + Vector2(50, -74) * K, Vector2(60, 50) * (0.8 + 0.2 * n), Color(1, 0.7, 0.3, 0.5 + 0.1 * sin(h.t * 6)))
 	if i == 0 and n >= 4: h.pages.shine(p + Vector2(26, 14) * K, Vector2(70, 60), Color(1, 0.4, 0.15, 0.7))
 	if on: var m := Vector2(room.get_center().x, maxf(room.position.y + 4, o.y - 138) + 4 * sin(h.t * 3 + i)); h.draw_circle(m, 15, Color(0, 0, 0, 0.55), true, -1, true); h.draw_texture_rect(Db.icon(88), Rect2(m - Vector2(12, 12), Vector2(24, 24)), false)
-	h.area(room, func(): sel = i; Snd.play("inventory_cloth", -6))
+	h.area(room, func(): sel = i; Snd.play("page", -6))
 
 func plan(b: Rect2) -> void: # what the chosen thing does, and what the next level costs
 	var i := sel; var P: Array = Core.CAMP[i]; var n: int = Core.camp[i]; var full: bool = n >= P[2]; var c := 0.0 if full else Core.camp_cost(i); var m := b.position + Vector2(66, 64); h.box(b, 0.6)
@@ -171,5 +171,5 @@ func plan(b: Rect2) -> void: # what the chosen thing does, and what the next lev
 	if full: return
 	var q := Rect2(b.position.x + 128, b.end.y - 86, b.size.x - 148, 72); h.mark("build", q)
 	h.button(q, "Bauen" if n == 0 else "Erweitern", Core.gold >= c, func():
-		if Core.build(i): built = i; built_t = h.t; Snd.play("inventory_metal"); Snd.play("schlag", -6); h.cheer(Color("ffb45a"), 44)
+		if Core.build(i): built = i; built_t = h.t; Snd.play("hammer"); Snd.play("holz", -5); h.cheer(Color("ffb45a"), 44)
 		else: h.note("Dafür fehlt Gold."), Db.t("%s Gold") % Core.short(c))

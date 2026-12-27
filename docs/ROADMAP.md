@@ -57,6 +57,7 @@
 - [x] 0.56.0: Marks for all guardians, all deep regions, new Shield Wall and Blessing
 - [x] 0.57.0: Lighter floors for weaker phones, new Poison Arrow and Storm Blessing, stricter test runs
 - [x] 0.58.0: Rebuilt skill orders, bag and omens; menus cost less
+- [x] 0.59.0: recorded orchestra, eight new pieces, new sound library, ambience for every place
 - [ ] Test on real devices (performance, battery, legibility, installing an update); tune the pace over several days with real players, revise the music after feedback
 - [ ] Play Store (AAB, without the built-in updater) and iOS through TestFlight; settle the CC-BY-SA licence question for the App Store
 - [ ] 1.0 Bug fixes only, texts and pictures for the stores

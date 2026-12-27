@@ -35,7 +35,7 @@ func _process(dt: float) -> void:
 	for r in rings: r[1] += dt
 	for f in fly:
 		f[3] += dt
-		if f[3] >= f[4]: pulse = 1.0 if f[5] == COIN else pulse; pulse_s = 1.0 if f[5] == SHARD else pulse_s; if randf() < 0.5: Snd.play("inventory_coins", -16)
+		if f[3] >= f[4]: pulse = 1.0 if f[5] == COIN else pulse; pulse_s = 1.0 if f[5] == SHARD else pulse_s; if randf() < 0.5: Snd.play("coin", -15)
 	bits = bits.filter(func(b): return b[2] < b[3]); rings = rings.filter(func(r): return r[1] < 0.45); fly = fly.filter(func(f): return f[3] < f[4])
 	queue_redraw(); coins.queue_redraw()
 

@@ -63,7 +63,7 @@ func feats() -> void:
 		if n: got(14), Db.t("+%d Splitter") % all)
 
 func turn() -> void:
-	since = h.t; Snd.play("inventory_cloth")
+	since = h.t; Snd.play("tab", -5)
 
 func got(n: int) -> void:
 	Snd.play("inventory_gem"); h.cheer(Hud.GOLD, 20 + n); h.juice.send(h.tap_r.get_center(), Vector2(30, h.inset.y + 70), Juice.SHARD, n)

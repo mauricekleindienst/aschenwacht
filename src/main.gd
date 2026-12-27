@@ -59,10 +59,14 @@ func tell(lines: Array) -> void:
 	else: hud.over = {k = "story", lines = lines.duplicate(), i = 0}
 
 func tune() -> void:
-	if stage.scene >= 0: Snd.music("aschefelder" if stage.scene < 2 else ("schneepass" if stage.scene < 4 else "katakomben")); return
+	var title: bool = hud.over and hud.over.k == "title"; var deep: bool = Core.deep()
+	if stage.scene >= 0: Snd.place(["ebene", "ebene", "sturm", "sturm", "keller"][mini(stage.scene, 4)]); Snd.music("titel" if title else ("aschefelder" if stage.scene < 2 else ("schneepass" if stage.scene < 4 else "katakomben"))); return
+	Snd.place("nacht" if Core.night else ("uhrwerk" if Core.lab else Core.region().get("air", "hoehle"))); Snd.room(stage.B.t)
 	if Core.trek and Core.trek.lord >= 0: Snd.music("herrscher"); return
 	if Core.night: Snd.music("waechter" if Core.night.at == "fight" and Core.night.step == 2 and Core.boss_hour() else "lange_nacht"); return
-	Snd.music("waechter" if (Core.stage % 10 == 0 if not Core.lab and not Core.trek else (Core.lab_boss() if Core.lab else Core.trek.lord >= 0 or Core.trek.step == 4)) else Core.BIOMES[Core.biome()].m)
+	if Core.lab: Snd.music("koloss" if Core.lab_boss() else "labyrinth"); return
+	if Core.trek.step == 4 if Core.trek else Core.stage % 10 == 0: Snd.music("koloss" if deep else "waechter"); return
+	Snd.music(Core.region().m)
 
 func welcome(sec: float) -> Dictionary:
 	var r := Core.catch_up(sec); Core.save(); var L: Array = [Db.t("Ihr habt %s weitergekämpft.") % hours(r.sec), Db.t("+%s Gold") % Core.short(maxf(0, r.gold))]
@@ -113,7 +117,7 @@ var fell := false # a guardian has beaten them back: show what could help
 func announce(e: Dictionary) -> void:
 	match e.k:
 		"join": hud.banner(Db.t("%s schließt sich an") % Core.HEROES[e.h].n, Core.HEROES[e.h].role, Core.EL[Core.HEROES[e.h].el]); Snd.play("level_up"); hud.note(Db.t("%s wartet unter Gruppe") % Core.HEROES[e.h].n) if not e.h in Core.party else null
-		"champion": hud.note(Db.t("%s in Sicht") % Db.t(Core.TRAITS[e.t][0]), Core.TRAITS[e.t][2]); Snd.play("warcry", -10)
+		"champion": hud.note(Db.t("%s in Sicht") % Db.t(Core.TRAITS[e.t][0]), Core.TRAITS[e.t][2]); Snd.play("ruf", -5)
 		"wrath": var W: Array = Core.WRATHS[Core.wrath_no()]; hud.banner(W[0], W[1], Color("ff8a5a")); buzz(60)
 		"stone": hud.note(Db.t("Gefunden: %s") % Db.t(Core.STONES[e.n][0]), Core.STONES[e.n][4] if Core.STONES[e.n][4] != Color.WHITE else Hud.GOLD); Snd.play("stein", -7)
 		"runefound": hud.note(Db.t("Rune gefunden: %s") % Db.t(Core.RUNES[e.n.left(-1)][0]), Core.RUNES[e.n.left(-1)][3]); Snd.play("rune", -4)
@@ -129,29 +133,29 @@ func announce(e: Dictionary) -> void:
 		"fate": var W: Array = Core.MEETS[e.m][2][e.i]; hud.banner(W[0], W[1], Color("ffdf9a"))
 		"way" when Core.way: var O: Array = Core.OMENS[Core.way.o]; hud.banner(O[0], hud.prize_text(Core.way), Color("ff9a6a") if e.i else Color("ffdf9a")); buzz(50)
 		"mastered": hud.note(Db.t("Gefährlicher Weg gemeistert: +%d Splitter") % e.n, Color("ffb45a"))
-		"forged": hud.note(Db.t("%s ist jetzt +%d") % [Db.item_name(e.it), e.it.up], Hud.GOLD); Snd.play("schlag", -4)
+		"forged": hud.note(Db.t("%s ist jetzt +%d") % [Db.item_name(e.it), e.it.up], Hud.GOLD); Snd.play("hammer", -3)
 		"dice": hud.note("Gewonnen! Das Dreifache zurück." if e.won else "Verloren. Er grinst, wie nur Knochen grinsen.", Hud.GOOD if e.won else Color("ff9a7a")); Snd.play("inventory_coins" if e.won else "inventory_metal", 0)
-		"crowd": hud.note(Db.t("Ein Koloss versperrt den Weg") if e.n == "koloss" else Db.t("Zwei Anführer: Fällt einer, tobt der andere" if e.n == "paar" else "Eine Horde stürmt heran"), Color("ff9a6a")); buzz(40)
+		"crowd": hud.note(Db.t("Ein Koloss versperrt den Weg") if e.n == "koloss" else Db.t("Zwei Anführer: Fällt einer, tobt der andere" if e.n == "paar" else "Eine Horde stürmt heran"), Color("ff9a6a")); buzz(40); Snd.play("ruf", -2)
 		"bond": hud.pact.step_up(e); buzz(80 if e.touched else 40); stage.hold = 0.12
 		"bulwark", "doom", "unward", "chain", "unchain": buzz(70)
 		"bearer": Snd.play("inventory_coins", 2); buzz(30)
-		"key": hud.note("Ein Schlüssel zum Labyrinth!", Color("ffdf9a")); Snd.play("inventory_metal")
+		"key": hud.note("Ein Schlüssel zum Labyrinth!", Color("ffdf9a")); Snd.play("inventory_metal"); Snd.play("neu", -5)
 		"lab": Snd.play("teleport", -8)
-		"mapfound": hud.note(Db.t("Karte gefunden: %s") % Db.t(Trek.PLACES[e.t - 1][0]), Core.RARITY[e.r][1]); Snd.play("inventory_cloth", 2)
+		"mapfound": hud.note(Db.t("Karte gefunden: %s") % Db.t(Trek.PLACES[e.t - 1][0]), Core.RARITY[e.r][1]); Snd.play("page", 2)
 		"mapwon": buzz(90); hud.flash = 0.35; Snd.music("sieg", false); after = 5.0; hud.banner("Karte bezwungen!", (Db.t("Gefunden: %s") % Db.t(Trek.SHARDS[e.frag])) if e.frag >= 0 else ("Der Atlas wächst." if e.fresh else Trek.PLACES[e.t - 1][0]))
 		"lordwon": hud.ban[3] = 99.0; hud.bans.clear(); var L: Dictionary = Trek.LORDS[e.n]; buzz(200); hud.flash = 0.6; Snd.music("sieg", false); after = 7.0; hud.banner(Db.t("%s ist gefallen") % Db.t(L.n), Db.t("Für immer: %s") % (Db.t(L.tx) % roundi(Core.trophy(e.n) * 100)), Color("ffcf80"))
-		"room": if e.n == "boss": stage.shake = 10; Snd.play("warcry", -2); hud.banner("Der Baumeister", ["„Ihr seid weit gekommen. Zu weit.“", "„Meine Mauern halten. Haltet ihr?“", "„Dann sterbt in meinem Werk.“"][Core.lab.step / 3], Color("ffb08a"))
-		"blade": buzz(20 if e.ok else 70); stage.shake = 0.0 if e.ok else 9.0; Snd.play("inventory_metal" if e.ok else "schwinge", -2)
+		"room": if e.n == "boss": stage.shake = 10; Snd.play("waechter"); hud.banner("Der Baumeister", ["„Ihr seid weit gekommen. Zu weit.“", "„Meine Mauern halten. Haltet ihr?“", "„Dann sterbt in meinem Werk.“"][Core.lab.step / 3], Color("ffb08a"))
+		"blade": buzz(20 if e.ok else 70); stage.shake = 0.0 if e.ok else 9.0; Snd.play("swing" if e.ok else "crit", -2)
 		"pact": buzz(90); hud.maze.tell(Db.t("Gegner schlagen %d%% härter zu. Dafür wartet am Ende ein Stück mehr, oft legendär.") % roundi(Core.PACT * e.n * 100), Color("ff8a6a"))
 		"embers": buzz(50); hud.maze.tell(Db.t("%s ist jetzt auf Stufe %d.") % [Db.item_name(e.it), e.il] if e.n else Db.t("Alles ist auf dem neuesten Stand. Drei Steine für euch."), Color("ffb870"))
 		"blessed": hud.banner(Core.BLESS[e.n][0], Core.BLESS[e.n][1], Color("ffdf9a"))
 		"night": hud.banner("Die lange Nacht", "Haltet das Feuer.", Color("ffb45a")); Snd.play("erwachen"); buzz(60)
-		"hour": hud.flash = 0.2; buzz(60); Snd.play("level_up"); if e.fresh: hud.banner(Db.t("Stunde %d gehalten!") % e.h, Db.t("Für immer: +%d%% Angriff und Leben") % roundi(Core.WATCH * 100 * Core.longest), Color("ffcf80"))
+		"hour": hud.flash = 0.2; buzz(60); Snd.play("erfolg"); if e.fresh: hud.banner(Db.t("Stunde %d gehalten!") % e.h, Db.t("Für immer: +%d%% Angriff und Leben") % roundi(Core.WATCH * 100 * Core.longest), Color("ffcf80"))
 		"burden": hud.banner(Db.t("Stunde %d") % Core.night.h if Core.night else "Die lange Nacht", "Das Feuer brennt wieder hoch." if e.i == 2 else Trek.text(Core.night.af.keys()[-1], Core.night.af.values()[-1]) if Core.night else "", Color("ffd890") if e.i == 2 else Color("ff9a6a")); buzz(40)
 		"home": buzz(150); hud.flash = 0.6 if e.dawn else 0.35; Snd.music("sieg", false); after = 7.0; hud.banner("Der Morgen graut!" if e.dawn else "Heimgekehrt", "Ein heller Streifen, einen Atemzug lang. Ihr habt ihn gesehen." if e.dawn else spoils(e.pot), Color("ffe6a8"))
 		"labwon": hud.ban[3] = 99.0; hud.bans.clear(); buzz(150); hud.flash = 0.5; Snd.music("sieg", false); after = 7.0; hud.banner(Db.t("Labyrinth %d besiegt!") % e.n, "Eure Helden können aufsteigen." if e.first and e.n < 3 else "Der Baumeister beugt das Haupt.")
 		"spoils": hud.spoils.open(e)
-		"goal": hud.note(Db.t("Meilenstein erreicht: %s") % Db.t(e.n), Hud.GOLD); Snd.play("level_up", -4)
+		"goal": hud.note(Db.t("Meilenstein erreicht: %s") % Db.t(e.n), Hud.GOLD); Snd.play("erfolg", -4)
 		"level": Snd.play("level_up", -12)
 		"clear":
 			if e.boss: hud.ban[3] = 99.0; hud.bans.clear() # whatever he still had to say
@@ -159,21 +163,24 @@ func announce(e: Dictionary) -> void:
 			elif e.boss: # his name, and what was special about it
 				var best_v: bool = e.get("saved", 0.0) >= 5
 				hud.banner(Db.t("%s ist gefallen") % Core.BIOMES[Core.biome(Core.stage - 1)].bn, Db.t("Makelloser Sieg: doppelte Splitter.") if e.clean and not best_v else (Db.t("Ebene %d in %s, %s schneller als je zuvor") % [Core.stage - 1, hud.mins(e.t), hud.mins(e.saved)] if best_v else Db.t("Der Weg in die Tiefe ist frei."))); hud.flash = 0.35; Snd.music("sieg", false); after = 7.0; buzz(60)
-		"wipe" when e.has("trek"): buzz(120); hud.banner("Die Karte ist verloren" if e.lord < 0 else "Er steht noch", "Weniger Gefahren oder eine niedrigere Stufe helfen." if e.lord < 0 else "Ein Teil der Fragmente bleibt euch.", Color("ff7a5a"))
-		"wipe" when e.has("night"): buzz(120); hud.banner("Das Feuer ist aus", Db.t("Gerettet: %s") % spoils(e.pot), Color("ff7a5a"))
-		"wipe" when e.has("lab"): buzz(120); hud.banner("Im Labyrinth gefallen", Db.t("Raum %d von 9. Der Schlüssel ist zerbrochen.") % (e.lab + 1), Color("ff7a5a"))
-		"wipe" when e.has("duel"): buzz(120); hud.banner("Noch zu stark", "Euer Siegel behaltet ihr. Kommt stärker zurück.", Color("ff7a5a"))
-		"wipe": fell = e.boss and (Core.record <= Guide.AID_TO or Core.grudge % 3 == 0); buzz(120); hud.banner("Zurückgeschlagen", Db.t("Ihr kennt ihn jetzt besser: +%d%% Schaden gegen den Wächter.") % e.n if e.boss else ("Bis zum nächsten Versuch geht ihr auf Karten." if Core.opts.treks and Core.can_map() else "Schmiedet, lernt, ändert eure Taktik."), Color("ff7a5a"))
+		"wipe" when e.has("trek"): buzz(120); lament(); hud.banner("Die Karte ist verloren" if e.lord < 0 else "Er steht noch", "Weniger Gefahren oder eine niedrigere Stufe helfen." if e.lord < 0 else "Ein Teil der Fragmente bleibt euch.", Color("ff7a5a"))
+		"wipe" when e.has("night"): buzz(120); lament(); hud.banner("Das Feuer ist aus", Db.t("Gerettet: %s") % spoils(e.pot), Color("ff7a5a"))
+		"wipe" when e.has("lab"): buzz(120); lament(); hud.banner("Im Labyrinth gefallen", Db.t("Raum %d von 9. Der Schlüssel ist zerbrochen.") % (e.lab + 1), Color("ff7a5a"))
+		"wipe" when e.has("duel"): buzz(120); lament(); hud.banner("Noch zu stark", "Euer Siegel behaltet ihr. Kommt stärker zurück.", Color("ff7a5a"))
+		"wipe": fell = e.boss and (Core.record <= Guide.AID_TO or Core.grudge % 3 == 0); buzz(120); lament(); hud.banner("Zurückgeschlagen", Db.t("Ihr kennt ihn jetzt besser: +%d%% Schaden gegen den Wächter.") % e.n if e.boss else ("Bis zum nächsten Versuch geht ihr auf Karten." if Core.opts.treks and Core.can_map() else "Schmiedet, lernt, ändert eure Taktik."), Color("ff7a5a"))
 		"wave":
 			if Core.lab: pass
 			elif Core.night:
-				if Core.foes and Core.foes[0].boss: stage.shake = 12; buzz(40); Snd.play("warcry", -2); hud.banner(Core.BIOMES[Core.night.b].bn, "Er kommt ans Feuer.", Color("ffb08a"))
+				if Core.foes and Core.foes[0].boss: stage.shake = 12; buzz(40); Snd.play("waechter"); hud.banner(Core.BIOMES[Core.night.b].bn, "Er kommt ans Feuer.", Color("ffb08a"))
 			elif Core.trek:
-				if Core.trek.lord >= 0: var L: Dictionary = Trek.LORDS[Core.trek.lord]; stage.shake = 16; buzz(90); Snd.play("warcry"); hud.banner(L.n, Db.t("„%s“") % Db.t(L.say), Color("ffb08a"))
-				elif Core.trek.step == 4: stage.shake = 12; buzz(40); Snd.play("warcry", -2); hud.banner(Core.BIOMES[Core.biome()].bn, "Er bewacht das Ende der Karte.", Color("ffb08a"))
+				if Core.trek.lord >= 0: var L: Dictionary = Trek.LORDS[Core.trek.lord]; stage.shake = 16; buzz(90); Snd.play("waechter", 1); hud.banner(L.n, Db.t("„%s“") % Db.t(L.say), Color("ffb08a"))
+				elif Core.trek.step == 4: stage.shake = 12; buzz(40); Snd.play("waechter"); hud.banner(Core.BIOMES[Core.biome()].bn, "Er bewacht das Ende der Karte.", Color("ffb08a"))
 				elif Core.trek.step == 0: hud.banner(Trek.PLACES[Core.trek.m.t - 1][0], Db.t("Karte %d") % Core.trek.m.t)
-			elif Core.stage % 10 == 0 and Core.wave == 0: stage.shake = 12; buzz(40); Snd.play("warcry", -2); hud.banner(Core.BIOMES[Core.biome()].bn, Db.t("„%s“") % Db.t(Core.region().say), Color("ffb08a"))
+			elif Core.stage % 10 == 0 and Core.wave == 0: stage.shake = 12; buzz(40); Snd.play("waechter"); hud.banner(Core.BIOMES[Core.biome()].bn, Db.t("„%s“") % Db.t(Core.region().say), Color("ffb08a"))
 			elif Core.stage % 10 == 1 and Core.wave == 0 and Core.stage > 1: hud.arrive()
+
+func lament() -> void: # they are carried back
+	Snd.music("niederlage", false); after = 6.5
 
 func spoils(P: Dictionary) -> String:
 	var L: Array = Core.POT.filter(func(k): return P[k] > 0).map(func(k): return Db.t(Night.SAVED[k]) % Core.short(P[k])); return ", ".join(L) if L else Db.t("nichts")
@@ -185,11 +192,11 @@ func gate() -> void:
 	hud.reborn.begin()
 
 func burn() -> void: # the moment the fire takes them
-	Core.gate(); hush(); hud.flash = 1.0; Snd.play("warcry", -6); buzz(120); Snd.music("sieg", false); after = 7.0
+	Core.gate(); hush(); hud.flash = 1.0; Snd.play("skill_12", 1); buzz(120); Snd.music("sieg", false); after = 7.0
 	stage.goal = stage.way; stage.clear_foes(); stage.last_biome = -1; stage.scenery(); stage.line_up(); stage.place_foes()
 
 func wake() -> void:
-	clock = 0; hud.arrive(); pause = 1.6; Snd.play("inventory_cloth")
+	clock = 0; hud.arrive(); pause = 1.6; Snd.play("page")
 
 func _notification(what: int) -> void:
 	if hud == null: return

@@ -6,8 +6,8 @@ func _init(hud: Hud) -> void:
 	h = hud
 
 func settings() -> void:
-	var W := h.size.x; var y := h.y0 + 78; h.box(Rect2(18, y, W - 36, 128))
-	for v in [["music", "Musik"], ["sfx", "Geräusche"]]: slider(Rect2(18, y + 2, W - 36, 62), v[0], v[1]); y += 62
+	var W := h.size.x; var y := h.y0 + 78; h.box(Rect2(18, y, W - 36, 176))
+	for v in [["music", "Musik"], ["sfx", "Geräusche"], ["amb", "Umgebung"]]: slider(Rect2(18, y + 2, W - 36, 56), v[0], v[1]); y += 57
 	y += 10; var w := (W - 36) / 2; var j := 0
 	for v in [["shake", "Bild wackelt"], ["numbers", "Schadenszahlen"], ["buzz", "Vibration"], ["awake", "Bildschirm bleibt an"]]:
 		switch(Rect2(18 + w * (j % 2), y + 62 * (j / 2), w, 62).grow(-3), v[0], v[1]); j += 1
@@ -75,12 +75,12 @@ func help() -> void:
 		h.over = {k = "story", lines = all, i = 0})
 
 # --- the people whose work is in this game --------------------------------------------------------
-const MADE := [["echo", "Musik", "Für dieses Spiel komponiert. Klänge: FluidR3 GM von Frank Wen (MIT)."], ["", "Figuren, Porträts, Kacheln, Geräusche", "FLARE, Free/Libre Action Roleplaying Engine (CC-BY-SA 3.0)."],
-	["bounty", "Symbole und Rahmen", "J. W. Bjerk, eleazzaar (CC-BY 3.0). Rahmen von Lamoot (CC-BY 3.0)."], ["codex", "Schriften", "Cinzel und Alegreya Sans (OFL)."], ["fireball", "Technik", "Gebaut mit der Godot Engine (MIT)."],
+const MADE := [["echo", "Musik", "Für dieses Spiel komponiert. Orchester: VS Chamber Orchestra CE von Versilian Studios (CC0). Chor, Laute, Trommeln: MuseScore General von S. Christian Collins, nach Frank Wen und Michael Cowgill (MIT)."], ["whirl", "Geräusche", "Für dieses Spiel gemischt aus gemeinfreien Aufnahmen von OpenGameArt (CC0)."], ["", "Figuren, Porträts, Kacheln", "FLARE, Free/Libre Action Roleplaying Engine (CC-BY-SA 3.0)."],
+	["bounty", "Symbole und Rahmen", "J. W. Bjerk, eleazzaar (CC-BY 3.0). Rahmen von Lamoot (CC-BY 3.0)."], ["fireball", "Schriften und Technik", "Cinzel und Alegreya Sans (OFL). Gebaut mit der Godot Engine (MIT)."],
 	["guard", "Datenschutz", "Kein Konto, keine Werbung, keine Auswertung. Der Spielstand bleibt auf deinem Gerät. Nur die Suche nach Updates fragt GitHub."]]
 func credits(y: float) -> void:
 	for L in MADE:
-		var tall := 112.0 if L[0] == "guard" else 80.0; var r := Rect2(18, y, h.size.x - 36, tall); h.box(r, 0.5); var c := Vector2(r.position.x + 52, r.get_center().y)
+		var tall := 104.0 if L[0] == "guard" else (122.0 if L[0] == "echo" else 74.0); var r := Rect2(18, y, h.size.x - 36, tall); h.box(r, 0.5); var c := Vector2(r.position.x + 52, r.get_center().y)
 		if L[0] == "": h.pages.shine(c, Vector2(110, 90), Color(1, 0.6, 0.25, 0.3)); h.road_book.figure(4, Vector2(c.x, r.end.y - 12), 1.5, "stance", 6, h.t)
 		else: h.pages.medal(c, 27, Ui.t("sp_" + L[0]), true, Pages.RIM[1])
-		h.label(Vector2(r.position.x + 100, y + 31), L[1], 22, Hud.GOLD, Db.font_title, 0, r.size.x - 116); h.para(Vector2(r.position.x + 100, y + 58), r.size.x - 116, L[2], 19); y += tall + 8
+		h.label(Vector2(r.position.x + 100, y + 31), L[1], 22, Hud.GOLD, Db.font_title, 0, r.size.x - 116); h.para(Vector2(r.position.x + 100, y + 58), r.size.x - 116, L[2], 19); y += tall + 6

@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""The score of the game, written out note by note and played by FluidR3 GM (MIT licence).
-Usage: build_music.py [track ...]   needs fluidsynth, ffmpeg, numpy and /usr/share/sounds/sf2/FluidR3_GM.sf2"""
+"""The score of the game, written out note by note. Recorded orchestra: VS Chamber Orchestra CE (CC0, tools/orchestra.py); choir, celesta, lute, pan flute and drums: MuseScore General (MIT).
+Usage: build_music.py [track ...]   needs fluidsynth, ffmpeg, numpy, scipy; ORCHESTRA=<folder of VSCO-2-CE-SFZ> BANK=<MuseScore_General.sf2>; FluidR3_GM.sf2 as the scale the parts are weighed on"""
 import numpy as np, os, random, struct, subprocess, sys, tempfile, wave, zlib
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import orchestra
 OUT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/assets/music/'
-SF = '/usr/share/sounds/sf2/FluidR3_GM.sf2'
+SF = '/usr/share/sounds/sf2/FluidR3_GM.sf2'; BANK = os.environ.get('BANK', SF)
 N = dict(C=0, D=2, E=4, F=5, G=7, A=9, B=11)
-P = dict(celesta=8, glock=9, marimba=12, bells=14, organ=19, lute=24, violin=40, viola=41, cello=42, bass=43, trem=44, pizz=45, harp=46, timp=47, strings=48,
+P = dict(piano=0, celesta=8, glock=9, marimba=12, bells=14, organ=19, lute=24, violin=40, viola=41, cello=42, bass=43, trem=44, pizz=45, harp=46, timp=47, strings=48,
          slow=49, choir=52, ooh=53, trumpet=56, bone=57, tuba=58, horn=60, brass=61, oboe=68, cor=69, bassoon=70, clar=71, flute=73, pan=75, warm=89, taiko=116)
 Q = {'': (0, 4, 7), 'm': (0, 3, 7), 'dim': (0, 3, 6), 'sus': (0, 5, 7), '7': (0, 4, 7, 10), 'm7': (0, 3, 7, 10)}
 def pc(s): return (N[s[0]] + s.count('#') - s[1:].count('b')) % 12
@@ -18,19 +20,20 @@ def mel(txt):
     out = []
     for w in txt.replace('|', ' ').split(): n, d = w.split(':'); out.append((None if n == 'r' else note(n), float(d)))
     return out
+TRIM = dict(harp=1.1, timp=1.1, taiko=1.1, brass=.9, trumpet=.85, trem=.85, organ=.9)  # by ear of the meters
 class Song:
     def __init__(s, bpm, beats=4, seed=1): s.bpm, s.bb, s.ev, s.ch, s.pos, s.r = bpm, beats, [], {}, 0.0, random.Random(seed)
     def inst(s, name, vol, pan):  # one MIDI channel per instrument and seat
         k = (name, pan)
         if k not in s.ch:
-            c = len(s.ch); c += c >= 9; assert c < 16, 'too many instruments'; s.ch[k] = c
-            s.ev += [(0, 0, bytes([0xC0 | c, P[name]])), (0, 1, bytes([0xB0 | c, 7, vol])), (0, 1, bytes([0xB0 | c, 10, pan])), (0, 1, bytes([0xB0 | c, 91, 40]))]
+            c = len(s.ch); c += c >= 9; c += c >= 25; s.ch[k] = c; h = c & 15  # every seat is played on its own, so there may be more than sixteen
+            s.ev += [(0, 0, bytes([0xC0 | h, P[name]]), c), (0, 1, bytes([0xB0 | h, 7, vol]), c), (0, 1, bytes([0xB0 | h, 10, pan]), c), (0, 1, bytes([0xB0 | h, 91, 40]), c)]
         return s.ch[k]
     def n(s, c, t, d, p, v, loose=.012):
         t = max(0, t + s.r.gauss(0, loose) * s.bpm / 60); v = int(max(8, min(124, v + s.r.gauss(0, 3))))
-        s.ev += [(t, 3, bytes([0x90 | c, p, v])), (t + max(.05, d), 2, bytes([0x80 | c, p, 0]))]
+        s.ev += [(t, 3, bytes([0x90 | c & 15, p, v]), c), (t + max(.05, d), 2, bytes([0x80 | c & 15, p, 0]), c)]
     def swell(s, c, t, d, a, b):
-        for i in range(17): s.ev.append((t + d * i / 16, 1, bytes([0xB0 | c, 11, int(a + (b - a) * i / 16)])))
+        for i in range(17): s.ev.append((t + d * i / 16, 1, bytes([0xB0 | c & 15, 11, int(a + (b - a) * i / 16)]), c))
     # --- parts, all relative to the running section ---------------------------------------------
     def line(s, name, m, v=80, tr=0, vol=100, pan=64, leg=.98, at=0.0, stretch=1.0):
         c = s.inst(name, vol, pan); t = s.pos + at; tot = sum(d for _, d in m) * stretch; x = 0
@@ -93,20 +96,42 @@ class Song:
     def roll(s, name, beat, beats, p, v0=30, v1=95, vol=100):
         c = s.inst(name, vol, 64); k = int(beats * 6)
         for i in range(k): s.n(c, s.pos + beat + i / 6, .2, p, v0 + (v1 - v0) * i / k)
+    def perc(s, pat, bars, key, v=70):  # recorded percussion, keys as in GM-StylePerc: 36 bass drum, 46 gong, 49 crash, 47 swell, 54 tambourine, 63 65 congas, 67 anvil, 75 claves, 76 77 log drums, 81 triangle
+        for b in range(bars):
+            for t, l in pat: s.n(9, s.pos + b * s.bb + t, 1.5, key, v * l, .006)
     def go(s, bars): s.pos += bars * s.bb
     # --- to sound ---------------------------------------------------------------------------------
-    def render(s, name, tail=5.0, loop=True, gain=-15.0):
-        T = 960; ev = sorted(s.ev, key=lambda e: (e[0], e[1])); trk = bytearray(b'\x00\xff\x51\x03' + int(6e7 / s.bpm).to_bytes(3, 'big')); now = 0
+    def synth(s, E, d, bank, need):
+        T = 960; ev = sorted(E, key=lambda e: (e[0], e[1])); trk = bytearray(b'\x00\xff\x51\x03' + int(6e7 / s.bpm).to_bytes(3, 'big')); now = 0
         def var(n):
             o = [n & 127]; n >>= 7
             while n: o.append(n & 127 | 128); n >>= 7
             return bytes(o[::-1])
-        for t, _, b in ev: k = int(t * T); trk += var(k - now) + b; now = k
-        trk += var(int((tail + 1) * s.bpm / 60 * T)) + b'\xff\x2f\x00'
-        d = tempfile.mkdtemp(); open(d + '/a.mid', 'wb').write(b'MThd' + struct.pack('>IHHH', 6, 0, 1, T) + b'MTrk' + struct.pack('>I', len(trk)) + trk)
-        subprocess.run(['fluidsynth', '-ni', '-q', '-g', '0.35', '-r', '44100', '-o', 'synth.reverb.active=0', '-o', 'synth.chorus.active=0', '-o', 'synth.polyphony=512', '-F', d + '/a.wav', SF, d + '/a.mid'], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for t, _, b, _ in ev: k = int(t * T); trk += var(k - now) + b; now = k
+        trk += var(int(6 * s.bpm / 60 * T)) + b'\xff\x2f\x00'
+        open(d + '/a.mid', 'wb').write(b'MThd' + struct.pack('>IHHH', 6, 0, 1, T) + b'MTrk' + struct.pack('>I', len(trk)) + trk)
+        subprocess.run(['fluidsynth', '-ni', '-q', '-g', '0.35', '-r', '44100', '-o', 'synth.reverb.active=0', '-o', 'synth.chorus.active=0', '-o', 'synth.polyphony=512', '-F', d + '/a.wav', bank, d + '/a.mid'], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         with wave.open(d + '/a.wav') as w: x = np.frombuffer(w.readframes(w.getnframes()), '<i2').reshape(-1, 2).astype(np.float64) / 32768
-        L = int(s.pos * 60 / s.bpm * 44100); need = L + int(tail * 44100); x = np.vstack([x[:need], np.zeros((max(0, need - len(x)), 2))])
+        return np.vstack([x[:need], np.zeros((max(0, need - len(x)), 2))])
+    def render(s, name, tail=5.0, loop=True, gain=-15.0):
+        d = tempfile.mkdtemp(); sec = 60 / s.bpm; L = int(s.pos * sec * 44100); need = L + int(tail * 44100); dry = np.zeros((need, 2)); send = np.zeros((need, 2))
+        for (inst, pan), c in list(s.ch.items()) + [(('drums', 64), 9)]:  # every seat on its own: weighed against the plain bank, so that the balance stays as written
+            E = [e for e in s.ev if e[3] == c]
+            if not any(e[2][0] >> 4 == 9 for e in E): continue
+            old = s.synth(E, d, SF, need); wet = .5
+            if inst in orchestra.SEAT:
+                on = {}; notes = []; cc = [(0, 127)]
+                for t, _, b, _ in sorted(E, key=lambda e: (e[0], e[1])):
+                    if b[0] >> 4 == 9: on.setdefault(b[1], []).append((t, b[2]))
+                    elif b[0] >> 4 == 8 and on.get(b[1]): a, v = on[b[1]].pop(0); notes.append((a * sec, (t - a) * sec, b[1], v))
+                    elif b[0] >> 4 == 11 and b[1] == 11: cc.append((t * sec, b[2]))
+                x = orchestra.part(inst, sorted(notes), need, 7 + c).astype(np.float64); wet = orchestra.SEAT[inst][2]
+                if len(cc) > 1: a = np.array(cc[1:]); x *= (np.interp(np.arange(need) / 44100, a[:, 0], a[:, 1])[:, None] / 127) ** 2
+                th = (pan - 64) / 64 * .8; mid = x.mean(1); side = (x[:, 0] - x[:, 1]) / 2 * .7; x = np.stack([(mid + side) * np.cos((th + 1) * np.pi / 4), (mid - side) * np.sin((th + 1) * np.pi / 4)], 1) * 1.41
+            else: x = s.synth(E, d, BANK, need); wet = {'choir': .75, 'ooh': .75, 'taiko': .5}.get(inst, .55)
+            q = lambda y: np.sqrt((y[(y ** 2).mean(1) > (y ** 2).mean() * .05] ** 2).mean()) if abs(y).max() > 0 else 1
+            x *= q(old) / max(1e-9, q(x)) * TRIM.get(inst, 1); dry += x; send += x * wet / .42
+        x = dry
         # a stone hall: early reflections, then a dense tail that loses its highs
         g = np.random.default_rng(3); m = int(2.8 * 44100); t = np.arange(m) / 44100; f = np.fft.rfftfreq(m, 1 / 44100); ir = np.zeros((m, 2))
         for c in (0, 1):
@@ -114,13 +139,19 @@ class Song:
                 ir[:, c] += np.fft.irfft(np.fft.rfft(g.normal(size=m)) * ((f > lo) & (f < hi)), m) * np.exp(-t * q)
             ir[:int(.018 * 44100), c] = 0
             for k in range(7): ir[int((.011 + .009 * k + .003 * g.random()) * 44100), c] += 3.0 * .75 ** k
-        ir /= np.sqrt((ir ** 2).sum(0)); n = 1 << int(np.ceil(np.log2(len(x) + m))); wet = np.fft.irfft(np.fft.rfft(x, n, axis=0) * np.fft.rfft(ir, n, axis=0), n, axis=0)[:len(x)]
+        ir /= np.sqrt((ir ** 2).sum(0)); n = 1 << int(np.ceil(np.log2(len(x) + m))); wet = np.fft.irfft(np.fft.rfft(send, n, axis=0) * np.fft.rfft(ir, n, axis=0), n, axis=0)[:len(x)]
         x = x * .8 + wet * .42
+        # mastering: less wool around 350 Hz, more air above 3 kHz, nothing below 32 Hz
+        n = len(x); q = np.fft.rfftfreq(n, 1 / 44100); eq = 1 / (1 + (32 / np.maximum(q, 1)) ** 4) * 10 ** ((-2.6 * np.exp(-(np.log2(np.maximum(q, 1) / 350) / .9) ** 2) + 4.5 / (1 + (3000 / np.maximum(q, 1)) ** 2)) / 20)
+        x = np.fft.irfft(np.fft.rfft(x, axis=0) * eq[:, None], n, axis=0)
         if loop: y = x[:L].copy(); y[:len(x) - L] += x[L:]; x = y  # the last notes ring into the new beginning
+        if loop:  # quiet passages stay quiet, but a phone in a bus must still carry them
+            k = 4 * 44100; e = np.sqrt(np.convolve(np.concatenate([x[-k:], x, x[:k]]).__pow__(2).mean(1)[::441], np.ones(800) / 800, 'same')); e = np.interp(np.arange(len(x)) + k, np.arange(len(e)) * 441, e); x = x * np.clip((e / np.median(e)) ** -.38, .75, 1.9)[:, None]
         rms = np.sqrt((x ** 2).mean()); x *= 10 ** (gain / 20) / rms; x = np.tanh(x * 1.05) / 1.05  # soft ceiling
         pk = abs(x).max(); x *= min(1, .93 / pk)
+        if '/' in name: x = np.repeat(x.mean(1, keepdims=True), 2, 1); e = np.nonzero(abs(x[:, 0]) > .003)[0][-1] + 1; x = x[:e]; x[-2000:] *= np.linspace(1, 0, 2000)[:, None]
         with wave.open(d + '/b.wav', 'wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(44100); w.writeframes((x * 32767).astype('<i2').tobytes())
-        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', d + '/b.wav', '-c:a', 'libvorbis', '-q:a', '3.5', OUT + name + '.ogg'], check=True)
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', d + '/b.wav', *(['-ac', '1'] if '/' in name else []), '-c:a', 'libvorbis', '-q:a', '3.5', OUT + name + '.ogg'], check=True)
         print('%-12s %5.1f s  %d Stimmen  Spitze %.2f  Naht %.3f' % (name, len(x) / 44100, len(s.ch), abs(x).max(), abs(x[0] - x[-1]).max()))
 
 # === The main theme: a fifth that climbs out of the ashes and falls back ===========================
@@ -311,6 +342,132 @@ def lange_nacht():  # they sit around one fire and count the hours; a heart that
     s.line('cor', call, 62, 0, 106, 50); s.line('horn', answer, 56, 0, 106, 44); s.arp('lute', I, .5, turn, 42, 52, 80, 88, 1.8); s.pad('slow', I, 36, 52, 76); s.low('bass', I, 46, 28); heart(4, 42); s.go(4)
     s.render('lange_nacht')
 
-ALL = dict(lange_nacht=lange_nacht, herrscher=herrscher, katakomben=katakomben, bruthoehlen=bruthoehlen, pestgewoelbe=pestgewoelbe, glutminen=glutminen, frostgruft=frostgruft, aschefelder=aschefelder, schneepass=schneepass, waechter=waechter, sieg=sieg)
+def titel():  # the theme as somebody remembers it: a piano, one violin, then all who ever stood on that wall
+    s = Song(72, seed=31); I = 'Dm Bb F C'.split()
+    s.arp('piano', I, .5, (0, 2, 3, 4, 5, 4, 3, 2), 44, 38, 100, 60, 3); s.pad('slow', I, 30, 53, 74); s.go(4)
+    s.line('violin', TA, 74, 0, 104, 54); s.arp('piano', CA, .5, (0, 2, 3, 4, 5, 4, 3, 2), 42, 38, 96, 60, 3); s.pad('slow', CA, 36, 50, 78); s.low('bass', CA, 44, 26); s.go(8)
+    s.line('violin', TB, 82, 0, 106, 54); s.line('cello', [(p, d) for p, d in TB[:len(TB) // 2]] + [(None, 16)], 60, -12, 96, 78); s.arp('harp', CB, .5, v=48); s.pad('slow', CB, 46, 52, 82); s.low('cello', CB, 58, 38, pan=76); s.low('bass', CB, 54, 26); s.perc(((0, 1),), 1, 47, 44); s.go(8)
+    s.line('strings', TA, 94, 12, 88, 60); s.line('horn', TA, 90, 0, 108, 46); s.second('viola', TA, CA, 74, 86, 80); s.pad('choir', CA, 72, 55, 90); s.arp('harp', CA, .25, v=50, pat=(0, 1, 2, 3, 4, 5, 4, 3)); s.low('cello', CA, 76, 38, pan=76); s.low('bass', CA, 78, 26); s.drum('timp', ((0, 1), (3, .5)), 8, 38, 66); s.hit([49], [0], 62); s.go(8)
+    s.line('piano', TA[:9], 60, 12, 100, 60); s.line('flute', TA[9:], 52, 12, 88, 80, at=12.0); s.arp('harp', CA, .5, v=40); s.pad('slow', CA, 34, 50, 78); s.low('bass', CA, 42, 26); s.go(8)
+    s.render('titel')
+
+def labyrinth():  # seven steps where there should be eight, and something that counts along
+    s = Song(252, 7, 37); I = 'Fm Fm Db C'.split(); A = 'Fm Db Bbm C Fm Ab Gdim C'.split(); B = 'Db Ab Bbm Fm Gdim Db C C'.split()
+    a = mel('F4:2 Ab4:2 C5:3 | Db5:2 C5:2 Ab4:3 | Bb4:2 Db5:1 C5:1 Bb4:3 | G4:4 E4:3 | F4:2 C5:2 F5:3 | Eb5:2 C5:2 Ab4:3 | Bb4:2 G4:2 Db5:3 | C5:7')
+    b = mel('F5:4 Db5:3 | Eb5:2 C5:2 Ab4:3 | Db5:2 F5:2 Bb5:3 | Ab5:4 F5:3 | G5:2 Bb5:2 Db5:3 | F5:2 Ab5:2 F5:3 | E5:4 G5:3 | C5:7')
+    def clock(ch, v, bars): # 2+2+3 on wood and on strings
+        s.perc(((0, 1), (2, .6), (4, .8), (6, .45)), bars, 77, v); s.perc(((1, .5), (3, .5), (5, .7)), bars, 76, v - 6)
+        c = s.inst('pizz', 104, 60)
+        for x, d, (r, t) in s.spans(ch):
+            for i, q in ((0, 0), (2, 7), (4, 12), (5, (t[1] - r) % 12 + 12), (6, 7)): s.n(c, s.pos + x + i, .8, 36 + (r - 36) % 12 + q, v + 10 * (i == 0), .006)
+    clock(I, 50, 4); s.pad('trem', I, 34, 58, 70); s.go(4)
+    s.line('bassoon', a, 88, -12, 114, 46, .85); clock(A, 52, 8); s.go(8)
+    s.line('clar', a, 82, 0, 100, 80, .9); s.second('bassoon', a, A, 70, 110, 46); s.arp('marimba', A, 1, (0, 2, 3, 4, 3, 2, 5), 46, 60, 84, 92, .8); clock(A, 56, 8); s.go(8)
+    s.line('violin', b, 90, 0, 98, 52); s.line('celesta', b, 54, 12, 84, 96); s.pad('slow', B, 52, 54, 84); s.low('cello', B, 64, 36, pan=76); clock(B, 58, 8); s.go(8)
+    # it closes behind them
+    s.pad('ooh', I + I, 48, 53, 90, a=50, b=118); s.drum('taiko', ((0, 1), (4, .7)), 8, 41, 58); s.line('bells', mel('F4:14 | C4:14 | Db4:14 | C4:14'), 58, 0, 92, 70); s.perc(((0, 1),), 1, 46, 40); s.go(8)
+    s.line('strings', a, 94, 12, 90, 60); s.line('horn', a, 86, 0, 108, 44); s.line('bassoon', a, 82, -12, 110, 46); clock(A, 66, 8); s.low('bass', A, 76, 29); s.drum('taiko', ((0, 1), (2, .6), (4, .9), (6, .5)), 8, [41, 45], 72); s.hit([49], [0, 4], 58); s.go(8)
+    s.line('strings', b, 98, 0, 92, 60); s.line('trumpet', b, 66, 0, 78, 80); s.pad('choir', B, 66, 54, 90); clock(B, 66, 8); s.low('bass', B, 76, 29); s.drum('taiko', ((0, 1), (2, .6), (4, .9), (6, .5)), 8, [41, 45], 74); s.go(8); clock(I, 46, 4); s.go(4)
+    s.render('labyrinth')
+
+def tiefe():  # the second descent: the same stairs, but nobody has lit them for a hundred years; C# minor
+    s = Song(63, seed=41); I = 'C#m A C#m G#'.split(); A = 'C#m A F#m G# C#m E D G#'.split(); B = 'A E F#m C#m D A G# G#'.split()
+    a = mel('G#4:3 A4:1 | G#4:2 E4:2 | F#4:1.5 G#4:.5 A4:1 C#5:1 | B#4:3 G#4:1 | E5:2 D#5:1 C#5:1 | B4:3 G#4:1 | A4:1 F#4:1 D4:2 | D#4:2 G#4:2'.replace('B#4', 'C5'))
+    b = mel('C#5:2 E5:2 | B4:3 E5:1 | A4:1 C#5:1 F#5:2 | E5:3 G#4:1 | F#5:2 D5:1 A4:1 | C#5:3 E5:1 | D#5:1.5 C5:.5 D#5:1 F#5:1 | G#5:4')
+    def steps(bars, v): s.perc(((0, 1),), bars, 36, v); s.drum('timp', ((0, 1), (2.5, .45)), bars, 37, v - 8)
+    s.low('cello', I, 58, 37, pan=76); s.low('bass', I, 58, 25); s.pad('ooh', I, 40, 49, 86); s.perc(((0, 1),), 1, 46, 34); steps(4, 40); s.go(4)
+    s.line('cello', a, 88, -12, 114, 74); s.pad('slow', A, 40, 52, 78); s.low('bass', A, 56, 25); s.arp('harp', A, 1, (0, 2, 4, 3), 42, 49, 84, 42, 2); s.go(8)
+    s.line('violin', b, 84, 0, 102, 52); s.second('viola', b, B, 62, 88, 82); s.pad('ooh', B, 48, 52, 88); s.low('cello', B, 64, 37, pan=76); s.low('bass', B, 58, 25); steps(8, 44); s.go(8)
+    s.line('horn', a, 92, -12, 112, 44); s.line('bone', a, 70, -12, 92, 84); s.pad('choir', A, 72, 52, 104); s.low('tuba', A, 62, 30, 86); s.low('bass', A, 74, 25); steps(8, 62); s.perc(((0, 1),), 1, 46, 58); s.go(8)
+    s.line('strings', b, 98, 0, 92, 60); s.line('horn', b, 82, -12, 110, 44); s.pad('choir', B, 74, 53, 98); s.low('cello', B, 78, 37, pan=76); s.low('bass', B, 74, 25); s.arp('harp', B, .5, v=50, lo=49); steps(8, 66); s.hit([49], [0, 4], 58); s.go(8)
+    s.line('oboe', a, 60, 0, 100, 80); s.pad('slow', A, 36, 52, 78); s.low('bass', A, 46, 25); steps(8, 34); s.go(8)
+    s.render('tiefe')
+
+def glas():  # everything here rings when it is touched, and something underneath listens; three against two
+    s = Song(96, 3, 43); I = 'Am F Am E'.split(); A = 'Am F Dm E Am C Bb E'.split(); B = 'F C Dm Am Bb F E E'.split()
+    a = mel('E5:2 F5:1 | E5:1 C5:2 | D5:1.5 E5:.5 F5:1 | E5:2 G#4:1 | A4:1 C5:1 E5:1 | G5:2 E5:1 | F5:1 D5:.5 Bb4:1.5 | B4:3')
+    b = mel('A5:2 G5:1 | E5:1 G5:2 | F5:1 E5:.5 D5:1.5 | C5:1 E5:2 | D5:1 F5:1 Bb5:1 | A5:2 F5:1 | G#5:1.5 F5:.5 D5:1 | E5:3')
+    g = (0, 3, 5, 4, 2, 6)
+    s.arp('glock', I, .5, g, 34, 69, 74, 90, 3); s.pad('trem', I, 34, 60, 70); s.go(4)
+    s.line('celesta', a, 78, 0, 108, 70); s.arp('glock', A, .5, g, 30, 69, 70, 92, 3); s.pad('ooh', A, 36, 55, 80); s.low('bass', A, 46, 28); s.perc(((0, 1),), 8, 81, 26); s.go(8)
+    s.line('flute', a, 78, 0, 104, 54); s.arp('harp', A, .5, (0, 2, 3, 4, 3, 2), 46, 45, 88, 42, 3); s.arp('marimba', A, .75, (3, 4, 5, 4), 34, 57, 76, 94, 1); s.pad('trem', A, 38, 57, 72); s.low('pizz', A, 60, 33, 100, 62, ((0, .3),)); s.go(8)
+    s.line('violin', b, 88, 0, 100, 52); s.line('clar', b, 62, -12, 96, 80); s.arp('harp', B, .5, (0, 2, 3, 4, 3, 2), 48, 45, 88, 42, 3); s.pad('slow', B, 50, 55, 80); s.low('cello', B, 60, 36, pan=76); s.low('bass', B, 54, 28); s.go(8)
+    # what lies under the floor turns over
+    s.low('bass', I, 80, 28); s.low('tuba', I, 66, 33, 88); s.pad('trem', I, 60, 57, 78, a=45, b=120); s.drum('taiko', ((0, 1), (1.5, .6)), 4, 41, 62); s.arp('celesta', I, .25, g, 40, 69, 84, 90, 3); s.go(4)
+    s.line('strings', a, 96, 0, 92, 60); s.line('horn', a, 84, -12, 110, 44); s.arp('glock', A, .5, g, 40, 69, 78, 92, 3); s.pad('choir', A, 64, 55, 90); s.low('cello', A, 74, 36, pan=76); s.low('bass', A, 72, 28); s.drum('taiko', ((0, 1), (1.5, .5), (2, .6)), 8, [41, 45], 66); s.hit([49], [0, 4], 52); s.go(8)
+    s.line('strings', b, 100, 0, 92, 60); s.second('horn', b, B, 80, 108, 44); s.arp('harp', B, .25, v=46, lo=45); s.pad('choir', B, 68, 55, 90); s.low('cello', B, 76, 36, pan=76); s.low('bass', B, 74, 28); s.drum('taiko', ((0, 1), (1.5, .5), (2, .6)), 8, [41, 45], 68); s.go(8)
+    s.line('celesta', a, 62, 0, 104, 70); s.pad('ooh', A, 34, 55, 80); s.low('bass', A, 42, 28); s.go(8)
+    s.render('glas')
+
+def sonne():  # a sun that was buried with its king; D phrygian with the raised third, hands on skins
+    s = Song(104, seed=47); I = 'D Eb D D'.split(); A = 'D Eb D Cm D Gm Eb D'.split(); B = 'Gm Cm Gm D Eb Cm Eb D'.split()
+    a = mel('A4:1.5 Bb4:.5 A4:1 F#4:1 | G4:.5 F#4:.5 Eb4:1 G4:2 | F#4:1 A4:1 D5:1.5 C5:.5 | Eb5:1 D5:.5 C5:.5 G4:2 | A4:1 D5:1 F#5:1.5 Eb5:.5 | D5:1 Bb4:1 G4:2 | G4:.5 A4:.5 Bb4:1 A4:.5 G4:.5 Eb4:1 | F#4:1.5 Eb4:.5 D4:2')
+    b = mel('Bb4:1 D5:1 G5:2 | Eb5:1.5 D5:.5 C5:2 | D5:1 G5:.5 A5:.5 Bb5:2 | A5:1.5 G5:.5 F#5:2 | G5:1 Eb5:1 Bb4:2 | C5:1 Eb5:1 G5:1.5 F5:.5 | Eb5:.5 F5:.5 G5:1 Bb5:1 G5:1 | F#5:1.5 Eb5:.5 D5:2')
+    def hands(bars, v): s.perc(((0, 1), (1.5, .6), (2.5, .85)), bars, 65, v); s.perc(((.5, .5), (1, .6), (2, .5), (3, .8), (3.5, .55)), bars, 62, v - 6); s.perc(((1, .7), (3, 1)), bars, 54, v - 16)
+    s.low('bass', I, 56, 26); s.arp('lute', I, .5, (0, 3, 2, 3, 4, 3, 2, 3), 54, 50, 88, 84, 1.6); hands(4, 48); s.go(4)
+    s.line('oboe', a, 90, 0, 112, 52); s.arp('lute', A, .5, (0, 3, 2, 3, 4, 3, 2, 3), 48, 50, 84, 84, 1.6); s.low('bass', A, 54, 26); hands(8, 50); s.go(8)
+    s.line('flute', a, 74, 12, 96, 78); s.line('oboe', a, 82, 0, 112, 52); s.arp('harp', A, .5, v=46, lo=50); s.pad('slow', A, 40, 54, 78); s.low('pizz', A, 64, 38, 100, 62, ((0, .3), (.5, .3))); s.low('bass', A, 54, 26); hands(8, 54); s.go(8)
+    s.line('strings', b, 94, 0, 92, 60); s.second('viola', b, B, 68, 88, 82); s.arp('lute', B, .5, (0, 3, 2, 3, 4, 3, 2, 3), 48, 50, 84, 84, 1.6); s.low('cello', B, 70, 38, pan=76); s.low('bass', B, 64, 26); hands(8, 58); s.drum('taiko', ((0, 1), (2.5, .7)), 8, 41, 56); s.go(8)
+    s.pad('ooh', I, 50, 54, 92); s.line('cello', mel('D4:3 Eb4:1 | G4:2 F#4:1 Eb4:1 | F#4:3 A4:1 | D4:4'), 84, -12, 112, 74); s.low('organ', I, 46, 26, 78, 64); s.perc(((0, 1),), 1, 46, 44); s.go(4)
+    s.line('horn', a, 94, 0, 110, 44); s.line('strings', a, 94, 12, 88, 60); s.pad('choir', A, 70, 54, 92); s.low('cello', A, 76, 38, pan=76); s.low('bass', A, 74, 26); hands(8, 64); s.drum('taiko', ((0, 1), (1.5, .6), (2.5, .85)), 8, [41, 45], 74); s.hit([49], [0, 4], 60); s.go(8)
+    s.line('strings', b, 100, 0, 92, 60); s.line('trumpet', b, 72, 0, 80, 80); s.second('horn', b, B, 82, 110, 44); s.pad('choir', B, 72, 54, 92); s.low('cello', B, 78, 38, pan=76); s.low('bass', B, 76, 26); hands(8, 66); s.drum('taiko', ((0, 1), (1.5, .6), (2.5, .85)), 8, [41, 45], 76); s.go(8)
+    s.line('oboe', a, 70, 0, 112, 52); s.arp('lute', A, .5, (0, 3, 2, 3, 4, 3, 2, 3), 44, 50, 84, 84, 1.6); s.low('bass', A, 46, 26); hands(8, 40); s.go(8)
+    s.render('sonne')
+
+def nordlicht():  # so wide that nobody speaks; E lydian, the raised fourth stays in the air
+    s = Song(58, seed=53); I = 'E F# E F#'.split(); A = 'E F# C#m B A E F#m B'.split(); T = tr(CA, 2)
+    a = mel('B4:3 A#4:1 | G#4:1 A#4:1 C#5:2 | E5:3 D#5:1 | B4:4 | C#5:1.5 E5:.5 A5:2 | G#5:3 E5:1 | F#5:1 E5:1 C#5:2 | D#5:4')
+    shimmer = (0, 4, 2, 5, 3, 6, 4, 2)
+    s.pad('trem', I, 32, 64, 66); s.arp('celesta', I, .5, shimmer, 36, 71, 84, 88, 4); s.low('bass', I, 44, 28); s.go(4)
+    s.line('horn', a, 78, -12, 112, 46); s.pad('slow', A, 40, 56, 82); s.arp('harp', A, .5, v=42, lo=52); s.low('bass', A, 48, 28); s.perc(((0, 1),), 1, 47, 34); s.go(8)
+    s.line('violin', a, 82, 12, 98, 52); s.line('flute', a, 50, 12, 86, 80); s.pad('ooh', A, 46, 54, 88); s.pad('trem', A, 34, 64, 66); s.arp('celesta', A, .5, shimmer, 36, 71, 80, 88, 4); s.low('cello', A, 60, 40, pan=76); s.low('bass', A, 54, 28); s.go(8)
+    s.line('cello', TA, 86, -10, 114, 74); s.arp('harp', T, .5, v=44, lo=52); s.pad('slow', T, 42, 54, 82); s.low('bass', T, 52, 28); s.go(8)
+    s.line('strings', a, 98, 0, 92, 60); s.line('horn', a, 90, -12, 112, 46); s.second('viola', a, A, 72, 88, 82); s.pad('choir', A, 74, 55, 98); s.arp('harp', A, .25, v=46, lo=52); s.low('cello', A, 74, 40, pan=76); s.low('bass', A, 72, 28); s.drum('timp', ((0, 1), (3, .5)), 8, 40, 60); s.hit([49], [0, 4], 54); s.go(8)
+    s.line('horn', a[:9], 60, -12, 108, 46); s.pad('trem', A, 30, 64, 64); s.arp('celesta', A, .5, shimmer, 32, 71, 80, 88, 4); s.low('bass', A, 42, 28); s.go(8)
+    s.render('nordlicht')
+
+def koloss():  # the guardians have come back, and they remember: five beats, iron, the theme upside down
+    s = Song(156, 5, 59); I = 'Em Em C B'.split(); A = 'Em Em C B Em Am F B'.split(); B = 'Am Em F C Am Em F# B'.split()
+    a = mel('E5:1.5 D#5:.5 E5:1 B4:2 | G5:1 F#5:1 E5:3 | C5:1 E5:1 G5:1 C6:2 | B5:3 D#5:2 | E5:1.5 F#5:.5 G5:1 E5:2 | A5:1.5 G5:.5 E5:1 C5:2 | A4:1 C5:1 F5:1 A5:2 | F#5:3 D#5:2')
+    b = mel('C5:3 E5:2 | B4:3 G4:2 | A4:1 C5:1 F5:3 | E5:3 G5:2 | A5:3 E5:2 | G5:1 F#5:1 E5:3 | F#5:1 A#4:1 C#5:1 F#5:2 | B5:5')
+    def drive(ch, v, bars, iron=True):
+        for nm, lo, pn, vol in (('viola', 52, 48, 94), ('cello', 40, 78, 108)):
+            c = s.inst(nm, vol, pn)
+            for x, d, (r, t) in s.spans(ch):
+                p = lo + (r - lo) % 12; th = (t[1] - r) % 12; pat = (0, 12, 0, 7, 12, 0, th + 12, 0, 7, 12) if nm == 'viola' else (0, 0, 7, 0, 0, 12, 0, 0, 7, 0)
+                for i in range(10): s.n(c, s.pos + x + i * .5, .2, p + pat[i], v + 16 * (i in (0, 3, 6, 8)), .006)
+            s.swell(c, s.pos, .1, 114, 114)
+        s.drum('taiko', ((0, 1), (1.5, .8), (3, .95), (4, .7), (4.5, .5)), bars, [41, 45], v + 20, 110); s.perc(((0, 1), (3, .8)), bars, 36, v + 10)
+        if iron: s.perc(((1.5, .6), (4, 1)), bars, 67, v - 14)
+        s.low('bass', ch, v + 14, 28, pat=((0, .3), (.3, .3), (.6, .4)))
+    drive(I, 60, 4, False); s.pad('trem', I, 58, 60, 76, a=50, b=120); s.perc(((0, 1),), 1, 46, 60); s.go(4)
+    s.line('bone', a, 94, -24, 104, 84); s.line('horn', a, 92, -12, 112, 44); drive(A, 66, 8); s.go(8)
+    s.line('strings', a, 98, 0, 94, 60); s.line('horn', a, 84, -12, 110, 44); s.second('bone', a, A, 74, 96, 84, -12); drive(A, 70, 8); s.pad('trem', A, 54, 60, 74); s.hit([49], [0, 4], 66); s.go(8)
+    s.line('choir', b, 98, 0, 114, 64); s.line('trumpet', b, 82, 0, 82, 80); s.low('tuba', B, 78, 33, 92); s.pad('brass', B, 56, 50, 64, 74); drive(B, 72, 8); s.hit([49], [0, 2, 4, 6], 64); s.go(8)
+    # it kneels, and stands up again
+    s.line('cello', mel('E4:3 F4:2 | E4:5 | C4:3 D#4:2 | B3:5'), 90, -12, 114, 74); s.pad('ooh', I, 50, 52, 96); s.drum('timp', ((0, 1), (3, .5)), 4, 40, 60); s.go(4); drive(I, 58, 4); s.pad('choir', I, 72, 55, 110, a=40, b=120); s.roll('timp', 10, 10, 47, 25, 110); s.perc(((0, 1),), 1, 50, 70); s.go(4)
+    s.line('strings', a, 104, 0, 94, 60); s.line('choir', a, 90, 0, 112, 64); s.line('horn', a, 96, -12, 112, 44); s.line('bone', a, 90, -24, 104, 84); drive(A, 78, 8); s.drum('timp', ((0, 1), (3, .8)), 8, [40, 47], 86); s.hit([49], [0, 2, 4, 6], 72); s.go(8)
+    s.line('strings', b, 104, 0, 94, 60); s.line('trumpet', b, 88, 0, 84, 80); s.line('horn', b, 96, -12, 112, 44); s.pad('choir', B, 86, 54, 110); s.low('tuba', B, 80, 33, 92); drive(B, 80, 8); s.hit([49], [0, 4], 74); s.go(8)
+    s.render('koloss', gain=-13.8)
+
+def niederlage():  # nobody dies here; they are carried back
+    s = Song(66, seed=61); C = 'Gm Dm A Dm'.split(); s.bb = 2
+    s.line('cello', mel('D4:1 Bb3:1 | A3:1.5 F3:.5 | E3:1 C#3:1 | D3:2'), 84, 0, 112, 74); s.line('horn', mel('r:2 | F4:1 D4:1 | C#4:2 | D4:2'), 64, -12, 100, 46); s.pad('slow', C, 50, 50, 86); s.low('bass', C, 58, 26); s.drum('timp', ((0, 1),), 4, 38, 40); s.perc(((0, 1),), 1, 46, 36); s.go(4)
+    s.render('niederlage', 3.5, False)
+
+def fanfaren():  # what the orchestra says to a single moment; these go to the sounds
+    def do(name, f, bpm=96, tail=2.4, bars=1):
+        for i, k in enumerate((0, 2)): s = Song(bpm, seed=5 + i); f(s, k); s.go(bars); s.render('../sfx/%s.%d' % (name, i + 1), tail, False)
+    up = lambda s, n, m, v, k, vol=100, pan=60: s.line(n, mel(m), v, k, vol, pan)
+    def level_up(s, k): up(s, 'glock', 'A4:.25 D5:.25 F#5:.25 A5:1.25', 78, k); up(s, 'harp', 'D3:.125 A3:.125 D4:.125 F#4:.125 A4:.125 D5:.125 F#5:.125 A5:1', 84, k); s.pad('strings', [('D', 'E')[k // 2]], 60, 55, 84); up(s, 'horn', 'r:.5 A3:.25 D4:1.25', 80, k)
+    def erfolg(s, k): up(s, 'trumpet', 'D4:.25 D4:.25 A4:.5 F#4:.25 A4:.25 D5:1.5', 84, k, 92, 74); up(s, 'horn', 'D3:.5 F#3:.5 A3:.5 D4:1.5', 86, k); up(s, 'timp', 'D2:.25 D2:.25 A2:.5 A2:.5 D2:1', 90, 0); s.pad('strings', [('D', 'E')[k // 2]], 70, 57, 88); up(s, 'glock', 'r:1.5 D5:.125 F#5:.125 A5:1', 66, k); s.perc(((1.5, 1),), 1, 49, 60)
+    def neu(s, k): up(s, 'harp', 'E3:.125 B3:.125 E4:.125 G#4:.125 B4:.125 E5:.125 G#5:.125 B5:.125 E6:1', 80, k); up(s, 'celesta', 'r:.5 B5:.25 E6:.25 G#6:1', 74, k - 12 if k else 0); s.pad('slow', [('E', 'F#')[k // 2]], 56, 57, 90)
+    def waechterruf(s, k): up(s, 'bone', 'D3:1.5 Eb3:.5 D3:2', 98, k - 12, 108, 80); up(s, 'horn', 'A3:1.5 Bb3:.5 A3:2', 94, k - 12, 110, 44); up(s, 'tuba', 'D2:4', 92, k, 100, 88); s.roll('timp', 1.5, 1.5, 38 + k, 40, 112); up(s, 'timp', 'r:1.5 D2:2', 118, k); s.perc(((0, .7), (1.5, 1)), 1, 46, 88); s.perc(((1.5, 1),), 1, 36, 110); s.pad('trem', ['Dm' if not k else 'Em'], 66, 57, 88, a=60, b=120)
+    def horn(s, k): up(s, 'horn', 'D3:.5 A3:1.5', 100, k, 118, 50); up(s, 'bone', 'D3:.5 A3:1.5', 78, k - 12, 92, 78); s.drum('taiko', ((0, .8), (.5, 1)), 1, [41, 45], 96)
+    def ruf(s, k): up(s, 'horn', 'A3:.25 D4:.75 A3:.25 D4:.25 F4:1', 84, k, 110, 46); up(s, 'timp', 'r:.25 D2:1', 84, k)
+    do('level_up', level_up, 100); do('erfolg', erfolg, 116); do('neu', neu, 92); do('waechter', waechterruf, 84); do('warcry', horn, 100, 1.6); do('ruf', ruf, 104, 1.8)
+
+ALL = dict(fanfaren=fanfaren, titel=titel, labyrinth=labyrinth, tiefe=tiefe, glas=glas, sonne=sonne, nordlicht=nordlicht, koloss=koloss, niederlage=niederlage, lange_nacht=lange_nacht, herrscher=herrscher, katakomben=katakomben, bruthoehlen=bruthoehlen, pestgewoelbe=pestgewoelbe, glutminen=glutminen, frostgruft=frostgruft, aschefelder=aschefelder, schneepass=schneepass, waechter=waechter, sieg=sieg)
+def one(k): ALL[k]()
 if __name__ == '__main__':
-    with ThreadPoolExecutor(3) as ex: list(ex.map(lambda k: ALL[k](), sys.argv[1:] or ALL))
+    with ProcessPoolExecutor(int(os.environ.get('JOBS', 3))) as ex: list(ex.map(one, sys.argv[1:] or ALL))

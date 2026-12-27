@@ -11,7 +11,7 @@ func _ready() -> void:
 	Core.persist = false; Core.rng.seed = 7; seed(7); DirAccess.remove_absolute(Core.SAVE); Core.reset_all(); Upd.api = "http://127.0.0.1:9/"; Db.testing = true
 	if A.state != "new": prepare(int(A.stage) if A.stage else {mid = 24, late = 47}[A.state])
 	if A.has("room"): Rooms.only = A.room; Core.tally.meet = 1 # look at one kind of place
-	for k in ["sfx", "music"]: if A.has(k): Core.opts[k] = float(A[k]) # one of them alone, for measuring
+	for k in ["sfx", "music", "amb"]: if A.has(k): Core.opts[k] = float(A[k]) # one of them alone, for measuring
 	game = load("res://src/main.tscn").instantiate(); add_child(game)
 	if A.state != "new" and not "title" in A.show and A.monkey != "1": game.enter()
 func prepare(st: int) -> void:
@@ -255,4 +255,4 @@ func _process(dt: float) -> void:
 	if t > float(A.time):
 		for m in untranslated(): print("FEHLER ohne Englisch: ", m)
 		if A.state == "new" and A.time.to_float() >= 100 and not ["fight", "level", "goal", "claim", "edda", "tactic", "order", "talent"].all(func(k): return Core.seen.has(k)): print("FEHLER Anleitung haengt: ", Core.seen)
-		print("PLAY ok: %d Beruehrungen," % taps, " Ebene %d, Gold %s, Stufen %s, Anleitung %d, Gruppe %s, Knoten %d, FPS %d, Musik %s" % [Core.stage, Core.short(Core.gold), Core.lvl, Core.seen.size(), Core.party, get_tree().get_node_count(), Engine.get_frames_per_second(), Snd.track]); get_tree().quit()
+		print("PLAY ok: %d Beruehrungen," % taps, " Ebene %d, Gold %s, Stufen %s, Anleitung %d, Gruppe %s, Knoten %d, FPS %d, Musik %s" % [Core.stage, Core.short(Core.gold), Core.lvl, Core.seen.size(), Core.party, get_tree().get_node_count(), Engine.get_frames_per_second(), Snd.track]); get_tree().quit(); print("TOENE ", Snd.count)

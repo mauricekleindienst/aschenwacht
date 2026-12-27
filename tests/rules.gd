@@ -533,4 +533,11 @@ func _ready() -> void:
 	setup(20, 20); Core.runs = 0; Core.best = 20; Core.tally.fresh = 0.0; Core.tally.time = 9999.0; ok(not Core.gate_time(), "ohne Asche kein Rat zum Tor")
 	setup(130, 130); Core.record = 130; Core.ash = 0; Core.goals = 0; var no_g := Core.GOALS.size() - Core.ADDED.size(); var pk_g = JSON.parse_string(JSON.stringify(Core.pack(), "", false, true)); pk_g.erase("trail"); pk_g.goals = 19.0; pk_g.keys = 0.0; Core.apply(pk_g) # 85 and 100 taken, 125 not yet
 	ok(Core.GOALS[Core.goals][0] == 111 and Core.keys == 2 and Core.goal_ready(), "aeltere Spielstaende: neue Meilensteine werden nachgezahlt"); pk_g = JSON.parse_string(JSON.stringify(Core.pack(), "", false, true)); var gl_g := Core.goals; Core.apply(pk_g); ok(Core.goals == gl_g and Core.keys == 2 and no_g > 19, "aber nur einmal")
+	# every sound, piece and place the game asks for is there, and every voice has its takes
+	var re_t := RegEx.new(); re_t.compile("(?:Snd\\.play|snd)\\(\"([a-z_]+)\"[,)]")
+	for f_t in DirAccess.get_files_at("res://src"):
+		if f_t.ends_with(".gd"): for m_t in re_t.search_all(FileAccess.get_file_as_string("res://src/" + f_t)): ok(Snd.takes.has(m_t.get_string(1)), "%s: Ton %s fehlt" % [f_t, m_t.get_string(1)])
+	for w_t in ["hit", "die", "war"]: for v_t in load("res://src/stage.gd").VOICE.values(): ok(Snd.takes.get("%s_%s" % [v_t, w_t], []).size() >= 3, "Stimme %s_%s" % [v_t, w_t])
+	for h_t in 6: for j_t in Core.SKILLS[h_t].size(): ok(Snd.takes.get("skill_%d%d" % [h_t, j_t], []).size() >= 2, "Klang der Faehigkeit %d%d" % [h_t, j_t])
+	for n_t in range(1, 141, 10): var g_t := Core.region(n_t); ok(ResourceLoader.exists("res://assets/music/%s.ogg" % g_t.m) and ResourceLoader.exists("res://assets/amb/%s.ogg" % g_t.air), "Musik und Umgebung auf %d" % n_t)
 	print("REGELN ok" if bad == 0 else "REGELN %d Fehler" % bad); get_tree().quit(bad)
