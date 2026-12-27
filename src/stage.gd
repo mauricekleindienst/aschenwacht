@@ -655,7 +655,11 @@ func burst(e: Dictionary, a: ActorSprite, K: Array, c: Color, el: String) -> voi
 		"30":
 			for i in up: shot("arrows", a.position - Vector2(0, 30), foes[i].position - Vector2(0, 20), func(): pass); streak(a.position - Vector2(0, 30), foes[i].position - Vector2(0, 20), c)
 			Snd.play("shoot", -4)
-		"31": if t: spark("cloud", t.position, 2.6, Color("7ae04a"), 1.3); spark("ring", t.position, 0.4, Color("8adf4a"), 1.8); Snd.play("arrow_wall", -2)
+		"31": # Giftpfeil: it bursts on him and a pool stays that seethes
+			if t:
+				var to := t.position - Vector2(0, 24); streak(a.position - Vector2(0, 30), to, Color("9cf04a")); spark("flare", to, 0.3, Color("a8f050"), 1.6); spray(to, Color("8ee83a"), 16, 1.6); shake = maxf(shake, 3)
+				var s := Spark.make("venom", t.position, 3.2, Color("6cc82e")); s.r = 1.0; ground.add_child(s); spark("cloud", t.position, 2.6, Color("7ae04a"), 1.1)
+			Snd.play("arrow_wall", -2)
 		"32": # Gezielter Schuss: goes right through
 			if t:
 				var from := a.position - Vector2(0, 30); var to := t.position - Vector2(0, 24); var far := to + (to - from).normalized() * 130
@@ -675,7 +679,11 @@ func burst(e: Dictionary, a: ActorSprite, K: Array, c: Color, el: String) -> voi
 			for i in up:
 				var to: Vector2 = foes[i].position - Vector2(0, 20); var p := from; later(n * 0.05, func(): bolt(p, to, c); bolt(p, to, Color.WHITE); spark("flare", to, 0.25, c, 1.3)); from = to; n += 1
 			Snd.play("thunder", -4)
-		"51": for h in heroes: worn(heroes[h], "swirl", 1.2, c, 1.1); spark("ring", heroes[h].position, 0.7, c, 1.4); if h == e.h: Snd.play("warcry", -5)
+		"51": # Sturmsegen: the lightning leaps from her into every hand and stays there
+			darken(Color(0.7, 0.68, 1.1), 0.7); var from := a.position - Vector2(0, 40); Snd.play("warcry", -5); Snd.play("thunder", -14)
+			for h in heroes:
+				var to: Vector2 = heroes[h].position - Vector2(0, 30); if h != e.h: bolt(from, to, c); bolt(from, to, Color.WHITE)
+				spark("flare", to, 0.3, c, 1.4); worn(heroes[h], "charge", 2.4, c, 1.0); worn(heroes[h], "swirl", 1.0, c, 0.9)
 		"52": # Gewitter
 			darken(Color(0.42, 0.42, 0.85), 1.7); Snd.play("thunder")
 			for i in up: strike_down(foes[i].position, c)
@@ -936,13 +944,14 @@ func answer(k: String, i: int) -> void:
 const GROUND := """shader_type canvas_item;
 uniform vec3 low; uniform vec3 high; uniform vec2 fade; uniform vec3 vein; uniform float sky = 0.0; uniform float heap = 1.0;
 varying vec2 w;
-float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-float n(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+uniform sampler2D grain : repeat_enable, filter_linear;
+float n(vec2 p) { return textureLod(grain, p / 32.0, 0.0).r; }
 void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
 	float l = dot(COLOR.rgb, vec3(0.34, 0.5, 0.16));
 	float green = clamp((COLOR.g - COLOR.b) * 6.0, 0.0, 1.0);
-	float drift = heap * smoothstep(0.35, 0.75, n(w * vec2(0.014, 0.028)) * 0.65 + n(w * vec2(0.05, 0.1)) * 0.35);
+	float drift = 0.0;
+	if (heap > 0.0) { drift = heap * smoothstep(0.35, 0.75, n(w * vec2(0.014, 0.028)) * 0.65 + n(w * vec2(0.05, 0.1)) * 0.35); }
 	COLOR.rgb = mix(COLOR.rgb, l * mix(low, high, drift), clamp(fade.x + fade.y * green + 0.5 * drift * (1.0 - fade.x), 0.0, 0.95));
 	if (sky > 0.0) { // the lights of the sky wander over the snow
 		float a = sin(w.x * 0.011 + w.y * 0.02 + TIME * 0.35 + 3.0 * n(w * vec2(0.004, 0.008) + TIME * 0.05));
@@ -961,12 +970,22 @@ const SOIL := {5: [Vector3(0.92, 0.80, 0.76), Vector3(1.75, 1.62, 1.6), Vector2(
 	11: [Vector3(1.0, 0.85, 0.98), Vector3(1.5, 1.05, 1.45), Vector2(0.3, 0.0), Vector3.ZERO], 14: [Vector3(1.05, 0.95, 0.72), Vector3(2.1, 1.7, 0.95), Vector2(0.3, 0.0), Vector3.ZERO], 16: [Vector3.ONE, Vector3.ONE, Vector2(0.0, 0.0), Vector3.ZERO],
 	15: [Vector3(0.5, 0.52, 0.5), Vector3(0.8, 0.85, 0.75), Vector2(0.4, 0.5), Vector3(0.25, 1.35, 0.2)]}
 static var soils := {}
+static func grain() -> ImageTexture: # soft noise worked out once: a phone reads it far faster than it could compute it for every pixel
+	const N := 32; const Q := 8; var R := RandomNumberGenerator.new(); R.seed = 77; var V := PackedFloat32Array(); for i in N * N: V.append(R.randf())
+	var D := PackedFloat32Array(); D.resize(N * N * Q * Q); var F := PackedFloat32Array(); for i in Q: var f := (i + 0.5) / Q; F.append(f * f * (3 - 2 * f))
+	for y in N:
+		for x in N:
+			var a := V[y * N + x]; var b := V[y * N + (x + 1) % N]; var c := V[(y + 1) % N * N + x]; var d := V[(y + 1) % N * N + (x + 1) % N]
+			for v in Q: for u in Q: D[(y * Q + v) * N * Q + x * Q + u] = lerpf(lerpf(a, b, F[u]), lerpf(c, d, F[u]), F[v])
+	var m := Image.create_from_data(N * Q, N * Q, false, Image.FORMAT_RF, D.to_byte_array()); m.convert(Image.FORMAT_RH); return ImageTexture.create_from_image(m)
 func soil(ground_only := false) -> ShaderMaterial: # null: as it has been drawn
 	if not SOIL.has(last_biome) or scene >= 0 or not ground_only and B.t != "grassland": return null
-	var k := last_biome * 2 + int(ground_only)
+	var light: bool = Core.opts.eco or tight; var k := last_biome * 4 + int(ground_only) + 2 * int(light)
 	if not soils.has(k):
 		var L: Array = SOIL[last_biome]; var m := ShaderMaterial.new(); m.shader = soils.get("sh", Shader.new()); soils.sh = m.shader; if m.shader.code == "": m.shader.code = GROUND
-		m.set_shader_parameter("low", L[0]); m.set_shader_parameter("high", L[1]); m.set_shader_parameter("fade", L[2]); m.set_shader_parameter("vein", L[3] if ground_only else Vector3.ZERO); m.set_shader_parameter("sky", 0.42 if last_biome == 16 else 0.0); m.set_shader_parameter("heap", 0.0 if last_biome == 16 else 1.0); soils[k] = m
+		m.set_shader_parameter("low", L[0]); m.set_shader_parameter("high", L[1]); m.set_shader_parameter("fade", L[2]); m.set_shader_parameter("vein", L[3] if ground_only and not light else Vector3.ZERO); m.set_shader_parameter("sky", 0.42 if last_biome == 16 and not light else 0.0); m.set_shader_parameter("heap", 0.0 if last_biome == 16 or light or not ground_only else 1.0)
+		if not soils.has("grain"): soils.grain = grain()
+		m.set_shader_parameter("grain", soils.grain); soils[k] = m
 	return soils[k]
 func tile(id: int, x: float, y: float, to: Node2D, set_of: String = B.t) -> Sprite2D:
 	var a: Array = Db.tiles[set_of][str(id)]; var s := Sprite2D.new()

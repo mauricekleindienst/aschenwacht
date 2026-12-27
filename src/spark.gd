@@ -23,7 +23,7 @@ static func make(m: String, at: Vector2, l: float, c: Color) -> Spark:
 		additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	var s := Spark.new()
 	s.mode = m; s.position = at; s.life = l; s.col = c
-	s.material = unshaded if m in ["text", "warn", "cone", "chips"] else additive
+	s.material = unshaded if m in ["text", "warn", "cone", "chips", "venom"] else additive
 	return s
 
 var still := false
@@ -170,6 +170,20 @@ func _draw() -> void:
 			for q in 2: draw_polyline(PackedVector2Array(range(5).map(func(i): return Vector2.from_angle(turn + q * PI / 4 + i * TAU / 4) * R * 0.86 * flat)), Color(col, a * 0.5), 1.5, true)
 			for i in 24: var v := Vector2.from_angle(-turn * 0.7 + i * TAU / 24); draw_line(v * R * 0.885 * flat, v.rotated(0.05 * (i % 3 - 1)) * R * (0.95 + 0.02 * (i % 2)) * flat, Color(col, a * 0.55), 1.5, true)
 			draw_colored_polygon(PackedVector2Array(range(32).map(func(i): return Vector2.from_angle(i * TAU / 32) * R * flat)), Color(col, a * 0.07))
+		"venom": # a pool on the ground; bubbles rise in it and burst
+			var a := minf(1, k * 8) * minf(1, (1 - k) * 3); var R := 1.15 * r * (0.5 + 0.5 * minf(1, k * 6)); var P := ellipse(R, 28); P.remove_at(P.size() - 1)
+			for i in P.size(): P[i] *= 1 + 0.12 * sin(i * 1.35 + position.x) + 0.04 * sin(age * 3 + i)
+			draw_colored_polygon(P, Color(col.darkened(0.55), 0.62 * a)); P.append(P[0]); draw_polyline(P, Color(col, 0.75 * a), 1.8, true)
+			for i in 8:
+				var f := fmod(age * (0.8 + 0.09 * i) + i * 0.377, 1.0); var c := ActorSprite.iso(Vector2.from_angle(i * 2.4) * R * (0.2 + 0.6 * fmod(i * 0.618, 1.0)))
+				if f < 0.8: draw_circle(c - Vector2(0, 3 * f), 5.5 * f, Color(col.lightened(0.25), 0.75 * a), true, -1, true); draw_circle(c - Vector2(1.4 * f, 3 * f + 1.6 * f), 1.6 * f, Color(1, 1, 0.9, 0.8 * a), true, -1, true)
+				else: draw_arc(c - Vector2(0, 3), 5 + 18 * (f - 0.8), 0, TAU, 14, Color(col.lightened(0.3), (1 - f) * 4 * a), 1.3, true)
+		"charge": # small lightning that will not leave somebody
+			var a := minf(1, (1 - k) * 3); var beat := int(age * 16)
+			for i in 3:
+				var L := PackedVector2Array(); var w := age * 3.2 + i * TAU / 3; var at := Vector2(cos(w) * 15, sin(w) * 6 - 26 + 9 * sin(w * 0.7 + i)) * r
+				for j in 5: var q := fmod(sin(beat * 12.9 + i * 78.2 + j * 37.7) * 4375.5, 1.0); L.append(at + Vector2((j - 2) * 3.4, 6 * q * (0.3 if j in [0, 4] else 1.0)).rotated(w * 0.6 + i))
+				if (beat / 3 + i) % 3 < 2: draw_polyline(L, Color(col, 0.3 * a), 2.2, true); draw_polyline(L, Color(col.lightened(0.5), 0.6 * a), 0.8, true)
 		"cloud": # hangs over the ground and drifts apart
 			for i in 9: var w := i * 2.4 + position.x; var q := Vector2(cos(w) * 30, sin(w) * 12) * r * (0.35 + 0.65 * k) * (0.5 + 0.06 * i) + Vector2(sin(age * 1.7 + i) * 4, -10 - k * 16); draw_circle(q, (9 + 3 * sin(i * 1.7)) * r * (0.7 + 0.5 * k), Color(col, 0.17 * minf(1, k * 6) * (1 - k)))
 		"rays": # a crown of light behind somebody

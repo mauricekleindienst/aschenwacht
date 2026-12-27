@@ -10,4 +10,6 @@ bad=0; [ $c = 0 ] || { echo "Ende mit Code $c"; bad=1; }
 [ $c = 124 ] && echo "FEHLER: Zeit abgelaufen nach ${LIMIT:-60} s (haengt der Test?)"
 grep -qE '^[A-Z]+ ok' $f || { echo "FEHLER: Der Test ist nicht bis zum Ende gelaufen"; bad=1; }
 grep -qE 'FEHLER|SCRIPT ERROR|Parse Error' $f && bad=1
+# faults of the engine count too: a drawing without points, a missing file; broken save codes are part of the rules
+n=$(grep -E '^ERROR: (Condition|Index|Parameter|Failed|Can|Triang)' $f | grep -vc 'b64_decode'); [ $n = 0 ] || { echo "FEHLER: $n Meldungen der Maschine"; bad=1; }
 rm -f $f; exit $bad

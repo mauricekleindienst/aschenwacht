@@ -9,6 +9,14 @@ var L: Array = []
 var calls := 0.0
 var last := 0
 var many := 0.0
+## With "ground": what the ground of each region costs, in a big window. The first line is the measure for the others.
+const FIELDS := [5, 55, 75, 85, 95, 105, 115, 125, 135]
+var field := -1
+func fields() -> void:
+	if field >= 0 and t < 5: return
+	if field >= 0: L.sort(); print("TEMPO Boden Ebene %d%s: Mitte %.1f ms" % [FIELDS[field / 2], " sparsam" if field % 2 else "", L[L.size() / 2]])
+	field += 1; if field == FIELDS.size() * 2: print("TEMPO ok"); get_tree().quit(); return
+	Core.opts.eco = field % 2 == 1; Core.stage = FIELDS[field / 2]; Core.record = 140; Core.wave = 0; Core.begin(); Core.choose(0); game.stage.clear_foes(); game.stage.last_biome = -1; game.stage.scenery(); game.stage.line_up(); t = 0; L = []; last = 0
 func _ready() -> void:
 	Core.persist = false; Core.rng.seed = 7; seed(7); Core.reset_all(); Upd.api = "http://127.0.0.1:9/"; Db.testing = true
 	Core.record = 58; Core.best = 58; Core.stage = 58; Core.party = [0, 1, 4, 5]; Core.goals = 99
@@ -39,6 +47,8 @@ func _process(dt: float) -> void:
 	var now := Time.get_ticks_usec(); t += dt
 	if t > 1.0 and last: L.append((now - last) / 1000.0); calls += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 	last = now
+	if "ground" in OS.get_cmdline_user_args(): for a in game.stage.foes + game.stage.heroes.values(): if is_instance_valid(a): a.hide()
+	if "ground" in OS.get_cmdline_user_args(): game.hud.visible = false; fields(); return
 	if tour:
 		if t > 1.6 and L.size() > 2:
 			if calls / L.size() > many: many = calls / L.size(); worst = worst_now
