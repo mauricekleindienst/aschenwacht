@@ -54,7 +54,7 @@ func deep() -> void: # classes, the labyrinth, maps and lords as soon as they ar
 	if Core.stage % 10 == 0 or not spare: return
 	if Core.lab_why(Core.maze + 1) == "" and Core.best >= Core.lab_floor(Core.maze + 1): Core.enter(Core.maze + 1); return
 	for k in 4: if Core.can_call(k) and Core.lord_floor(k) + 8 <= Core.best: Core.call_lord(k); return
-	if not Core.opts.treks: for i in Core.maps.size(): if Trek.floor_of(Core.maps[i].t) + Core.maps[i].af.size() <= Core.best: Core.open_map(i); return
+	if not Core.opts.treks: for i in Core.maps.size(): if Core.map_floor(Core.maps[i].t) + Core.maps[i].af.size() <= Core.best: Core.open_map(i); return
 
 func _ready() -> void:
 	var hours := 6.0; var look := 45.0; var lazy := false; var craft := false; var buys := false; var far := false; var vow := ""; var side := 0.0; var share := 1.0; var own := false; Core.rng.seed = 5

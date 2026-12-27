@@ -61,7 +61,7 @@ func pips(y: float) -> void:
 func card_map() -> void:
 	if at >= Core.maps.size(): h.over = {}; return
 	var m: Dictionary = Core.maps[at]; var P: Array = Trek.PLACES[m.t - 1]; var W := h.size.x; var r := Rect2(20, maxf(h.inset.y + 8, (h.size.y - 806) / 2), W - 40, 798); Ui.panel(h, r); h.area(Rect2(Vector2.ZERO, h.size), func(): h.over = {}); h.area(r, func(): pass); glow = maxf(0, glow - h.step * 1.6)
-	var x := r.position.x + 22; var w := r.size.x - 44; var y := r.position.y + 22; sheet(Rect2(x, y, 116, 116), m, true); var c: Color = Core.RARITY[m.r][1]; var fl := Trek.floor_of(m.t)
+	var x := r.position.x + 22; var w := r.size.x - 44; var y := r.position.y + 22; sheet(Rect2(x, y, 116, 116), m, true); var c: Color = Core.RARITY[m.r][1]; var fl := Core.map_floor(m.t)
 	h.label(Vector2(x + 134, y + 34), P[0], 29, c, Db.font_title, 0, w - 140); h.label(Vector2(x + 134, y + 64), Db.t("%s, Stufe %d") % [Db.t(Core.RARITY[m.r][0]), m.t], 20, Hud.DIM); h.label(Vector2(x + w, y + 64), Db.t("wie Ebene %d") % fl, 20, Hud.GOOD if Core.best >= fl else Color("ffb07a"), Db.font_text, 2)
 	h.label(Vector2(x + 134, y + 102), Db.t("+%d%% Beute") % roundi((Core.map_loot(m) - 1) * 100), 26, Hud.GOLD, Db.font_title)
 	h.label(Vector2(x + w, y + 100), "auf dem Atlas neu" if Core.atlas[m.t - 1] == 0 else ("selten noch neu" if Core.atlas[m.t - 1] == 1 and m.r > 1 else ""), 18, Hud.GOOD, Db.font_text, 2); y += 130

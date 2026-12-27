@@ -166,6 +166,20 @@ func dome(d: Dictionary, c: Color) -> Node2D: # the bulwark: a bell of light tha
 		for i in int((1 - left) * 9.99): if i < cracks.size(): n.draw_polyline(cracks[i], Color(1, 0.97, 0.88, 0.9), 1.6, true))
 	return n
 
+func shackle(d: Dictionary, a: ActorSprite, h: ActorSprite) -> Node2D: # links of light from him to the one he feeds on
+	var n := Node2D.new(); n.material = Spark.make("text", Vector2.ZERO, 1, Color.WHITE).material; var born := tm; var c := OMEN[7]
+	var tw := n.create_tween().set_loops(); tw.tween_interval(0.03); tw.tween_callback(n.queue_redraw)
+	n.draw.connect(func():
+		if d.chain < 0 or d.hp <= 0 or not is_instance_valid(a) or not is_instance_valid(h): n.queue_free(); return
+		var p := h.position - Vector2(0, 26); var q := a.position - Vector2(0, 44); var up := minf(1, (tm - born) * 4); var left: float = d.chain_v / d.chain_max; var N := int(p.distance_to(q) / 9); var dir := (q - p).normalized(); var side := dir.orthogonal()
+		for i in N:
+			var k := (i + fmod(tm * 3, 1.0)) / N; if k > up: break
+			var at := q.lerp(p, 1 - k) + Vector2(0, sin(k * PI) * 16) + side * sin(tm * 30 + i) * (1 - left) * 2.5; var wide := 4.2 if i % 2 else 1.6
+			var P := PackedVector2Array(); for j in 9: var g := j * TAU / 8; P.append(at + dir * cos(g) * 6.0 + side * sin(g) * wide)
+			n.draw_polyline(P, Color(0.1, 0.04, 0.2, 0.8), 4.0, true); n.draw_polyline(P, c.lerp(Color.WHITE, 0.35 + 0.3 * sin(tm * 9 - k * 14)), 2.0, true)
+		for i in 3: n.draw_arc(p + Vector2(0, -8 + i * 9), 11, 0.2, PI - 0.2, 10, Color(c.lerp(Color.WHITE, 0.3), 0.95), 2.4, true))
+	return n
+
 func crest(d: Dictionary) -> Node2D: # name and light of a champion
 	var n := Node2D.new(); n.material = Spark.make("text", Vector2.ZERO, 1, Color.WHITE).material; var c: Color = Core.TRAITS[d.elite][2]; var g := glow(Vector2(0, -4), Color(c, 0.55), 0.3); g.scale.y = 0.14; g.show_behind_parent = true; g.z_index = -1; n.add_child(g)
 	n.draw.connect(func():
@@ -185,6 +199,9 @@ func touch(p: Vector2) -> bool:
 	if b < 0: return false
 	if b == 0 and Core.foes and Core.foes[0].ward > 0:
 		if Core.tap_ward(): var a := foe_at(0); thump(1, Vector2(0.6, -0.3)); Snd.play("schlag", -3); spray(a.position - Vector2(0, 44), OMEN[Core.biome()], 8, 1.4); juice.get_parent().game.buzz(20)
+		return true
+	if b == 0 and Core.foes and Core.foes[0].chain >= 0:
+		if Core.tap_chain(): var a := foe_at(0); thump(1, Vector2(0.6, -0.3)); Snd.play("schlag", -3); spray(a.position - Vector2(0, 44), OMEN[7], 8, 1.4); juice.get_parent().game.buzz(20)
 		return true
 	if b == 0 and Core.tap_rival(): var q := foe_at(0); thump(1, Vector2(0.6, -0.3)); Snd.play("schlag", -5); spray(q.position - Vector2(0, 44), Color("9fdcff"), 7, 1.4); juice.get_parent().game.buzz(15); return true
 	Core.aim(b); Snd.play("inventory_metal", -8); spark("ring", foes[b].position, 0.35, Color("ffe27a"), 1.6); return true
@@ -358,6 +375,12 @@ func show_now(e: Dictionary) -> void:
 			hush_omen(); var a := foe_at(0); var c := OMEN[Core.biome()]
 			if a: a.play("cast" if a.ref.has("cast") else "swing", 0.5, true); thump(2, Vector2(0, -1)); Snd.play("shield", 2); Snd.play("zorn", -6); Snd.duck(1.0); darken(c.lerp(Color(0.4, 0.4, 0.5), 0.6), 1.4); spark("ring", a.position, 0.6, c, 4.0); a.add_child(dome(Core.foes[0], c))
 		"bond": unite(e)
+		"chain":
+			var a := foe_at(0); if a and heroes.has(e.h): top.add_child(shackle(Core.foes[0], a, heroes[e.h])); spark("ring", heroes[e.h].position, 0.6, OMEN[7], 1.8); Snd.play("zorn", -5); shake = maxf(shake, 8)
+		"unchain":
+			if heroes.has(e.h):
+				var p: Vector2 = heroes[e.h].position
+				if e.broken: number(p - Vector2(0, 64), "Frei!", Color("e2d0ff"), true); spray(p - Vector2(0, 26), OMEN[7], 22, 2.2); spark("ring", p, 0.5, OMEN[7], 2.4); Snd.play("platzen", -2); thump(2); var a := foe_at(0); if a: a.knock(Vector2(0.9, -0.45), 1.4)
 		"unward":
 			var a := foe_at(0); var c := OMEN[Core.biome()]
 			if a: number(a.position - Vector2(0, 60), "Bollwerk zerbrochen!", Color("ffd24a"), true); thump(3, Vector2(0.9, -0.45)); hold = 0.12; Snd.play("platzen", 2); Snd.play("timestop", -4); a.knock(Vector2(0.9, -0.45), 2.0); spray(a.position - Vector2(0, 44), c, 34, 2.8); spray(a.position - Vector2(0, 44), Color.WHITE, 14, 2.2); spark("ring", a.position, 0.5, Color("ffe9c0"), 4.4)
@@ -598,7 +621,7 @@ func comet(at: Vector2, t: float, sc: float, c: Color, ice := false) -> void:
 	later(t + 0.05, func(): fx("freeze" if ice else "blast", at, (1.3 if ice else 0.75) * sc); spark("frost" if ice else "scorch", at, 1.8, c, 0.9 * sc); spark("ring", at, 0.35, c, 1.7 * sc); spray(at, c, 8, 1.3); shake = maxf(shake, 5 * sc))
 
 # --- the great blows of the guardians ------------------------------------------------------------
-const OMEN: Array[Color] = [Color("ffa25a"), Color("a4ee3c"), Color("8dff7a"), Color("ff5a14"), Color("8fb8ff"), Color("9affb0"), Color("d4f0ff")]
+const OMEN: Array[Color] = [Color("ffa25a"), Color("a4ee3c"), Color("8dff7a"), Color("ff5a14"), Color("8fb8ff"), Color("9affb0"), Color("d4f0ff"), Color("b48cff")]
 var omens := [] # what announces the blow; gone when he is interrupted
 var omen_no := 0
 
@@ -638,6 +661,7 @@ func omen() -> void:
 		"freeze": sign_of("warn", us, red, 2.8); darken(Color(0.55, 0.6, 0.95), 2.4)
 		"drain": sign_of("thread", a.position - Vector2(0, 40), c, 0.7, heroes.values().map(func(h): return h.position - Vector2(0, 26) - a.position + Vector2(0, 40)), true); darken(Color(0.6, 0.85, 0.65), 2.4)
 		"bury": for h in back_row(): sign_of("warn", heroes[h].position, red, 1.0)
+		"chain": sign_of("warn", us, c, 2.2); darken(Color(0.6, 0.5, 0.85), 2.4)
 
 const SIGN: Array[Color] = [Color("ffb060"), Color("ffd24a"), Color("c9b0ff"), Color("ffe2a8"), Color("9aff9a"), Color("ff8a4a")] # one colour for each rival
 func menace(b: int) -> void: # a rival winds up: where it will fall, and that something can be done
@@ -668,7 +692,7 @@ func menaced(b: int) -> void: # nobody has stopped it
 
 func unleash(e: Dictionary) -> void:
 	hush_omen(); var a := foe_at(0); var c := OMEN[e.b]; var us := ActorSprite.iso(Vector2(3.0, 0.2 - goal)); var few: bool = Core.opts.eco or tight
-	thump(3, Vector2(-0.9, 0.45)); Snd.play({slam = "quake", breath = "burn", adds = "warcry", freeze = "freeze", drain = "timestop", bury = "quake"}[e.m])
+	thump(3, Vector2(-0.9, 0.45)); Snd.play({slam = "quake", breath = "burn", adds = "warcry", freeze = "freeze", drain = "timestop", bury = "quake", chain = "timestop"}[e.m])
 	if a: a.play("swing", 1.0, true); a.knock(Vector2(-0.9, 0.45), 1.6)
 	match e.m:
 		"slam": # the ground breaks open

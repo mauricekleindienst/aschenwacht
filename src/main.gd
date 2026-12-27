@@ -133,7 +133,7 @@ func announce(e: Dictionary) -> void:
 		"dice": hud.note("Gewonnen! Das Dreifache zurück." if e.won else "Verloren. Er grinst, wie nur Knochen grinsen.", Hud.GOOD if e.won else Color("ff9a7a")); Snd.play("inventory_coins" if e.won else "inventory_metal", 0)
 		"crowd": hud.note(Db.t("Ein Koloss versperrt den Weg") if e.n == "koloss" else Db.t("Zwei Anführer: Fällt einer, tobt der andere" if e.n == "paar" else "Eine Horde stürmt heran"), Color("ff9a6a")); buzz(40)
 		"bond": hud.pact.step_up(e); buzz(80 if e.touched else 40); stage.hold = 0.12
-		"bulwark", "doom", "unward": buzz(70)
+		"bulwark", "doom", "unward", "chain", "unchain": buzz(70)
 		"bearer": Snd.play("inventory_coins", 2); buzz(30)
 		"key": hud.note("Ein Schlüssel zum Labyrinth!", Color("ffdf9a")); Snd.play("inventory_metal")
 		"lab": Snd.play("teleport", -8)
@@ -161,7 +161,7 @@ func announce(e: Dictionary) -> void:
 		"wipe" when e.has("night"): buzz(120); hud.banner("Das Feuer ist aus", Db.t("Gerettet: %s") % spoils(e.pot), Color("ff7a5a"))
 		"wipe" when e.has("lab"): buzz(120); hud.banner("Im Labyrinth gefallen", Db.t("Raum %d von 9. Der Schlüssel ist zerbrochen.") % (e.lab + 1), Color("ff7a5a"))
 		"wipe" when e.has("duel"): buzz(120); hud.banner("Noch zu stark", "Euer Siegel behaltet ihr. Kommt stärker zurück.", Color("ff7a5a"))
-		"wipe": fell = e.boss and (Core.record <= Guide.AID_TO or Core.grudge % 3 == 0); buzz(120); hud.banner("Zurückgeschlagen", Db.t("Ihr kennt ihn jetzt besser: +%d%% Schaden gegen den Wächter.") % e.n if e.boss else "Schmiedet, lernt, ändert eure Taktik.", Color("ff7a5a"))
+		"wipe": fell = e.boss and (Core.record <= Guide.AID_TO or Core.grudge % 3 == 0); buzz(120); hud.banner("Zurückgeschlagen", Db.t("Ihr kennt ihn jetzt besser: +%d%% Schaden gegen den Wächter.") % e.n if e.boss else ("Bis zum nächsten Versuch geht ihr auf Karten." if Core.opts.treks and Core.can_map() else "Schmiedet, lernt, ändert eure Taktik."), Color("ff7a5a"))
 		"wave":
 			if Core.lab: pass
 			elif Core.night:

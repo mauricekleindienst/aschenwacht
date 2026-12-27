@@ -48,6 +48,7 @@
 - [x] 0.47.0: Stronger class talents, guardians fall by name
 - [x] 0.48.0: New champions and champion pairs below floor 61
 - [x] 0.49.0: Automatic maps only while the way down is blocked
+- [x] 0.50.0: Soul Chains, deep maps grow with the record
 - [ ] Test on real devices (performance, battery, legibility, installing an update); tune the pace over several days with real players, revise the music after feedback
 - [ ] Play Store (AAB, without the built-in updater) and iOS through TestFlight; settle the CC-BY-SA licence question for the App Store
 - [ ] 1.0 Bug fixes only, texts and pictures for the stores

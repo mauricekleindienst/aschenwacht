@@ -134,6 +134,7 @@ func aid(k: String) -> Array:
 			if b >= 0: return ["Skrit hat etwas Besseres", Db.t("%s für %s Gold") % [Db.item_name(Core.shop.goods[b].it), Core.short(Core.good_cost(b))], "Kaufen", func(): Core.buy(b)]
 		"forge":
 			for i in Core.party: for it in Core.worn[i]: if it != null and it.up < Core.top_up() and Core.gold >= Core.upgrade_gold(it) and Core.shards >= Core.upgrade_shards(it): return ["Gold und Splitter übrig", "Die Schmiede macht eure Ausrüstung stärker.", "Verstärken", func(): Core.forge_all()]
+		"maps": if not Core.opts.treks and Core.can_map(): return ["Karten statt Warten", "Solange der Weg versperrt ist, sucht ihr Beute.", "Einschalten", func(): Core.opts.treks = true]
 		"gate": # nothing else helps any more: beginning anew does
 			var g := Core.reward(); var n := Core.boon_reach("kraft", Core.ash + g)
 			if Core.grudge >= 3 and g > 0 and n > 0: return ["Das Aschetor hilft weiter", Db.t("+%s Asche, genug für +%d%% Schaden, für immer.") % [Core.short(g), roundi((pow(1.2, n) - 1) * 100)], "Ansehen", func(): h.over = {k = "gate"}]
@@ -148,7 +149,8 @@ func bargain() -> int: # what the trader sells that is better than what somebody
 func might() -> float: # of the whole party
 	return Core.party.reduce(func(s, i): return s + Core.strength(i), 0.0)
 func offer_aid() -> bool: # only if there is something to do
-	var rows: Array = ["goal", "points", "trade", "forge", "gate"].filter(func(k): return not aid(k).is_empty())
+	var rows: Array = ["goal", "points", "trade", "forge", "maps", "gate"].filter(func(k): return not aid(k).is_empty() and not (k == "maps" and Core.seen.has("treks")))
+	if "maps" in rows: Core.seen["treks"] = 1 # said once
 	if rows.is_empty(): return false
 	h.over = {k = "fallen", rows = rows, was = might(), t = h.t}; return true
 

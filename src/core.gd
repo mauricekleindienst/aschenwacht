@@ -42,7 +42,7 @@ const AGAIN := [
 	{n = "Die Felder des grünen Feuers", amb = Color(0.50, 0.64, 0.50), torch = Color("8cff70"), sky = Color("060f08"), foes = ["goblin_runner", "zombie", "wyvern_water"], bt = Color(0.8, 1.35, 0.75), tx = "Hier brennt, was nicht brennen darf.", say = "Diesmal habe ich sie gerufen."},
 	{n = "Der Pass der Nordlichter", amb = Color(0.56, 0.46, 0.80), torch = Color("c890ff"), sky = Color("0c0820"), foes = ["ice_ant", "hobgoblin_archer", "wyvern"], bt = Color(1.05, 0.75, 1.55), tx = "Der Himmel bewegt sich. Seht nicht zu lange hin.", say = "Der Berg erinnert sich an euch."}]
 ## What a guardian does when he strikes out: name, kind
-const MOVES := [["Grabhieb", "slam"], ["Säureatem", "breath"], ["Ruf der Meute", "adds"], ["Feuersturm", "breath"], ["Totenstille", "freeze"], ["Seelenernte", "drain"], ["Lawine", "bury"]]
+const MOVES := [["Grabhieb", "slam"], ["Säureatem", "breath"], ["Ruf der Meute", "adds"], ["Feuersturm", "breath"], ["Totenstille", "freeze"], ["Seelenernte", "drain"], ["Lawine", "bury"], ["Seelenketten", "chain"]] # the last one belongs to no place, see CHAIN_AT
 ## What a guardian becomes below half his life, from floor 20 on: name, what changes, kind
 const WRATHS := [["Knochenpanzer", "Normale Angriffe richten nur noch halben Schaden an. Fähigkeiten dringen durch.", "bone"], ["Blutrausch", "Er schlägt ein Drittel schneller zu.", "fast"],
 	["Leitstier", "Seine Helfer schützen ihn. Fallen alle, steht er offen!", "pack"], ["Weißglut", "Seine großen Schläge kommen viel schneller.", "often"], ["Grabeskälte", "Eure Fähigkeiten laden langsamer nach.", "cold"],
@@ -611,7 +611,7 @@ func crowd() -> String:
 func foe(id: String, hp: float, atk: float, spd: float, boss: bool) -> Dictionary:
 	var o := omen(); var v := foe_hp(stage) * hp * (0.8 if o == "raserei" else (1.25 if o == "gold" else 1.0)); if o == "raserei": spd /= 1.35
 	v *= 1 + risk("zaeh"); atk *= 1 + risk("wut"); spd /= 1 + risk("hast"); v *= 1 + sworn("zaeh"); atk *= 1 + sworn("wut"); if hard(): v *= 1 + HARD[0]; atk *= 1 + HARD[1]
-	return {id = id, lore = rank(kind(id)), hp = v, max = v, atk = foe_atk(stage) * atk, spd = spd, cd = rng.randf_range(0.5, 1.0) * spd, boss = boss, burn = 0.0, burn_v = 0.0, tox = 0.0, tox_v = 0.0, froz = 0.0, slow = 0.0, shock = 0.0, open = 0.0, wrath = false, phase = 0, struck = 0, blows = 0, rose = false, elite = "", flee = 0.0, gone = false, worth = 1.0, ward = 0.0, ward_max = 0.0, ward_t = 0.0, stood = false}
+	return {id = id, lore = rank(kind(id)), hp = v, max = v, atk = foe_atk(stage) * atk, spd = spd, cd = rng.randf_range(0.5, 1.0) * spd, boss = boss, burn = 0.0, burn_v = 0.0, tox = 0.0, tox_v = 0.0, froz = 0.0, slow = 0.0, shock = 0.0, open = 0.0, wrath = false, phase = 0, struck = 0, blows = 0, rose = false, elite = "", flee = 0.0, gone = false, worth = 1.0, ward = 0.0, ward_max = 0.0, ward_t = 0.0, stood = false, chain = -1, chain_v = 0.0, chain_max = 0.0, chain_t = 0.0}
 
 func far(id: String) -> bool:
 	return "archer" in id or "mage" in id
@@ -688,6 +688,9 @@ func hurt(i: int, v: float, m, el: String, skill := false, sure := false, meets 
 	if v >= f.hp and habit(f) == "zombie" and not f.rose and f.burn <= 0: # falls, and gets up once more
 		f.rose = true; f.hp = f.max * 0.3; say({k = "hit", i = i, v = v, crit = crit, el = el, dead = false}); say({k = "risen", i = i}); return
 	f.hp -= v; crack(f, "hurt", v / f.max / 0.16)
+	if f.chain >= 0 and m != null:
+		f.chain_v -= v
+		if f.chain_v <= 0: unbind(f, true)
 	if f.elite == "spiegel" and skill and m != null and m.up: say({k = "mirror", i = i, h = m.h}); wound(m, m.max * 0.08, -1)
 	say({k = "hit", i = i, v = v, crit = crit, el = el, dead = f.hp <= 0})
 	if crit and m.st.set.nacht > 2:
@@ -703,7 +706,7 @@ func hasten(m: Dictionary, k: float) -> void: # all skills come sooner by a part
 
 const EARLY := [16, 26, 36, 46, 58, 70, 84, 98] # with these foes the first party finds what it still lacks
 func slain(f: Dictionary, m) -> void:
-	f.gone = true
+	f.gone = true; unbind(f, false)
 	if f.has("rival"): rival_dead()
 	if f.elite == "teilung":
 		for i in 2: var q := foe(f.id, 0.55, 0.6, 1.7, false); q.size = 0.85; q.worth = 0.3; q.rose = true; foes.append(q)
@@ -1017,7 +1020,8 @@ func wrath(k: String) -> bool: # does the guardian of this fight rage in this wa
 
 func move_no() -> int: # with which blow the guardian of this fight strikes next
 	if trek and trek.lord >= 0 and foes: var L: Array = Trek.LORDS[trek.lord].moves; return L[int(foes[0].get("struck", 0)) % L.size()]
-	if stage > 70 and foes and int(foes[0].get("struck", 0)) % 2 == 1: return (biome() + 3) % MOVES.size() # those who came back have learned from another
+	if stage >= CHAIN_AT and not lab and foes and int(foes[0].get("struck", 0)) % 3 == 1: return MOVES.size() - 1
+	if stage > 70 and foes and int(foes[0].get("struck", 0)) % 2 == 1: return (biome() + 3) % BIOMES.size() # those who came back have learned from another
 	return biome()
 func leads_pack() -> bool:
 	return MOVES[move_no()][1] == "adds" or wrath("pack")
@@ -1041,8 +1045,29 @@ func tap_ward() -> bool: # ten touches help, more do not
 	taps += 1; var b: Dictionary = foes[0]; b.ward -= b.ward_max * WARD_TAP; if b.ward <= 0: unward(b)
 	return true
 
+## Soul chains, from floor CHAIN_AT on: he binds one of them and feeds on them until the party, or the player, breaks the chain.
+const CHAIN_AT := 101
+const CHAIN_FOR := 6.0
+const CHAIN_TAP := 0.12
+func bind_soul(b: Dictionary) -> void:
+	var L := range(team.size()).filter(func(i): return team[i].up); if L.is_empty(): return
+	b.chain = L[rng.randi() % L.size()]; b.chain_max = b.max * 0.06; b.chain_v = b.chain_max; b.chain_t = CHAIN_FOR; taps = 0; team[b.chain].froz = CHAIN_FOR; say({k = "chain", h = team[b.chain].h})
+func unbind(b: Dictionary, broken: bool) -> void:
+	if b.chain < 0: return
+	var m: Dictionary = team[b.chain]; b.chain = -1; m.froz = 0.0; if broken: b.open = maxf(b.open, 3.0); count("brk")
+	say({k = "unchain", h = m.h, broken = broken})
+func tap_chain() -> bool: # five touches help, more do not
+	if foes.is_empty() or foes[0].chain < 0 or taps >= 5: return false
+	taps += 1; var b: Dictionary = foes[0]; b.chain_v -= b.chain_max * CHAIN_TAP; if b.chain_v <= 0: unbind(b, true)
+	return true
+func feed(b: Dictionary) -> void: # once a second
+	var m: Dictionary = team[b.chain]; var was := ceili(b.chain_t); b.chain_t -= TICK
+	if m.up and ceili(b.chain_t) < was: wound(m, m.max * 0.07, -1); b.hp = minf(b.max, b.hp + b.max * 0.006)
+	if not m.up or b.chain_t <= 0: unbind(b, false)
+
 func guardian() -> void:
 	var b: Dictionary = foes[0]
+	if b.chain >= 0: feed(b); return
 	if b.ward > 0:
 		b.ward_t -= TICK; if b.ward_t > 0: return
 		b.ward = 0.0; next_move = 5.0; say({k = "doom"}); for m in team: wound(m, b.atk * 3.2 * (1 + maxf(0, fight - 45) * 0.04), 0)
@@ -1076,6 +1101,7 @@ func guardian() -> void:
 		"bury": # comes down on those at the back
 			for i in team.size(): if i > 0 or team.size() == 1: wound(team[i], b.atk * 1.8 * rage, 0)
 			var t := team.size() - 1; team[t].froz = 2.0; say({k = "froz", h = team[t].h})
+		"chain": bind_soul(b)
 
 # --- the hall of the guardians -----------------------------------------------------------------
 func relic(b: int) -> float:
@@ -1295,7 +1321,11 @@ func first_maps() -> void:
 	find_map(1); find_map(1); find_map(2)
 func open_map(i: int) -> bool:
 	if aside() or record < MAP_AT or i < 0 or i >= maps.size(): return false
-	trek = {m = maps.pop_at(i), step = 0, back = stage, lord = -1}; stage = Trek.floor_of(trek.m.t); begin(); say({k = "trek"}); return true
+	trek = {m = maps.pop_at(i), step = 0, back = stage, lord = -1}; stage = map_floor(trek.m.t); begin(); say({k = "trek"}); return true
+func can_map() -> bool: # is there one they can go on by themselves?
+	return record >= MAP_AT and maps.any(func(m): return map_floor(m.t) + m.af.size() <= best)
+func map_floor(t: int) -> int: # the deepest maps keep up with the record, the first ones stay as they are
+	return Trek.floor_of(t) + maxi(0, record - 126) * t / Trek.PLACES.size()
 func lord_floor(k: int) -> int:
 	return Trek.LORDS[k].f + 4 * mini(trophies[k], 20)
 func can_call(k: int) -> bool:
@@ -1330,7 +1360,7 @@ func win_map() -> void:
 	save()
 var map_lost := false # they lost a map since the last fall, so no more of them for now
 func go_on() -> void: # the strongest map that is not deeper than they have come
-	for i in maps.size(): if Trek.floor_of(maps[i].t) + maps[i].af.size() <= best: open_map(i); return
+	for i in maps.size(): if map_floor(maps[i].t) + maps[i].af.size() <= best: open_map(i); return
 func win_lord() -> void:
 	var k: int = trek.lord; trophies[k] += 1; did("lord"); open_haul(); shards += 40 + 10 * k; ash += 15 + 10 * k; find_rune(3); find_stone(4); if k < 3: frags[3 + k] += 1
 	var it := make_rare(4); it.leg = CROWNS[k]; title(it); say({k = "lordwon", n = k}); leave_trek(false); say({k = "loot", it = it}); take(it); close_haul(); refresh(); save()
