@@ -109,6 +109,7 @@ func _process(dt: float) -> void:
 				"fork": Core.way = {}; Core.begin()
 				"choose": Core.choose(1)
 				"safe": if Core.meet: Core.choose(0)
+				"sign": Core.way = {b = (Core.stage - 1) / 10, o = A.sign, p = Core.PRIZE.keys()[0], hard = 0}; Core.begin(); if A.has("dead"): get_tree().create_timer(float(A.dead)).timeout.connect(func(): for i in 2: Core.hurt(i, Core.foes[i].hp * 20, Core.team[0], "stahl", true))
 				"hardway": Core.way = {}; Core.begin(); Core.choose(1); H.over = {k = "omen", o = Core.omen()}
 				"rest": Core.seen = {}; H.guide.age = 99.0; H.tab = "group"
 				"back2": H.over = {}; game.idle = 200.0; game.left = {stage = Core.stage - 6, gold = Core.gold * 0.4, kill = Core.done("kill") - 340}; tap(Vector2(360, 300))

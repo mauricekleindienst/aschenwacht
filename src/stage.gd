@@ -300,7 +300,40 @@ func touch(p: Vector2) -> bool:
 	if b == 0 and Core.tap_rival(): var q := foe_at(0); thump(1, Vector2(0.6, -0.3)); snd("armour", -4, q.position); spray(q.position - Vector2(0, 44), Color("9fdcff"), 7, 1.4); juice.get_parent().game.buzz(15); return true
 	Core.aim(b); Snd.play("toggle", -5); spark("ring", foes[b].position, 0.35, Color("ffe27a"), 1.6); return true
 
+func draw_sign() -> void: # what the sign of these floors does to those who stand there
+	var o := Core.omen(); if not o in ["reihe", "blut"] or scene >= 0 or goal - way > 0.3: return
+	var L: Array = foes.filter(func(a): return is_instance_valid(a) and not a.has_meta("dead") and a.get_meta("foe").hp > 0 and not a.get_meta("foe").boss)
+	if o == "reihe": # a band of light holds them together until only two are left
+		if L.size() < 3: return
+		var mid := Vector2.ZERO; for a in L: mid += a.position / L.size()
+		L.sort_custom(func(a, b): return (a.position - mid).angle() < (b.position - mid).angle())
+		var c := Color(0.62, 0.8, 1.0, 0.34 + 0.14 * sin(tm * 3))
+		for i in L.size():
+			var p: Vector2 = L[i].position; var q: Vector2 = L[(i + 1) % L.size()].position; mark_node.draw_line(p, q, Color(c, c.a * 0.28), 9, true); mark_node.draw_line(p, q, c, 2.2, true)
+			var run := fmod(tm * 0.7 + i * 0.37, 1.0); mark_node.draw_circle(p.lerp(q, run), 3.0, Color(0.9, 0.97, 1.0, 0.9))
+		for a in L: oval(a.position, 0.42 * a.scale.x, c, 1.8)
+	else: # one ring more for each who has fallen
+		var gone := mini(4, Core.foes.filter(func(f): return f.hp <= 0).size())
+		for a in L: for i in gone: oval(a.position, (0.5 + 0.17 * i) * a.scale.x, Color(1.0, 0.2, 0.14, 0.55 + 0.35 * sin(tm * 5 - i)), 2.4)
+func oval(at: Vector2, r: float, c: Color, w: float) -> void:
+	var p := PackedVector2Array(); for i in 25: p.append(at + ActorSprite.iso(Vector2.from_angle(i * TAU / 24)) * r)
+	mark_node.draw_polyline(p, c, w, true)
+static var puffy: GradientTexture2D
+static func soft_puff() -> GradientTexture2D: # fades to nothing before its edge
+	if puffy: return puffy
+	var g := Gradient.new(); g.offsets = PackedFloat32Array([0, 0.35, 0.65, 0.97]); g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.62), Color(1, 1, 1, 0.2), Color(1, 1, 1, 0)])
+	puffy = GradientTexture2D.new(); puffy.width = 128; puffy.height = 128; puffy.fill = GradientTexture2D.FILL_RADIAL; puffy.fill_from = Vector2(0.5, 0.5); puffy.fill_to = Vector2(1, 0.5); puffy.gradient = g; return puffy
+var haze: CPUParticles2D
+func mist() -> void: # grave mist creeps over the ground, in front of their feet
+	var want: bool = Core.omen() == "dunst" and not Core.opts.eco and not tight
+	if want == (haze != null): return
+	if haze: var old := haze; haze = null; old.emitting = false; var tw := old.create_tween(); tw.tween_property(old, "modulate:a", 0.0, 1.5); tw.tween_callback(old.queue_free); return
+	haze = CPUParticles2D.new(); haze.material = Spark.unshaded; haze.texture = soft_puff(); haze.amount = 11; haze.lifetime = 9.0; haze.preprocess = 9.0; haze.z_index = 19; haze.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE; haze.emission_rect_extents = Vector2(260, 120)
+	haze.direction = Vector2(1, 0.12); haze.spread = 12; haze.gravity = Vector2.ZERO; haze.initial_velocity_min = 5; haze.initial_velocity_max = 13; haze.scale_amount_min = 1.2; haze.scale_amount_max = 2.3; haze.color = Color(0.72, 0.86, 0.78, 0.34)
+	var g := Gradient.new(); g.offsets = PackedFloat32Array([0, 0.25, 0.75, 1]); g.colors = PackedColorArray([Color(1, 1, 1, 0), Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)]); haze.color_ramp = g; add_child(haze)
+
 func draw_mark() -> void: # turning brackets under the chosen foe
+	draw_sign()
 	var a := foe_at(Core.focus); if a == null or scene >= 0: return
 	for k in 4:
 		var p := PackedVector2Array(); for i in 7: p.append(a.position + ActorSprite.iso(Vector2.from_angle(tm * 1.6 + k * TAU / 4 + i * 0.13)) * (0.85 + 0.05 * sin(tm * 6)) * a.scale.x)
@@ -463,6 +496,9 @@ func show_now(e: Dictionary) -> void:
 		"mirror": # what they throw comes back
 			var a := foe_at(e.i)
 			if a and heroes.has(e.h): streak(a.position - Vector2(0, 30), heroes[e.h].position - Vector2(0, 26), Color("7af0e0")); spark("ring", a.position - Vector2(0, 24), 0.35, Color("7af0e0"), 1.0); spark("flare", heroes[e.h].position - Vector2(0, 26), 0.3, Color("7af0e0"), 1.2); snd("shield", -8, heroes[e.h].position)
+		"oath":
+			var a := foe_at(e.i)
+			if a: a.hop(60); spark("ring", a.position, 0.5, Color("ff3a2a"), 1.7); if a == foe_at(Core.front()): snd("zorn", -13, a.position)
 		"rage":
 			var a := foe_at(e.i)
 			if a: a.hop(200); spark("ring", a.position, 0.6, Color("ff5a3a"), 2.6); spark("beam", a.position, 0.6, Color("ff5a3a"), 1.4); worn(a, "rays", 1.6, Color("ff5a3a"), 1.3); number(a.position - Vector2(0, 96), "Tobt!", Color("ff8a6a"), true); thump(1); voice(a, "war", -2); Snd.play("zorn", -6)
@@ -1355,7 +1391,8 @@ func _process(dt: float) -> void:
 		mood_t -= dt
 	if scene < 0: dusk(dt); amb.color = B.amb * tone * Color.WHITE.lerp(mood, clampf(mood_t * 3, 0, 1)); amb.color.a = 1
 	while late and late[0][0] <= tm: show_now(late.pop_front()[1])
-	if air: air.position = (Vector2(360, 280) - position) / zoom
+	mist(); if air: air.position = (Vector2(360, 280) - position) / zoom
+	if haze: haze.position = (Vector2(360, 330) - position) / zoom
 	fade = maxf(0, fade - dt * 1.6); shake = maxf(0, shake - real * (12 + shake * 3.2)); wob += real
 	for i in 3: var h := minf(real, 0.05) / 3; cam_v += (-cam * 260 - cam_v * 17) * h; cam += cam_v * h; near_v += (-near * 200 - near_v * 16) * h; near += near_v * h
 	if scene < 0 and not Core.opts.eco:

@@ -34,10 +34,12 @@ var worst := ""
 func go_on() -> void:
 	if spots.is_empty() and been == 0:
 		for b in 7: for i in 6: spots.append([b * 10 + (10 if i == 5 else 5), "Weg %d" % i])
-		spots.append([54, "Horde"])
+		spots.append([54, "Horde"]); for o in ["reihe", "blut", "dunst"]: spots.append([104, o])
 		for n in range(75, 140, 10): spots.append([n, "Weg 7"]) # the changed regions too
 	if spots.is_empty(): print("TEMPO %d Orte besucht, am teuersten: %s mit %d Zeichenaufrufen" % [been, worst, many]); print("TEMPO ok" if many < 550 else "FEHLER zu viele Zeichenaufrufe"); get_tree().quit(); return
 	var q: Array = spots.pop_front(); been += 1; Land.salt = been * 77; game.stage.land = null; Core.stage = q[0]; Core.begin(); Core.choose(0); if q[1] == "Horde": Core.wave = 2; Core.new_wave()
+	if Core.OMENS.has(q[1]): # the signs that only exist down there
+		Core.way = {b = 10, o = q[1], p = Core.PRIZE.keys()[0], hard = 0}; Core.begin(); if q[1] == "blut": Core.foes[0].hp = 0.0
 	game.stage.goal = game.stage.way; game.stage.arena = -1.0; game.stage.clear_foes(); game.stage.last_biome = -1; game.stage.scenery(); game.stage.line_up(); game.stage.place_foes(); t = 0; L = []; calls = 0; last = 0; worst_now = "%s %d" % [q[1], q[0]]
 var worst_now := ""
 var been := 0

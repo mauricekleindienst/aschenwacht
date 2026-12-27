@@ -798,7 +798,7 @@ func slain(f: Dictionary, m) -> void:
 	if f.elite == "teilung":
 		for i in 2: var q := foe(f.id, 0.55, 0.6, 1.7, false); q.size = 0.85; q.worth = 0.3; q.rose = true; foes.append(q)
 		say({k = "adds"})
-	if omen() == "blut": for q in foes: if q.hp > 0 and not q.boss: q.atk *= 1.15; say({k = "rage", i = foes.find(q)})
+	if omen() == "blut": for q in foes: if q.hp > 0 and not q.boss: q.atk *= 1.15; say({k = "oath", i = foes.find(q)})
 	if f.has("pair"): for q in foes: if q.hp > 0 and q.has("pair"): q.atk *= 1.5; q.spd /= 1.25; say({k = "rage", i = foes.find(q)})
 	if f.burn > 0 and fights(1, 0): # a burning foe goes off, everywhere they fight
 		say({k = "boom", i = foes.find(f)}); var by: float = team.filter(func(q): return q.h == 1)[0].st.atk
