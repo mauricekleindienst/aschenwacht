@@ -220,10 +220,12 @@ const RANKS := [50, 500, 5000, 50000, 500000]
 const GOALS := [[2, "Der erste Schritt", "Die Toten sind zu schlagen", ["shards", 5]], [3, "Edda schließt sich an", "Feuer trifft alle Gegner", ["item", 1]], [5, "Der Weg wird weiter", "Reisen, Aufträge und tägliche Gaben", ["shards", 10]], [6, "Tobin schließt sich an", "Heilung für die Gruppe", ["item", 2]],
 	[8, "Die Werkstatt", "Steine für eure Ausrüstung", ["stone", 5]], [11, "Morvath ist gefallen", "Bruthöhlen und Runa", ["item", 2]], [15, "Feste Schritte", "Dritte Fähigkeiten ab Stufe 15", ["shards", 25]], [18, "Zeichen im Stein", "Runen verändern eure Fähigkeiten", ["rune", 3]], [21, "Vyrkath ist gefallen", "Pestgewölbe und Yrsa", ["item", 3]], [25, "Alte Schmiedekunst", "Sets in der Beute", ["shards", 40]], [26, "Das Labyrinth", "Neun Räume und zwölf Aufstiege", ["key", 2]], [30, "Das Aschetor", "Neubeginn mit bleibender Kraft", ["ash", 3]],
 	[31, "Gorrak ist gefallen", "Glutminen, Omen und Tamsin", ["item", 3]], [41, "Zharuun ist gefallen", "Frostgruft und Halle der Wächter", ["shards", 80]], [51, "Ossarius ist gefallen", "Hinauf in die Aschefelder", ["item", 4]], [61, "Malgrin ist gefallen", "Karten, Atlas und der Schneepass", ["ash", 15]], [71, "Hrungar ist gefallen", "Neue Gräber, neue Tiefe", ["item", 4]],
-	[85, "Kein Zurück", "Tiefer als jede Wacht zuvor", ["ash", 30]], [100, "Hundert Ebenen", "Ein Name für die Chronik", ["item", 4]], [125, "Glutträger", "Die Dunkelheit weicht", ["ash", 80]], [150, "Flammenhüter", "Die Toten kennen euren Namen", ["ash", 150]], [200, "Das ewige Feuer", "Es brennt wieder", ["ash", 400]], [250, "Jenseits der Karte", "Niemand war je hier", ["ash", 900]], [300, "Die Wacht endet nie", "Und beginnt immer neu", ["ash", 2000]]]
+	[78, "Die Wartenden", "Sie kennen euch schon", ["rune", 4]], [85, "Kein Zurück", "Tiefer als jede Wacht zuvor", ["ash", 30]], [92, "Wo das Blut fließt", "Das Labyrinth ruft euch wieder", ["key", 2]], [100, "Hundert Ebenen", "Ein Name für die Chronik", ["item", 4]], [111, "Kaltes Feuer", "Die Schmiede liegt hinter euch", ["shards", 600]], [118, "Licht im Grab", "Selbst die Sonne liegt hier begraben", ["item", 4]], [125, "Glutträger", "Die Dunkelheit weicht", ["ash", 80]], [150, "Flammenhüter", "Die Toten kennen euren Namen", ["ash", 150]], [200, "Das ewige Feuer", "Es brennt wieder", ["ash", 400]], [250, "Jenseits der Karte", "Niemand war je hier", ["ash", 900]], [300, "Die Wacht endet nie", "Und beginnt immer neu", ["ash", 2000]]]
 ## The hall: every beaten guardian can be challenged again, each rank ten floors deeper. A win strengthens his relic for ever.
 const RELICS := [["Grabklinge", "Angriff", 0.03], ["Säurepanzer", "Leben", 0.03], ["Beutesack", "Gold", 0.06], ["Feuerherz", "Reaktionen", 0.05], ["Totenkrone", "Kritischer Schaden", 0.05], ["Seelenglas", "Erfahrung", 0.04], ["Gipfelhorn", "Fähigkeiten", 0.03]]
 const HALL_AT := 41
+const ADDED := [78, 92, 111, 118] # milestones that came in 0.55.0
+var trail := 2 # which list of milestones the save counts by
 const SEALS := 3 # new ones a day; twice as many can be saved up
 ## Seven gifts in a row. A missed day takes nothing away.
 const GIFTS := [["shards", 10], ["shards", 20], ["item", 2], ["shards", 40], ["shards", 60], ["item", 3], ["item", 4]]
@@ -2039,16 +2041,17 @@ func goal_ready() -> bool:
 func claim_goals() -> int:
 	var n := 0
 	while goal_ready():
-		var R: Array = GOALS[goals][3]; goals += 1; n += 1
-		match R[0]:
-			"shards": shards += R[1]
-			"ash": ash += R[1]
-			"stone": find_stone(R[1])
-			"rune": find_rune(R[1])
-			"key": keys += R[1]
-			"item": take(make_rare(R[1]))
+		goals += 1; n += 1; award(GOALS[goals - 1][3])
 	if n: save()
 	return n
+func award(R: Array) -> void:
+	match R[0]:
+		"shards": shards += R[1]
+		"ash": ash += R[1]
+		"stone": find_stone(R[1])
+		"rune": find_rune(R[1])
+		"key": keys += R[1]
+		"item": take(make_rare(R[1]))
 func make_rare(r: int) -> Dictionary: # a piece of a given rarity
 	var il := maxi(base(), best); var it := make(1.0, il); while it.r != r: it = make(30.0 if r > 2 else 3.0, il)
 	return it
@@ -2106,7 +2109,7 @@ func catch_up(sec: float) -> Dictionary:
 	quiet = false; asleep = false; events = []
 	return {sec = sec, gold = gold - g, stages = stage - s, levels = lvl[party[0]] - l, items = bag.size() - b}
 
-const KEYS := ["rival", "rival_in", "heads", "stones", "runes", "gold", "shards", "ash", "stage", "best", "record", "runs", "party", "lvl", "xp", "tree", "master", "orders", "worn", "bag", "boons", "trips", "tasks", "tasks_done", "opts", "retry", "tally", "feats", "daily", "goals", "favor", "seen", "grudge", "pity", "relics", "seals", "keys", "maze", "ascent", "maps", "atlas", "gifts", "frags", "trophies", "camp", "shop", "bond", "way", "annals", "oath", "longest", "torches", "owed"]
+const KEYS := ["trail", "rival", "rival_in", "heads", "stones", "runes", "gold", "shards", "ash", "stage", "best", "record", "runs", "party", "lvl", "xp", "tree", "master", "orders", "worn", "bag", "boons", "trips", "tasks", "tasks_done", "opts", "retry", "tally", "feats", "daily", "goals", "favor", "seen", "grudge", "pity", "relics", "seals", "keys", "maze", "ascent", "maps", "atlas", "gifts", "frags", "trophies", "camp", "shop", "bond", "way", "annals", "oath", "longest", "torches", "owed"]
 func base() -> int: # the floor of the descent, wherever they fight right now
 	return duel.back if duel else (lab.back if lab else (trek.back if trek else (night.back if night else stage)))
 func pack() -> Dictionary:
@@ -2178,6 +2181,7 @@ func sound(d: Dictionary) -> bool:
 	if d.has("rival") and not (d.rival is Dictionary and (d.rival.is_empty() or num.call(d.rival.get("k"), 0, RIVALS.size() - 1) and TRAITS.has(d.rival.get("t")) and num.call(d.rival.get("n"), 0, RIVAL_TOP) and num.call(d.rival.get("hp"), 0, 1) and num.call(d.rival.get("met"), 0, 1e6) and num.call(d.rival.get("purse", 0.0), 0, 1e300))): return false
 	if d.has("longest") and not num.call(d.longest, 0, DAWN): return false
 	if d.has("owed") and not (d.owed is Dictionary and d.owed.keys().all(func(k): return k in POT and num.call(d.owed[k], 0, 1e7))): return false
+	if d.has("trail") and not num.call(d.trail, 2, 99): return false
 	if d.has("goals") and not (d.goals is float and d.goals >= 0 and d.goals <= GOALS.size()): return false
 	for k in ["tally", "feats", "daily", "seen"]: if d.has(k) and not d[k] is Dictionary: return false
 	if d.stage < 1 or d.best < d.stage and d.best < 1 or d.party.is_empty() or d.party.size() > 4: return false
@@ -2284,6 +2288,9 @@ func apply(d: Dictionary) -> float:
 	for k in STORY: if k > 51 and k <= record: heard[k] = true # was deeper before these were told
 	if not d.has("tally"): tally = {task = tasks_done, gate = runs} # saves from before 0.5
 	for it in bag + worn[0] + worn[1] + worn[2] + worn[3] + worn[4] + worn[5]: if it != null and it.leg != "" and not tally.has("leg_" + it.leg): tally["leg_" + it.leg] = 1 # found before there was a collection
-	first_maps(); fill_tasks(); begin()
+	if not d.has("trail") and goals > 0: # counted by the shorter list: whoever is past the new ones gets their rewards at once
+		var old := GOALS.filter(func(G): return not G[0] in ADDED); var far: int = old[mini(goals, old.size()) - 1][0]; goals = GOALS.filter(func(G): return G[0] <= far).size()
+		for G in GOALS: if G[0] in ADDED and G[0] < far: award(G[3])
+	trail = 2; first_maps(); fill_tasks(); begin()
 	if owed: bank(owed); owed = {}
 	return maxf(0, Time.get_unix_time_from_system() - d.time)

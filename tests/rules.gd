@@ -528,4 +528,6 @@ func _ready() -> void:
 	setup(60, 60); Core.runs = 0; Core.ash = 0; Core.record = 60; Core.best = 60; Core.tally.time = 5000.0; Core.tally.erase("fresh"); ok(Core.stalled() == 0.0 and not Core.gate_time(), "alter Spielstand: die Uhr beginnt jetzt")
 	Core.tally.time = 5000.0 + Core.STALL + 1; ok(Core.gate_time(), "lange keine neue Ebene: das Tor lohnt sich"); Core.gate(); ok(Core.stalled() == 0.0 and not Core.gate_time(), "nach dem Tor beginnt die Uhr neu")
 	setup(20, 20); Core.runs = 0; Core.best = 20; Core.tally.fresh = 0.0; Core.tally.time = 9999.0; ok(not Core.gate_time(), "ohne Asche kein Rat zum Tor")
+	setup(130, 130); Core.record = 130; Core.ash = 0; Core.goals = 0; var no_g := Core.GOALS.size() - Core.ADDED.size(); var pk_g = JSON.parse_string(JSON.stringify(Core.pack(), "", false, true)); pk_g.erase("trail"); pk_g.goals = 19.0; pk_g.keys = 0.0; Core.apply(pk_g) # 85 and 100 taken, 125 not yet
+	ok(Core.GOALS[Core.goals][0] == 111 and Core.keys == 2 and Core.goal_ready(), "aeltere Spielstaende: neue Meilensteine werden nachgezahlt"); pk_g = JSON.parse_string(JSON.stringify(Core.pack(), "", false, true)); var gl_g := Core.goals; Core.apply(pk_g); ok(Core.goals == gl_g and Core.keys == 2 and no_g > 19, "aber nur einmal")
 	print("REGELN ok" if bad == 0 else "REGELN %d Fehler" % bad); get_tree().quit(bad)

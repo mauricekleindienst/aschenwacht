@@ -142,6 +142,7 @@ func place_foes(from := 0) -> void:
 		if d.boss: # comes down from above
 			a.scale = Vector2.ONE * float(d.get("size", B.get("bs", 1.35))); a.lift = 260; a.hang = 0.3
 			a.landed = func(): thump(3, Vector2(0, 1)); Snd.play("quake"); spark("ring", a.position, 0.7, Color("ffcf9a"), 4.5); spark("smoke", a.position, 0.9, Color("c8b8a0"), 2.6); spray(a.position, Color("d8c0a0"), 18, 2.0)
+		if d.boss and B.bn in ["Morvath", "Ossarius"] and not d.has("tint"): for back in ([true] if B.bn == "Morvath" else [true, false]): a.add_child(regalia(d, back))
 		if d.boss and B.bn == "Malgrin" and not d.has("tint"): for back in [true, false]: a.add_child(souls(d, back))
 		if d.has("tint"): # a lord: the hall goes dark, then he falls into it
 			var c: Color = [Color("d8b878"), Color("ff6a28"), Color("5ab8ff"), Color("b060ff")][maxi(0, Core.trek.get("lord", 0))]; a.lift = 520; a.hang = 0.8; darken(Color(0.25, 0.22, 0.3), 2.6); worn(a, "rays", 3.5, c, 2.6)
@@ -179,6 +180,25 @@ func souls(d: Dictionary, back: bool) -> Node2D: # the dead he has woken circle 
 				var w := tm * 1.5 + i * TAU / 6 - q * 0.085; if (sin(w) < 0) != back: continue
 				var p := Vector2(cos(w) * (36 + 40 * free[i]), sin(w) * 13 - 24 - 9 * sin(tm * 1.9 + i * 2.1) - 130 * free[i]); var s := 8.5 - q * 0.75
 				n.draw_texture_rect(light_tex, Rect2(p - Vector2(s, s), Vector2(s, s) * 2), false, Color(Color("a8ffd8") if q == 0 else Color("3adf9a"), (1 - free[i]) * (0.85 if q == 0 else 0.42 - q * 0.04))))
+	return n
+
+func regalia(d: Dictionary, back: bool) -> Node2D: # Morvath carries the blades of the watch he buried, Ossarius a crown of ice; piece by piece they lose them
+	var n := Node2D.new(); n.material = Spark.make("text", Vector2.ZERO, 1, Color.WHITE).material; n.show_behind_parent = back; var tw := n.create_tween().set_loops(); tw.tween_interval(0.03); tw.tween_callback(n.queue_redraw)
+	var ice: bool = B.bn == "Ossarius"; var N := 7; var gone := []; gone.resize(N); gone.fill(0.0); var last := [tm]
+	n.draw.connect(func():
+		var dt := clampf(tm - last[0], 0, 0.1); last[0] = tm; var left := ceili(clampf(d.hp / d.max, 0, 1) * N)
+		for i in N:
+			if i >= left: gone[i] = minf(1, gone[i] + dt * 1.3)
+			var g: float = gone[i]; if g >= 1: continue
+			var c: Vector2; var v: Vector2; var L: float; var wide: float; var A: Color; var Z: Color
+			if ice:
+				var w := tm * 0.7 + i * TAU / N; if (sin(w) < 0) != back: continue
+				c = Vector2(cos(w) * 17, sin(w) * 6 - 70 + 2 * sin(tm * 2 + i)); v = Vector2(cos(w) * 0.35, -1).normalized(); L = 7.5; wide = 2.4; A = Color("eafaff"); Z = Color("58a8e8")
+			else:
+				var o := i - (N - 1) / 2.0; v = Vector2.from_angle(-PI / 2 + o * 0.36 + 0.02 * sin(tm * 1.7 + i)); c = Vector2(0, -34) + v * (40 + 1.5 * sin(tm * 2.2 + i * 1.3)); L = 17; wide = 2.8; A = Color("b8b2ac"); Z = Color("5c5668")
+			c.y += 95 * g * g; v = v.rotated(g * 2.6 * (1 if i % 2 else -1)); var s := v.orthogonal() * wide; var al := minf(1, (1 - g) * 2.5)
+			n.draw_colored_polygon(PackedVector2Array([c + v * L, c + v * L * 0.55 + s, c - v * L * (0.5 if ice else 0.7) + s * 0.8, c - v * L * (0.9 if ice else 0.7)]), Color(Z, al)); n.draw_colored_polygon(PackedVector2Array([c + v * L, c + v * L * 0.55 - s, c - v * L * (0.5 if ice else 0.7) - s * 0.8, c - v * L * (0.9 if ice else 0.7)]), Color(A, al))
+			if not ice: n.draw_line(c - v * L * 0.7 - s * 2.1, c - v * L * 0.7 + s * 2.1, Color(Color("b08a4a"), al), 2.6); n.draw_line(c - v * L * 0.7, c - v * L * 1.1, Color(Color("4a3a30"), al), 2.4))
 	return n
 
 func saw(ok: bool) -> void: # a blade out of the wall: it passes in front of them, or right through
@@ -884,7 +904,8 @@ func answer(k: String, i: int) -> void:
 	if [k, i] in [["schrein", 0], ["feuer", 1], ["feuer", 0], ["grab", 0]]:
 		for h in heroes: spark("motes", heroes[h].position - Vector2(0, 10), 0.9, c, 1.1); spark("ring", heroes[h].position, 0.6, c, 1.0)
 
-const ASHEN := """shader_type canvas_item;
+const GROUND := """shader_type canvas_item;
+uniform vec3 low; uniform vec3 high; uniform vec2 fade; uniform vec3 vein; uniform float heap = 1.0;
 varying vec2 w;
 float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float n(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
@@ -892,20 +913,32 @@ void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
 	float l = dot(COLOR.rgb, vec3(0.34, 0.5, 0.16));
 	float green = clamp((COLOR.g - COLOR.b) * 6.0, 0.0, 1.0);
-	float drift = smoothstep(0.35, 0.75, n(w * vec2(0.014, 0.028)) * 0.65 + n(w * vec2(0.05, 0.1)) * 0.35);
-	vec3 ash = l * mix(vec3(0.92, 0.80, 0.76), vec3(1.75, 1.62, 1.6), drift);
-	COLOR.rgb = mix(COLOR.rgb, ash, 0.35 + 0.57 * green);
+	float drift = heap * smoothstep(0.35, 0.75, n(w * vec2(0.014, 0.028)) * 0.65 + n(w * vec2(0.05, 0.1)) * 0.35);
+	COLOR.rgb = mix(COLOR.rgb, l * mix(low, high, drift), clamp(fade.x + fade.y * green + 0.5 * drift * (1.0 - fade.x), 0.0, 0.95));
+	if (vein.r + vein.g + vein.b > 0.0) {
+		float d = abs(n(w * vec2(0.021, 0.042) + 7.0) + 0.35 * n(w * vec2(0.07, 0.14)) - 0.675);
+		float here = smoothstep(0.48, 0.7, n(w * vec2(0.008, 0.016) + 31.0));
+		float beat = 0.8 + 0.2 * sin(TIME * 1.6 + w.x * 0.02);
+		COLOR.rgb += vein * here * beat * (smoothstep(0.02, 0.0, d) + 0.22 * smoothstep(0.1, 0.0, d)) * COLOR.a;
+	}
 }"""
-static var ashen: ShaderMaterial # the fields have burnt: no green is left, grey ash has drifted over the ground
-func burnt() -> ShaderMaterial:
-	if last_biome != 5 or B.t != "grassland" or scene >= 0: return null
-	if ashen == null: ashen = ShaderMaterial.new(); ashen.shader = Shader.new(); ashen.shader.code = ASHEN
-	return ashen
+## What lies on the ground of a region: its tint where it is bare, its drifts, how much of the old colour is lost (all, green), veins of light
+const SOIL := {5: [Vector3(0.92, 0.80, 0.76), Vector3(1.75, 1.62, 1.6), Vector2(0.35, 0.57), Vector3.ZERO], 10: [Vector3(0.9, 1.0, 1.0), Vector3(2.3, 2.25, 2.0), Vector2(0.25, 0.0), Vector3.ZERO],
+	12: [Vector3(1.0, 0.7, 0.7), Vector3(0.7, 0.3, 0.3), Vector2(0.2, 0.0), Vector3(1.05, 0.05, 0.04)], 13: [Vector3(0.75, 0.8, 0.95), Vector3(0.6, 0.65, 0.8), Vector2(0.5, 0.0), Vector3(0.16, 0.75, 1.7)],
+	15: [Vector3(0.5, 0.52, 0.5), Vector3(0.8, 0.85, 0.75), Vector2(0.4, 0.5), Vector3(0.25, 1.35, 0.2)]}
+static var soils := {}
+func soil(ground_only := false) -> ShaderMaterial: # null: as it has been drawn
+	if not SOIL.has(last_biome) or scene >= 0 or not ground_only and B.t != "grassland": return null
+	var k := last_biome * 2 + int(ground_only)
+	if not soils.has(k):
+		var L: Array = SOIL[last_biome]; var m := ShaderMaterial.new(); m.shader = soils.get("sh", Shader.new()); soils.sh = m.shader; if m.shader.code == "": m.shader.code = GROUND
+		m.set_shader_parameter("low", L[0]); m.set_shader_parameter("high", L[1]); m.set_shader_parameter("fade", L[2]); m.set_shader_parameter("vein", L[3] if ground_only else Vector3.ZERO); m.set_shader_parameter("heap", 1.0); soils[k] = m
+	return soils[k]
 func tile(id: int, x: float, y: float, to: Node2D, set_of: String = B.t) -> Sprite2D:
 	var a: Array = Db.tiles[set_of][str(id)]; var s := Sprite2D.new()
 	s.texture = Db.tex("tiles_" + set_of); s.region_enabled = true; s.region_filter_clip_enabled = true
 	s.region_rect = Rect2(a[0], a[1], a[2], a[3]); s.centered = false; s.offset = Vector2(-a[4], -a[5]); s.position = ActorSprite.iso(Vector2(x + 0.5, y + 0.5))
-	s.material = burnt(); to.add_child(s); return s
+	s.material = soil(); to.add_child(s); return s
 
 ## A row of the floor in few pieces: every piece is one call to the graphics chip instead of one for each tile.
 func strips(lay: Array, y: int) -> Array:
@@ -918,7 +951,7 @@ func strips(lay: Array, y: int) -> Array:
 			for q in [0, 1, 2, 0, 2, 3]: ix.append(n + q)
 		var ar := []; ar.resize(Mesh.ARRAY_MAX); ar[Mesh.ARRAY_VERTEX] = pt; ar[Mesh.ARRAY_TEX_UV] = uv; ar[Mesh.ARRAY_COLOR] = co; ar[Mesh.ARRAY_INDEX] = ix
 		var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
-		var s := MeshInstance2D.new(); s.mesh = m; s.texture = tex; s.position = ActorSprite.iso(Vector2(x0 + 0.5, y + 0.5)); s.material = burnt(); base.add_child(s); out.append(s)
+		var s := MeshInstance2D.new(); s.mesh = m; s.texture = tex; s.position = ActorSprite.iso(Vector2(x0 + 0.5, y + 0.5)); s.material = soil(true); base.add_child(s); out.append(s)
 	return out
 
 ## Which place a row belongs to and how far into it the row lies.
