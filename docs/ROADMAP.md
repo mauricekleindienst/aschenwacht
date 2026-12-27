@@ -64,6 +64,7 @@
 - [x] 0.63.0: new settings with reset and undo
 - [x] 0.64.0: the way between fights
 - [x] 0.65.0: a book of help, livelier encounters
+- [x] 0.66.0: skills and their partners
 - [ ] Test on real devices (performance, battery, legibility, installing an update); tune the pace over several days with real players, revise the music after feedback
 - [ ] Play Store (AAB, without the built-in updater) and iOS through TestFlight; settle the CC-BY-SA licence question for the App Store
 - [ ] 1.0 Bug fixes only, texts and pictures for the stores

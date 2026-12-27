@@ -159,6 +159,7 @@ func _process(dt: float) -> void:
 				"open": H.tab = "group"; H.page = 1; H.sel = 1; Core.seen.erase("open"); Core.grudge = 2; Core.stage = 60; Core.begin(); Core.walk = 0; Core.windup = 1.0; Core.chill(Core.foes[0], 1.0)
 				"order8": H.over = {k = "order", h = 1, j = 2}
 				"explain3": H.tab = "trips"; H.road = 3; H.over = {k = "explain", p = "trips3"}
+				"skill": H.tab = "group"; H.page = 1; H.sel = int(A.who) if A.has("who") else 4; H.over = {k = "skill", h = H.sel, j = int(A.j) if A.has("j") else 0}
 				"explain": H.over = {k = "explain", p = "group1"}
 				"xreact", "xguard", "xomen", "xmeet", "xcraft": H.tab = "more"; H.more = 2; H.over = {k = "explain", p = w.substr(1)}
 				"elite": Core.foes[0].flee = 0.0; Core.crown(Core.foes[mini(1, Core.foes.size() - 1)]); game.stage.clear_foes(); game.stage.place_foes(); Core.aim(mini(1, Core.foes.size() - 1))

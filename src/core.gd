@@ -852,6 +852,28 @@ func unite(touched: bool) -> bool:
 	if P.has("haste"): haste = maxf(haste, P.haste)
 	return true
 
+## What a skill leaves on a foe for whoever strikes next, its own and what the runes in it add. Steel and light leave nothing.
+func leaves(h: int, j: int) -> Array:
+	var L: Array = {1: ["feuer", "", "feuer"], 3: ["", "holz", ""], 4: ["eis", "", "eis"], 5: ["blitz", "", "blitz"]}.get(h, ["", "", ""]).slice(j, j + 1).filter(func(e): return e != "")
+	var R := rune_of(h, j); for q in [["glut", "feuer"], ["frost", "eis"], ["sturm", "blitz"], ["gift", "holz"]]: if R.has(q[0]) and not q[1] in L: L.append(q[1])
+	return L
+func strikes(h: int, j: int) -> bool:
+	return not SKILLS[h][j][3] in ["wall", "heal", "bless", "haste", "revive"]
+## The reactions this skill can have with the party as it stands: [pair of elements, the other element, who does it].
+func partners(h: int, j: int) -> Array:
+	var o := {}; var mine := leaves(h, j)
+	for q in party: for k in 3:
+		if not unlocked(q, k) or q == h and k == j: continue
+		var P: Array = []
+		if strikes(h, j): for e in leaves(q, k): P.append([e, HEROES[h].el, e]) # theirs lies there, this one strikes
+		if strikes(q, k): for e in mine: P.append([e, HEROES[q].el, HEROES[q].el]) # this one lies there, they strike
+		for p in P:
+			var key: Array = [p[0], p[1]]; key.sort(); var n: String = "+".join(key)
+			if REACT.has(n):
+				if not o.has(n): o[n] = [n, p[2], []]
+				if not q in o[n][2]: o[n][2].append(q)
+	return o.values()
+
 func cast(m: Dictionary, j: int) -> void:
 	var R: Dictionary = m.st.rune[j]; var f := front(); act(m, j)
 	if gain(m.h, "gabe"): for q in team: mend(q, q.max * 0.03, false)

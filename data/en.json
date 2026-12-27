@@ -1765,7 +1765,7 @@
 "Auf Standard zurücksetzen": "Reset to default",
 "Die Einstellungen sind zurückgesetzt.": "Settings have been reset.",
 "So geht es": "How it works",
-"Fähigkeiten hinterlassen ihr Element am Gegner. Trifft ihn danach eine Fähigkeit mit einem passenden anderen Element, reagieren beide. Die Reihenfolge ist egal. Die Zahl ist der Zusatzschaden, gemessen am Angriff.": "Skills leave their element on a foe. When a skill of a matching other element hits next, the two react. The order does not matter. The number is the extra damage, measured by the attack.",
+"Feuer, Eis, Blitz und Gift haften am Gegner. Trifft ihn danach eine Fähigkeit mit einem passenden anderen Element, reagieren beide. Stahl haftet nicht, er muss als Zweites treffen. Die Zahl ist der Zusatzschaden, gemessen am Angriff.": "Fire, ice, lightning and poison cling to a foe. When a skill of a matching other element hits next, the two react. Steel does not cling, so it has to strike second. The number is the extra damage, measured by the attack.",
 "Gruppe wählen": "Choose your party",
 "Nehmt Helden mit, deren Elemente zusammenpassen, und lasst sie kurz nacheinander zuschlagen.": "Take heroes whose elements match, and let them strike shortly after one another.",
 "Der große Schlag": "The big blow",
@@ -1788,5 +1788,18 @@
 "%d%%, alle Gegner": "%d%%, all foes",
 "%d%%, ein Gegner": "%d%%, one foe",
 "Wächterhalle": "Guardian Hall",
-"Lange Nacht": "Long Night"
+"Lange Nacht": "Long Night",
+"Feuer": "Fire",
+"Eis": "Ice",
+"Blitz": "Lightning",
+"Stahl": "Steel",
+"Natur": "Nature",
+"Licht": "Light",
+"Element": "Element",
+"Lädt in": "Recharges in",
+"Rang": "Rank",
+"Reaktionen in eurer Gruppe": "Reactions in Your Party",
+"Dieses Element reagiert mit nichts.": "This element reacts with nothing.",
+"Sie trifft keinen Gegner.": "It does not touch any foe.",
+"Noch passt niemand dazu. Holt jemanden mit einem anderen Element in die Gruppe.": "Nobody matches it yet. Take someone with another element into the party."
 }

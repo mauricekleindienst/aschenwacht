@@ -556,6 +556,11 @@ func _ready() -> void:
 	d_o.opts = {shake = 0.5, all = 0.35, fps = 120.0}; Core.apply(d_o); ok(Core.opts.shake == 0.5 and Core.opts.all == 0.35 and Core.opts.fps == 120, "neue Einstellungen uebernommen")
 	var K_o: Array = Desk.PARTS.reduce(func(a, b): return a + b[2], []); ok(K_o.all(func(k): return Core.PLAIN.has(k)) and Core.PLAIN.keys().all(func(k): return k in K_o or k == "push"), "jede Einstellung hat ihren Platz")
 	var un_o := Core.reset_opts(K_o); ok(un_o.shake == 0.5 and un_o.sfx == 0.3 and K_o.all(func(k): return Core.opts[k] == Core.PLAIN[k]), "alles zurueckgesetzt, und man weiss, was war"); Core.opts = was_o
+	for h_l in 6: for j_l in 3: # what the page says a skill leaves behind is what the fight leaves behind
+		setup(30, 40, [h_l]); Core.team[0].up = true; for f_l in Core.foes: f_l.max = 1e15; f_l.hp = 1e15; f_l.burn = 0.0; f_l.froz = 0.0; f_l.slow = 0.0; f_l.shock = 0.0; f_l.tox = 0.0
+		Core.cast(Core.team[0], j_l); var on_l := Core.marked(Core.foes[0]); ok(Core.leaves(h_l, j_l) == ([on_l] if on_l != "" else []), "%d/%d hinterlaesst %s" % [h_l, j_l, on_l])
+	setup(30, 40, [1, 4]); var P_l := Core.partners(4, 0); ok(P_l.size() == 1 and P_l[0] == ["eis+feuer", "feuer", [1]], "Edda und Yrsa: Dampf"); ok(Core.partners(1, 1).size() == 1, "Entzuenden trifft auf Eis")
+	setup(30, 40, [0, 2]); ok(Core.partners(0, 0).is_empty() and Core.partners(2, 0).is_empty(), "Stahl und Licht allein: nichts"); setup(30, 40, [0, 4]); ok(Core.partners(0, 1).is_empty() and Core.partners(4, 1).is_empty() and Core.partners(4, 0).size() == 1, "Stahl trifft auf Eis, der Schildwall nicht")
 	var T_h: Array = Desk.TOPICS.map(func(q): return q[0]) # the book of help knows every page, and nothing that is not there
 	ok(T_h.all(func(k): return Guide.EXPLAIN.has(k)) and Guide.EXPLAIN.keys().all(func(k): return k in T_h or k == "trips-1"), "die Hilfe kennt jede Seite")
 	ok(Desk.TOPICS.all(func(q): return not Ui.t("o_sp_" + q[2]) == null) and Core.REACT.size() == 6, "jedes Thema hat ein Bild")

@@ -594,23 +594,50 @@ func talents(y: float) -> void:
 		lay(lay_o, lay_z)
 		if open: area(r, func(): if Core.choose_mastery(h, i): cheer(Color("9fe4ff"), 26); Snd.play("level_up", -8))
 
+const EL_PIC := {feuer = "sp_fire", eis = "sp_frost", blitz = "sp_blitz", stahl = "sp_stahl", holz = "sp_jagd", licht = "sp_orb"}
+const EL_NAME := {feuer = "Feuer", eis = "Eis", blitz = "Blitz", stahl = "Stahl", holz = "Natur", licht = "Licht"}
 func skill_row(r: Rect2, j: int) -> void:
-	var K: Array = Core.SKILLS[sel][j]; var open := Core.unlocked(sel, j) and Core.known(sel); box(r); var c := r.position + Vector2(56, r.size.y / 2)
-	Ui.disc(self, c, 36, "sp_" + K[7], Color.WHITE if open else Color(0.35, 0.35, 0.35))
+	var K: Array = Core.SKILLS[sel][j]; var open := Core.unlocked(sel, j) and Core.known(sel); var h := sel; var c := r.position + Vector2(54, 45); var col: Color = Core.EL[Core.HEROES[sel].el]
+	dip(r); box(r); if open: pages.shine(c, Vector2(170, 120), Color(col, 0.2))
+	Ui.disc(self, c, 32, "sp_" + K[7], Color.WHITE if open else Color(0.35, 0.35, 0.35)); var ready := open
 	if open:
 		for m in Core.team:
 			if m.h == sel and m.sk[j] > 0:
-				var k := clampf(m.sk[j] / (K[2] * m.st.cdr), 0.02, 0.98); var p := PackedVector2Array([c])
-				for i in 21: p.append(c + Vector2.from_angle(-PI / 2 - TAU * k * i / 20) * 36)
+				var k := clampf(m.sk[j] / (K[2] * m.st.cdr), 0.02, 0.98); var p := PackedVector2Array([c]); ready = false
+				for i in 21: p.append(c + Vector2.from_angle(-PI / 2 - TAU * k * i / 20) * 32)
 				draw_colored_polygon(p, Color(0, 0, 0, 0.6))
-	Ui.ring(self, c, 36, Color.WHITE if open else Color(0.5, 0.5, 0.5))
-	label(r.position + Vector2(112, 36), K[0], 24, Color("fff0d0") if open else DIM, Db.font_title, 0, r.size.x - 320)
-	if open and Core.skill_rank(sel, j) > 1: label(Vector2(r.end.x - 210, r.position.y + 34), Db.t("Rang %d · +%d%%") % [Core.skill_rank(sel, j), roundi(Core.skill_power(sel, j) * 100 - 100)], 17, GOLD, Db.font_text, 2)
-	para(r.position + Vector2(112, 62), r.size.x - 322, K[1], 20, INK if open else DIM, 2)
-	if open:
-		var h := sel; label(Vector2(r.end.x - 104, r.position.y + 28), "Einsatz", 18, DIM, Db.font_text, 1)
-		mark("order%d" % j, Rect2(r.end.x - 196, r.position.y + 38, 184, 54)); chip(Rect2(r.end.x - 196, r.position.y + 38, 184, 54), Core.ORDERS[Core.orders[sel][j]], false, func(): over = {k = "order", h = h, j = j})
-	else: label(Vector2(r.end.x - 104, r.get_center().y + 7), Db.t("ab Stufe %d") % [1, 6, 15][j], 21, DIM, Db.font_text, 1)
+	Ui.ring(self, c, 32, (col if ready else col.darkened(0.35)) if open else Color(0.5, 0.5, 0.5))
+	label(Vector2(c.x, r.end.y - 9), Db.t("%s s") % recharge(sel, j), 17, INK if open else DIM, Db.font_text, 1)
+	label(r.position + Vector2(108, 34), K[0], 24, Color("fff0d0") if open else DIM, Db.font_title, 0, r.size.x - 316)
+	para(r.position + Vector2(108, 60), r.size.x - 322, K[1], 20, INK if open else DIM, 2); lay(lay_o, lay_z)
+	if not open: label(Vector2(r.end.x - 104, r.get_center().y + 7), Db.t("ab Stufe %d") % [1, 6, 15][j], 21, DIM, Db.font_text, 1); return
+	area(Rect2(r.position, Vector2(r.size.x - 204, r.size.y)), func(): over = {k = "skill", h = h, j = j})
+	var q := Rect2(r.end.x - 196, r.position.y + 8, 184, 52); mark("order%d" % j, q); chip(q, Core.ORDERS[Core.orders[sel][j]], false, func(): over = {k = "order", h = h, j = j})
+	var L: Array = Core.partners(sel, j); var x := r.end.x - 188
+	for i in mini(L.size(), 5): pages.medal(Vector2(x + 10 + i * 34, r.end.y - 22), 12, EL_PIC[L[i][1]], true, Core.EL[L[i][1]])
+	if L.size() == 1: label(Vector2(x + 32, r.end.y - 15), Core.REACT[L[0][0]][0], 18, Color("ffd98a"), Db.font_text, 0, 150)
+
+func recharge(h: int, j: int) -> String: # as fast as it is right now
+	var f := 1.0; for m in Core.team: if m.h == h: f = m.st.cdr
+	return str(snappedf(Core.SKILLS[h][j][2] * f * (1 - Core.rune_of(h, j).get("hast", 0.0)), 0.1))
+
+func card_skill() -> void: # one skill, and who in the party makes more of it
+	var h: int = over.h; var j: int = over.j; var K: Array = Core.SKILLS[h][j]; var L: Array = Core.partners(h, j); var el: String = Core.HEROES[h].el; var col: Color = Core.EL[el]; var lies: Array = Core.leaves(h, j)
+	var r := card(452 + 84 * maxi(1, L.size()), K[0]); var c := r.position + Vector2(92, 136); pages.shine(c, Vector2(280, 230), Color(col, 0.4)); pages.medal(c, 48, "sp_" + K[7], true, col)
+	para(r.position + Vector2(168, 108), r.size.x - 196, K[1], 23, INK, 3)
+	var w := (r.size.x - 52) / 3; var y := r.position.y + 206
+	var cells := [["Element", Db.t(EL_NAME[el]), col], ["Lädt in", Db.t("%s s") % recharge(h, j), INK], ["Rang", "%d  +%d%%" % [Core.skill_rank(h, j), roundi(Core.skill_power(h, j) * 100 - 100)], GOLD]]
+	for i in 3: var q := Rect2(r.position.x + 26 + w * i, y, w, 76).grow(-3); box(q); label(Vector2(q.get_center().x, q.position.y + 26), cells[i][0], 18, DIM, Db.font_text, 1); label(Vector2(q.get_center().x, q.position.y + 56), cells[i][1], 24, cells[i][2], Db.font_text, 1, q.size.x - 10)
+	y += 112; label(Vector2(r.position.x + 32, y), "Reaktionen in eurer Gruppe", 22, Color("ffcf80"), Db.font_title); y += 14
+	for P in L:
+		var X: Array = Core.REACT[P[0]]; var q := Rect2(r.position.x + 26, y, r.size.x - 52, 84).grow(-3); box(q); var two: PackedStringArray = str(P[0]).split("+")
+		for i in 2: pages.medal(Vector2(q.position.x + 34 + 42 * i, q.get_center().y), 21, EL_PIC[two[i]], true, Core.EL[two[i]])
+		label(Vector2(q.position.x + 112, q.get_center().y - 5), X[0], 23, Color("fff0d0"), Db.font_text, 0, 220); label(Vector2(q.position.x + 112, q.get_center().y + 21), Db.t("%d%%, alle Gegner" if X[2] else "%d%%, ein Gegner") % roundi(X[1] * 100), 18, GOLD if X[2] else DIM)
+		for i in P[2].size(): var f := Vector2(q.end.x - 38 - 58 * i, q.get_center().y); pages.medal(f, 24, "face_" + FACE[P[2][i]], true, Core.EL[Core.HEROES[P[2][i]].el])
+		y += 84
+	if L.is_empty(): para(Vector2(r.position.x + 32, y + 26), r.size.x - 64, "Dieses Element reagiert mit nichts." if el == "licht" and lies.is_empty() else ("Sie trifft keinen Gegner." if not Core.strikes(h, j) and lies.is_empty() else "Noch passt niemand dazu. Holt jemanden mit einem anderen Element in die Gruppe."), 21, DIM, 2)
+	button(Rect2(r.position.x + 26, r.end.y - 92, 344, 66), Core.ORDERS[Core.orders[h][j]], true, func(): over = {k = "order", h = h, j = j}, "Einsatz")
+	button(Rect2(r.end.x - 256, r.end.y - 92, 230, 66), "Verstanden", true, func(): over = {})
 
 # --- loot --------------------------------------------------------------------------------------
 func head(a: String, b: String) -> void:
