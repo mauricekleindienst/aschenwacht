@@ -151,6 +151,9 @@ func row(y: int, R: RandomNumberGenerator, rock: Material, wet: Material) -> Arr
 				if land.kind(x, y + 1) != Land.STAIR: cheek(at + Vector2(0, own), b * 0.7)
 			else: top(id, at + Vector2(0, own), C)
 			if cloth(x, y): hem(x, y, at, P.rug, b)
+			if k == Land.FLOOR and land.set_of != "dungeon": for side in 2: # nature draws no straight shore
+				var nx := x - 1 if side == 0 else x; var ny := y if side == 0 else y - 1
+				if land.kind(nx, ny) in [Land.POOL, Land.VOID] and down(nx, ny) > own - 4: shore(side, x, y, at + Vector2(0, own), id, C)
 			if k == Land.FLOOR: # a lighter line where the ground ends
 				for side in 2:
 					var nx := x + 1 if side == 0 else x; var ny := y if side == 0 else y + 1
@@ -181,6 +184,17 @@ func cheek(at: Vector2, k: float) -> void: # the open side of a flight of steps,
 func step(e: Vector2, d0: float, d1: float, k: float) -> void: # the front of a step: from its far end to the near one
 	var a: Array = V[str(16)]; var m := (Vector2(a[0] + a[4], a[1] + a[5])) / big; var c := Color(k, k, k); var lo := Color(k * 0.8, k * 0.8, k * 0.8); var p := e; var q := e + Vector2(-32, 16)
 	quad([q + Vector2(0, d0), p + Vector2(0, d0), p + Vector2(0, d1), q + Vector2(0, d1)], [m + Vector2(-14, 2) / big, m + Vector2(10, -4) / big, m + Vector2(10, 0) / big, m + Vector2(-14, 6) / big], [c, c, lo, lo])
+## The ground runs out over the edge towards what lies behind it, uneven and wet at its end.
+func shore(side: int, x: int, y: int, at: Vector2, id: int, C: Array) -> void:
+	var a: Array = V[str(id)]; var m := Vector2(a[0] + a[4], a[1] + a[5]); var N := 9; var g := func(u: float, v: float) -> Vector2: return Vector2((u - v) * 32, (u + v - 1) * 16)
+	var out := func(i: int) -> float: # how far, 0 at both ends so that neighbours meet
+		var f := i / float(N); var h := sin(x * 12.9 + y * 78.2 + side * 37.7 + i * 4.1) * 43758.5; return sin(PI * f) * 0.09 + (h - floorf(h)) * 0.13 * minf(1, minf(f, 1 - f) * 5) if i % N else 0.0
+	for i in N:
+		var P := []; var U := []; var K := []
+		for q in [[i, 0.0], [i + 1, 0.0], [i + 1, 1.0], [i, 1.0]]:
+			var f: float = q[0] / float(N); var w: float = out.call(q[0]) * q[1]; var c: Color = (C[0] as Color).lerp(C[3] if side == 0 else C[1], f)
+			P.append(at + (g.call(-w, f) if side == 0 else g.call(f, -w))); U.append((m + (g.call(w, f) if side == 0 else g.call(f, w)) * 0.95) / big); var d := 0.42 if q[1] > 0 else 1.0; K.append(Color(c.r * d, c.g * d, c.b * d))
+		quad(P, U, K)
 func rim(side: int, at: Vector2, id: int, k: float) -> void:
 	var a: Array = V[str(id)]; var m := Vector2(a[0] + a[4], a[1] + a[5]) / big; var p := [E, S] if side == 0 else [S, L]; var c := Color(k * 1.55, k * 1.5, k * 1.4); var n := Vector2(-3.2, -1.6) if side == 0 else Vector2(3.2, -1.6)
 	quad([at + p[0], at + p[1], at + p[1] + n, at + p[0] + n], [m + Vector2(-6, 0) / big, m + Vector2(6, 0) / big, m + Vector2(6, 2) / big, m + Vector2(-6, 2) / big], [c, c, c, c])

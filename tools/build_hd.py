@@ -80,6 +80,15 @@ def figure(name):
     r, size, px = sheet(name, P, k)
     for v in a.values(): v['f'] = [[r[q] for q in D] for D in v['f']]
     return name, a, size, px
+def snowy(i):  # the bridge of the snow is missing in the fine art: the planks of the grassland with snow lying on them
+    img = None
+    for l in open(HD + 'tilesetdefs/tileset_grassland.txt'):
+        if l.startswith('img='): img = l[4:].strip()
+        elif l.startswith('tile=%d,' % i): r = [int(x) for x in l[5:].split(',')][1:]; break
+    p, ox, oy = shrink(Image.open(HD + img).convert('RGBA'), r, K / 3); p = p.copy(); f = p[..., :3].astype(float); h, w = f.shape[:2]; p[oy + 40:, :, 3] = 0  # without the black water below
+    g = np.random.default_rng(i); n = sum(np.array(Image.fromarray(g.random((h // q + 3, w // q + 3)).astype(np.float32)).resize((w, h), Image.BICUBIC)) * v for q, v in ((26, .5), (9, .32), (3, .18)))
+    lum = f.mean(2); m = np.clip((n - .44) * 5, 0, 1) * np.clip((lum - 34) / 40, 0, 1)  # none in the joints
+    wood = lum[..., None] * .45 + f * .45; f = wood * (1 - m[..., None]) + (np.array([196, 206, 220]) + (n[..., None] - .5) * 40) * m[..., None]; p[..., :3] = f.clip(0, 255).round(); return p, ox, oy
 def round_stone():  # the guardian's disc without the square of floor it was painted on: against snow the stone is easy to tell apart
     g = [l for l in open(HD + 'tilesetdefs/tileset_snowplains.txt')]; img = None
     for l in g:
@@ -102,6 +111,7 @@ def ground(t):
             P[i] = shrink(im[g], r, K / 3)
         else: P[i] = shrink(old, T[t][i], K); lost.append(i)
     if '264' in P: P['264'] = round_stone()
+    if t == 'snowplains': P['301'] = snowy(201); P['303'] = snowy(203)
     r, size, px = sheet('tiles_' + t, P, K); return 'tiles_' + t, r, size, px
 def job(q): return figure(q[1]) if q[0] else ground(q[1])
 if __name__ == '__main__':

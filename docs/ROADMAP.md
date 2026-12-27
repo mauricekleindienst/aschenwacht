@@ -83,6 +83,7 @@
 - [x] 0.82.0: three legendary powers from below floor 100
 - [x] 0.83.0: every figure, floor, effect and item icon redone from the HD art at twice the detail; page changes, tabs and cards move cleanly
 - [x] 0.84.0: shock waves, steam, sparks and glows drawn as soft light instead of flat shapes; labels no longer overlap
+- [x] 0.85.0: uneven, wet shores in caves, forests and snow; fine planks for the snow pass
 - [ ] Find the hang after the Ash Gate: seen once in about 210 runs of the balance test (27 Dec 2026), not again since; run.sh now prints the script line at a timeout
 - [ ] Test on real devices (performance, battery, legibility, installing an update); tune the pace over several days with real players, revise the music after feedback
 - [ ] Play Store and Steam: what is still missing is in [store/STORE.md](store/STORE.md); iOS through TestFlight; settle the CC-BY-SA licence question for the App Store
