@@ -127,7 +127,7 @@ func announce(e: Dictionary) -> void:
 		"rival" when e.what == "dead": buzz(150); hud.flash = 0.4; Snd.music("sieg", false); after = 6.0; hud.banner(Db.t("%s ist gefallen") % e.name, Db.t("Für immer: +%s%% Angriff und Leben") % e.up, Color("ffcf80")); hud.note(Core.RIVALS[e.who][4], Color("ffd9a8"))
 		"rival": hud.note("Er zieht sich zurück. Seine Wunden bleiben." if e.what == "gone" else "Er hat gewonnen. Sein Preis sinkt.", Color("ff9a6a"))
 		"fate": var W: Array = Core.MEETS[e.m][2][e.i]; hud.banner(W[0], W[1], Color("ffdf9a"))
-		"way": var O: Array = Core.OMENS[Core.way.o]; hud.banner(O[0], hud.prize_text(Core.way), Color("ff9a6a") if e.i else Color("ffdf9a")); buzz(50)
+		"way" when Core.way: var O: Array = Core.OMENS[Core.way.o]; hud.banner(O[0], hud.prize_text(Core.way), Color("ff9a6a") if e.i else Color("ffdf9a")); buzz(50)
 		"mastered": hud.note(Db.t("Gefährlicher Weg gemeistert: +%d Splitter") % e.n, Color("ffb45a"))
 		"forged": hud.note(Db.t("%s ist jetzt +%d") % [Db.item_name(e.it), e.it.up], Hud.GOLD); Snd.play("schlag", -4)
 		"dice": hud.note("Gewonnen! Das Dreifache zurück." if e.won else "Verloren. Er grinst, wie nur Knochen grinsen.", Hud.GOOD if e.won else Color("ff9a7a")); Snd.play("inventory_coins" if e.won else "inventory_metal", 0)

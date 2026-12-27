@@ -35,6 +35,9 @@ func _ready() -> void:
 	setup(20, 30); Core.windup = 1.0; Core.chill(Core.foes[0], 1.6); ok(Core.windup < 0, "Unterbrechen")
 	setup(20, 1); for i in 3000: Core.tick(); if Core.stage < 20: break
 	ok(Core.stage == 19 and not Core.opts.push and Core.retry > 0, "Niederlage wirft zurueck"); Core.retry = 0.05; Core.tick(); ok(Core.opts.push, "neuer Versuch")
+	# a device that cannot keep up: the glow of the ground goes out at once and comes back
+	var stg := Stage.new(); stg.last_biome = 13; stg.B = Core.BIOMES[3]; var gm: ShaderMaterial = stg.soil(true); var full = gm.get_shader_parameter("vein"); stg.plain(gm, true)
+	ok(full != Vector3.ZERO and gm.get_shader_parameter("vein") == Vector3.ZERO and gm.get_shader_parameter("heap") == 0.0, "sparsamer Boden"); stg.plain(gm, false); ok(gm.get_shader_parameter("vein") == full, "Boden wieder voll"); stg.free()
 	# omens: each one changes what it says and nothing before stage 31
 	ok(Core.omen(30) == "" and Core.omen(31) == Core.omen(40) and Core.omen(31) != Core.omen(41), "Omen je Region"); var all := {}
 	for i in 6: all[Core.omen(31 + i * 10)] = true

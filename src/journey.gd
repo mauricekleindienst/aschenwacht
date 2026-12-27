@@ -45,15 +45,22 @@ func news(i: int) -> String:
 
 func hub() -> void:
 	var w := (h.size.x - 36 - GAP) / 2; var tall := 196.0
+	var R := range(6).map(func(i): return Rect2(18 + (w + GAP) * (i % 2), h.y0 + 16 + (tall + GAP) * (i / 2), w, tall)); var P := R.map(func(r): return Rect2(r.position + Vector2(5, 5), Vector2(w - 10, tall - 72)))
+	var hot := range(6).map(func(i): return open(i) and waits(i)) # layer by layer: the same kind of thing in a row costs a single call
+	for i in 6: h.dip(R[i]); h.box(R[i], 0.62 if hot[i] else 0.4); h.lay(h.lay_o, h.lay_z)
+	for i in 6: h.dip(R[i]); picture(i, P[i], open(i)); h.lay(h.lay_o, h.lay_z)
+	for i in 6: h.dip(R[i]); h.draw_texture_rect(dusk(), Rect2(P[i].position + Vector2(0, P[i].size.y - 34), Vector2(P[i].size.x, 34)), false); h.lay(h.lay_o, h.lay_z)
 	for i in 6:
-		var r := Rect2(18 + (w + GAP) * (i % 2), h.y0 + 16 + (tall + GAP) * (i / 2), w, tall); var on := open(i); var hot := on and waits(i)
-		h.dip(r); h.box(r, 0.62 if hot else 0.4); var p := Rect2(r.position + Vector2(5, 5), Vector2(w - 10, tall - 72)); picture(i, p, on)
-		if not on: h.draw_rect(p, Color(0.03, 0.025, 0.05, 0.62)); padlock(p.get_center())
-		var no := Color(0.05, 0.045, 0.06, 0); var low := Color(0.05, 0.045, 0.06, 0.9); h.draw_polygon([Vector2(p.position.x, p.end.y - 34), Vector2(p.end.x, p.end.y - 34), p.end, Vector2(p.position.x, p.end.y)], [no, no, low, low])
+		var r: Rect2 = R[i]; var on := open(i); h.dip(r)
+		if not on: h.draw_rect(P[i], Color(0.03, 0.025, 0.05, 0.62)); padlock(P[i].get_center())
 		h.label(Vector2(r.position.x + 16, r.end.y - 38), PLACES[i][0], 24, Color("fff0d0") if on else Hud.DIM, Db.font_title, 0, w - 30)
-		h.label(Vector2(r.position.x + 16, r.end.y - 13), news(i), 19, Hud.GOLD if hot else (Hud.INK if on else Hud.DIM), Db.font_text, 0, w - 30); h.lay(h.lay_o, h.lay_z)
-		if hot: h.dot(Vector2(r.end.x - 18, r.position.y + 18))
+		h.label(Vector2(r.position.x + 16, r.end.y - 13), news(i), 19, Hud.GOLD if hot[i] else (Hud.INK if on else Hud.DIM), Db.font_text, 0, w - 30); h.lay(h.lay_o, h.lay_z)
+		if hot[i]: h.dot(Vector2(r.end.x - 18, r.position.y + 18))
 		h.area(r, func(): h.road = i); h.mark("road%d" % i, r)
+static var veil: GradientTexture2D
+static func dusk() -> GradientTexture2D:
+	if not veil: var g := Gradient.new(); g.colors = PackedColorArray([Color(0.05, 0.045, 0.06, 0), Color(0.05, 0.045, 0.06, 0.9)]); veil = GradientTexture2D.new(); veil.gradient = g; veil.width = 4; veil.height = 34; veil.fill_from = Vector2.ZERO; veil.fill_to = Vector2(0, 1)
+	return veil
 
 ## Above each place: the way back and its name.
 func head() -> void:

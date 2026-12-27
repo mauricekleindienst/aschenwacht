@@ -978,14 +978,20 @@ static func grain() -> ImageTexture: # soft noise worked out once: a phone reads
 			var a := V[y * N + x]; var b := V[y * N + (x + 1) % N]; var c := V[(y + 1) % N * N + x]; var d := V[(y + 1) % N * N + (x + 1) % N]
 			for v in Q: for u in Q: D[(y * Q + v) * N * Q + x * Q + u] = lerpf(lerpf(a, b, F[u]), lerpf(c, d, F[u]), F[v])
 	var m := Image.create_from_data(N * Q, N * Q, false, Image.FORMAT_RF, D.to_byte_array()); m.convert(Image.FORMAT_RH); return ImageTexture.create_from_image(m)
+## Veins, drifts and northern lights can be put out at any moment, while everybody walks on.
+var thrifty := false
+func plain(m: ShaderMaterial, on: bool) -> void:
+	for k in ["vein", "sky", "heap"]:
+		if not m.has_meta(k): m.set_meta(k, m.get_shader_parameter(k))
+		m.set_shader_parameter(k, m.get_meta(k) * (0.0 if on else 1.0))
 func soil(ground_only := false) -> ShaderMaterial: # null: as it has been drawn
 	if not SOIL.has(last_biome) or scene >= 0 or not ground_only and B.t != "grassland": return null
-	var light: bool = Core.opts.eco or tight; var k := last_biome * 4 + int(ground_only) + 2 * int(light)
+	var k := last_biome * 2 + int(ground_only)
 	if not soils.has(k):
 		var L: Array = SOIL[last_biome]; var m := ShaderMaterial.new(); m.shader = soils.get("sh", Shader.new()); soils.sh = m.shader; if m.shader.code == "": m.shader.code = GROUND
-		m.set_shader_parameter("low", L[0]); m.set_shader_parameter("high", L[1]); m.set_shader_parameter("fade", L[2]); m.set_shader_parameter("vein", L[3] if ground_only and not light else Vector3.ZERO); m.set_shader_parameter("sky", 0.42 if last_biome == 16 and not light else 0.0); m.set_shader_parameter("heap", 0.0 if last_biome == 16 or light or not ground_only else 1.0)
+		m.set_shader_parameter("low", L[0]); m.set_shader_parameter("high", L[1]); m.set_shader_parameter("fade", L[2]); m.set_shader_parameter("vein", L[3] if ground_only else Vector3.ZERO); m.set_shader_parameter("sky", 0.42 if last_biome == 16 else 0.0); m.set_shader_parameter("heap", 0.0 if last_biome == 16 or not ground_only else 1.0)
 		if not soils.has("grain"): soils.grain = grain()
-		m.set_shader_parameter("grain", soils.grain); soils[k] = m
+		m.set_shader_parameter("grain", soils.grain); soils[k] = m; plain(m, thrifty)
 	return soils[k]
 func tile(id: int, x: float, y: float, to: Node2D, set_of: String = B.t) -> Sprite2D:
 	var a: Array = Db.tiles[set_of][str(id)]; var s := Sprite2D.new()
@@ -1177,6 +1183,9 @@ func _process(dt: float) -> void:
 	if juice and juice.get_parent().ban[3] < 2.3: # an announcement comes: words already up there make room
 		for q in texts: if is_instance_valid(q[0]) and seen(q[0].position).y < juice.get_parent().inset.y + 285: q[0].modulate.a = move_toward(q[0].modulate.a, 0.0, dt * 7)
 	if not tight and not Core.opts.eco: slow = maxf(0, slow + (real if real > 0.027 and real < 0.2 else -real * 2)); tight = slow > 6
+	if thrifty != (tight or Core.opts.eco):
+		thrifty = not thrifty
+		for m in soils.values(): if m is ShaderMaterial: plain(m, thrifty)
 	if tight and ActorSprite.soft: ActorSprite.soft = false
 	tm += dt
 	if scene >= 0: play_act(dt)
