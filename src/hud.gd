@@ -334,8 +334,8 @@ func button(r: Rect2, tx: String, on: bool, c: Callable, sub := "", repeat := fa
 	if on and hover(r): Ui.fill(self, r.grow(-4), Color(1, 0.95, 0.85, 0.12))
 	if on and over and tx in SAFE and not careful: prime = c; careful = true # the space bar never burns or deletes anything
 	elif on and not prime.is_valid() and n == "main" and (over or tx == "Vorrücken"): prime = c
-	label(Vector2(r.get_center().x, y + (8 if sub == "" else -1)), tx, 24, Color("fff8e8") if on else DIM, Db.font_title, 1, r.size.x - 20)
-	if sub: label(Vector2(r.get_center().x, y + 24), sub, 19, Color("fff0c0") if firm else (Color("ffe08a") if on else Color("a08a80")), Db.font_text, 1, r.size.x - 20)
+	label(Vector2(r.get_center().x, y + (8 if sub == "" else -3)), tx, 24 if sub == "" else 23, Color("fff8e8") if on else DIM, Db.font_title, 1, r.size.x - 20)
+	if sub: label(Vector2(r.get_center().x, y + 18), sub, 17, Color("fff0c0") if firm else (Color("ffe08a") if on else Color("a08a80")), Db.font_text, 1, r.size.x - 20)
 	firm = false; lay(lay_o, lay_z); area(r, c, repeat)
 
 func chip(r: Rect2, tx: String, on: bool, c: Callable) -> void:
@@ -355,7 +355,7 @@ func item_tile(r: Rect2, it, empty := "") -> void:
 	var s := minf(r.size.x, r.size.y) - 20; draw_texture_rect(Db.item_icon(it), Rect2(r.get_center() - Vector2(s, s) / 2 - Vector2(0, 5), Vector2(s, s)), false)
 	label(Vector2(r.position.x + 7, r.end.y - 7), str(int(it.il)), 18, INK)
 	if it.up > 0: label(Vector2(r.end.x - 6, r.end.y - 7), "+%d" % it.up, 18, GOLD, Db.font_text, 2)
-	if it.leg != "" or it.get("set", "") != "": Ui.spot(self, Vector2(r.end.x - 11, r.position.y + 11), 5, c if it.leg != "" else GOOD)
+	if it.leg != "" or it.get("set", "") != "": Ui.spot(self, r.end - Vector2(11, 11), 5, c if it.leg != "" else GOOD)
 
 func _draw() -> void:
 	var began := Time.get_ticks_usec(); drawn = true; hot = []; spots = {}; pad.turns = []; prime = Callable(); zone("field"); lay(); guide.current()

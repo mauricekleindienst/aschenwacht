@@ -80,6 +80,15 @@ def figure(name):
     r, size, px = sheet(name, P, k)
     for v in a.values(): v['f'] = [[r[q] for q in D] for D in v['f']]
     return name, a, size, px
+def round_stone():  # the guardian's disc without the square of floor it was painted on: against snow the stone is easy to tell apart
+    g = [l for l in open(HD + 'tilesetdefs/tileset_snowplains.txt')]; img = None
+    for l in g:
+        if l.startswith('img='): img = l[4:].strip()
+        elif l.startswith('tile=264,'): r = [int(x) for x in l[5:].split(',')][1:]; break
+    p, ox, oy = shrink(Image.open(HD + img).convert('RGBA'), r, K / 3); p = p.copy(); f = p[..., :3].astype(float); lum = f.mean(2); a = np.clip((150 - lum) / 60, 0, 1) * (p[..., 3] / 255)
+    solid = a > .5; y = np.arange(len(a))[:, None]; x = np.arange(a.shape[1])[None]  # light spots inside the stone stay: only what is open to the side is floor
+    left = np.maximum.accumulate(solid, 1); right = np.maximum.accumulate(solid[:, ::-1], 1)[:, ::-1]; up = np.maximum.accumulate(solid, 0); down = np.maximum.accumulate(solid[::-1], 0)[::-1]
+    a = np.where(left & right & up & down, p[..., 3] / 255, a); edge = (a < 1) & (a > 0); f[edge] = np.minimum(f[edge], 70); p[..., :3] = f; p[..., 3] = (a * 255).round(); return p, ox, oy
 def ground(t):
     img = None; im = {}; P = {}; old = Image.open(OLD + 'gfx/tiles_%s.png' % t).convert('RGBA'); lost = []
     src = {}
@@ -92,6 +101,7 @@ def ground(t):
             if g not in im: im[g] = Image.open(HD + g).convert('RGBA')
             P[i] = shrink(im[g], r, K / 3)
         else: P[i] = shrink(old, T[t][i], K); lost.append(i)
+    if '264' in P: P['264'] = round_stone()
     r, size, px = sheet('tiles_' + t, P, K); return 'tiles_' + t, r, size, px
 def job(q): return figure(q[1]) if q[0] else ground(q[1])
 if __name__ == '__main__':

@@ -129,7 +129,7 @@ func echo(c: Color) -> ActorSprite:
 func _draw() -> void:
 	if frame < 0: return
 	if lift > 3: # the ground knows who hangs in the air
-		var k := clampf(1 - lift / 320, 0.25, 1); draw_set_transform(Vector2.ZERO, 0, Vector2(1, 0.5)); draw_circle(Vector2.ZERO, 20 * k, Color(0, 0, 0, 0.45 * k)); draw_set_transform(Vector2.ZERO)
+		var k := clampf(1 - lift / 320, 0.25, 1); var z := Vector2(34, 17) * k; draw_texture_rect(Ui.t("light"), Rect2(-z, z * 2), false, Color(0, 0, 0, 0.75 * k))
 	var q := sq + (0.012 * sin(age * 2.6) if anim == "stance" else 0.0)
 	if living or lift > 0 or lean != 0: draw_set_transform_matrix(Transform2D(Vector2(1 + q * 0.5, 0), Vector2(-lean, 1 - q), go - Vector2(0, lift)))
 	if mix < 1 and old: # one pose flows into the next

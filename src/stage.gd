@@ -282,8 +282,10 @@ func crest(d: Dictionary) -> Node2D: # name and light of a champion
 	n.draw.connect(func():
 		if d.hp <= 0: g.hide(); return
 		if d.has("rival"): return # his name stands at the top
+		var a := n.get_parent() as Node2D; var al := clampf((seen(a.position).y - 66 * a.scale.y * zoom - 130) / 30, 0, 1) if a else 1.0 # never behind the buttons above
+		if al <= 0: return
 		var tx := Db.t(Core.TRAITS[d.elite][0]); var w := Db.font_title.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x; n.draw_set_transform(Vector2(-w * 0.3 + side_step(n, w * 0.3), -66), 0, Vector2(0.6, 0.6))
-		n.draw_string_outline(Db.font_title, Vector2.ZERO, tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(0, 0, 0, 0.85)); n.draw_string(Db.font_title, Vector2.ZERO, tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, c))
+		n.draw_string_outline(Db.font_title, Vector2.ZERO, tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(0, 0, 0, 0.85 * al)); n.draw_string(Db.font_title, Vector2.ZERO, tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(c, al)))
 	var tw := n.create_tween().set_loops(); tw.tween_interval(0.1); tw.tween_callback(n.queue_redraw); return n
 
 ## A touch on the fight: the foe nearest to the finger becomes the target of all.

@@ -23,7 +23,7 @@ static func make(m: String, at: Vector2, l: float, c: Color) -> Spark:
 		additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	var s := Spark.new()
 	s.mode = m; s.position = at; s.life = l; s.col = c
-	s.material = unshaded if m in ["text", "warn", "cone", "chips", "venom", "puff"] else additive
+	s.material = unshaded if m in ["text", "warn", "cone", "chips", "venom", "puff", "smoke", "cloud"] else additive
 	return s
 
 var still := false
@@ -49,6 +49,20 @@ func disc(rad: float, c: Color) -> void:
 	var p := ellipse(maxf(rad, 0.05), 32)
 	p.remove_at(p.size() - 1) # the closing point would break the triangulation
 	draw_colored_polygon(p, c)
+
+## A soft ball of light or vapour; core > 0 gives it a bright heart.
+func glow(at: Vector2, rad: float, c: Color, core := 0.0) -> void:
+	var z := Vector2(rad, rad) * 1.6; draw_texture_rect(Ui.t("light"), Rect2(at - z, z * 2), false, c)
+	if core > 0: z *= 0.45; draw_texture_rect(Ui.t("light"), Rect2(at - z, z * 2), false, Color(c.lerp(Color.WHITE, 0.6), minf(1, c.a * core)))
+
+## A shock wave over the ground: sharp in front, fading behind it.
+func wave(rad: float, thick: float, c: Color) -> void:
+	var p := PackedVector2Array(); var q := PackedColorArray(); var ix := PackedInt32Array(); var N := 48; var R := [maxf(0.0, rad - thick), rad - thick * 0.16, rad, rad + thick * 0.1]; var A := [0.0, 0.5, 1.0, 0.0]
+	for i in N:
+		var d := ActorSprite.iso(Vector2.from_angle(TAU * i / N)); var hot := c.lerp(Color.WHITE, 0.25)
+		for j in 4: p.append(d * R[j]); q.append(Color(hot if j == 2 else c, c.a * A[j]))
+		for j in 3: var a := i * 4 + j; var b := (i + 1) % N * 4 + j; ix.append_array([a, a + 1, b + 1, a, b + 1, b])
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), ix, p, q)
 
 ## Glowing ground: light that fades outwards and cracks that run thin, all in one call.
 func burn(rad: float, c: Color) -> void:
@@ -79,22 +93,21 @@ func _draw() -> void:
 			for i in 26:
 				var f := fmod(i * 0.618 + age * (0.7 + k * 1.3), 1.0); var w := i * 2.4 + f * 1.6; var q := Vector2(cos(w), sin(w) * 0.8) * 86 * r * (1 - f); l.append(q); l.append(q * (1.12 + 0.12 * k)); lc.append(Color(col, f * (0.35 + 0.65 * k)))
 			draw_multiline_colors(l, lc, 2.4)
-			for i in 3: draw_circle(Vector2.ZERO, (5 + 7 * i) * r * (0.3 + k) * (1 + 0.12 * sin(age * 22)), Color(col, 0.2 * k))
+			glow(Vector2.ZERO, 19 * r * (0.3 + k) * (1 + 0.12 * sin(age * 22)), Color(col, 0.6 * k), 1.0)
 		"thread": # life is drawn out: from pts to here
 			for p in pts:
 				var m := p * 0.5 + p.orthogonal() * 0.22; var l := PackedVector2Array()
 				for i in 15: var f := i / 14.0; l.append(p.lerp(m, f).lerp(m.lerp(Vector2.ZERO, f), f) + p.orthogonal().normalized() * sin(f * 9 - age * 9) * 3 * sin(PI * f))
 				draw_polyline(l, Color(col, 0.55 * minf(1, k * 3) * minf(1, (1 - k) * 6) * r), 2.0 + 1.5 * r, true)
-				for i in 5: var f := fmod(i / 5.0 + age * 1.1, 1.0) * 14; draw_circle(l[int(f)].lerp(l[mini(14, int(f) + 1)], f - int(f)), 3.4 * r, Color(col.lerp(Color.WHITE, 0.5), minf(1, (1 - k) * 6)))
+				for i in 5: var f := fmod(i / 5.0 + age * 1.1, 1.0) * 14; glow(l[int(f)].lerp(l[mini(14, int(f) + 1)], f - int(f)), 4.6 * r, Color(col, minf(1, (1 - k) * 6)), 1.0)
 		"jet": # breath, from here to pts[0], ever wider
 			var n := pts[0].orthogonal().normalized()
 			for i in 34:
 				var f := k * 1.7 - i * 0.021
-				if f > 0 and f < 1.15: draw_circle(pts[0] * f + n * sin(i * 2.4) * 62 * f * r, (5 + 21 * f) * r, Color(col.lerp(Color.WHITE, maxf(0, 0.35 - f)), 0.24 * (1.15 - f)))
+				if f > 0 and f < 1.15: glow(pts[0] * f + n * sin(i * 2.4) * 62 * f * r, (6 + 24 * f) * r, Color(col.lerp(Color.WHITE, maxf(0, 0.35 - f)), 0.42 * (1.15 - f)))
 		"ring":
 			var e := 1 - pow(1 - k, 3)
-			draw_polyline(ellipse(r * e), Color(col, (1 - k) * 0.9), minf(7 * (1 - k) + 1, 1 + 14 * r * e), true) # thin while it is small, or it would be a blot
-			disc(r * e, Color(col, (1 - k) * 0.2 * minf(1, k * 5)))
+			wave(r * e, maxf(0.04, r * e * (0.42 - 0.2 * k)), Color(col, (1 - k) * 0.75))
 		"bolt":
 			for w in [[7.0, 0.25], [2.5, 1.0]]:
 				draw_polyline(pts, Color(col, w[1] * (1 - k)), w[0], true)
@@ -102,7 +115,7 @@ func _draw() -> void:
 			for i in 10:
 				var a := i * 2.4 + position.x
 				var q := Vector2(cos(a) * r * 26 * (0.3 + k), sin(a) * r * 13 * (0.3 + k) - k * 46 * (0.5 + 0.1 * i) + 40 * k * k)
-				var z := (0.6 + 0.5 * fmod(i * 0.618, 1.0)) * (1 - k); draw_circle(q, 3.6 * z, Color(col, 0.16 * (1 - k)), true, -1, true); draw_circle(q, 1.5 * z, Color(col, 1 - k), true, -1, true)
+				var z := (0.6 + 0.5 * fmod(i * 0.618, 1.0)) * (1 - k); glow(q, 4.4 * z, Color(col, 0.7 * (1 - k)), 1.4)
 		"spray": # thrown away from the blow, falls to the ground
 			for i in pts.size():
 				var v := pts[i]; var q := v * k * r + Vector2(0, 60 * k * k); draw_line(q, q - v * 0.13 * (1 - k), Color(col.lerp(Color.WHITE, 0.5 * (1 - k)), 1 - k), 2.4 * (1 - k) + 0.4)
@@ -125,7 +138,7 @@ func _draw() -> void:
 			for i in 5: # a burst, no star: every ray has its own length
 				var d := Vector2.from_angle(turn + i * TAU / 5 + 0.5 * sin(i * 2.3)) * Vector2(1, 0.8) * (15 + 9 * fmod(i * 0.618 + position.x * 0.13, 1.0)) * s; var n := d.orthogonal().normalized() * 2.6 * s * (1 - k)
 				if n.length() > 0.2: draw_primitive([n, d, -n], [Color(col.lerp(Color.WHITE, 0.6), a), Color(col, 0), Color(col.lerp(Color.WHITE, 0.6), a)], [])
-			draw_circle(Vector2.ZERO, 7 * s * (1 - 0.5 * k), Color(col, a * 0.45)); draw_circle(Vector2.ZERO, 3.6 * s * (1 - k), Color(1, 1, 1, a))
+			glow(Vector2.ZERO, 10 * s * (1 - 0.5 * k), Color(col, a * 0.8), 1.2)
 		"slash": # the blade draws its path, bright at the edge and thin at the tail
 			var head := 1 - pow(1 - minf(1, k * 1.9), 2); var tail := clampf(k * 1.7 - 0.55, 0, 1); var p := PackedVector2Array(); var w := PackedVector2Array(); var cp := PackedColorArray(); var cw := PackedColorArray(); var turn := signf(pts[0].y) if pts[0].y != 0 else 1.0
 			for i in 15:
@@ -138,11 +151,11 @@ func _draw() -> void:
 		"puff": # dust or snow from under a foot
 			for i in 3: var z := Vector2(13 + 19 * k - 2 * i, 9 + 12 * k - i) * r; draw_texture_rect(Ui.t("light"), Rect2(Vector2(5 * i - 8 * k, -9 * k * (0.6 + i * 0.5)) * r - z, z * 2), false, Color(col, col.a * (1 - k) * minf(1, k * 8)))
 		"smoke": # ash that rises from the fallen
-			for i in 9: var a := i * 2.1 + position.x; draw_circle(Vector2(cos(a) * 16 * r * (0.5 + k) + sin(k * 5 + i) * 4, sin(a) * 7 * r - k * (26 + 7 * i)), (3.4 - 0.2 * i) * (1 - k) + 0.4, Color(col, (1 - k) * 0.7))
+			for i in 9: var a := i * 2.1 + position.x; glow(Vector2(cos(a) * 16 * r * (0.5 + k) + sin(k * 5 + i) * 4, sin(a) * 7 * r - k * (26 + 7 * i)), (5.0 - 0.3 * i) * (1 - 0.5 * k) + 0.4, Color(col, (1 - k) * minf(1, k * 8) * 0.55))
 		"comet": # falls out of the sky, tail first thin then wide
 			var q := pts[0].lerp(pts[1], k * k); var b := pts[0].lerp(pts[1], maxf(0, k * k - 0.45)); var n := (pts[1] - pts[0]).orthogonal().normalized() * 9 * r
 			if q.distance_to(b) > 3: draw_primitive([b, q + n, q - n], [Color(col, 0), Color(col, 0.75), Color(col, 0.75)], []); draw_primitive([b.lerp(q, 0.4), q + n * 0.45, q - n * 0.45], [Color(1, 1, 1, 0), Color(1, 1, 0.8, 0.9), Color(1, 1, 0.8, 0.9)], [])
-			draw_circle(q, 9 * r, Color(col, 0.9)); draw_circle(q, 5 * r, Color(1, 1, 0.85))
+			glow(q, 15 * r, Color(col, 1), 1.0)
 		"scorch", "frost": # what stays on the ground for a while
 			var e := minf(1, k * 9); burn(r * e, col); if mode == "frost": disc(r * e * 0.75, Color(col, 0.12))
 		"beam": # light from above, like a blade
@@ -187,7 +200,7 @@ func _draw() -> void:
 				for j in 5: var q := fmod(sin(beat * 12.9 + i * 78.2 + j * 37.7) * 4375.5, 1.0); L.append(at + Vector2((j - 2) * 3.4, 6 * q * (0.3 if j in [0, 4] else 1.0)).rotated(w * 0.6 + i))
 				if (beat / 3 + i) % 3 < 2: draw_polyline(L, Color(col, 0.3 * a), 2.2, true); draw_polyline(L, Color(col.lightened(0.5), 0.6 * a), 0.8, true)
 		"cloud": # hangs over the ground and drifts apart
-			for i in 9: var w := i * 2.4 + position.x; var q := Vector2(cos(w) * 30, sin(w) * 12) * r * (0.35 + 0.65 * k) * (0.5 + 0.06 * i) + Vector2(sin(age * 1.7 + i) * 4, -10 - k * 16); draw_circle(q, (9 + 3 * sin(i * 1.7)) * r * (0.7 + 0.5 * k), Color(col, 0.17 * minf(1, k * 6) * (1 - k)))
+			for i in 9: var w := i * 2.4 + position.x; var q := Vector2(cos(w) * 30, sin(w) * 12) * r * (0.35 + 0.65 * k) * (0.5 + 0.06 * i) + Vector2(sin(age * 1.7 + i) * 4, -10 - k * 16); glow(q, (13 + 4 * sin(i * 1.7)) * r * (0.7 + 0.5 * k), Color(col, 0.3 * minf(1, k * 6) * (1 - k)))
 		"rays": # a crown of light behind somebody
 			for i in 10: var d := Vector2.from_angle(i * TAU / 10 + age * 0.5); var n := d.orthogonal() * 3.2; var l := (34 + 10 * (i % 2)) * r * minf(1, k * 5); draw_polygon([n, d * l, -n], [Color(col, 0.5 * (1 - k)), Color(col, 0), Color(col, 0.5 * (1 - k))])
 		"flakes": # driven snow

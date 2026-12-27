@@ -82,6 +82,7 @@
 - [x] 0.81.0: the signs below floor 100 can be seen in the fight
 - [x] 0.82.0: three legendary powers from below floor 100
 - [x] 0.83.0: every figure, floor, effect and item icon redone from the HD art at twice the detail; page changes, tabs and cards move cleanly
+- [x] 0.84.0: shock waves, steam, sparks and glows drawn as soft light instead of flat shapes; labels no longer overlap
 - [ ] Test on real devices (performance, battery, legibility, installing an update); tune the pace over several days with real players, revise the music after feedback
 - [ ] Play Store and Steam: what is still missing is in [store/STORE.md](store/STORE.md); iOS through TestFlight; settle the CC-BY-SA licence question for the App Store
 - [ ] 1.0 Bug fixes only, texts and pictures for the stores
