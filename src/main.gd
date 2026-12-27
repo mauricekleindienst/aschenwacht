@@ -38,7 +38,8 @@ func leave_prologue() -> void:
 	Core.heard[1] = true; hud.over = {}; stage.end_act(); tell(Core.STORY[1]); Core.save()
 
 func comfort() -> void:
-	ActorSprite.soft = not Core.opts.eco; Engine.max_fps = 30 if Core.opts.eco else 60
+	ActorSprite.soft = not Core.opts.eco; Engine.max_fps = 30 if Core.opts.eco else Core.opts.fps
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, Core.opts.all))); AudioServer.set_bus_mute(0, Core.opts.mute or Core.opts.all < 0.01)
 	if OS.has_feature("mobile"): DisplayServer.screen_set_keep_on(Core.opts.awake)
 
 func buzz(ms: int) -> void:
@@ -132,7 +133,7 @@ var greeted := {}
 ## A guardian steps in: the first time the world stands still for it, afterwards a line is enough.
 func entrance(n: String, over_it: String, line: String, hard := 12.0) -> void:
 	stage.shake = hard; buzz(40 if hard < 16 else 90); Snd.play("waechter", 0 if hard < 16 else 1); var k := "%s %d" % [n, Core.stage]
-	if greeted.has(k) or hud.over: hud.banner(n, line, Color("ffb08a")); return
+	if greeted.has(k) or hud.over or not Core.opts.scenes: hud.banner(n, line, Color("ffb08a")); return
 	greeted[k] = true; Core.walk = minf(Core.walk, 0.1); stage.look = stage.SIGHT; pause = 0.3; hud.guest = [n, over_it, line, Color("ffb08a")]; hud.ban[3] = 99.0
 func announce(e: Dictionary) -> void:
 	match e.k:

@@ -63,6 +63,8 @@ func _process(dt: float) -> void:
 	if A.has("go") and int(t / 15) != int((t - dt) / 15): # somebody who looks in now and then
 		if H.over: H.over = {}
 		Core.forge_all(); if Core.goal_ready(): Core.claim_goals()
+	if A.has("taps"): for q in A.taps.split(","): # taps=1.5/360/235: when, and where below the fight
+		var w3: PackedStringArray = q.split("/"); if t < float(w3[0]) and t + dt >= float(w3[0]): tap(Vector2(float(w3[1]), H.y0 + float(w3[2])))
 	if A.has("end") and t >= float(A.end) and not A.has("ended"): # the next blow fells them, to look at a victory
 		if Core.stage != int(A.get("stage", Core.stage)) and not Core.aside(): A.ended = 1
 		else:
@@ -139,8 +141,9 @@ func _process(dt: float) -> void:
 				"wipe": H.over = {k = "wipe", n = 0}
 				"bring": H.over = {k = "bring", d = Core.from_code(Core.to_code())}
 				"save": H.tab = "more"; H.more = 1
-				"set": H.tab = "more"; H.more = 0
-				"slide": H.press(Vector2(H.size.x * 0.5, H.y0 + 110)); var mv := InputEventMouseMotion.new(); mv.position = Vector2(H.size.x * 0.74, H.y0 + 110); H._input(mv); print("SLIDE ", Core.opts.music); var up2 := InputEventMouseButton.new(); up2.button_index = MOUSE_BUTTON_LEFT; H._input(up2); H._input(mv); print("SLIDE los ", H.slide.is_valid())
+				"set", "set1", "set2", "set3": H.tab = "more"; H.more = 0; H.desk.part = int(w.right(1)) if w != "set" else 0
+				"plain": H.tab = "more"; H.over = {k = "plain"}
+				"slide": H.press(Vector2(H.size.x * 0.5, H.y0 + 236)); var mv := InputEventMouseMotion.new(); mv.position = Vector2(H.size.x * 0.74, H.y0 + 236); H._input(mv); print("SLIDE ", Core.opts.music); var up2 := InputEventMouseButton.new(); up2.button_index = MOUSE_BUTTON_LEFT; H._input(up2); H._input(mv); print("SLIDE los ", H.slide.is_valid())
 				"fullest", "fullcard": # the longest piece there can be, in the workshop or from the bag
 					var fu := Core.make(9.0); fu.r = 4; fu.s = 2; fu.h = -1; fu.leg = "swift"; fu.set = "nacht"; Core.title(fu); fu.up = 15; fu.af = {}; fu.so = 2; fu.ru = ["wucht3"]
 					for k in Core.AFFIX: if fu.af.size() < Core.ROOM[4] and (fu.af.is_empty() or Core.fits(fu, k)): fu.af[k] = Core.AFFIX[k][2] * [0.6, 1.0, 1.3, 1.7][fu.af.size() % 4]

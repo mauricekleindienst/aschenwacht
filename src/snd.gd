@@ -80,7 +80,7 @@ func place(n: String) -> void: # drips, wind, coals: what a region sounds like w
 func _process(dt: float) -> void:
 	dt /= Engine.time_scale; now += dt
 	low -= dt; dip = move_toward(dip, 7.0 if low > 0 else 0.0, dt * (40 if low > 0 else 6))
-	heat = move_toward(heat, danger, dt * (0.7 if danger > heat else 0.16)) # quick to rise, slow to calm down
+	var goal := danger if Core.opts.tense else 0.0; heat = move_toward(heat, goal, dt * (0.7 if goal > heat else 0.16)) # quick to rise, slow to calm down
 	if decks[0].stream is AudioStreamSynchronized: decks[0].stream.set_sync_stream_volume(1, linear_to_db(maxf(0.001, heat)) * 0.8)
 	fade(decks, linear_to_db(maxf(0.0001, Core.opts.music)) - 7 - dip, dt * 14, dt * 18)
 	fade(airs, linear_to_db(maxf(0.0001, Core.opts.amb)) - 4 - dip * 0.5, dt * 10, dt * 14)

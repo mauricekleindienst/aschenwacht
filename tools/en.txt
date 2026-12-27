@@ -1726,3 +1726,40 @@ Kaltes Feuer|Cold Fire
 Die Schmiede liegt hinter euch|The forge lies behind you
 Licht im Grab|Light in the Grave
 Selbst die Sonne liegt hier begraben|Even the sun lies buried here
+Ton|Sound
+Bild|Display
+Spiel|Game
+App|App
+Gesamt|Overall
+Alles stumm|Mute everything
+Stimmen der Gegner|Enemy voices
+Musik folgt dem Kampf|Music follows the fight
+Wird es gefährlich, setzen Trommeln und Bläser ein|When it gets dangerous, drums and brass join in
+leicht|light
+keine|none
+kritische|critical
+alle|all
+Bilder pro Sekunde|Frames per second
+Helles Aufblitzen|Bright flashes
+Szenen der Wächter|Guardian scenes
+Das Bild geht zu ihnen, wenn sie kommen und wenn sie fallen|The picture goes to them when they arrive and when they fall
+Neue Funde werden getragen, wenn sie stärker machen|New finds are worn if they make a hero stronger
+Hinweise zeigen|Show tips
+Doppeltes Tempo|Double speed
+Kämpfe laufen zweimal so schnell|Fights run twice as fast
+Öffnet sich nach dem ersten Aschetor|Opens after your first Ash Gate
+Karten von selbst|Automatic maps
+Ist der Weg versperrt, geht die Gruppe auf Karten|When the way is blocked, the party runs maps
+Öffnet sich auf Ebene %d|Opens on floor %d
+Einstellungen zurücksetzen|Reset settings
+Einstellungen zurücksetzen?|Reset settings?
+Alles ist, wie es am Anfang war.|Everything is as it was at the start.
+Ton, Bild und Spielhilfen wie am ersten Tag. Der Spielstand bleibt.|Sound, display and game options as on day one. Your save stays.
+Ton, Bild und Spielhilfen sind danach wie am ersten Tag. Euer Spielstand bleibt, wie er ist.|Sound, display and game options will be as on day one. Your save stays as it is.
+Zurücksetzen|Reset
+Neu beginnen|Start over
+Löscht Helden, Beute und Fortschritt. Es wird zweimal gefragt.|Deletes heroes, loot and progress. You are asked twice.
+Rückgängig|Undo
+Alles auf Standard|All set to default
+Auf Standard zurücksetzen|Reset to default
+Die Einstellungen sind zurückgesetzt.|Settings have been reset.

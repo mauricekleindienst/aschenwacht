@@ -550,4 +550,10 @@ func _ready() -> void:
 	var re_p := RegEx.new(); re_p.compile("\"((?:sp|por|nav|o)_[a-z0-9_]+)\"") # and every sign the interface names is on its sheet
 	for f_p in DirAccess.get_files_at("res://src"): if f_p.ends_with(".gd"): for m_p in re_p.search_all(FileAccess.get_file_as_string("res://src/" + f_p)): if not m_p.get_string(1).ends_with("_"): ok(Ui.sheet.has(m_p.get_string(1)), "%s: Bild %s fehlt" % [f_p, m_p.get_string(1)])
 	for h_p in 6: ok(Ui.sheet.has("o_face_" + Hud.FACE[h_p]), "Gesicht %d" % h_p); for j_p in 3: ok(Ui.sheet.has("o_sp_" + Core.SKILLS[h_p][j_p][7]), "Zeichen der Faehigkeit %d%d" % [h_p, j_p])
+	var was_o := Core.opts.duplicate(); var d_o: Dictionary = JSON.parse_string(JSON.stringify(Core.pack())); d_o.opts = {sfx = 0.3, music = 0.0, shake = true, numbers = false, fps = 87.0, eco = true} # settings from before there were so many
+	ok(Core.sound(d_o), "alte Einstellungen gelten"); Core.opts = Core.PLAIN.duplicate(); Core.apply(d_o)
+	ok(is_equal_approx(float(Core.opts.shake), 1.0) and Core.opts.fps == 60 and Core.opts.eco == true and Core.opts.numbers == false and Core.opts.sfx == 0.3 and Core.opts.all == 1.0 and Core.opts.hints == true, "alte Einstellungen uebernommen: %s" % Core.opts)
+	d_o.opts = {shake = 0.5, all = 0.35, fps = 120.0}; Core.apply(d_o); ok(Core.opts.shake == 0.5 and Core.opts.all == 0.35 and Core.opts.fps == 120, "neue Einstellungen uebernommen")
+	var K_o: Array = Desk.PARTS.reduce(func(a, b): return a + b[2], []); ok(K_o.all(func(k): return Core.PLAIN.has(k)) and Core.PLAIN.keys().all(func(k): return k in K_o or k == "push"), "jede Einstellung hat ihren Platz")
+	var un_o := Core.reset_opts(K_o); ok(un_o.shake == 0.5 and un_o.sfx == 0.3 and K_o.all(func(k): return Core.opts[k] == Core.PLAIN[k]), "alles zurueckgesetzt, und man weiss, was war"); Core.opts = was_o
 	print("REGELN ok" if bad == 0 else "REGELN %d Fehler" % bad); get_tree().quit(bad)

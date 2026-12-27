@@ -5,18 +5,107 @@ var h: Hud
 func _init(hud: Hud) -> void:
 	h = hud
 
+# --- settings ----------------------------------------------------------------------------------
+## The four parts: name, sign, and the settings that belong to it.
+const PARTS := [["Ton", "ton", ["all", "mute", "music", "sfx", "amb", "voices", "tense"]], ["Bild", "bild", ["shake", "numbers", "crits", "fps", "glare", "scenes", "eco", "awake"]],
+	["Spiel", "group", ["auto", "scrap", "treks", "fast", "buzz", "hints"]], ["App", "app", ["upd"]]]
+var part := 0
+var undo := {} # what the last reset changed
+var undo_t := -99.0
+
 func settings() -> void:
-	var W := h.size.x; var y := h.y0 + 78; h.box(Rect2(18, y, W - 36, 176))
-	for v in [["music", "Musik"], ["sfx", "Geräusche"], ["amb", "Umgebung"]]: slider(Rect2(18, y + 2, W - 36, 56), v[0], v[1]); y += 57
-	y += 10; var w := (W - 36) / 2; var j := 0
-	for v in [["shake", "Bild wackelt"], ["numbers", "Schadenszahlen"], ["buzz", "Vibration"], ["awake", "Bildschirm bleibt an"]]:
-		switch(Rect2(18 + w * (j % 2), y + 62 * (j / 2), w, 62).grow(-3), v[0], v[1]); j += 1
-	y += 124; switch(Rect2(18, y, W - 36, 74).grow(-3), "eco", "Akku sparen", "Weniger Licht und Effekte, das Handy bleibt kühler")
-	y += 80; h.box(Rect2(18, y, W - 36, 150)); h.label(Vector2(36, y + 38), "Updates", 25, Color("fff0d0"), Db.font_title); h.label(Vector2(36, y + 70), Upd.line(), 21, Hud.GOLD if Upd.state in ["new", "ready"] else Hud.INK, Db.font_text, 0, 360)
+	var W := h.size.x; var y := h.y0 + 74; var w := (W - 36) / 4
+	for i in 4:
+		var r := Rect2(18 + w * i, y, w, 62).grow_individual(-3, 0, -3, 0); var on: bool = part == i; Ui.skin(h, "lit" if on else "card", r)
+		sign_of(PARTS[i][1], Vector2(r.position.x + 36, r.get_center().y), Color("ffd98a") if on else Color("8f8a9a"))
+		h.label(Vector2(r.position.x + 64, r.get_center().y + 8), PARTS[i][0], 23, Color("fff0d0") if on else Hud.DIM, Db.font_text, 0, r.size.x - 70)
+		if i == 3 and Upd.state in ["new", "ready"]: h.dot(Vector2(r.end.x - 14, r.position.y + 14))
+		h.area(r, func(): part = i; undo = {})
+	y += 72
+	match part:
+		0: y = sound(y, W)
+		1: y = picture(y, W)
+		2: y = play(y, W)
+		_: app(y, W); return
+	foot(y + 4, W)
+
+func sound(y: float, W: float) -> float:
+	h.box(Rect2(18, y, W - 36, 236))
+	for v in [["all", "Gesamt"], ["music", "Musik"], ["sfx", "Geräusche"], ["amb", "Umgebung"]]: slider(Rect2(18, y + 4, W - 36, 57), v[0], v[1], Core.opts.mute); y += 57
+	y += 14; var w := (W - 36) / 2
+	switch(Rect2(18, y, w, 62).grow(-3), "mute", "Alles stumm"); switch(Rect2(18 + w, y, w, 62).grow(-3), "voices", "Stimmen der Gegner")
+	switch(Rect2(18, y + 62, W - 36, 74).grow(-3), "tense", "Musik folgt dem Kampf", "Wird es gefährlich, setzen Trommeln und Bläser ein"); return y + 136
+
+func picture(y: float, W: float) -> float:
+	var sh := 0 if float(Core.opts.shake) < 0.1 else (1 if float(Core.opts.shake) < 0.8 else 2)
+	choice(Rect2(18, y, W - 36, 60).grow(-3), "Bild wackelt", ["aus", "leicht", "voll"], sh, func(i): Core.opts.shake = [0.0, 0.5, 1.0][i]; if i: h.game.stage.thump(1 + i))
+	choice(Rect2(18, y + 60, W - 36, 60).grow(-3), "Schadenszahlen", ["keine", "kritische", "alle"], 0 if not Core.opts.numbers else (1 if Core.opts.crits else 2), func(i): Core.opts.numbers = i > 0; Core.opts.crits = i == 1)
+	choice(Rect2(18, y + 120, W - 36, 60).grow(-3), "Bilder pro Sekunde", ["30", "60", "120"], 0 if Core.opts.eco else {30: 0, 60: 1, 120: 2}.get(int(Core.opts.fps), 1), func(i): Core.opts.fps = [30, 60, 120][i]; Core.opts.eco = Core.opts.eco and i == 0)
+	y += 180; var w := (W - 36) / 2
+	switch(Rect2(18, y, w, 62).grow(-3), "glare", "Helles Aufblitzen"); switch(Rect2(18 + w, y, w, 62).grow(-3), "awake", "Bildschirm bleibt an")
+	switch(Rect2(18, y + 62, W - 36, 74).grow(-3), "scenes", "Szenen der Wächter", "Das Bild geht zu ihnen, wenn sie kommen und wenn sie fallen")
+	switch(Rect2(18, y + 136, W - 36, 74).grow(-3), "eco", "Akku sparen", "Weniger Licht und Effekte, das Handy bleibt kühler"); return y + 210
+
+func play(y: float, W: float) -> float:
+	var w := (W - 36) / 2
+	switch(Rect2(18, y, W - 36, 74).grow(-3), "auto", "Besseres selbst anlegen", "Neue Funde werden getragen, wenn sie stärker machen"); y += 74
+	choice(Rect2(18, y, W - 36, 60).grow(-3), "Gleich zerlegen", ["nichts", "Gewöhnlich", "bis Magisch", "bis Selten"], Core.opts.scrap, func(i): Core.opts.scrap = i); y += 60
+	switch(Rect2(18, y, w, 62).grow(-3), "buzz", "Vibration"); switch(Rect2(18 + w, y, w, 62).grow(-3), "hints", "Hinweise zeigen"); y += 62
+	if Core.runs > 0: switch(Rect2(18, y, W - 36, 74).grow(-3), "fast", "Doppeltes Tempo", "Kämpfe laufen zweimal so schnell")
+	else: later(Rect2(18, y, W - 36, 74).grow(-3), "Doppeltes Tempo", "Öffnet sich nach dem ersten Aschetor")
+	y += 74
+	if Core.record >= Core.MAP_AT: switch(Rect2(18, y, W - 36, 74).grow(-3), "treks", "Karten von selbst", "Ist der Weg versperrt, geht die Gruppe auf Karten")
+	else: later(Rect2(18, y, W - 36, 74).grow(-3), "Karten von selbst", Db.t("Öffnet sich auf Ebene %d") % Core.MAP_AT)
+	return y + 74
+
+func app(y: float, W: float) -> void:
+	h.box(Rect2(18, y, W - 36, 150)); h.label(Vector2(36, y + 38), "Updates", 25, Color("fff0d0"), Db.font_title); h.label(Vector2(36, y + 70), Upd.line(), 21, Hud.GOLD if Upd.state in ["new", "ready"] else Hud.INK, Db.font_text, 0, 360)
 	if Upd.state in ["new", "load", "ready"]: h.button(Rect2(W - 18 - 270, y + 14, 256, 62), "Ansehen", true, func(): h.over = {k = "update"})
 	else: h.button(Rect2(W - 18 - 270, y + 14, 256, 62), "Jetzt suchen", Upd.state != "check", func(): Upd.check())
 	Ui.fill(h, Rect2(36, y + 86, W - 72, 1), Color(1, 1, 1, 0.08))
 	h.label(Vector2(36, y + 122), "Beim Start auf GitHub nachsehen", 21, Hud.INK, Db.font_text, 0, 480); h.toggle(Rect2(W - 18 - 100, y + 92, 86, 46), Core.opts.upd, func(): Core.opts.upd = not Core.opts.upd; Core.save())
+	y += 160; var clean: bool = PARTS.all(func(P): return tidy(P[2]))
+	for L in [["Einstellungen zurücksetzen", "Alles ist, wie es am Anfang war." if clean else "Ton, Bild und Spielhilfen wie am ersten Tag. Der Spielstand bleibt.", "Rückgängig" if fresh() else "Zurücksetzen", fresh() or not clean, back if fresh() else func(): h.over = {k = "plain"}, Color("fff0d0")], ["Neu beginnen", "Löscht Helden, Beute und Fortschritt. Es wird zweimal gefragt.", "Alles löschen", true, func(): h.over = {k = "wipe", n = 0}, Color("ffa08c")]]:
+		h.box(Rect2(18, y, W - 36, 112)); h.label(Vector2(36, y + 38), L[0], 24, L[5], Db.font_title, 0, 370); h.para(Vector2(36, y + 66), 370, L[1], 20, Hud.DIM, 2)
+		h.button(Rect2(W - 18 - 270, y + 24, 256, 62), L[2], L[3], L[4], "", false, false); y += 120
+
+func foot(y: float, W: float) -> void: # back to the beginning, and back again
+	var K: Array = PARTS[part][2]; var r := Rect2(W / 2 - 170, y, 340, 46)
+	if fresh(): h.chip(r, "Rückgängig", false, back)
+	elif tidy(K): h.label(r.get_center() + Vector2(0, 7), "Alles auf Standard", 20, Hud.DIM, Db.font_text, 1)
+	else: h.chip(r, "Auf Standard zurücksetzen", false, func(): plain(K))
+
+func fresh() -> bool:
+	return not undo.is_empty() and h.t - undo_t < 8
+
+func back() -> void: # the last reset was not meant
+	for k in undo: Core.opts[k] = undo[k]
+	undo = {}; h.game.comfort(); Core.save()
+
+func tidy(K: Array) -> bool:
+	return K.all(func(k): return float(Core.opts[k]) == float(Core.PLAIN[k]))
+
+func plain(K: Array) -> void:
+	undo = Core.reset_opts(K); undo_t = h.t; h.game.comfort(); Core.save(); h.note("Die Einstellungen sind zurückgesetzt.", Hud.GOOD)
+
+func sign_of(k: String, c: Vector2, col: Color) -> void:
+	match k:
+		"ton":
+			h.draw_colored_polygon([c + Vector2(-14, -5), c + Vector2(-7, -5), c + Vector2(1, -12), c + Vector2(1, 12), c + Vector2(-7, 5), c + Vector2(-14, 5)], col)
+			for i in 2: h.draw_arc(c + Vector2(2, 0), 7 + 6 * i, -0.8, 0.8, 10, col, 2.5, true)
+		"bild": h.draw_arc(c, 6, 0, TAU, 20, col, 5, true); for i in 8: var d := Vector2.from_angle(TAU * i / 8); h.draw_line(c + d * 11, c + d * 16, col, 2.5, true)
+		"app": h.draw_rect(Rect2(c - Vector2(9, 15), Vector2(18, 30)), col, false, 2.5); h.draw_line(c + Vector2(-3, 10), c + Vector2(3, 10), col, 2.5)
+		_: h.draw_texture_rect(Ui.t("nav_" + k), Rect2(c - Vector2(19, 19), Vector2(38, 38)), false, col)
+
+func choice(r: Rect2, tx: String, L: Array, cur: int, pick: Callable) -> void: # one of a few
+	h.box(r); h.label(Vector2(r.position.x + 16, r.get_center().y + 7), tx, 21, Hud.INK, Db.font_text, 0, 200); var a := Rect2(r.position.x + 226, r.position.y + 7, r.size.x - 236, r.size.y - 14); var w := a.size.x / L.size(); Ui.skin(h, "trough", a)
+	for i in L.size():
+		var q := Rect2(a.position.x + w * i, a.position.y, w, a.size.y); if i == cur: h.mark_tab(q)
+		h.label(q.get_center() + Vector2(0, 7), L[i], 20, Color("fff2d8") if i == cur else Hud.DIM, Db.font_text, 1, w - 8)
+		h.area(Rect2(q.position.x, r.position.y, w, r.size.y), func(): pick.call(i); h.game.comfort(); h.game.buzz(20); Core.save())
+
+func later(r: Rect2, tx: String, when: String) -> void: # not yet
+	Ui.skin(h, "off", r); h.label(r.position + Vector2(16, 30), tx, 21, Hud.DIM, Db.font_text, 0, r.size.x - 40); h.label(r.position + Vector2(16, 55), when, 19, Hud.DIM, Db.font_text, 0, r.size.x - 40)
 
 func switch(r: Rect2, k: String, tx: String, sub := "") -> void: # the whole field can be touched
 	h.box(r); h.label(r.position + Vector2(16, 36 if sub == "" else 30), tx, 21, Hud.INK, Db.font_text, 0, r.size.x - 120)
@@ -24,15 +113,17 @@ func switch(r: Rect2, k: String, tx: String, sub := "") -> void: # the whole fie
 	var c := func(): Core.opts[k] = not Core.opts[k]; h.game.comfort(); h.game.buzz(30); Core.save()
 	h.toggle(Rect2(r.end.x - 90, r.position.y, 80, r.size.y), Core.opts[k], c); h.area(r, c)
 
-func slider(r: Rect2, k: String, tx: String) -> void:
+func slider(r: Rect2, k: String, tx: String, silent := false) -> void:
 	var v: float = Core.opts[k]; var q := Rect2(r.position.x + 170, r.get_center().y - 9, r.size.x - 280, 18); var x := q.position.x + q.size.x * v; var c := Vector2(x, q.get_center().y)
 	h.label(Vector2(r.position.x + 18, c.y + 8), tx, 23, Hud.INK); Ui.skin(h, "rail", q)
-	if v > 0.02: Ui.skin(h, "fill", Rect2(q.position + Vector2(3, 3), Vector2(maxf(12, x - q.position.x - 3), 12)), Color(1, 0.66, 0.24))
+	if v > 0.02: Ui.skin(h, "fill", Rect2(q.position + Vector2(3, 3), Vector2(maxf(12, x - q.position.x - 3), 12)), Color(1, 0.66, 0.24) if not silent else Color(0.45, 0.43, 0.48))
 	for i in range(1, 4): Ui.spot(h, Vector2(q.position.x + q.size.x * i / 4.0, c.y), 2, Color(1, 1, 1, 0.22))
 	Ui.spot(h, c + Vector2(0, 3), 20, Color(0, 0, 0, 0.55)); Ui.spot(h, c, 19, Color("b98a3c")); Ui.spot(h, c, 16, Color("fff0cc")); Ui.spot(h, c, 6, Color("d9a24a"))
 	h.label(Vector2(r.end.x - 18, c.y + 8), Db.t("aus") if v < 0.01 else "%d%%" % roundi(v * 100), 21, Hud.GOLD if v > 0.01 else Hud.DIM, Db.font_text, 2)
 	h.area(Rect2(q.position.x - 24, r.position.y, q.size.x + 48, r.size.y), func():
-		h.slide = func(at: float): Core.opts[k] = snappedf(clampf((at - q.position.x) / q.size.x, 0, 1), 0.05)
+		h.slide = func(at: float):
+			var n := snappedf(clampf((at - q.position.x) / q.size.x, 0, 1), 0.05)
+			if n != Core.opts[k]: Core.opts[k] = n; Core.opts.mute = false; h.game.comfort(); if k != "music": Snd.play("tap", -5) # so that one hears how loud it is
 		h.slide.call(h.finger.x))
 
 func record() -> void:

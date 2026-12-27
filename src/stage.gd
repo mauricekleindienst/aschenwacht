@@ -525,7 +525,7 @@ func seen(p: Vector2) -> Vector2: # from the world to the screen
 	return position + p * scale.x
 
 func go_down(a: ActorSprite) -> void: # the last blow against a guardian: the world holds its breath
-	fall = FALL; prey = a; hold = 0.2; drag = 1.0; thump(3); darken(Color(0.42, 0.4, 0.5), 1.3); Snd.duck(1.4)
+	fall = FALL if Core.opts.scenes else REWARD + 0.6; prey = a; hold = 0.2; drag = 1.0 if Core.opts.scenes else 0.3; thump(3); darken(Color(0.42, 0.4, 0.5), 1.3); Snd.duck(1.4)
 	spark("flare", a.position - Vector2(0, 30 * a.scale.y), 0.35, Color("fff4dc"), 3.0); spark("ring", a.position, 0.5, Color("fff4dc"), 3.4)
 
 func to_ash(a: ActorSprite) -> void: # what is left of him glows once more and drifts away
@@ -577,6 +577,7 @@ func cling(s: Node2D, a: ActorSprite) -> void: # the mark stays on whoever bears
 	s.create_tween().tween_method(func(_v): if is_instance_valid(a): s.position = a.position + off, 0.0, 1.0, 0.42)
 
 func voice(a: ActorSprite, what: String, v := -7.0) -> void:
+	if not Core.opts.voices: return
 	snd("%s_%s" % [VOICE.get(a.layers.body.get_slice("_", 0), "skeleton"), what], v, a.position)
 
 func snd(n: String, v: float, p: Vector2) -> void: # a sound where it happens
@@ -839,7 +840,8 @@ func unleash(e: Dictionary) -> void:
 
 func strike_down(at: Vector2, c: Color) -> void:
 	fx("thunderstrike", at, 0.9); spark("ring", at, 0.3, c, 1.4); spark("scorch", at, 0.9, c, 0.7); spark("flare", at - Vector2(0, 6), 0.25, Color.WHITE, 1.6); shake = maxf(shake, 5)
-	mood = Color(1.5, 1.5, 1.9); get_tree().create_timer(0.05).timeout.connect(func(): mood = Color(0.42, 0.42, 0.85)) # the flash
+	if Core.opts.glare: mood = Color(1.5, 1.5, 1.9)
+	get_tree().create_timer(0.05).timeout.connect(func(): mood = Color(0.42, 0.42, 0.85)) # the flash
 
 func last_blow(a: ActorSprite) -> void: # everybody holds their breath for a moment
 	thump(2); hold = maxf(hold, 0.11); spark("ring", a.position, 0.55, Color("fff0d0"), 2.2); spark("flare", a.position - Vector2(0, 26), 0.3, Color("fff0d0"), 1.5)
@@ -898,7 +900,7 @@ func life_of(h: int) -> float:
 
 var said := {} # word -> when it last stood there
 func number(at: Vector2, tx: String, c: Color, big: bool, sz := 1.0) -> void:
-	if not Core.opts.numbers and tx[0] in "+0123456789": return
+	if tx[0] in "+0123456789" and (not Core.opts.numbers or Core.opts.crits and not big): return
 	if not tx[0] in "+0123456789": # the same word once is enough, however many it is about
 		if tm - said.get(tx, -9.0) < 0.7: return
 		said[tx] = tm
@@ -1286,7 +1288,7 @@ func _process(dt: float) -> void:
 	if fall > 0:
 		var had := fall; fall -= minf(real, 0.05); var ok := is_instance_valid(prey) and prey.is_inside_tree()
 		if ok and had >= REWARD and fall < REWARD: spoils(prey)
-		if ok and Core.opts.shake:
+		if ok and Core.opts.shake and Core.opts.scenes:
 			var w2 := smoothstep(0, 1, clampf((FALL - fall) / 0.3, 0, 1)) * smoothstep(0, 1, clampf(fall / 0.7, 0, 1)); z *= 1 + 0.3 * w2
 			mid = mid.lerp(ActorSprite.iso(prey.pos) - Vector2(0, 22 * prey.scale.y), w2); set_down += Vector2(0, center.y * -0.1 * w2)
 	scale = Vector2(z, z)

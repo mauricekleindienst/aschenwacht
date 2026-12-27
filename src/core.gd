@@ -290,7 +290,14 @@ var seen := {} # explanations already given
 var broken := "" # why a save could not be read
 var blank := {} # the save of a game that has not begun
 var heard := {}
-var opts := {sfx = 0.8, music = 0.7, amb = 0.7, auto = true, scrap = 1, push = true, upd = true, shake = true, numbers = true, buzz = true, eco = false, awake = false, fast = false, treks = false}
+## Every setting as it is in a new game. `push`, `fast` and `treks` belong to the course of the game as well.
+const PLAIN := {all = 1.0, mute = false, sfx = 0.8, music = 0.7, amb = 0.7, voices = true, tense = true, shake = 1.0, numbers = true, crits = false, fps = 60, glare = true, scenes = true, eco = false, awake = false,
+	buzz = true, hints = true, auto = true, scrap = 1, push = true, fast = false, treks = false, upd = true}
+var opts := PLAIN.duplicate()
+func reset_opts(K: Array) -> Dictionary: # gives back what was there before
+	var was := {}
+	for k in K: if float(opts[k]) != float(PLAIN[k]): was[k] = opts[k]; opts[k] = PLAIN[k]
+	return was
 var persist := true
 var tune := {hp = 1.15, atk = 1.13, boss = 26.0, rival = 11.0, wait = 0, early = 1.8, bite = 1.1, wrath = 0.9}
 var way := {} # the chosen way: b = ten floors, o = sign, p = prize, hard = 0 or 1
@@ -2275,7 +2282,8 @@ func apply(d: Dictionary) -> float:
 		if not d.has(k) or k in ["gold", "opts", "xp", "retry", "favor"]: continue
 		set(k, whole(d[k]))
 	favor = d.get("favor", 0.0); gold = d.gold; xp = d.xp; retry = d.retry
-	for k in d.opts: if opts.has(k): opts[k] = whole(d.opts[k], k in ["sfx", "music", "amb"])
+	for k in d.opts: if opts.has(k): opts[k] = whole(d.opts[k], k in ["all", "sfx", "music", "amb", "shake"]) if not (k == "shake" and d.opts[k] is bool) else float(d.opts[k])
+	opts.fps = 30 if opts.fps < 45 else (60 if opts.fps < 90 else 120)
 	if not d.has("seen") and record >= 10: for k in ["fight", "level", "edda", "tactic", "order", "talent", "forge"]: seen[k] = 1 # played before there was a guide
 	grown = [null, null, null, null, null, null]
 	if not d.has("maze") and goals > 10: goals += 1; keys = 2 # a milestone was added in between

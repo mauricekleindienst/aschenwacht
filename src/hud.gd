@@ -299,7 +299,7 @@ func _draw() -> void:
 		if k > 0: Ui.fill(self, Rect2(8, y0 + 8, size.x - 16, 622), Color(0.09, 0.085, 0.1, 0.85 * k * k))
 		gather = true; draw_nav(); write()
 	if tap_t > 0: var b := look("tap"); b.bg_color.a = tap_t * 0.8; draw_style_box(b, tap_r)
-	if flash > 0: Ui.fill(self, Rect2(Vector2.ZERO, size), Color(1, 0.85, 0.6, flash))
+	if flash > 0 and Core.opts.glare: Ui.fill(self, Rect2(Vector2.ZERO, size), Color(1, 0.85, 0.6, flash))
 	if not over:
 		if over_t < 0.14 and rise == 1: Ui.fill(self, Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.66 * (1 - over_t / 0.14)))
 		guide.point(step); return
@@ -776,6 +776,12 @@ func card_bring() -> void:
 	var r := card(400, "Spielstand übernehmen?"); var d: Dictionary = over.d
 	para(r.position + Vector2(36, 108), r.size.x - 72, Db.t("Der Code enthält: tiefste Ebene %d, %d Durchgänge. Dein jetziger Spielstand (tiefste Ebene %d) wird dadurch ersetzt.") % [d.record, d.runs, Core.record], 25)
 	button(Rect2(r.position.x + 26, r.end.y - 98, 260, 70), "Behalten", true, func(): over = {}); button(Rect2(r.end.x - 286, r.end.y - 98, 260, 70), "Ersetzen", true, func(): Core.apply(d); game.restart())
+
+func card_plain() -> void: # every setting back to its beginning
+	var r := card(380, "Einstellungen zurücksetzen?")
+	para(r.position + Vector2(36, 108), r.size.x - 72, "Ton, Bild und Spielhilfen sind danach wie am ersten Tag. Euer Spielstand bleibt, wie er ist.", 25)
+	button(Rect2(r.position.x + 26, r.end.y - 98, 260, 70), "Abbrechen", true, func(): over = {}, "", false, false)
+	button(Rect2(r.end.x - 286, r.end.y - 98, 260, 70), "Zurücksetzen", true, func(): over = {}; desk.plain(Desk.PARTS.reduce(func(a, b): return a + b[2], [])))
 
 func card_wipe() -> void: # asks twice
 	var r := card(380, "Alles löschen?" if over.n == 0 else "Wirklich alles?")
