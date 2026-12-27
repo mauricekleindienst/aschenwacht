@@ -54,6 +54,9 @@ func controller(w: Window, hud) -> void: # everything has to work without mouse 
 	check("Gabe nicht mit dem Controller zu nehmen: %s" % hud.over.get("k", ""), hud.over.is_empty() and not Core.gift_ready())
 	hud.over = {}; hud.tab = "group"; await joy(JOY_BUTTON_DPAD_DOWN); check("Controller nicht erkannt", hud.pad.on and hud.pad.at.has_area()); await shot("pad")
 	check("Es heisst nicht Auswaehlen", Db.t("Tippen zum Beginnen").begins_with("Select"))
+	for q in [["Sony DualSense", "sony"], ["PS4 Controller", "sony"], ["Nintendo Switch Pro Controller", "nintendo"], ["Steam Deck Controller", "xbox"], ["", "xbox"]]: hud.pad.names(q[0]); check("Falscher Hersteller %s" % q[0], hud.pad.make == q[1])
+	for q in ["sony", "nintendo"]: hud.pad.make = q; await wait(6); await shot("pad_" + q)
+	hud.pad.make = "xbox"
 	for t in ["loot", "trips", "ash", "more"]: await joy(JOY_BUTTON_RIGHT_SHOULDER); check("RB fuehrt nicht zu %s" % t, hud.tab == t)
 	hud.more = 0; await wait(10); var seen := {}; var was: float = Core.opts.music # walk over the page until the music slider is framed
 	for i in 14:

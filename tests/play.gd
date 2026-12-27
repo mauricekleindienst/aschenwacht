@@ -192,7 +192,9 @@ func _process(dt: float) -> void:
 				"skill": H.tab = "group"; H.page = 1; H.sel = int(A.who) if A.has("who") else 4; H.over = {k = "skill", h = H.sel, j = int(A.j) if A.has("j") else 0}
 				"explain": H.over = {k = "explain", p = "group1"}
 				"xreact", "xguard", "xomen", "xmeet", "xcraft": H.tab = "more"; H.more = 2; H.over = {k = "explain", p = w.substr(1)}
-				"elite": Core.foes[0].flee = 0.0; Core.crown(Core.foes[mini(1, Core.foes.size() - 1)]); game.stage.clear_foes(); game.stage.place_foes(); Core.aim(mini(1, Core.foes.size() - 1))
+				"elite":
+					Core.foes[0].flee = 0.0; for f in Core.foes: f.elite = ""
+					Core.crown(Core.foes[mini(1, Core.foes.size() - 1)], A.get("who", "")); game.stage.clear_foes(); game.stage.place_foes(); Core.aim(mini(1, Core.foes.size() - 1))
 				"reacts": # the six of them, one after the other
 					Core.walk = 0; for f in Core.foes: f.max = 1e15; f.hp = 1e15
 					for i in 6: get_tree().create_timer(1.5 + 1.6 * i).timeout.connect(func(): Core.say({k = "react", i = 0, n = Core.REACT.values()[i][0], el = "feuer"}))
@@ -213,7 +215,7 @@ func _process(dt: float) -> void:
 					if w in ["rfight", "rdead"]: Core.choose(0); Core.walk = 0.5
 					if w == "rfight": Core.foes[0].hp *= 40; Core.foes[0].max *= 40; Core.foes[0].sig = 1.0
 					if w == "rdead": get_tree().create_timer(4.0).timeout.connect(func(): if Core.foes and Core.foes[0].has("rival"): Core.foes[0].hp = 1.0)
-				"truhe", "schrein", "grab", "wanderer", "feuer", "schmied", "spieler": Core.gold += 1e6; Core.encounter(w)
+				"truhe", "schrein", "grab", "wanderer", "feuer", "schmied", "spieler", "buch", "siegel": Core.gold += 1e6; Core.encounter(w)
 				"nimm": Core.choose(1)
 				"gut": Core.choose(0)
 				"legends": H.over = {k = "legends"}; for k in ["echo", "leech", "beben", "komet", "sturm"]: Core.tally["leg_" + k] = 1 + k.length() % 3

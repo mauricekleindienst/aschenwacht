@@ -1929,3 +1929,19 @@ Kein Konto, keine Werbung, keine Auswertung. Der Spielstand bleibt auf deinem Ge
 Wählen|Select
 Seiten|Pages
 Vollbild|Fullscreen
+Buch der Namen|Book of Names
+Jeder, der hier hinunterging, steht darin. Die letzte Seite ist leer.|Everyone who ever went down is written here. The last page is blank.
+Lesen|Read
+Viel Erfahrung für alle|A lot of experience for everyone
+Mit Blut unterschreiben|Sign in blood
+Eine Rune, kostet die Hälfte eures Lebens|A rune, at the cost of half your health
+Wachendes Siegel|Waking Seal
+Zwei Schatten gehen darunter im Kreis. Sie haben euch gehört.|Two shadows pace in circles beneath it. They have heard you.
+Den Rand abtragen|Chip at the rim
+Splitter aus dem Stein|Shards from the stone
+Das Siegel brechen|Break the seal
+Zwei Anführer kommen frei, jeder mit Beute|Two champions break free, each with loot
+Seelenhirte|Soul Shepherd
+Solange er lebt, erleiden die anderen nur 35% Schaden.|While he lives, the others take only 35% damage.
+Stundendieb|Hour Thief
+Jeder Treffer hält jede ladende Fähigkeit 1 Sekunde länger auf.|Every hit holds back each charging skill by 1 second.

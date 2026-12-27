@@ -455,6 +455,8 @@ func show_now(e: Dictionary) -> void:
 			hush_omen(); var a := foe_at(0)
 			if a: number(a.position - Vector2(0, 60), "Unterbrochen!", Color("9fe4ff"), true); spark("ring", a.position, 0.5, Color("7fd4ff"), 3.0); spark("flare", a.position - Vector2(0, 40), 0.35, Color("dff4ff"), 2.4); spray(a.position - Vector2(0, 40), Color("bfeaff"), 24, 2.2); a.knock(Vector2(0.9, -0.45), 2.0); thump(3, Vector2(0.9, -0.45)); hold = 0.1; Snd.play("timestop", -4); Snd.play("platzen", -2)
 		"sighit": menaced(e.b)
+		"stolen": # a clock hand of light runs from the hero to the thief
+			var th := foe_at(e.i); if th and heroes.has(e.h): streak(heroes[e.h].position - Vector2(0, 26), th.position - Vector2(0, 26), Core.TRAITS.zeit[2]); spark("ring", heroes[e.h].position, 0.5, Core.TRAITS.zeit[2], 0.9)
 		"mirror": # what they throw comes back
 			var a := foe_at(e.i)
 			if a and heroes.has(e.h): streak(a.position - Vector2(0, 30), heroes[e.h].position - Vector2(0, 26), Color("7af0e0")); spark("ring", a.position - Vector2(0, 24), 0.35, Color("7af0e0"), 1.0); spark("flare", heroes[e.h].position - Vector2(0, 26), 0.3, Color("7af0e0"), 1.2); snd("shield", -8, heroes[e.h].position)
@@ -1034,9 +1036,9 @@ func lift_find(e: Dictionary) -> void:
 	var out := s.create_tween(); out.tween_interval(7.0); out.tween_callback(s.queue_free)
 
 const FIND := Vector2(4.9, -2.6) # where it stands, beside the way
-const THING := {truhe = 288, schrein = 197, grab = 129, feuer = 151}
+const THING := {truhe = 288, schrein = 197, grab = 129, feuer = 151, buch = 164, siegel = 265}
 func come_upon(k: String) -> void:
-	gone_by(); var spot := (FIND if k != "feind" else Vector2(7.7, -0.2)) - Vector2(0, goal); var at := ActorSprite.iso(spot); var c: Color = {truhe = Color("ffcf6a"), schrein = Color("8fd8ff"), grab = Color("c8c0ff"), wanderer = Color("ffe0b0"), feuer = Color("ff9a48"), schmied = Color("7ad0ff"), spieler = Color("ffe08a"), weg = Color.WHITE, feind = Color("ff6a3a")}[k]
+	gone_by(); var spot := (FIND if k != "feind" else Vector2(7.7, -0.2)) - Vector2(0, goal); var at := ActorSprite.iso(spot); var c: Color = {truhe = Color("ffcf6a"), schrein = Color("8fd8ff"), grab = Color("c8c0ff"), wanderer = Color("ffe0b0"), feuer = Color("ff9a48"), schmied = Color("7ad0ff"), spieler = Color("ffe08a"), buch = Color("ffd0a0"), siegel = Color("6a9aff"), weg = Color.WHITE, feind = Color("ff6a3a")}[k]
 	if k == "weg": # two fires, one for each way
 		for i in 2:
 			var p := ActorSprite.iso(Vector2([4.6, 5.9][i], [-1.3, -2.3][i]) - Vector2(0, goal)); var col := Color("ff5a2a") if i else Color("6ab8ff"); var b := tile(THING.feuer, 0, 0, ents, "dungeon"); b.position = p; b.scale = Vector2(1.5, 1.5); stand.append(b)
@@ -1051,7 +1053,8 @@ func come_upon(k: String) -> void:
 	elif k == "wanderer":
 		var a := ActorSprite.new(); var L: Array = LOOK[2]; a.layers = L[1].duplicate(); a.layers.erase("main"); a.ref = Db.anims[L[0] + "default_chest"]; a.tint = Color(0.95, 0.8, 0.62); a.dir = 7; a.play("stance"); a.pos = spot; a.animate(0); ents.add_child(a); stand.append(a); extra_still.append(a)
 	else:
-		var s := tile(THING[k], spot.x - 0.5, spot.y - 0.5, ents, "dungeon"); s.scale = Vector2(1.35, 1.35) if k != "feuer" else Vector2(1.7, 1.7); stand.append(s)
+		var s := tile(THING[k], spot.x - 0.5, spot.y - 0.5, ents, "dungeon"); s.scale = Vector2(1.35, 1.35) if k != "feuer" else Vector2(1.7, 1.7); if k == "siegel": s.reparent(ground); s.scale = Vector2(1.15, 1.15); s.offset = -s.region_rect.size / 2
+		stand.append(s)
 	var l := light(c, 1.2, 1.5); l.position = at - Vector2(0, 20); ents.add_child(l); var g := glow(at - Vector2(0, 16), Color(c, 0.35), 0.5); top.add_child(g); stand += [l, g]
 	if k == "schrein": for x in [-34, 34]: var f := flame(at + Vector2(x, 2), 0.45, c); top.add_child(f); stand.append(f)
 	if k == "feuer": var f := flame(at - Vector2(0, 16), 0.4, Color("c05020")); top.add_child(f); stand.append(f)
@@ -1079,6 +1082,8 @@ func wait_here(dt: float) -> void:
 		"schmied": s.play("swing"); later(0.45, func(): if not Core.meet.is_empty(): Snd.play("hammer", -12); spray(at + Vector2(-14, -14), Color("9ad8ff"), 7, 0.9))
 		"spieler": s.play("cast"); if rich: spray(at - Vector2(10, 30), Color("ffe08a"), 4, 0.6)
 		"wanderer": s.play("block")
+		"buch": if rich: spark("motes", at - Vector2(0, 24), 1.4, Color("ffd0a0"), 0.9); Snd.play("page", -16)
+		"siegel": if rich: spark("ring", at, 1.3, Color("6a9aff"), 1.7); shake = maxf(shake, 1.5)
 		"feind": s.play("swing"); shake = maxf(shake, 2.5)
 	var L: Array = heroes.keys().filter(func(h): return h != scout and heroes[h].anim == "stance") # and somebody looks over the shoulder
 	if L: var a: ActorSprite = heroes[L.pick_random()]; a.dir = [2, 4, 5].pick_random(); later(randf_range(0.7, 1.1), func(): if is_instance_valid(a) and a.anim == "stance": a.dir = 3)
@@ -1101,6 +1106,8 @@ func answer(k: String, i: int) -> void:
 		"feind": c = Color("ff6a3a"); if i: spark("smoke", at, 1.0, Color("a89888"), 2.4)
 		"schmied": c = Color("7ad0ff"); Snd.play("hammer", 1); shake = 7; spray(at - Vector2(0, 26), Color("ffb45a"), 26, 1.8); spark("rays", at - Vector2(0, 24), 1.0, c, 1.6)
 		"spieler": Snd.play("inventory_coins"); spray(at - Vector2(0, 26), c, 16, 1.6)
+		"buch": c = Color("ff7a6a") if i else Color("ffd0a0"); Snd.play("page"); spark("rays", at - Vector2(0, 30), 1.1, c, 1.4)
+		"siegel": c = Color("6a9aff"); spark("beam", at, 1.0, c, 2.4); spray(at, c, 20, 1.6); Snd.play("quake" if i else "stein", -3); if i: shake = 14; Snd.play("erwachen", -2)
 		"feuer": c = B.torch; spark("dome" if i == 0 else "beam", at, 1.0, c, 2.0); var f := flame(at - Vector2(0, 16), 1.7 if i else 1.0, c); top.add_child(f); stand.append(f); Snd.play("burn")
 	spark("ring", at, 0.7, c, 2.6); spark("motes", at - Vector2(0, 14), 1.0, c, 1.6)
 	if [k, i] in [["schrein", 0], ["feuer", 1], ["feuer", 0], ["grab", 0]]:

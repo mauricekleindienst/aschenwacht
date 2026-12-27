@@ -316,10 +316,13 @@ func dot(c: Vector2) -> void:
 func face(r: Rect2, h: int, bright := true) -> void:
 	Ui.fill(self, r, Color("2b2320")); draw_texture_rect_region(Ui.t("por_" + FACE[h]), r, Rect2(CROP[h], Vector2(220, 220 * r.size.y / r.size.x)), Color.WHITE if bright else Color(0.36, 0.34, 0.36))
 
+func hover(r: Rect2) -> bool: # under the mouse of a computer
+	return game.on_desk and not pad.on and real_rect(r).has_point(get_viewport().get_mouse_position())
 func button(r: Rect2, tx: String, on: bool, c: Callable, sub := "", repeat := false, loud := true) -> void:
 	if on and not repeat and not tx in QUIET: var then := c; c = func(): game.buzz(12); then.call()
 	if not on: var dead := c; c = func(): Snd.play("no", -7); dead.call()
 	var n := ("main" if loud and not tx in QUIET else "btn") if on else "off"; dip(r); plate(r, n); firm = n == "main"; var y := r.get_center().y
+	if on and hover(r): Ui.fill(self, r.grow(-4), Color(1, 0.95, 0.85, 0.12))
 	if on and over and tx in SAFE and not careful: prime = c; careful = true # the space bar never burns or deletes anything
 	elif on and not prime.is_valid() and n == "main" and (over or tx == "Vorrücken"): prime = c
 	label(Vector2(r.get_center().x, y + (8 if sub == "" else -1)), tx, 24, Color("fff8e8") if on else DIM, Db.font_title, 1, r.size.x - 20)

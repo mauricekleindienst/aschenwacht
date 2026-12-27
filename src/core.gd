@@ -69,7 +69,9 @@ const MEETS := {
 	wanderer = ["Verirrter Wanderer", "„Dort hinten schleppt einer einen Sack voll Gold. Ich schwöre es!“", [["Hinausbegleiten", "Splitter als Dank", 0], ["Dem Hinweis folgen", "Ein Schatzträger taucht auf", 0]]],
 	feuer = ["Altes Wachtfeuer", "Unter der Asche ist noch Glut.", [["Rasten", "Alle geheilt, Gefallene stehen auf", 0], ["Entfachen", "3 Minuten lang +20% Schaden, doch ein Anführer sieht das Licht", 0]]],
 	schmied = ["Geist eines Schmieds", "Sein Hammer schlägt noch, obwohl niemand mehr Waffen braucht.", [["Arbeiten lassen", "Verstärkt ein Stück eurer Ausrüstung umsonst", 0], ["Um Steine bitten", "Drei Steine für die Werkstatt", 0]]],
-	spieler = ["Knochenspieler", "„Ein Wurf, Freund. Was soll schon passieren?“", [["Weitergehen", "Ein paar Splitter, die er verlor", 0], ["Würfeln", "Halbe Chance: das Dreifache zurück", 40]]]}
+	spieler = ["Knochenspieler", "„Ein Wurf, Freund. Was soll schon passieren?“", [["Weitergehen", "Ein paar Splitter, die er verlor", 0], ["Würfeln", "Halbe Chance: das Dreifache zurück", 40]]],
+	buch = ["Buch der Namen", "Jeder, der hier hinunterging, steht darin. Die letzte Seite ist leer.", [["Lesen", "Viel Erfahrung für alle", 0], ["Mit Blut unterschreiben", "Eine Rune, kostet die Hälfte eures Lebens", 0]]],
+	siegel = ["Wachendes Siegel", "Zwei Schatten gehen darunter im Kreis. Sie haben euch gehört.", [["Den Rand abtragen", "Splitter aus dem Stein", 0], ["Das Siegel brechen", "Zwei Anführer kommen frei, jeder mit Beute", 0]]]}
 ## The rival: name and body. He crosses their way from RIVAL_AT on. Whoever lets him pass meets a stronger one, for a better prize.
 const RIVALS := [ # name, body, what is said at first, later, at the end, his great blow, what breaks it
 	["Horngar", "minotaur", "„Ihr steht auf meinem Weg.“", "„Eure Spur riecht nach Asche.“", "„Geht. Der Weg gehört euch.“", "Stierlauf", "eis"],
@@ -88,7 +90,7 @@ const RIVAL_FOR := 25.0 # seconds he stays in a fight
 const RIVAL_GAP := 10 # waves between two meetings
 const RIVAL_TOP := 5
 const HEADS := [1, 3, 5, 8, 12, 18] # what his fall counts, the more he had grown
-const DEEP := {schmied = 30, spieler = 30} # floor from which these are met
+const DEEP := {schmied = 30, spieler = 30, buch = 60, siegel = 64} # floor from which these are met
 ## Behind a guardian the way forks: another sign, another prize. The hard way pays five times as much.
 const FORK_AT := 31
 const FORK_FOR := 30.0
@@ -162,8 +164,11 @@ const TRAITS := {panzer = ["Gepanzerter", "Normale Angriffe richten nur 40% Scha
 	glut = ["Glutträger", "Zerbirst beim Tod und verbrennt die Gruppe.", Color("ffa03a")],
 	ruf = ["Anführer", "Solange er lebt, schlagen die anderen 60% härter zu.", Color("ffe27a")],
 	spiegel = ["Spiegelhaut", "Jede Fähigkeit, die ihn trifft, verletzt auch euch.", Color("7af0e0")],
-	teilung = ["Gespaltener", "Zerfällt beim Tod in zwei Kleinere.", Color("c78aff")]}
-const LATER := {spiegel = 62, teilung = 72} # these are met further down only, and no rival has them
+	teilung = ["Gespaltener", "Zerfällt beim Tod in zwei Kleinere.", Color("c78aff")],
+	hirte = ["Seelenhirte", "Solange er lebt, erleiden die anderen nur 35% Schaden.", Color("8affb0")],
+	zeit = ["Stundendieb", "Jeder Treffer hält jede ladende Fähigkeit 1 Sekunde länger auf.", Color("8ab4ff")]}
+const HERD := 0.35
+const LATER := {spiegel = 62, teilung = 72, hirte = 82, zeit = 92} # these are met further down only, and no rival has them
 const PAIR_AT := 63
 func traits(all := true) -> Array:
 	return TRAITS.keys().filter(func(k): return not LATER.has(k) or all and stage >= LATER[k])
@@ -754,6 +759,7 @@ func hurt(i: int, v: float, m, el: String, skill := false, sure := false, meets 
 		if wrath("bone") and m != null and not skill: v *= 0.5
 		elif wrath("pack") and alive() > 1: v *= 0.33
 		elif wrath("stone") and f.open <= 0: v *= 0.67
+	if f.elite != "hirte" and foes.any(func(q): return q.elite == "hirte" and q.hp > 0): v *= HERD
 	if f.shock > 0: v *= 1.35 if fights(5, 1) else 1.2
 	if (f.froz > 0 or f.slow > 0) and fights(4, 0): v *= 1.35
 	if f.hp <= 0: return
@@ -1108,6 +1114,9 @@ func strike(i: int) -> void:
 	if own == "wyvern" and foes[i].blows % 3 == 0:
 		say({k = "sweep", i = i}); for q in team: wound(q, foes[i].atk * 0.5, i)
 		return
+	if foes[i].elite == "zeit":
+		for j in 3: if team[t].sk[j] > 0 and team[t].sk[j] < 30: team[t].sk[j] += 1.0
+		say({k = "stolen", i = i, h = team[t].h})
 	if foes[i].elite == "blut": foes[i].hp = minf(foes[i].max, foes[i].hp + foes[i].max * (0.01 if foes[i].boss else 0.05))
 	var rage := 1 + maxf(0, fight - 45) * 0.04 # nobody can hold out for ever
 	say({k = "foe", i = i, h = team[t].h}); wound(team[t], foes[i].atk * hard * rage * (1.6 if foes.any(func(q): return q.hp > 0 and q.elite == "ruf" and q != foes[i]) else 1.0) * rng.randf_range(0.85, 1.15), i)
@@ -1657,11 +1666,17 @@ func choose(i: int) -> void:
 		["spieler", 1]:
 			var won := rng.randf() < 0.5; if won: gold += 120 * foe_gold(stage)
 			say({k = "dice", won = won})
+		["buch", 0]: for h in 6: if known(h): learn(h, foe_xp(stage) * 20 * (1.0 if h in party else yard_share()))
+		["buch", 1]:
+			find_rune(); for m in team: m.hp = maxf(1, m.hp * 0.5) if m.up else m.hp
+		["siegel", 0]: shards += 4 + stage / 12
 		["wanderer", 0]: shards += 3 + stage / 15
 		["feuer", 0]: for m in team: m.up = true; m.hp = m.max
 	new_wave()
 	if [k, i] == ["wanderer", 1]: # he was right
 		var g := foe("goblin_runner", 2.6, 0.0, 9.0, false); g.flee = FLEES; foes[-1] = g; say({k = "bearer"})
+	elif [k, i] == ["siegel", 1]:
+		var free := foes.filter(func(f): return f.elite == "" and f.flee <= 0); for f in free.slice(-2): crown(f)
 	elif [k, i] in [["truhe", 1], ["feuer", 1]] and foes.all(func(f): return f.elite == "") and foes[0].flee <= 0: crown(foes[0])
 
 # --- the rival ---------------------------------------------------------------------------------

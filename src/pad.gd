@@ -14,6 +14,7 @@ func _init(hud: Hud) -> void:
 
 func input(e: InputEvent) -> bool:
 	if e is InputEventMouseButton or e is InputEventMouseMotion and e.relative.length() > 2: show(false); return false
+	if e is InputEventJoypadMotion or e is InputEventJoypadButton: names(Input.get_joy_name(e.device))
 	if e is InputEventJoypadMotion:
 		if e.axis > JOY_AXIS_LEFT_Y: return true
 		var d := Vector2(Input.get_joy_axis(e.device, JOY_AXIS_LEFT_X), Input.get_joy_axis(e.device, JOY_AXIS_LEFT_Y)); if e.axis == JOY_AXIS_LEFT_X: d.x = e.axis_value
@@ -82,11 +83,21 @@ func draw() -> void: # after everything else, in the whole picture
 	near(); if not at.has_area(): return
 	var r := at.grow(5 + 4 * exp(-since * 12) + sin(h.t * 5)); var b := Hud.look("card").duplicate(); b.draw_center = false; b.set_border_width_all(5); b.border_color = Color(0, 0, 0, 0.75); h.draw_style_box(b, r.grow(2)); b.set_border_width_all(3); b.border_color = Color("fff0c8"); h.draw_style_box(b, r)
 
-## The names of the buttons, only while the controller is in use.
+## The names of the buttons, only while the controller is in use. They follow the maker; Godot goes by the place of a button.
+var make := "xbox"
+func names(id: String) -> void:
+	id = id.to_lower(); make = "sony" if ["ps3", "ps4", "ps5", "playstation", "dualshock", "dualsense", "sony"].any(func(q): return q in id) else ("nintendo" if ["nintendo", "switch", "joy-con"].any(func(q): return q in id) else "xbox")
+const OTHER := {nintendo = ["B", "A", "Y", "L R"], sony = ["cross", "circle", "square", "L1 R1"]}
+func glyph(n: String, c: Vector2, col: Color) -> void: # the signs of Sony are drawn, no typeface is sure to have them
+	match n:
+		"cross": for s in [-1, 1]: h.draw_line(c + Vector2(-6, -6 * s), c + Vector2(6, 6 * s), col, 2.5, true)
+		"circle": h.draw_arc(c, 7, 0, TAU, 24, col, 2.5, true)
+		"square": h.draw_rect(Rect2(c - Vector2(6, 6), Vector2(12, 12)), col, false, 2.5)
+		_: h.label(c + Vector2(0, 7), n, 19, col, Db.font_text, 1)
 const KEYS := [["A", "Wählen", Color("7ed06a")], ["B", "Zurück", Color("f07a62")], ["X", "Weiter", Color("6ab0ff")], ["LB RB", "Seiten", Color("d8d4de")]]
 func legend(y: float) -> void:
 	if not on: return
 	var x := 18.0
-	for K in KEYS:
-		var w := Db.font_text.get_string_size(K[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 18; Ui.skin(h, "off", Rect2(x, y, w, 30)); h.label(Vector2(x + w / 2, y + 22), K[0], 19, K[2], Db.font_text, 1)
+	for i in KEYS.size():
+		var K: Array = KEYS[i]; var n: String = OTHER[make][i] if OTHER.has(make) else K[0]; var w := 32.0 if n in ["cross", "circle", "square"] else Db.font_text.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 18; Ui.skin(h, "off", Rect2(x, y, w, 30)); glyph(n, Vector2(x + w / 2, y + 15), K[2] if make == "xbox" else Color("e8e4ee"))
 		h.label(Vector2(x + w + 8, y + 22), K[1], 19, Hud.INK); x += w + 24 + Db.font_text.get_string_size(Db.t(K[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x

@@ -198,7 +198,7 @@ func _ready() -> void:
 		if i: Core.choose(1)
 		else: for q in 201: Core.tick()
 		ok(Core.meet.is_empty() and Core.foes.size() > 0, "Es geht weiter %s" % k)
-		ok(had != [Core.gold, Core.shards, Core.bag.size() + Core.worn[0].count(null), Core.xp, Core.lvl, Core.favor, Core.team[0].hp] or Core.foes.any(func(f): return f.flee > 0) or Core.events.any(func(e): return e.k in ["loot", "stone", "forged"]), "Antwort %s %d wirkt" % [k, i])
+		ok(had != [Core.gold, Core.shards, Core.bag.size() + Core.worn[0].count(null), Core.xp, Core.lvl, Core.favor, Core.team[0].hp] or Core.foes.any(func(f): return f.flee > 0) or Core.events.any(func(e): return e.k in ["loot", "stone", "forged", "rune", "champion"]), "Antwort %s %d wirkt" % [k, i])
 	setup(24, 60); Core.quiet = false; Core.encounter("schrein"); Core.gold = 0.0; Core.choose(1); ok(not Core.meet.is_empty(), "ohne Gold kein Opfer"); Core.toggle_party(3); ok(Core.meet.is_empty() == (Core.foes.size() > 0), "Gruppe wechseln")
 	setup(24, 60); Core.encounter("schrein"); ok(Core.meet.is_empty() and Core.favor > 0, "in Abwesenheit sofort"); var fav := Core.read(JSON.stringify(Core.pack(), "", false, true)); ok(not fav.is_empty() and Core.apply(fav) >= 0 and Core.favor > 100, "Segen gesichert"); fav.erase("favor"); ok(Core.sound(fav) and Core.apply(fav) >= 0 and Core.favor == 0, "alter Stand ohne Segen"); Core.events = []
 	# every kind has its own way
@@ -233,6 +233,10 @@ func _ready() -> void:
 			"spiegel":
 				Core.hurt(1, 1.0, Core.team[0], "holz"); ok(Core.team[0].hp == Core.team[0].max, "Angriffe wirft er nicht zurueck"); Core.hurt(1, 1.0, Core.team[0], "holz", true); ok(Core.team[0].hp < Core.team[0].max, "Spiegelhaut")
 			"teilung": var n_v := Core.foes.size(); e.rose = true; Core.hurt(1, 1e15, Core.team[0], "holz"); ok(e.gone and Core.foes.size() == n_v + 2 and Core.foes[-1].elite == "" and Core.foes[-1].hp > 0, "Gespaltener")
+			"hirte": Core.foes[0].hp = 1e12; Core.rng.seed = 9; Core.hurt(0, 1e6, Core.team[0], "holz"); var kept: float = 1e12 - Core.foes[0].hp; e.hp = 0; Core.foes[0].hp = 1e12; Core.rng.seed = 9; Core.hurt(0, 1e6, Core.team[0], "holz"); ok(absf(kept / (1e12 - Core.foes[0].hp) - 0.35) < 0.01, "Seelenhirte")
+			"zeit":
+				for q in Core.team: q.sk = [2.0, 0.0, 40.0]
+				Core.strike(1); ok(Core.team.any(func(q): return q.sk[0] > 2.9) and Core.team.all(func(q): return q.sk[1] == 0.0 and q.sk[2] == 40.0), "Stundendieb")
 			"raserei": ok(e.spd < Core.foes[0].spd * 0.7, "Raserei")
 		Core.begin()
 	many.call(3); var run: Dictionary = Core.foe("goblin_runner", 2.6, 0.0, 9.0, false); run.flee = 0.3; run.hp = 1e15; Core.foes = [run, Core.foes[0]]; Core.foes[1].hp = 1e15; var g0 := Core.gold; for i in 6: Core.tick()

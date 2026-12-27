@@ -1,6 +1,6 @@
 # Play Store and Steam: what is done and what is missing
 
-As of 0.76.0, 27 December 2026. The stores change their rules; read the linked page again before sending anything in.
+As of 0.77.0, 27 December 2026. The stores change their rules; read the linked page again before sending anything in.
 
 ## Decide first (cannot be changed later)
 
@@ -42,7 +42,7 @@ The APK from GitHub and the version from the Play Store are two different apps a
 ### Done
 - [x] Windows and Linux versions without the updater: `tools/steam.sh`. Template for the upload: `steam/app_build.vdf`
 - [x] Wide layout, mouse, keys, fullscreen (F11), "Quit game", the window is remembered
-- [x] **Controller:** playable without mouse and keyboard, button names on screen. A test checks that every button on the five main pages can be reached.
+- [x] **Controller:** playable without mouse and keyboard, button names on screen (Xbox, Deck, PlayStation, Nintendo). A test checks that every button on the five main pages can be reached.
 - [x] Laid out for 1280x800, the size of the Steam Deck, where the game starts in fullscreen (not yet tried on a Deck)
 - [x] Pictures for the store and the library in `steam/`, six screenshots 1920x1080, after the rules for the [store](https://partner.steamgames.com/doc/store/assets/standard) and the [library](https://partner.steamgames.com/doc/store/assets/libraryassets)
 
@@ -58,8 +58,7 @@ The APK from GitHub and the version from the Play Store are two different apps a
 - [ ] Steam achievements from the feats (needs the app number and the GodotSteam extension)
 - [ ] Steam Cloud: Auto-Cloud for `aschenwacht.json` in `Godot/app_userdata/Ashwatch` (Windows: AppData/Roaming, Linux: ~/.local/share)
 - [ ] A trailer from scenes of the game
-- [ ] Typing a save code with a controller. Pasting works, typing does not.
-- [ ] Button names for PlayStation and Nintendo controllers (only Xbox and Deck so far)
+- [ ] A save code can only be pasted, not typed with a controller. Steam Cloud will make this unnecessary on Steam.
 
 ### Costs money, not required
 - [ ] Sign the Windows file. Without a signature Windows may warn when it is started outside Steam.
