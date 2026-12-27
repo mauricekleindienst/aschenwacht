@@ -76,6 +76,7 @@
 - [x] 0.75.0: a wide layout, keys and settings of its own for the computer
 - [x] 0.76.0: controller, versions for the Play Store and Steam, pictures and texts for the stores
 - [x] 0.77.0: two champions and two encounters for the depths, button names for more controllers
+- [x] 0.78.0: six level pieces of their own below floor 60
 - [ ] Test on real devices (performance, battery, legibility, installing an update); tune the pace over several days with real players, revise the music after feedback
 - [ ] Play Store and Steam: what is still missing is in [store/STORE.md](store/STORE.md); iOS through TestFlight; settle the CC-BY-SA licence question for the App Store
 - [ ] 1.0 Bug fixes only, texts and pictures for the stores

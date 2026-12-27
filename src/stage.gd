@@ -96,7 +96,7 @@ func scenery() -> void:
 	for y in rows: for n in rows[y]: n.queue_free()
 	rows = {}; flames = []; fade = 1.0; weather()
 	arena = goal if own else -1.0; site = own; gate = -1.0
-	if fresh or land.set_of != B.t: land = Land.new(B.t, hash([Land.salt, now, Core.runs])); land.region = now; earth = Ground.new(land)
+	if fresh or land.set_of != B.t: land = Land.new(B.t, hash([Land.salt, now, Core.runs])); land.region = now; land.below = Core.stage > 60; earth = Ground.new(land)
 	settle()
 var land: Land # the way as it was rolled
 var earth: Ground
@@ -269,14 +269,17 @@ func shackle(d: Dictionary, a: ActorSprite, h: ActorSprite) -> Node2D: # links o
 		for i in 3: n.draw_arc(p + Vector2(0, -8 + i * 9), 11, 0.2, PI - 0.2, 10, Color(c.lerp(Color.WHITE, 0.3), 0.95), 2.4, true))
 	return n
 
+func side_step(n: Node2D, half: float) -> float: # how far a name has to move to stay in the picture
+	var a := n.get_parent() as Node2D; if a == null: return 0.0
+	var k := a.scale.x * zoom; var x := seen(a.position).x; var m := half * k + 6; return (clampf(x, m, maxf(m, center.x * 2 - m)) - x) / k
 func crest(d: Dictionary) -> Node2D: # name and light of a champion
 	var n := Node2D.new(); n.material = Spark.make("text", Vector2.ZERO, 1, Color.WHITE).material; var c: Color = Core.TRAITS[d.elite][2]; var g := glow(Vector2(0, -4), Color(c, 0.55), 0.3); g.scale.y = 0.14; g.show_behind_parent = true; g.z_index = -1; n.add_child(g)
 	n.draw.connect(func():
 		if d.hp <= 0: g.hide(); return
 		if d.has("rival"): return # his name stands at the top
-		var tx := Db.t(Core.TRAITS[d.elite][0]); var w := Db.font_title.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x; n.draw_set_transform(Vector2(-w * 0.3, -66), 0, Vector2(0.6, 0.6))
+		var tx := Db.t(Core.TRAITS[d.elite][0]); var w := Db.font_title.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x; n.draw_set_transform(Vector2(-w * 0.3 + side_step(n, w * 0.3), -66), 0, Vector2(0.6, 0.6))
 		n.draw_string_outline(Db.font_title, Vector2.ZERO, tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(0, 0, 0, 0.85)); n.draw_string(Db.font_title, Vector2.ZERO, tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, c))
-	return n
+	var tw := n.create_tween().set_loops(); tw.tween_interval(0.1); tw.tween_callback(n.queue_redraw); return n
 
 ## A touch on the fight: the foe nearest to the finger becomes the target of all.
 func touch(p: Vector2) -> bool:

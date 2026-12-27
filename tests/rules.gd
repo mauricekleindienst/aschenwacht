@@ -474,8 +474,8 @@ func _ready() -> void:
 	ok(is_equal_approx(Core.trip_len(1, 5), Core.trip_len(1) * 0.75), "Tamsin ist schneller")
 	for set_q in Land.THEMES: # the rolled ways: always passable, never the same
 		var looks_q := {}; var kinds_q := {}
-		for seed_q in 12:
-			var land_q := Land.new(set_q, seed_q); var twin_q := Land.new(set_q, seed_q); land_q.arena = 100.0; twin_q.arena = 100.0
+		for seed_q in 24: # the second half lies below floor 60
+			var land_q := Land.new(set_q, seed_q); var twin_q := Land.new(set_q, seed_q); land_q.below = seed_q > 11; twin_q.below = land_q.below; land_q.arena = 100.0; twin_q.arena = 100.0
 			for y_q in range(-130, 12):
 				for x_q in range(1, 6): ok(land_q.kind(x_q, y_q) in [Land.FLOOR, Land.BRIDGE] and land_q.level(x_q, y_q) == 0, "Weg frei in %s, Zeile %d" % [set_q, y_q])
 				ok(land_q.at(y_q)[0].k[land_q.at(y_q)[1]] == twin_q.at(y_q)[0].k[twin_q.at(y_q)[1]], "gleiche Saat, gleicher Weg")
@@ -483,7 +483,7 @@ func _ready() -> void:
 				var P_q: Dictionary = land_q.kept[c_q]; looks_q[hash([P_q.k, P_q.h, P_q.things])] = 1; for i_q in 3: kinds_q[str(i_q) + P_q.parts[i_q]] = 1
 				ok(P_q.things.all(func(q): return Db.tiles[set_q].has(str(q[0])) and (q[1] < 1 or q[1] > 5) and (q[1] < -1 or not q[0] in [296, 744])), "Dinge neben dem Weg in %s/%s" % [set_q, P_q.n]); ok(Rooms.TONE.has(P_q.n), "Licht fuer %s" % P_q.n)
 			ok(land_q.ring.things.all(func(q): return Db.tiles[set_q].has(str(q[0])) or q[0] == 264), "Arena in %s" % set_q)
-		ok(looks_q.size() >= 150, "%d verschiedene Orte in %s" % [looks_q.size(), set_q]); ok(kinds_q.size() >= 10, "%d Bauteile in %s" % [kinds_q.size(), set_q])
+		ok(["0abyss", "0well", "0pyramid", "1piers", "1descent", "2slant"].all(func(k): return kinds_q.has(k)), "tiefe Bauteile in %s" % set_q); ok(looks_q.size() >= 300, "%d verschiedene Orte in %s" % [looks_q.size(), set_q]); ok(kinds_q.size() >= 10, "%d Bauteile in %s" % [kinds_q.size(), set_q])
 		for id_q in Land.THEMES[set_q].reduce(func(a, t): return a + t.big + t.small + t.way + t.get("tree", []) + t.get("wx", []) + t.get("wy", []), []): ok(Db.tiles[set_q].has(str(id_q)), "Kachel %s in %s" % [id_q, set_q])
 	for set_r in Land.THEMES: # places of their own: the way through stays free, every piece exists
 		for what_r in ["arena", "nacht", "lager", "tuer", "falle", "altar", "truhe", "elite", "tor"]:

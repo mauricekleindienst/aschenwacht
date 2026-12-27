@@ -9,6 +9,8 @@ const RISE := 22.0 # picture points from one level to the next
 const LEFT := {hall = ["flat", "alcove", "alcove", "dais", "pool", "stage", "falls", "crypt", "tower", "gallery", "isles", "tiers"], rock = ["flat", "alcove", "dais", "pool", "falls", "isles", "tower", "tiers"], open = ["wood", "terrace", "terrace", "pool", "ruin", "falls", "isles", "wood"]}
 const RIGHT := {hall = ["sunk", "canal", "drop", "columns", "broken", "stones", "causeway", "quay"], rock = ["drop", "canal", "broken", "sunk", "stones", "causeway", "quay"], open = ["wood", "canal", "drop", "sunk", "stones", "causeway", "quay"]}
 const CROSS := {hall = ["door", "river", "none", "row", "chasm", "moat", "none", "span"], rock = ["river", "none", "door", "chasm", "span", "none"], open = ["river", "none", "row", "chasm", "none", "moat", "none"]}
+## Below floor 60 the old builders grew bolder, or the ground gave way.
+const BELOW := {l = ["abyss", "abyss", "well", "pyramid"], r = ["piers", "piers", "descent"], x = ["slant", "slant"]}
 ## Seen only now and then: a place that is remembered, and what lies there is worth more.
 const RARE := {dungeon = "thron", cave = "kristall", grassland = "steinkreis", snowplains = "steinkreis"}
 const SELDOM := 14 # one stretch out of so many
@@ -49,6 +51,7 @@ static var WORN := {dungeon = range(36, 48), cave = range(48, 56), grassland = r
 static var salt := randi() # another way with every start; tests set it
 static var only := {} # tests and pictures may ask for certain parts
 var region := 0
+var below := false
 var marks := []
 ## Every stretch has a name of its own: what sets it apart, what it is.
 const NOUN := {gruft = ["Totenkammer", "Ruhestätte"], saeulen = ["Säulenhalle", "Prozessionshalle"], bibliothek = ["Bücherhalle", "Schreibstube"], kerker = ["Zellentrakt", "Folterkeller"], ritual = ["Beschwörungskreis", "Kapelle"], einsturz = ["Trümmerhalle", "Einsturz"], wachstube = ["Wachraum", "Rüstkammer der Alten"], schatz = ["Schatzgewölbe", "Königskammer"],
@@ -106,7 +109,8 @@ func fill(P: Dictionary, x0: int, x1: int, r0: int, r1: int, k: int, h := 0) -> 
 
 func part(c: int) -> Dictionary:
 	var R := RandomNumberGenerator.new(); R.seed = hash([seed_of, c, set_of]); var F := family(); var T: Dictionary = deal(THEMES[set_of], c, 1); var P := blank(LONG, FLOOR, 0); P.merge(T)
-	var L: String = deal(LEFT[F], c, 2); var Q: String = deal(RIGHT[F], c, 3); var X: String = deal(CROSS[F], c, 4); P.parts = [L, Q, X]
+	var more := func(a: Array, k: String) -> Array: return a + BELOW[k] if below else a
+	var L: String = deal(more.call(LEFT[F], "l"), c, 2); var Q: String = deal(more.call(RIGHT[F], "r"), c, 3); var X: String = deal(more.call(CROSS[F], "x"), c, 4); P.parts = [L, Q, X]
 	if only: L = only.get("l", L); Q = only.get("r", Q); X = only.get("x", X); P.parts = [L, Q, X]
 	if posmod(hash([seed_of, c, "rare"]), SELDOM) == 0 and not only or only.has("rare"): rare(P, R, F); return P
 	right(P, Q, R, F); left(P, L, R, F); across(P, X, R, F)
@@ -173,6 +177,14 @@ func left(P: Dictionary, how: String, R: RandomNumberGenerator, F: String) -> vo
 		"tiers": # broad steps, as if many had sat here
 			fill(P, -2, -1, 0, 9, FLOOR, 1); fill(P, -4, -3, 0, 9, FLOOR, 2); fill(P, -6, -5, 0, 9, FLOOR, 3); fill(P, X0, X0, 0, 9, WALL); for r in [2, 7]: P.things.append(["heart", -5, r])
 		"wood": pass
+		"abyss": # here too it goes down, and pieces of a floor hang in it
+			fill(P, -5, -1, 0, 9, VOID, -5); wall.call(-6); if F == "open": fill(P, X0, -6, 0, 9, FLOOR, 1)
+			for q in [[-3, 1, 0], [-5, 4, -1], [-3, 7, -1]]: var x: int = q[0] + R.randi() % 2; fill(P, x, x + 1, q[1], q[1] + 1, FLOOR, q[2]); P.things.append(["heart", x, q[1]])
+		"well": # a hole with a rim, and nobody hears the stone hit the ground
+			wall.call(-1); fill(P, -5, -1, 1, 8, FLOOR, 1); fill(P, -4, -2, 3, 6, VOID, -5); fill(P, 0, 0, 4, 5, STAIR, 0); fill(P, -1, -1, 4, 5, FLOOR, 1); for q in [[-5, 2], [-5, 7]]: P.things.append(["heart", q[0], q[1]])
+			P.fires.append([-1, 2]); P.fires.append([-1, 7])
+		"pyramid": # three steps up to something that was worth it once
+			wall.call(-1); fill(P, -6, -1, 0, 9, FLOOR, 1); fill(P, -5, -2, 1, 8, FLOOR, 2); fill(P, -4, -3, 3, 6, FLOOR, 3); fill(P, 0, 0, 4, 5, STAIR, 0); fill(P, -1, -1, 4, 5, STAIR, 1); P.things.append(["heart", -4, 4]); P.fires.append([-1, 2]); P.fires.append([-1, 8])
 		"ruin": fill(P, -5, -2, 3, 7, FLOOR, 1); P.things.append(["heart", -3, 5]); fill(P, X0, -5, 0, 9, FLOOR, 2)
 
 func right(P: Dictionary, how: String, R: RandomNumberGenerator, F: String) -> void:
@@ -200,6 +212,12 @@ func right(P: Dictionary, how: String, R: RandomNumberGenerator, F: String) -> v
 		"causeway": # a narrow way out to a place where something stands
 			var m := R.randi_range(2, 6); var wet := R.randf() < 0.5; fill(P, e + 1, X1, 0, 9, POOL if wet else VOID, -1 if wet else -5); if F != "open": fill(P, 12, X1, 0, 9, VOID, -5)
 			fill(P, e + 1, e + 2, m, m, FLOOR, 0); fill(P, e + 3, e + 5, m - 1, m + 1, FLOOR, 0); P.things.append(["low", e + 4, m])
+		"piers": # they lead out and end
+			fill(P, e + 1, X1, 0, 9, VOID, -5); for r in [1, 4, 7]: var far := e + R.randi_range(2, 4); fill(P, e + 1, far, r, r, FLOOR, 0); P.things.append(["low", far, r])
+		"descent": # step below step into the dark
+			for i in 3: fill(P, e + 1 + i * 2, X1, 0, 9, FLOOR, -1 - i)
+			if F != "open": fill(P, 13, X1, 0, 9, VOID, -5)
+			P.things.append(["low", e + 1, R.randi_range(1, 4)]); P.things.append(["low", e + 3, R.randi_range(5, 8)])
 		"quay": # down to the water
 			fill(P, e + 1, X1, 0, 9, FLOOR, -1); fill(P, e + 3, X1, 0, 9, POOL, -2); if F != "open": fill(P, 12, X1, 0, 9, VOID, -5)
 			P.things.append(["low", e + 2, R.randi_range(1, 8)])
@@ -218,6 +236,11 @@ func across(P: Dictionary, how: String, R: RandomNumberGenerator, F: String) -> 
 			for q in ([[1, 1], [6, 6]] if how == "moat" else [[2, 6]]):
 				var a: int = q[0]; var b: int = q[1]; fill(P, X0 if F == "open" else -5, X1, a, b, VOID if dry else POOL, -5 if dry else -1); fill(P, 1, 5, a, b, BRIDGE, 0); if F != "open": fill(P, X0, -6, a, b, WALL)
 				P.things = P.things.filter(func(t): return t[2] < a or t[2] > b); for r in [a - 1, b + 1]: fill(P, 0, 0, r, r, FLOOR, 0); fill(P, 6, 6, r, r, FLOOR, 0)
+		"slant": # the crack does not care for right angles
+			P.dry = true; var a := R.randi_range(1, 2); var turn := R.randf() < 0.5
+			for x in range(X0 if F == "open" else -5, X1 + 1):
+				var r := clampi(a + (x + 5 if turn else 12 - x) / 3, 1, 7); fill(P, x, x, r, r + 1, BRIDGE if x >= 1 and x <= 5 else VOID, 0 if x >= 1 and x <= 5 else -5)
+			P.things = P.things.filter(func(q): return P.k[q[2]][q[1] - X0] == FLOOR)
 		"row": # pillars, or old stones, on both sides
 			var id := 110 if F == "hall" else 134; for r in [1, 4, 7]: for x in [0, 6]: if P.k[r][x - X0] == FLOOR and P.h[r][x - X0] == 0: P.things.append([id, x, r])
 		"door": # a wall across, the way leads through
