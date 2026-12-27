@@ -596,7 +596,8 @@ func new_wave() -> void:
 		for i in 2: var f := foe(B.foes[(i + stage / 5) % 3], 0.8, 0.9, 1.9, false); f.pair = true; crown(f, K[(a + i * (1 + rng.randi() % (K.size() - 1))) % K.size()]); foes.append(f)
 		foes.sort_custom(func(p, q): return int(far(p.id)) < int(far(q.id))); say({k = "crowd", n = "paar"})
 	else:
-		for i in mini(3 + (stage + wave) % 3, 1 + stage): foes.append(foe(B.foes[(i * i + wave + stage) % 3], rng.randf_range(0.85, 1.15), 1.0, 1.9, false))
+		var guest: String = BIOMES[1].foes[2 if stage % 2 else 0] if stage > 3 and stage < 10 and wave == 2 else "" # somebody from further down has come up
+		for i in mini(3 + (stage + wave) % 3, 1 + stage): foes.append(foe(guest if guest and i == 1 else B.foes[(i * i + wave + stage) % 3], rng.randf_range(0.85, 1.15), 1.0, 1.9, false))
 		foes.sort_custom(func(p, q): return int(far(p.id)) < int(far(q.id))) # bows and staffs stand behind
 		var x := rng.randf()
 		if stage >= 5 and x < 0.03 * (1 + 0.2 * camp[4]): # somebody with a full sack, in a hurry
@@ -1204,7 +1205,7 @@ func next_room() -> void:
 	lab.step += 1
 	if lab.step < LAB_LEN: offer(); return
 	var n: int = lab.n; var first := n > maze; maze = maxi(maze, n); did("maze"); open_haul(); keys -= 1; shards += 15 + 10 * n; find_rune(2); if first and n > 2: ash += 10 * n
-	var more: int = lab.get("pact", 0); say({k = "labwon", n = n, first = first}); leave_lab(); for i in more: take(make_rare(3))
+	var more: int = lab.get("pact", 0); say({k = "labwon", n = n, first = first}); leave_lab(); for i in more: take(make_rare(4 if rng.randf() < 0.34 else 3))
 	take(make_rare(4 if first or rng.randf() < 0.2 else 3)); close_haul(); save()
 func leave_lab() -> void:
 	if not lab: return
@@ -1568,7 +1569,7 @@ func rival_dead() -> void:
 
 func join(h: int) -> void:
 	lvl[h] = maxi(lvl[h], lvl[party[0]] - 1); say({k = "join", h = h})
-	if party.size() < 4: party.append(h); sort_party()
+	if party.size() < 4 and not h in party: party.append(h); sort_party()
 
 func sort_party() -> void: # Bran leads unless the player decides otherwise
 	party.sort_custom(func(a, b): return int(HEROES[a].back) < int(HEROES[b].back))

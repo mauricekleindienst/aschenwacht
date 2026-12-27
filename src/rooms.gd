@@ -33,6 +33,13 @@ const SETS := {
 		{n = "eis", e = [[562, 564, 553, 134], 0.6], road = 0.0, pit = 5, p = [[562, 5, 0], [564, 0, 6], [536, 0, 3]]},
 		{n = "ruine", e = [[553, 556, 560], 0.5], road = 0.9, p = [[744, -4, 5], [553, 0, 1], [556, 0, 4], [560, 0, 7], [134, 7, 9], [562, 6, 3]]},
 		{n = "felsen", e = [[132, 133, 134, 135], 0.95], road = 0.1, p = [[553, 0, 2], [557, 0, 5], [564, 0, 8], [132, 7, 2], [133, 7, 6], [557, 6, 4]], s = [[4, 5, Color("b8d0ff")]]}]}
+## The light of each place: what it does to the darkness, and the colour its fires lean to.
+const TONE := {
+	gruft = [Color(0.72, 0.90, 1.35), Color("ffd8a0")], saeulen = [Color(1.20, 0.98, 0.92), Color("ff8038")], bibliothek = [Color(0.82, 0.86, 1.30), Color("ffe0a0")], kerker = [Color(0.80, 1.05, 0.72), Color("d0e060")],
+	ritual = [Color(0.85, 0.74, 1.45), Color("8a80ff")], abgrund = [Color(1.40, 0.76, 0.66), Color("ff4a20")], einsturz = [Color(1.15, 1.22, 1.15), Color("ffd090")], wachstube = [Color(1.32, 1.06, 0.76), Color("ffa040")],
+	stollen = [Color(1.18, 1.0, 0.84), Color("ffb060")], pilze = [Color(0.76, 0.92, 1.36), Color("70c8ff")], nest = [Color(0.94, 1.14, 0.76), Color("c8e070")], schlucht = [Color(1.24, 0.82, 0.80), Color("ff7040")], tropfstein = [Color(0.86, 1.02, 1.28), Color("a0c8ff")],
+	friedhof = [Color(0.84, 0.92, 1.22), Color("c0d8ff")], rastplatz = [Color(1.12, 1.0, 0.88), Color("ffb060")], fluss = [Color(0.90, 1.0, 1.14), Color("ffd0a0")], eis = [Color(0.88, 1.02, 1.18), Color("b0e0ff")], ruine = [Color(1.16, 1.0, 0.88), Color("ff9048")],
+	hain = [Color(0.92, 1.12, 0.86), Color("e0e080")], felsen = [Color(0.88, 0.97, 1.14), Color("d0e0ff")]}
 ## Where a guardian waits. Rows count from the party: it stands around 0, he at 3.5.
 const ARENA := {
 	dungeon = {n = "arena", rug = [2, 3, Color(1.0, 0.42, 0.36)], w = [106, 102, 98, 106, 64], f = SLAB, c = 0.0, l = {0: [60, 61, 62, 63], 6: [62, 63, 60, 61]}, p = [[264, 2, 3], [130, 0, 1], [130, 0, 5], [130, 8, 0], [130, 8, 4], [133, 2, 7], [178, 7, 2], [183, 8, 6]], g = [[0, -1], [0, 3], [7, -1], [7, 5], [6, 8]]},

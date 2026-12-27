@@ -142,7 +142,7 @@ func announce(e: Dictionary) -> void:
 		"lordwon": hud.ban[3] = 99.0; hud.bans.clear(); var L: Dictionary = Trek.LORDS[e.n]; buzz(200); hud.flash = 0.6; Snd.music("sieg", false); after = 7.0; hud.banner(Db.t("%s ist gefallen") % Db.t(L.n), Db.t("Für immer: %s") % (Db.t(L.tx) % roundi(Core.trophy(e.n) * 100)), Color("ffcf80"))
 		"room": if e.n == "boss": stage.shake = 10; Snd.play("warcry", -2); hud.banner("Der Baumeister", ["„Ihr seid weit gekommen. Zu weit.“", "„Meine Mauern halten. Haltet ihr?“", "„Dann sterbt in meinem Werk.“"][Core.lab.step / 3], Color("ffb08a"))
 		"blade": buzz(20 if e.ok else 70); stage.shake = 0.0 if e.ok else 9.0; Snd.play("inventory_metal" if e.ok else "schwinge", -2)
-		"pact": buzz(90); hud.maze.tell(Db.t("Gegner schlagen %d%% härter zu. Dafür wartet am Ende ein Stück mehr.") % roundi(Core.PACT * e.n * 100), Color("ff8a6a"))
+		"pact": buzz(90); hud.maze.tell(Db.t("Gegner schlagen %d%% härter zu. Dafür wartet am Ende ein Stück mehr, oft legendär.") % roundi(Core.PACT * e.n * 100), Color("ff8a6a"))
 		"embers": buzz(50); hud.maze.tell(Db.t("%s ist jetzt auf Stufe %d.") % [Db.item_name(e.it), e.il] if e.n else Db.t("Alles ist auf dem neuesten Stand. Drei Steine für euch."), Color("ffb870"))
 		"blessed": hud.banner(Core.BLESS[e.n][0], Core.BLESS[e.n][1], Color("ffdf9a"))
 		"night": hud.banner("Die lange Nacht", "Haltet das Feuer.", Color("ffb45a")); Snd.play("erwachen"); buzz(60)

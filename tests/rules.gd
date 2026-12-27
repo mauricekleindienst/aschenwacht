@@ -270,6 +270,11 @@ func _ready() -> void:
 	for k_l in 60000:
 		if not Core.lab: break
 		Core.tick(); if Core.lab and Core.lab.has("room"): seen_rooms[Core.lab.room] = 1
+	var party_k: Array = Core.party.duplicate(); var lvl_k: Array = Core.lvl.duplicate(); Core.join(Core.party[1]); ok(Core.party == party_k, "Niemand ist zweimal in der Gruppe"); Core.lvl = lvl_k
+	for st_g in range(4, 10): # somebody from further down shows himself in the last wave
+		var kept: int = Core.stage; var lab_k: Dictionary = Core.lab; Core.lab = {}; Core.stage = st_g; Core.wave = 2; Core.way = {}; Core.meet = {}; Core.new_wave(); if Core.foes: ok(Core.foes.any(func(f): return f.id in Core.BIOMES[1].foes) and Core.foes.any(func(f): return f.id in Core.BIOMES[0].foes), "Besuch auf Ebene %d" % st_g)
+		Core.stage = kept; Core.lab = lab_k
+	for set_r in Rooms.SETS: for r_r in Rooms.SETS[set_r]: ok(Rooms.TONE.has(r_r.n), "Licht fuer %s" % r_r.n)
 	ok(Core.lab.is_empty() and Core.maze == 1 and Core.keys == 1 and Core.stage == 58 and seen_rooms.has("boss"), "Labyrinth gewonnen: %s %d %s" % [Core.lab, Core.maze, seen_rooms])
 	ok(Core.ascent_points(0) == 2 and Core.choose_class(0, 1) and not Core.ascend(0, 1) and Core.ascend(0, 0) and Core.ascend(0, 1) and not Core.ascend(0, 2) and Core.gain(0, "henk") > 0.3, "Aufstieg")
 	ok(not Core.read(JSON.stringify(Core.pack(), "", false, true)).is_empty(), "Aufstieg im Spielstand"); Core.lvl = [1, 1, 1, 1, 1, 1]; Core.tree = [[], [], [], [], [], []]; Core.grown = [null, null, null, null, null, null]; Core.begin(); Core.enter(1)

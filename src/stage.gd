@@ -549,6 +549,7 @@ func skill(e: Dictionary) -> void:
 	later(0.12, func(): if is_instance_valid(a): burst(e, a, K, c, el))
 
 var mood := Color.WHITE # the light of a great skill
+var tone := Color.WHITE # of the place the party is in
 var mood_t := 0.0
 func darken(c: Color, t: float) -> void:
 	mood = c; mood_t = t
@@ -892,6 +893,12 @@ func place_at(y: int) -> Array:
 	if scene >= 0: return [Rooms.SETS[B.t][0 if scene == 3 else 4 if B.t == "grassland" else 1], posmod(-y, Rooms.LONG)]
 	return [Rooms.pick(B.t, floori(-y / float(Rooms.LONG)), last_biome + 10 * Core.runs), posmod(-y, Rooms.LONG)]
 
+## Every kind of place has its own light: it tints the darkness of the region and pulls its fires towards another colour.
+func fire_of(P: Dictionary) -> Color:
+	return B.torch.lerp(Rooms.TONE[P.n][1], 0.6 if last_biome == 0 else 0.3) if scene < 0 and Rooms.TONE.has(P.n) else B.torch
+func dusk(dt: float) -> void: # the light follows the party from place to place
+	var P: Dictionary = place_at(-floori(way) - 2)[0]; var to: Color = Color.WHITE.lerp(Rooms.TONE[P.n][0], 1.0 if last_biome == 0 else 0.5) if Rooms.TONE.has(P.n) else Color.WHITE # later regions keep their own colour
+	tone = to if fade > 0.95 else tone.lerp(to, 1 - exp(-dt * 2.0))
 func ends(P: Dictionary, r: int) -> int: # first column without ground in this row, 99 = none
 	return P.pit if P.has("pit") and (P.n == "arena" or r >= 1 and r <= 8) else 99
 
@@ -922,14 +929,14 @@ func build_row(y: int) -> void:
 		if not lane: n.append(tile(102 if torch and D else W[posmod(r, W.size())], -1, y, ents))
 		if end == 99 and not lane: n.append(tile(82 if D else one.call([66, 70]), WIDE + 1, y, ents)); n[-1].self_modulate = Color(0.45, 0.42, 0.5)
 		if torch:
-			var l := light(B.torch, 1.35, 2.1); l.position = ActorSprite.iso(Vector2(0.9, y + 0.5)) - Vector2(0, 24); ents.add_child(l); n.append(l)
-			var g := glow(ActorSprite.iso(Vector2(-0.5, y + 0.5)) + Vector2(4, -50), Color(B.torch, 0.6), 0.34); top.add_child(g); n.append(g)
+			var l := light(fire_of(P), 1.35, 2.1); l.position = ActorSprite.iso(Vector2(0.9, y + 0.5)) - Vector2(0, 24); ents.add_child(l); n.append(l)
+			var g := glow(ActorSprite.iso(Vector2(-0.5, y + 0.5)) + Vector2(4, -50), Color(fire_of(P), 0.6), 0.34); top.add_child(g); n.append(g)
 			var f := flame(ActorSprite.iso(Vector2(-0.5, y + 0.5)) + Vector2(4, -46), 0.62); top.add_child(f); n.append(f); flames.append([g, l, R.randf() * 9])
 	if P.has("cross") and r == P.cross[0]: for x in P.cross[1].size(): if P.cross[1][x]: n.append(tile(P.cross[1][x], x, y - 1, ents, "dungeon"))
 	if lay: n.append_array(strips(lay, y))
 	var hot: bool = B.m == "glutminen"
 	if end < 99 and (hot and not Core.opts.eco or posmod(y, 2) == 0) and not (B.t in ["grassland", "snowplains"]): # light from far below
-		var g := glow(ActorSprite.iso(Vector2(end + 2.4, y + 0.5)) + Vector2(0, 26), Color(B.torch, 0.85 if hot else 0.25), 1.0); g.scale.y = 0.6; base.add_child(g); n.append(g)
+		var g := glow(ActorSprite.iso(Vector2(end + 2.4, y + 0.5)) + Vector2(0, 26), Color(fire_of(P), 0.85 if hot else 0.25), 1.0); g.scale.y = 0.6; base.add_child(g); n.append(g)
 	furnish(P, r, y, n); rows[y] = n
 
 ## What stands in a row of a place: things, fires, lights.
@@ -944,8 +951,8 @@ func furnish(P: Dictionary, r: int, y: int, n: Array) -> void:
 		var at := ActorSprite.iso(Vector2(q[0] + 0.5, y + 0.5 - fposmod(q[1], 1.0)))
 		if B.t == "dungeon": n.append(tile(151, q[0], y, ents))
 		else: n.append(tile(102, q[0], y, ents, "grassland" if B.t == "cave" else B.t))
-		var g := glow(at - Vector2(0, 16), Color(B.torch, 0.7), 0.5); top.add_child(g); n.append(g); var f := flame(at - Vector2(0, 14), 1.5 if P.n == "nacht" and q[0] == 2.5 else 0.9); ents.add_child(f); n.append(f)
-		if P.n in ["arena", "nacht"] and q[0] > 0: var l := light(B.torch, 0.9, 1.5); l.position = at - Vector2(0, 14); ents.add_child(l); n.append(l); flames.append([g, l, y * 1.7])
+		var g := glow(at - Vector2(0, 16), Color(fire_of(P), 0.7), 0.5); top.add_child(g); n.append(g); var f := flame(at - Vector2(0, 14), 1.5 if P.n == "nacht" and q[0] == 2.5 else 0.9); ents.add_child(f); n.append(f)
+		if P.n in ["arena", "nacht"] and q[0] > 0: var l := light(fire_of(P), 0.9, 1.5); l.position = at - Vector2(0, 14); ents.add_child(l); n.append(l); flames.append([g, l, y * 1.7])
 	if Core.opts.eco: return # the thrifty picture does without light that only decorates
 	for q in P.get("s", []):
 		if q[1] != r or scene >= 0: continue
@@ -1026,8 +1033,8 @@ func open_row(y: int, P: Dictionary, end: int, back: bool, R: RandomNumberGenera
 	if end == 99 and R.randf() < 0.6: n.append(tile(one.call([128, 129, 130, 131, 136, 116, 122] if G else [128, 129, 130, 131, 136]), WIDE + 1, y, ents)); n[-1].self_modulate = Color(0.5, 0.48, 0.55)
 	if fire:
 		n.append(tile(102, 0, y, ents)); var at := ActorSprite.iso(Vector2(0.5, y + 0.5))
-		var l := light(B.torch, 1.5, 2.3); l.position = at - Vector2(0, 18); ents.add_child(l); n.append(l)
-		var g := glow(at - Vector2(0, 14), Color(B.torch, 0.65), 0.34); top.add_child(g); n.append(g); var f := flame(at - Vector2(0, 8), 1.0); ents.add_child(f); n.append(f); flames.append([g, l, R.randf() * 9])
+		var l := light(fire_of(P), 1.5, 2.3); l.position = at - Vector2(0, 18); ents.add_child(l); n.append(l)
+		var g := glow(at - Vector2(0, 14), Color(fire_of(P), 0.65), 0.34); top.add_child(g); n.append(g); var f := flame(at - Vector2(0, 8), 1.0); ents.add_child(f); n.append(f); flames.append([g, l, R.randf() * 9])
 
 ## Ash, embers or snow drifting through the picture.
 func weather() -> void:
@@ -1053,7 +1060,8 @@ func _process(dt: float) -> void:
 	if mark_node.get_parent() == null: mark_node.draw.connect(draw_mark); mark_node.material = Spark.make("text", Vector2.ZERO, 1, Color.WHITE).material; ground.add_child(mark_node); mark_node.z_index = 1
 	mark_node.queue_redraw()
 	if mood_t > 0 and scene < 0: # great skills colour the whole scene
-		mood_t -= dt; var k := clampf(mood_t * 3, 0, 1); amb.color = B.amb * Color.WHITE.lerp(mood, k); amb.color.a = 1
+		mood_t -= dt
+	if scene < 0: dusk(dt); amb.color = B.amb * tone * Color.WHITE.lerp(mood, clampf(mood_t * 3, 0, 1)); amb.color.a = 1
 	while late and late[0][0] <= tm: show_now(late.pop_front()[1])
 	if air: air.position = (Vector2(360, 280) - position) / zoom
 	fade = maxf(0, fade - dt * 1.6); shake = maxf(0, shake - real * (12 + shake * 3.2)); wob += real

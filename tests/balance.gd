@@ -27,12 +27,15 @@ func trade() -> void: # first the camp, then goods that are worth it, and luck w
 
 var nights: Array = []
 var vigil := false
+var entered := 0
+var doors := "" # rooms of the labyrinth that are always taken: fluch, esse, fluch+esse
 var stuck := false # only while the way down is blocked
 var spare := true # still within the share of time for places off the way down
 func deep() -> void: # classes, the labyrinth, maps and lords as soon as they are a fair fight
 	if Core.lab:
 		if Core.lab.at == "door":
-			var D: Array = Core.lab.doors; var low := Core.team.any(func(m): return m.hp < m.max * 0.5); for w in (["rast", "altar", "falle", "truhe", "kampf", "elite", "boss"] if low else ["altar", "falle", "truhe", "rast", "elite", "kampf", "boss"]):
+			var D: Array = Core.lab.doors; if doors != "": for w in doors.split("+"): if w in D: Core.pick_door(D.find(w)); return
+			var low := Core.team.any(func(m): return m.hp < m.max * 0.5); for w in (["rast", "altar", "falle", "truhe", "kampf", "elite", "boss"] if low else ["altar", "falle", "truhe", "rast", "elite", "kampf", "boss"]):
 				if w in D: Core.pick_door(D.find(w)); return
 		elif Core.lab.at == "blade": Core.blade(Core.rng.randf() < 0.7)
 		elif Core.lab.at == "altar": Core.take_gift_of(0)
@@ -52,7 +55,7 @@ func deep() -> void: # classes, the labyrinth, maps and lords as soon as they ar
 		for n in 6: Core.ascend(h, n)
 	for k in Trek.GIFTS: Core.learn_gift(k)
 	if Core.stage % 10 == 0 or not spare: return
-	if Core.lab_why(Core.maze + 1) == "" and Core.best >= Core.lab_floor(Core.maze + 1): Core.enter(Core.maze + 1); return
+	if Core.lab_why(Core.maze + 1) == "" and Core.best >= Core.lab_floor(Core.maze + 1): Core.enter(Core.maze + 1); entered += 1; return
 	for k in 4: if Core.can_call(k) and Core.lord_floor(k) + 8 <= Core.best: Core.call_lord(k); return
 	if not Core.opts.treks: for i in Core.maps.size(): if Core.map_floor(Core.maps[i].t) + Core.maps[i].af.size() <= Core.best: Core.open_map(i); return
 
@@ -73,6 +76,7 @@ func _ready() -> void:
 			"auto": Core.opts.treks = v > 0; own = v > 0 # the game opens the maps itself
 			"stuck": stuck = v > 0
 			"share": share = v # of the time at most goes to labyrinth, maps and lords
+			"doors": doors = s.get_slice("=", 1)
 			"rival": Core.tune.wait = int(v); if v < 0: Core.tune.rival = 0.0
 			"oath": vow = s.get_slice("=", 1)
 			"hp", "atk", "boss", "early", "bite": Core.tune[s.get_slice("=", 0)] = v
@@ -108,7 +112,7 @@ func _ready() -> void:
 					got = false
 					for k in ["kraft", "herz", "xp", "pfad", "gold", "fund", "gut"]: if Core.buy_boon(k): got = true
 	for h in 6: for it in Core.worn[h]: if it != null and it.leg != "": leg += 1
-	print("Niederlagen bis zum Waechter: ", walls); if far: print("Nebenher %.0f min, Labyrinth %d, Karten %d von %d gefunden, Atlas %s, Herrscher %s, Fragmente %s" % [side / 60, Core.maze, Core.done("trek"), Core.done("map"), Core.atlas, Core.trophies, Core.frags])
+	print("Niederlagen bis zum Waechter: ", walls); if far: print("Nebenher %.0f min, Labyrinth %d in %d Versuchen, Karten %d von %d gefunden, Atlas %s, Herrscher %s, Fragmente %s" % [side / 60, Core.maze, entered, Core.done("trek"), Core.done("map"), Core.atlas, Core.trophies, Core.frags])
 	for q in nights: print("   Nacht von Stunde %d bis %d (%s) bei Ebene %d: %s" % [q[0], q[1], q[3], q[4], q[2]])
 	print("Rivale: %d gefallen, %d Schritte, %d entkommen, %d verloren, jetzt %s" % [Core.done("rival"), Core.heads, Core.done("rival_gone"), Core.done("rival_won"), Core.rival]); print("Grosse Hiebe: %d gebrochen, %d getroffen" % [Core.done("sigbrk"), Core.done("sighit")])
 	print("Lager %s, gekauft %d, Glueck %d" % [Core.camp, Core.done("buy"), Core.done("luck")])
