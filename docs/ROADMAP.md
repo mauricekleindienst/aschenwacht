@@ -44,6 +44,7 @@
 - [x] 0.43.0: Livelier first floors, clearer rewards
 - [x] 0.44.0: Legendary effects worth wearing, clearer blows
 - [x] 0.45.0: Masteries worth choosing, livelier heroes
+- [x] 0.46.0: Turning points worth taking, clearer locked places and fight words
 - [ ] Test on real devices (performance, battery, legibility, installing an update); tune the pace over several days with real players, revise the music after feedback
 - [ ] Play Store (AAB, without the built-in updater) and iOS through TestFlight; settle the CC-BY-SA licence question for the App Store
 - [ ] 1.0 Bug fixes only, texts and pictures for the stores

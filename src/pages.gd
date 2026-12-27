@@ -88,6 +88,10 @@ func beasts(y: float) -> void:
 
 # --- what is still closed ----------------------------------------------------------------------
 ## A look through the keyhole: a picture of what waits, how far it still is, what it is good for.
+const FACTS := {hall = [["shield", "Drei Siegel jeden Tag"], ["slash", "Nur Siege kosten ein Siegel"], ["orb", "Reliquien, die immer stärker werden"]],
+	night = [["fireball", "Jeden Tag eine Fackel"], ["bounty", "Mit jeder Stunde wächst der Topf"], ["blink", "Geht heim, wann ihr wollt"]],
+	maze = [["rift", "Ein Schlüssel öffnet es"], ["quake", "Fallen, Altäre und Truhen"], ["codex", "Zwei Klassen für jeden Helden"]],
+	maps = [["meteor", "Steine machen Karten schwerer und reicher"], ["orb", "Vier Fragmente rufen einen Herrscher"], ["map", "Atlaspunkte lenken die Beute"]]}
 func locked(title: String, at: int, about: String, what: String) -> void:
 	var r := Rect2(18, h.y0 + 80, h.size.x - 36, 218); var mid := r.get_center(); h.box(r, 0.7)
 	match what:
@@ -117,6 +121,10 @@ func locked(title: String, at: int, about: String, what: String) -> void:
 	h.label(Vector2(mid.x, r.end.y + 48), title, 34, Color("fff0d0"), Db.font_title, 1)
 	Ui.meter(h, Rect2(mid.x - 170, r.end.y + 68, 340, 16), float(Core.record) / at, Hud.GOLD); h.label(Vector2(mid.x, r.end.y + 114), Db.t("Öffnet sich auf Ebene %d. Ihr wart schon auf %d.") % [at, Core.record], 21, Hud.GOLD, Db.font_text, 1, h.size.x - 60)
 	h.draw_multiline_string(Db.font_text, Vector2(60, r.end.y + 154), about, HORIZONTAL_ALIGNMENT_CENTER, h.size.x - 120, 23, 4, Hud.INK)
+	var F: Array = FACTS.get(what, []); var w := (h.size.x - 36) / 3
+	for i in F.size(): # what to look forward to
+		var q := Rect2(18 + w * i, r.end.y + 206, w, 112).grow(-4); h.box(q, 0.5); var m := Vector2(q.get_center().x, q.position.y + 30); medal(m, 21, Ui.t("sp_" + F[i][0]), true, RIM[2])
+		h.draw_multiline_string(Db.font_text, Vector2(q.position.x + 8, q.position.y + 72), Db.t(F[i][1]), HORIZONTAL_ALIGNMENT_CENTER, w - 24, 19, 2, Hud.INK)
 
 # --- hall of the guardians ---------------------------------------------------------------------
 func hall() -> void:
@@ -160,7 +168,8 @@ func ash() -> void:
 		if can: shine(m, Vector2(120, 120), Color(1, 0.5, 0.2, 0.5))
 		medal(m, 30, Ui.t("sp_" + BOON_PIC[k]), can or n > 0, Color("ff8a3a") if can else RIM[3 if full else 0]); h.draw_circle(m + Vector2(24, 24), 14, Color("0e0c12"), true, -1, true); h.label(m + Vector2(24, 31), str(n), 19, Hud.GOLD if n else Hud.DIM, Db.font_text, 1, 24)
 		h.label(r.position + Vector2(92, 36), P[0], 21, Color("fff0d0") if can or full else Hud.DIM, Db.font_title, 0, r.size.x - 158); h.label(r.position + Vector2(92, 64), P[1], 20, Hud.INK if can or full else Hud.DIM, Db.font_text, 0, r.size.x - 104)
-		h.label(Vector2(r.end.x - 14, r.position.y + 36), "voll" if full else Core.short(Core.boon_cost(k)), 24, Hud.GOOD if full else (Color("ffb07a") if can else Color("8a7060")), Db.font_text, 2)
+		if not full: h.draw_texture_rect(Ui.t("nav_ash"), Rect2(r.end.x - 42, r.position.y + 11, 32, 32), false, Color("ff9a50") if can else Color("8a7060"))
+		h.label(Vector2(r.end.x - (14 if full else 42), r.position.y + 36), "voll" if full else Core.short(Core.boon_cost(k)), 24, Hud.GOOD if full else (Color("ffb07a") if can else Color("8a7060")), Db.font_text, 2)
 		h.lay(h.lay_o, h.lay_z); h.area(r, func(): if Core.buy_boon(k): Snd.play("inventory_gem"); h.cheer(Color("ff8a4a"), 28))
 	h.label(Vector2(W / 2, h.y0 + 612), Db.t("Rekord: Ebene %d   ·   Durchgänge: %d") % [Core.record, Core.runs] if not Core.oath else Db.t("%s: +%d%% Asche in diesem Abstieg") % [Db.t(Core.OATHS[Core.oath][0]), roundi(Core.OATHS[Core.oath][3] * 100)], 20, Hud.DIM, Db.font_text, 1)
 

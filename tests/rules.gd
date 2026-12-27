@@ -337,6 +337,8 @@ func _ready() -> void:
 	ok(Core.foes[2].hp < was_v and Core.foes[2].froz > 0, "und trifft alle Gefrorenen")
 	three.call(4, 0); Core.team[0].st.crit = 0.0; Core.foes[0].slow = 0.0; var cold_v := [0.0, 0.0]; for i_v in 400: for q_v in 2: Core.foes[0].slow = 9.0 * q_v; was_v = Core.foes[0].hp; Core.hurt(0, 100.0, Core.team[0], "eis"); cold_v[q_v] += was_v - Core.foes[0].hp
 	ok(absf(cold_v[1] / cold_v[0] - 1.35) < 0.03, "Tiefkalt %.2f" % (cold_v[1] / cold_v[0]))
+	setup(61, 60, [5]); Core.tree[5] = []; Core.grown[5] = null; Core.begin(); var spd_v: float = Core.team[0].st.spd; Core.tree[5] = range(Stars.N.size()).filter(func(n): return Stars.N[n].get("key", "") == "rast"); Core.grown[5] = null; Core.begin(); ok(absf(spd_v / Core.team[0].st.spd - 1.5) < 0.01, "Rastlos %.2f" % (spd_v / Core.team[0].st.spd))
+	setup(61, 60, [1]); Core.tree[1] = []; Core.grown[1] = null; Core.begin(); var rea_v: float = 1 + Core.team[0].st.fx.react; Core.tree[1] = range(Stars.N.size()).filter(func(n): return Stars.N[n].get("key", "") == "funke"); Core.grown[1] = null; Core.begin(); ok(absf((1 + Core.team[0].st.fx.react) / rea_v - 3) < 0.01, "Entfesselung")
 	setup(61, 110)
 	Core.team[0].quiet = 3; Core.team[1].shots = 2; Core.begin(); ok(Core.team[0].quiet == 3 and Core.team[1].shots == 2, "gezaehlte Faehigkeiten gelten ueber die Ebene hinaus")
 	Core.stage = 68

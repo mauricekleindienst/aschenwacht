@@ -753,16 +753,21 @@ func number(at: Vector2, tx: String, c: Color, big: bool, sz := 1.0) -> void:
 	var half := Db.font_text.get_string_size(Db.t(tx), HORIZONTAL_ALIGNMENT_LEFT, -1, 26 if big else 18).x * 0.31 * 1.8 * sz * zoom + 6; var x := seen(at).x # stays within the picture
 	at.x += (clampf(x, half, maxf(half, center.x * 2 - half)) - x) / zoom
 	var roof: float = juice.get_parent().inset.y + 62 + (108 if Core.foes.is_empty() else (236 if Core.foes[0].has("rival") else (190 if Core.foes[0].boss else 108))) # the words at the top stay readable
+	if juice.get_parent().ban[3] < 2.5 and Core.foes and not Core.foes[0].boss: roof = maxf(roof, juice.get_parent().inset.y + (280 if Core.opts.push or Core.aside() else 318)) # and so does a banner
 	var low := seen(at).y < roof; if low: at.y += (roof - seen(at).y) / zoom
 	var me := Vector2((half - 6) / 1.8 / zoom + 2, (9 if big else 6) * sz); texts = texts.filter(func(q): return is_instance_valid(q[0]) and q[0].age < 0.62) # a free place above what is still to be read
 	var taken := texts.map(func(q): return [q[0].position, q[1]])
 	for a in foes: # the names of champions keep their place
 		if is_instance_valid(a) and not a.has_meta("dead") and a.get_meta("foe").elite != "" and not a.get_meta("foe").has("rival") and not a.get_meta("foe").boss: taken.append([a.position + Vector2(0, -69 - a.lift) * a.scale.y + Vector2(0, 13), Vector2(Db.font_title.get_string_size(Db.t(Core.TRAITS[a.get_meta("foe").elite][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x * 0.3 * a.scale.x + 2, 6 * a.scale.y + 13)]) # words rise: what starts below would cross it
-	for i in 7:
+	if not tx[0] in "+0123456789": for h in heroes: # nor do words lie on the life of the heroes
+		if heroes[h].visible: taken.append([heroes[h].position + Vector2(0, -47 - heroes[h].lift + 12) * heroes[h].scale.y, Vector2(22, 4 + 12)])
+	var way_v := 1 if low else -1
+	for i in 10:
 		var hit := taken.filter(func(q): return absf(q[0].x - at.x) < q[1].x + me.x and absf(q[0].y - at.y) < q[1].y + me.y)
 		if hit.is_empty(): break
-		if i == 6: return
-		at.y = hit[0][0].y + (hit[0][1].y + me.y + 1) * (1 if low else -1)
+		if i == 9: return
+		at.y = hit[0][0].y + (hit[0][1].y + me.y + 1) * way_v
+		if way_v < 0 and seen(at).y < roof: way_v = 1; at.y += (roof - seen(at).y) / zoom # no room above: look below
 	var s := Spark.make("text", at, 0.8, c); s.text = tx if tx[0] in "+0123456789" else Db.t(tx); s.big = big; s.size = sz; s.wide = half; top.add_child(s); texts.append([s, me])
 
 const FIND := Vector2(4.9, -2.6) # where it stands, beside the way
@@ -991,6 +996,8 @@ func weather() -> void:
 var tight := false # the device does not keep up: fewer extras, until the next start
 var slow := 0.0
 func _process(dt: float) -> void:
+	if juice and juice.get_parent().ban[3] < 2.3: # an announcement comes: words already up there make room
+		for q in texts: if is_instance_valid(q[0]) and seen(q[0].position).y < juice.get_parent().inset.y + 285: q[0].modulate.a = move_toward(q[0].modulate.a, 0.0, dt * 7)
 	if not tight and not Core.opts.eco: slow = maxf(0, slow + (real if real > 0.027 and real < 0.2 else -real * 2)); tight = slow > 6
 	if tight and ActorSprite.soft: ActorSprite.soft = false
 	tm += dt

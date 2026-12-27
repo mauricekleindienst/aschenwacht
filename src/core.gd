@@ -491,8 +491,8 @@ func stats(h: int) -> Dictionary:
 	if gain(h, "wille"): st.dr = 1 - (1 - st.dr) * 0.65; st.plain *= 0.8; st.fx.skill = (1 + st.fx.skill) * 0.8 - 1
 	if gain(h, "gabe"): st.plain *= 0.85; st.fx.skill = (1 + st.fx.skill) * 0.85 - 1
 	if gain(h, "stille"): st.plain *= 0.4; st.fx.skill = (1 + st.fx.skill) * 1.45 - 1
-	if gain(h, "funke"): st.plain *= 0.85; st.fx.skill = (1 + st.fx.skill) * 0.85 - 1; st.fx.react = (1 + st.fx.react) * 2 - 1
-	if gain(h, "rast"): st.spd /= 1.3; st.cdr *= 1.25
+	if gain(h, "funke"): st.plain *= 0.9; st.fx.skill = (1 + st.fx.skill) * 0.9 - 1; st.fx.react = (1 + st.fx.react) * 3 - 1
+	if gain(h, "rast"): st.spd /= 1.5; st.cdr *= 1.15
 	if gain(h, "glas"): st.atk *= 1.35; st.hp *= 0.65
 	return st
 

@@ -943,7 +943,8 @@ Ruhe vor dem Sturm|Calm Before the Storm
 Fähigkeiten sind 45% stärker, normale Angriffe 60% schwächer.|Skills are 45% stronger, normal attacks 60% weaker.
 Entfesselung|Unleashed
 Rastlos|Restless
-Greift 30% schneller an. Fähigkeiten brauchen 25% länger.|Attacks 30% faster. Skills take 25% longer.
+Greift 50% schneller an. Fähigkeiten brauchen 15% länger.|Attacks 50% faster. Skills take 15% longer.
+Reaktionen sind dreimal so stark, alles andere 10% schwächer.|Reactions are three times as strong, everything else 10% weaker.
 Glasklinge|Glass Blade
 Richtet 35% mehr Schaden an, hat aber 35% weniger Leben.|Deals 35% more damage but has 35% less health.
 Voll geschmiedet|Fully forged
@@ -1680,3 +1681,15 @@ Zurückgeholt: %s Gold|Won back: %s gold
 %d abholen|Collect %d
 Etwas liegt am Weg. Ihr habt die Wahl. Sagst du nichts, nehmen sie die linke.|Something lies by the road. The choice is yours. If you say nothing, they take the left one.
 Schon wieder Belohnungen! Sie warten immer hier oben, bis du sie abholst.|More rewards! They always wait up here until you collect them.
+Drei Siegel jeden Tag|Three seals every day
+Nur Siege kosten ein Siegel|Only a win costs a seal
+Reliquien, die immer stärker werden|Relics that keep growing stronger
+Jeden Tag eine Fackel|One torch every day
+Mit jeder Stunde wächst der Topf|The pot grows every hour
+Geht heim, wann ihr wollt|Go home when you like
+Ein Schlüssel öffnet es|A key opens it
+Fallen, Altäre und Truhen|Traps, altars and chests
+Zwei Klassen für jeden Helden|Two classes for each hero
+Steine machen Karten schwerer und reicher|Stones make maps harder and richer
+Vier Fragmente rufen einen Herrscher|Four fragments call a lord
+Atlaspunkte lenken die Beute|Atlas points shape the loot

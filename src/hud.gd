@@ -349,7 +349,7 @@ func draw_top() -> void:
 	draw_polygon([Vector2(0, 0), Vector2(size.x, 0), Vector2(size.x, y + 150), Vector2(0, y + 150)], [Color(0, 0, 0, 0.75), Color(0, 0, 0, 0.75), Color(0, 0, 0, 0), Color(0, 0, 0, 0)])
 	var gp := 5 * juice.pulse; draw_texture_rect(Db.icon(88), Rect2(14, y + 16, 34, 34).grow(gp), false); label(Vector2(54, y + 43), Core.short(gold_shown), 27 + int(gp * 0.8), GOLD.lerp(Color.WHITE, juice.pulse * 0.6))
 	var sp := 5 * juice.pulse_s; draw_texture_rect(Db.icon(71), Rect2(14, y + 54, 32, 32).grow(sp), false); label(Vector2(54, y + 79), Core.short(roundf(roll("shards", Core.shards))), 23 + int(sp * 0.8), Color("cfe4ff").lerp(Color.WHITE, juice.pulse_s * 0.6))
-	if Core.runs > 0 or Core.ash > 0: draw_texture_rect(Ui.t("sp_fire"), Rect2(size.x - 46, y + 18, 30, 30), false); label(Vector2(size.x - 54, y + 43), Core.short(Core.ash), 27, Color("ffb07a"), Db.font_text, 2)
+	if Core.runs > 0 or Core.ash > 0: draw_texture_rect(Ui.t("nav_ash"), Rect2(size.x - 49, y + 15, 36, 36), false, Color("ff9a50")); label(Vector2(size.x - 54, y + 43), Core.short(Core.ash), 27, Color("ffb07a"), Db.font_text, 2)
 	label(Vector2(cx, y + 42), Db.t("Ebene %d") % Core.stage if not Core.aside() else Db.t("Stunde %d") % Core.night.h if Core.night else (Db.t("Halle, Rang %d") % Core.duel.n if Core.duel else (Db.t("Labyrinth %d") % Core.lab.n if Core.lab else (Db.t("Karte %d") % Core.trek.m.t if Core.trek.lord < 0 else "Thronsaal"))), 32, INK, Db.font_title, 1)
 	var B := Core.region()
 	if Core.foes.size() and Core.foes[0].boss:
@@ -415,7 +415,7 @@ func draw_nav() -> void:
 		if on: mark_tab(Rect2(w * i + 4, y - 2, w - 8, 98))
 		var up := sin(PI * minf(1, tab_t / 0.32)) if on else 0.0
 		draw_texture_rect(Ui.t("nav_" + n[0]), Rect2(c - Vector2(26, 26 + 9 * up), Vector2(52, 52)).grow(5 * up), false, Color("ffd98a") if on else (Color("8f8a9a") if not locked else Color("45424d")))
-		label(c + Vector2(0, 50), Db.t("ab %d") % OPENS[n[0]] if locked else n[1], 21, Color("fff0d0") if on else DIM, Db.font_text, 1, w - 14)
+		label(c + Vector2(0, 50), Db.t("Ebene %d") % OPENS[n[0]] if locked else n[1], 21, Color("fff0d0") if on else DIM, Db.font_text, 1, w - 14)
 		var d := false
 		match n[0]:
 			"group": d = range(6).any(func(h): return Core.known(h) and todo(h))

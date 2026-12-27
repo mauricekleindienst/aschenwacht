@@ -12,8 +12,8 @@ const NAMES := {0: [["Schildschule", {dr = 0.03, hp = 0.06}], ["Wucht der Wacht"
 	3: [["Adlerblick", {crit = 0.03, critd = 0.1}], ["Wächterjägerin", {boss = 0.15, own = 1.0}], ["Blutige Klinge", {critd = 0.15, atk = 0.05}]]}
 ## Turning points change how somebody fights, and take something for it.
 const TURNS := {0: ["wille", "Eiserner Wille", "Erleidet 35% weniger Schaden, richtet aber 20% weniger an."], 2: ["gabe", "Opfergabe", "Jede Fähigkeit heilt die ganze Gruppe um 3% ihres Lebens. Eigener Schaden 15% geringer."],
-	4: ["stille", "Ruhe vor dem Sturm", "Fähigkeiten sind 45% stärker, normale Angriffe 60% schwächer."], 1: ["funke", "Entfesselung", "Reaktionen sind doppelt so stark, alles andere 15% schwächer."],
-	5: ["rast", "Rastlos", "Greift 30% schneller an. Fähigkeiten brauchen 25% länger."], 3: ["glas", "Glasklinge", "Richtet 35% mehr Schaden an, hat aber 35% weniger Leben."]}
+	4: ["stille", "Ruhe vor dem Sturm", "Fähigkeiten sind 45% stärker, normale Angriffe 60% schwächer."], 1: ["funke", "Entfesselung", "Reaktionen sind dreimal so stark, alles andere 10% schwächer."],
+	5: ["rast", "Rastlos", "Greift 50% schneller an. Fähigkeiten brauchen 15% länger."], 3: ["glas", "Glasklinge", "Richtet 35% mehr Schaden an, hat aber 35% weniger Leben."]}
 static var N: Array = [] # {p, k, s, g, n, t}
 static var L: Array = [] # neighbours by node
 static var starts := {} # hero -> node
