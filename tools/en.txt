@@ -1715,3 +1715,4 @@ Gegner schlagen %d%% härter zu. Dafür wartet am Ende ein Stück mehr, oft lege
 Alles ist auf dem neuesten Stand. Drei Steine für euch.|Everything is up to date. Three stones for you.
 Blutpakt: Gegner schlagen %d%% härter zu.|Blood Pact: foes hit %d%% harder.
 Der Spielstand war beschädigt und wurde repariert.|Your save was damaged and has been repaired.
+Seit %s keine neue Ebene: Jetzt lohnt es sich.|No new floor for %s: now it pays off.

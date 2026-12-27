@@ -142,6 +142,7 @@ func place_foes(from := 0) -> void:
 		if d.boss: # comes down from above
 			a.scale = Vector2.ONE * float(d.get("size", B.get("bs", 1.35))); a.lift = 260; a.hang = 0.3
 			a.landed = func(): thump(3, Vector2(0, 1)); Snd.play("quake"); spark("ring", a.position, 0.7, Color("ffcf9a"), 4.5); spark("smoke", a.position, 0.9, Color("c8b8a0"), 2.6); spray(a.position, Color("d8c0a0"), 18, 2.0)
+		if d.boss and B.bn == "Malgrin" and not d.has("tint"): for back in [true, false]: a.add_child(souls(d, back))
 		if d.has("tint"): # a lord: the hall goes dark, then he falls into it
 			var c: Color = [Color("d8b878"), Color("ff6a28"), Color("5ab8ff"), Color("b060ff")][maxi(0, Core.trek.get("lord", 0))]; a.lift = 520; a.hang = 0.8; darken(Color(0.25, 0.22, 0.3), 2.6); worn(a, "rays", 3.5, c, 2.6)
 			for i in (2 if Core.opts.eco else 5): var at := a.pos + Vector2.from_angle(i * TAU / 5) * 2.2; later(0.15 + i * 0.16, func(): var p := ActorSprite.iso(at); spark("beam", p, 0.8, c, 1.5); spark("scorch", p, 3.0, Color(c, 0.6), 0.8); Snd.play("burn", -9))
@@ -164,6 +165,20 @@ func dome(d: Dictionary, c: Color) -> Node2D: # the bulwark: a bell of light tha
 		for i in 32: C = PackedColorArray([Color(c, 0.05), Color(c, 0.42), Color(c, 0.42)]); n.draw_polygon(PackedVector2Array([mid, P[i], P[i + 1]]), C)
 		n.draw_polyline(P, Color(c.lerp(Color.WHITE, 0.3 + 0.4 * hurry), 0.95), 2.4, true); n.draw_arc(mid + Vector2(-6, -10), 20, PI * 1.05, PI * 1.45, 10, Color(1, 1, 1, 0.55), 3, true)
 		for i in int((1 - left) * 9.99): if i < cracks.size(): n.draw_polyline(cracks[i], Color(1, 0.97, 0.88, 0.9), 1.6, true))
+	return n
+
+func souls(d: Dictionary, back: bool) -> Node2D: # the dead he has woken circle him; with every wound some get away
+	var n := Node2D.new(); n.material = Spark.additive; n.show_behind_parent = back; var tw := n.create_tween().set_loops(); tw.tween_interval(0.03); tw.tween_callback(n.queue_redraw); var free := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]; var last := [tm]
+	n.draw.connect(func():
+		var dt := clampf(tm - last[0], 0, 0.1); last[0] = tm; var held_now := ceili(clampf(d.hp / d.max, 0, 1) * 6)
+		if back: n.draw_texture_rect(light_tex, Rect2(-62, -98, 124, 130), false, Color(0.2, 0.8, 0.55, 0.38 + 0.08 * sin(tm * 2.3)))
+		for i in 6:
+			if i >= held_now: free[i] = minf(1, free[i] + dt * 0.7)
+			if free[i] >= 1: continue
+			for q in 9: # head and trail
+				var w := tm * 1.5 + i * TAU / 6 - q * 0.085; if (sin(w) < 0) != back: continue
+				var p := Vector2(cos(w) * (36 + 40 * free[i]), sin(w) * 13 - 24 - 9 * sin(tm * 1.9 + i * 2.1) - 130 * free[i]); var s := 8.5 - q * 0.75
+				n.draw_texture_rect(light_tex, Rect2(p - Vector2(s, s), Vector2(s, s) * 2), false, Color(Color("a8ffd8") if q == 0 else Color("3adf9a"), (1 - free[i]) * (0.85 if q == 0 else 0.42 - q * 0.04))))
 	return n
 
 func saw(ok: bool) -> void: # a blade out of the wall: it passes in front of them, or right through
@@ -869,11 +884,28 @@ func answer(k: String, i: int) -> void:
 	if [k, i] in [["schrein", 0], ["feuer", 1], ["feuer", 0], ["grab", 0]]:
 		for h in heroes: spark("motes", heroes[h].position - Vector2(0, 10), 0.9, c, 1.1); spark("ring", heroes[h].position, 0.6, c, 1.0)
 
+const ASHEN := """shader_type canvas_item;
+varying vec2 w;
+float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float n(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	float l = dot(COLOR.rgb, vec3(0.34, 0.5, 0.16));
+	float green = clamp((COLOR.g - COLOR.b) * 6.0, 0.0, 1.0);
+	float drift = smoothstep(0.35, 0.75, n(w * vec2(0.014, 0.028)) * 0.65 + n(w * vec2(0.05, 0.1)) * 0.35);
+	vec3 ash = l * mix(vec3(0.92, 0.80, 0.76), vec3(1.75, 1.62, 1.6), drift);
+	COLOR.rgb = mix(COLOR.rgb, ash, 0.35 + 0.57 * green);
+}"""
+static var ashen: ShaderMaterial # the fields have burnt: no green is left, grey ash has drifted over the ground
+func burnt() -> ShaderMaterial:
+	if last_biome != 5 or B.t != "grassland" or scene >= 0: return null
+	if ashen == null: ashen = ShaderMaterial.new(); ashen.shader = Shader.new(); ashen.shader.code = ASHEN
+	return ashen
 func tile(id: int, x: float, y: float, to: Node2D, set_of: String = B.t) -> Sprite2D:
 	var a: Array = Db.tiles[set_of][str(id)]; var s := Sprite2D.new()
 	s.texture = Db.tex("tiles_" + set_of); s.region_enabled = true; s.region_filter_clip_enabled = true
 	s.region_rect = Rect2(a[0], a[1], a[2], a[3]); s.centered = false; s.offset = Vector2(-a[4], -a[5]); s.position = ActorSprite.iso(Vector2(x + 0.5, y + 0.5))
-	to.add_child(s); return s
+	s.material = burnt(); to.add_child(s); return s
 
 ## A row of the floor in few pieces: every piece is one call to the graphics chip instead of one for each tile.
 func strips(lay: Array, y: int) -> Array:
@@ -886,7 +918,7 @@ func strips(lay: Array, y: int) -> Array:
 			for q in [0, 1, 2, 0, 2, 3]: ix.append(n + q)
 		var ar := []; ar.resize(Mesh.ARRAY_MAX); ar[Mesh.ARRAY_VERTEX] = pt; ar[Mesh.ARRAY_TEX_UV] = uv; ar[Mesh.ARRAY_COLOR] = co; ar[Mesh.ARRAY_INDEX] = ix
 		var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
-		var s := MeshInstance2D.new(); s.mesh = m; s.texture = tex; s.position = ActorSprite.iso(Vector2(x0 + 0.5, y + 0.5)); base.add_child(s); out.append(s)
+		var s := MeshInstance2D.new(); s.mesh = m; s.texture = tex; s.position = ActorSprite.iso(Vector2(x0 + 0.5, y + 0.5)); s.material = burnt(); base.add_child(s); out.append(s)
 	return out
 
 ## Which place a row belongs to and how far into it the row lies.
@@ -1044,7 +1076,7 @@ func weather() -> void:
 	if air: air.queue_free(); air = null
 	if Core.opts.eco: return
 	# how many, where to, how fast, how big, colour
-	var A: Array = {aschefelder = [26, Vector2(0.6, -1), 30, 1.7, Color(1.0, 0.55, 0.2, 0.55)], glutminen = [26, Vector2(0.6, -1), 30, 1.7, Color(1.0, 0.55, 0.2, 0.55)], schneepass = [70, Vector2(0.5, 1), 42, 2.2, Color(0.9, 0.95, 1.0, 0.55)],
+	var A: Array = {aschefelder = [44, Vector2(0.6, -1), 34, 1.9, Color(1.0, 0.55, 0.2, 0.55)], glutminen = [26, Vector2(0.6, -1), 30, 1.7, Color(1.0, 0.55, 0.2, 0.55)], schneepass = [70, Vector2(0.5, 1), 42, 2.2, Color(0.9, 0.95, 1.0, 0.55)],
 		katakomben = [22, Vector2(1, 0.3), 9, 1.3, Color(1.0, 0.86, 0.62, 0.32)], bruthoehlen = [26, Vector2(0.2, -1), 14, 1.8, Color(0.66, 0.5, 1.0, 0.45)], pestgewoelbe = [22, Vector2(0.1, -1), 16, 2.0, Color(0.6, 0.95, 0.3, 0.36)], frostgruft = [30, Vector2(0.2, 1), 14, 1.4, Color(0.7, 0.9, 1.0, 0.5)]}[B.m]
 	air = CPUParticles2D.new(); air.material = Spark.unshaded if B.m == "schneepass" else Spark.additive; air.amount = A[0]; air.lifetime = 7.0; air.preprocess = 7.0; air.z_index = 20
 	air.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE; air.emission_rect_extents = Vector2(300, 190); air.direction = A[1]; air.spread = 18 if A[2] > 20 else 60; air.gravity = Vector2.ZERO

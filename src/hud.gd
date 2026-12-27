@@ -425,7 +425,7 @@ func draw_nav() -> void:
 		match n[0]:
 			"group": d = range(6).any(func(h): return Core.known(h) and todo(h))
 			"trips": d = range(6).any(func(j): return journey.open(j) and journey.waits(j))
-			"ash": d = Core.BOONS.keys().any(func(k): return Core.boon(k) < Core.BOONS[k][4] and Core.ash >= Core.boon_cost(k))
+			"ash": d = Core.gate_time() or Core.BOONS.keys().any(func(k): return Core.boon(k) < Core.BOONS[k][4] and Core.ash >= Core.boon_cost(k))
 			"more": d = Upd.state in ["new", "ready"]
 		mark("nav_" + n[0], Rect2(w * i + 6, y, w - 12, 96))
 		if locked: area(Rect2(w * i, y - 4, w, 108), func(): note(Db.t("%s öffnet sich auf Ebene %d.") % [Db.t(n[1]), OPENS[n[0]]])); continue
@@ -784,7 +784,8 @@ func card_gate() -> void: # the great choice: what burns, what stays, what it is
 			label(p + Vector2(18, 0), L[n], 20, INK, Db.font_text, 0, w - 50)
 	var most := Core.boon_reach("kraft", Core.ash + g); y += 300
 	label(Vector2(mid, y), Db.t("Eure Asche reicht für %d× Glutkern: +%d%% Schaden, für immer.") % [most, roundi((pow(1.2, most) - 1) * 100)] if most else "Mit Asche kauft ihr Segen, die für immer wirken.", 22, Color("fff0d0"), Db.font_text, 1, r.size.x - 50)
-	label(Vector2(mid, y + 34), Db.t("Kommt ihr erst noch bis Ebene %d, sind es %s.") % [(Core.best / 10 + 1) * 10, Core.short(Core.ash_at((Core.best / 10 + 1) * 10))], 20, DIM, Db.font_text, 1, r.size.x - 50)
+	if Core.gate_time(): label(Vector2(mid, y + 34), Db.t("Seit %s keine neue Ebene: Jetzt lohnt es sich.") % clock(Core.stalled()), 20, GOOD, Db.font_text, 1, r.size.x - 50)
+	else: label(Vector2(mid, y + 34), Db.t("Kommt ihr erst noch bis Ebene %d, sind es %s.") % [(Core.best / 10 + 1) * 10, Core.short(Core.ash_at((Core.best / 10 + 1) * 10))], 20, DIM, Db.font_text, 1, r.size.x - 50)
 	if Core.oath: label(Vector2(mid, r.position.y + 206), Db.t("%s gehalten: +%d%% Asche") % [Db.t(Core.OATHS[Core.oath][0]), roundi(Core.OATHS[Core.oath][3] * 100)], 19, GOOD, Db.font_text, 1)
 	var bw := (r.size.x - 52) / 2; button(Rect2(r.position.x + 20, r.end.y - 98, bw, 72), "Bleiben", true, func(): over = {}); button(Rect2(x2, r.end.y - 98, bw, 72), "Hindurch", true, func(): over = {}; game.gate())
 

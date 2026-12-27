@@ -28,6 +28,7 @@ func trade() -> void: # first the camp, then goods that are worth it, and luck w
 var nights: Array = []
 var vigil := false
 var entered := 0
+var first := 1200.0 # seconds without a new floor before the first ash gate
 var doors := "" # rooms of the labyrinth that are always taken: fluch, esse, fluch+esse
 var stuck := false # only while the way down is blocked
 var spare := true # still within the share of time for places off the way down
@@ -76,6 +77,7 @@ func _ready() -> void:
 			"auto": Core.opts.treks = v > 0; own = v > 0 # the game opens the maps itself
 			"stuck": stuck = v > 0
 			"share": share = v # of the time at most goes to labyrinth, maps and lords
+			"first": first = v
 			"doors": doors = s.get_slice("=", 1)
 			"rival": Core.tune.wait = int(v); if v < 0: Core.tune.rival = 0.0
 			"oath": vow = s.get_slice("=", 1)
@@ -104,7 +106,7 @@ func _ready() -> void:
 			for m in [10, 25, 50, 75, 100]: if Core.runs and Core.best >= m and not mark.has("%d/%d" % [Core.runs, m]): mark["%d/%d" % [Core.runs, m]] = 1; print("   Durchgang %d: Ebene %d nach %.0f min" % [Core.runs + 1, m, (t - run_t) / 60])
 			for m in [2, 5, 10, 11, 20, 21, 30, 31, 40, 50, 60, 70, 80, 100, 120, 150, 200]:
 				if Core.record >= m and not mark.has(m): mark[m] = 1; print("%6.1f min  Ebene %-3d Stufe %d, Gold %s, Splitter %d, Niederlagen %d" % [t / 60, m, Core.lvl[0], Core.short(Core.gold), Core.shards, wipes])
-			if t - last_t > (1500 if Core.runs else 1200) and Core.reward() > 0:
+			if t - last_t > (1500 if Core.runs else first) and Core.reward() > 0:
 				var r := Core.reward(); Core.gate(); if vow: Core.swear(vow)
 				print("%6.1f min  Aschetor %d nach %.0f min bei Rekord %d: +%d Asche" % [t / 60, Core.runs, (t - run_t) / 60, Core.record, r]); run_t = t; last = Core.best; last_t = t
 				var got := true

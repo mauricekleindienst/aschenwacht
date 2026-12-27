@@ -525,4 +525,7 @@ func _ready() -> void:
 	for r_v in Core.RIVALS: ok(r_v.size() == 7 and Core.WEAK.has(r_v[6]) and Db.t(r_v[5]) != "" and Db.t(r_v[2]) != r_v[2] and Db.t(r_v[3]) != r_v[3] and Db.t(r_v[4]) != r_v[4], "Worte von %s" % r_v[0])
 	for f_v in Core.FEATS.size(): Core.tally[Core.FEATS[f_v][2]] = Core.FEATS[f_v][3][0]; ok(Core.feat_ready(f_v) and Core.claim_feat(f_v), "Heldentat %d laesst sich abholen" % f_v)
 	Core.rival_in = 1; Core.asleep = true; ok(not Core.rival_due() and Core.rival_in == 1, "nicht waehrend das Spiel zu ist"); Core.asleep = false
+	setup(60, 60); Core.runs = 0; Core.ash = 0; Core.record = 60; Core.best = 60; Core.tally.time = 5000.0; Core.tally.erase("fresh"); ok(Core.stalled() == 0.0 and not Core.gate_time(), "alter Spielstand: die Uhr beginnt jetzt")
+	Core.tally.time = 5000.0 + Core.STALL + 1; ok(Core.gate_time(), "lange keine neue Ebene: das Tor lohnt sich"); Core.gate(); ok(Core.stalled() == 0.0 and not Core.gate_time(), "nach dem Tor beginnt die Uhr neu")
+	setup(20, 20); Core.runs = 0; Core.best = 20; Core.tally.fresh = 0.0; Core.tally.time = 9999.0; ok(not Core.gate_time(), "ohne Asche kein Rat zum Tor")
 	print("REGELN ok" if bad == 0 else "REGELN %d Fehler" % bad); get_tree().quit(bad)

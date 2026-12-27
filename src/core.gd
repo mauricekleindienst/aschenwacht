@@ -446,6 +446,13 @@ func region(n := -1) -> Dictionary: # where floor n lies; without n: where they 
 	if not deep(n): return BIOMES[b]
 	if not lands.has(b): lands[b] = BIOMES[b].merged(AGAIN[b], true)
 	return lands[b]
+const STALL := 480.0 # seconds without a new floor after which the gate brings more than waiting
+func stalled() -> float: # how long this way down has been stuck, in seconds of play
+	var T: float = tally.get("time", 0.0)
+	if not tally.has("fresh"): tally.fresh = T
+	return maxf(0, T - float(tally.fresh))
+func gate_time() -> bool: # beginning anew is the best thing to do now
+	return reward() > 0 and stalled() >= STALL and boon_reach("kraft", ash + reward()) > 0
 func reward() -> int: # ash for walking through the gate now
 	return ash_at(best)
 func ash_at(n: int) -> int: # what a way down to floor n is worth
@@ -1465,6 +1472,7 @@ func cleared() -> void:
 	if stage % 10 == 0 and stage >= best and record >= SHOP_AT: stock() # word gets around
 	if clean: shards += 5 + stage / 5 # nobody fell: twice the spoils
 	if opts.push or (stage + 1) % 10 != 0: stage += 1
+	if stage > best: tally.fresh = tally.get("time", 0.0)
 	best = maxi(best, stage)
 	if best > record:
 		record = best
@@ -1473,8 +1481,9 @@ func cleared() -> void:
 		if STORY.has(record) and not heard.has(record): heard[record] = true; if not quiet: said.emit(STORY[record])
 	first_maps(); begin()
 
+var met_last := "" # not the same encounter twice in a row
 func some_meet() -> String:
-	var L: Array = MEETS.keys().filter(func(k): return stage >= DEEP.get(k, 0)); return L[rng.randi() % L.size()]
+	var L: Array = MEETS.keys().filter(func(k): return stage >= DEEP.get(k, 0) and k != met_last); met_last = L[rng.randi() % L.size()]; return met_last
 func encounter(k: String) -> void:
 	did("meet"); foes = []; focus = -1; meet = {k = k, t = MEET_FOR if k != "feind" else RIVAL_WAIT}
 	if quiet: choose(int(k == "feind" and rival.n < tune.wait)) # the simulation may let him grow
@@ -2073,7 +2082,7 @@ func gate() -> void:
 	leave_hall(false); leave_lab(); leave_trek(true); break_night()
 	var T: float = tally.get("time", 0.0); var known_time := runs == 0 or tally.has("since"); annals.append({f = best, a = reward(), t = int(T - float(tally.get("since", 0.0))) if known_time else 0})
 	if annals.size() > ANNALS: annals.pop_front()
-	tally.since = T; did("gate"); way = {}; ash += reward(); oath = ""; tally.fight = 0; runs += 1; gold = 0; shop = {}; lvl = [1, 1, 1, 1, 1, 1]; xp = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]; tree = [[], [], [], [], [], []]; grown = [null, null, null, null, null, null]
+	tally.since = T; tally.fresh = T; did("gate"); way = {}; ash += reward(); oath = ""; tally.fight = 0; runs += 1; gold = 0; shop = {}; lvl = [1, 1, 1, 1, 1, 1]; xp = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]; tree = [[], [], [], [], [], []]; grown = [null, null, null, null, null, null]
 	stage = 1 + 5 * boon("pfad"); best = stage; opts.push = true; retry = 0; grudge = 0
 	for h in 6: lvl[h] = maxi(1, stage / 2)
 	for h in 6: for it in worn[h]: if it != null: it.il = mini(it.il, stage + 4 + it.r * 3)

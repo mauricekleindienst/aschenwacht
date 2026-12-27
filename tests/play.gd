@@ -232,6 +232,7 @@ func _process(dt: float) -> void:
 					Core.runs = 3; Core.tally.since = Core.tally.get("time", 0.0) - 2900; Core.tally.mastered = 4; Core.annals = [{f = 62, a = 50, t = 5400}, {f = 84, a = 97, t = 7300}, {f = 101, a = 144, t = 0}]; for i in 14: Core.tally["fell%d" % i] = maxi(0, 5 - i); H.over = {k = "path", p = 1}; H.guide.look = 4
 					for i in 10: Core.tally["par%d" % (i * 10 + 10)] = 70.0 + 95 * i
 				"faster": game.announce({k = "clear", boss = true, clean = false, t = 185.0, saved = 372.0})
+				"stall": Core.tally.time = 9000.0; Core.tally.fresh = 7600.0; H.over = {k = "gate"}
 				"fallgate": Core.grudge = 3; Core.claim_goals(); Core.gold = 0; Core.ash = 0; H.guide.offer_aid()
 				"fallen": Core.seen.erase("treks"); Core.maps = [Core.make_map(1), Core.make_map(3)]; Core.goals = 0; Core.lvl[0] += 4; Core.gold += 1e5; H.guide.offer_aid()
 				"last": Core.wave = 2; for f in Core.foes: f.hp = 1.0
