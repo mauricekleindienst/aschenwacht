@@ -8,7 +8,7 @@ const T := Vector2(0, -16)
 const E := Vector2(32, 0)
 const S := Vector2(0, 16)
 ## Where rock takes its picture from: the solid part of a cliff facing the party: tile, from x, to x, lowest point, height. Halls use the masonry of the pits.
-const FACE := {cave = [69, -10, 20, -10, 78], grassland = [53, -14, 10, -4, 34], snowplains = [49, -10, 10, 0, 72]}
+const FACE := {cave = [69, -10, 20, -10, 78], grassland = [53, -12, 14, -12, 50], snowplains = [49, -10, 10, 0, 72]}
 ## Colours of what lies in the deep, by region: dark, bright, whether it glows by itself
 const FLUID := {0: [Color("0d2a33"), Color("4fa3a8"), 0.0], 1: [Color("140c2c"), Color("6f58c8"), 0.25], 2: [Color("12300a"), Color("a6e63c"), 0.55], 3: [Color("5a0c02"), Color("ffb03a"), 1.0], 4: [Color("08233f"), Color("9fe0ff"), 0.15], 5: [Color("4a1004"), Color("ff9a3a"), 0.9], 6: [Color("0a2038"), Color("a8d4ff"), 0.0],
 	10: [Color("05302c"), Color("5cf0d0"), 0.45], 11: [Color("40102c"), Color("ff8ad0"), 0.45], 12: [Color("2a0204"), Color("c81c1c"), 0.25], 13: [Color("041a4a"), Color("58c0ff"), 1.0], 14: [Color("4a2c04"), Color("ffdc64"), 0.8], 15: [Color("08300a"), Color("8cff60"), 0.9], 16: [Color("140c3c"), Color("b48cff"), 0.3]}
@@ -18,7 +18,7 @@ uniform vec3 dark; uniform vec3 bright; uniform float glow = 0.0;
 uniform sampler2D grain : repeat_enable, filter_linear;
 float n(vec2 p) { return textureLod(grain, p / 32.0, 0.0).r; }
 void fragment() {
-	vec2 p = UV * 1.7; float t = TIME * mix(0.32, 0.13, glow);
+	vec2 p = UV * 1.7; p.y -= COLOR.b * TIME * mix(2.6, 0.7, glow); float t = TIME * mix(0.32, 0.13, glow);
 	float a = n(p * 1.3 + vec2(t, t * 0.6)); float b = n(p * 2.9 - vec2(t * 0.7, t * 1.1) + a * 1.5);
 	float m = abs(a + b - 1.0); vec3 c;
 	if (glow > 0.6) { // crusts drift on something molten
@@ -28,6 +28,7 @@ void fragment() {
 	}
 	float shore = COLOR.r; float lap = 0.5 + 0.5 * sin(TIME * 1.6 - shore * 9.0 + a * 7.0);
 	c += bright * smoothstep(0.62, 1.0, shore) * (0.18 + 0.34 * lap) * mix(1.0, 0.6, glow);
+	c += bright * COLOR.b * (0.12 + 0.4 * smoothstep(0.4, 0.8, a) * (1.0 - glow)); // foam
 	COLOR = vec4(c * COLOR.g, 1.0);
 }"""
 static var shaders := {}
@@ -103,11 +104,15 @@ func row(y: int, R: RandomNumberGenerator, rock: Material, wet: Material) -> Arr
 	for x0 in range(Land.X0, Land.X1 + 1, CHUNK):
 		pt = PackedVector2Array(); uv = PackedVector2Array(); co = PackedColorArray() # what is liquid
 		for x in range(x0, mini(x0 + CHUNK, Land.X1 + 1)):
-			var k := land.kind(x, y); if k != Land.POOL and k != Land.BRIDGE: continue
+			var k := land.kind(x, y); if k != Land.POOL and (k != Land.BRIDGE or P.has("dry") or P.n == "tor"): continue
 			var at := ActorSprite.iso(Vector2(x - x0, 0)) + Vector2(0, (Land.RISE if k == Land.BRIDGE else -land.level(x, y) * Land.RISE) + POOL_LOW); var C := []
 			for q in [[-1, -1], [1, -1], [1, 1], [-1, 1]]:
 				var near := 0.0; for w in [[q[0], 0], [0, q[1]], [q[0], q[1]]]: if not land.kind(x + w[0], y + w[1]) in [Land.POOL, Land.BRIDGE, Land.VOID]: near = 1.0
 				C.append(Color(near, 0.45 if k == Land.BRIDGE else maxf(0.55, shine(x)), 0))
+			if k == Land.POOL: for side in 2: # it falls from a higher level
+				var nx := x - 1 if side == 0 else x; var ny := y if side == 0 else y - 1; if land.kind(nx, ny) != Land.POOL or down(nx, ny) >= down(x, y) - 4: continue
+				var tall := down(x, y) - down(nx, ny); var p := [L, T] if side == 0 else [T, E]; var u := y if side == 0 else x; var sh := maxf(0.6, shine(x)); var hi := Color(0.75, sh, 1); var lo := Color(1, sh, 1)
+				quad([at + p[0] - Vector2(0, tall), at + p[1] - Vector2(0, tall), at + p[1], at + p[0]], [Vector2(u * 2, 0), Vector2(u * 2 + 2, 0), Vector2(u * 2 + 2, tall / 60.0), Vector2(u * 2, tall / 60.0)], [hi, hi, lo, lo])
 			quad([at + T, at + E, at + S, at + L], [Vector2(x, y), Vector2(x + 1, y), Vector2(x + 1, y + 1), Vector2(x, y + 1)], C)
 		var w := mesh(null, wet, x0, y, 0.5); if w: out.append(w)
 		pt = PackedVector2Array(); uv = PackedVector2Array(); co = PackedColorArray()
@@ -124,8 +129,8 @@ func row(y: int, R: RandomNumberGenerator, rock: Material, wet: Material) -> Arr
 				var nx := x - 1 if side == 0 else x; var ny := y if side == 0 else y - 1; var nk := land.kind(nx, ny)
 				if nk == Land.WALL and own <= 0: continue
 				var over := 0.0 if nk == Land.WALL else down(nx, ny)
-				if nk == Land.BRIDGE and k != Land.BRIDGE: face(side, at, 0, 9, b * 0.95); face(side, at, 9, minf(own, 60.0), b * 0.22, 0.4)
-				elif over < own - 1 and not (nk == Land.BRIDGE or k == Land.BRIDGE and side == 1 and nk == Land.BRIDGE): face(side, at, over, own, b * (0.92 if side == 0 else 0.74), 0.0 if k == Land.VOID else 0.6)
+				if nk == Land.BRIDGE and k != Land.BRIDGE: face(side, at, 0, 9, b * 0.95); face(side, at, 9, minf(own, 60.0) if k != Land.VOID else 9.5, b * 0.22, 0.4)
+				elif over < own - 1 and not (nk == Land.POOL and k == Land.POOL) and not (nk == Land.BRIDGE or k == Land.BRIDGE and side == 1 and nk == Land.BRIDGE): face(side, at, over, own, b * (0.92 if side == 0 else 0.74), 0.0 if k == Land.VOID else 0.6)
 			if k == Land.VOID or k == Land.POOL: continue
 			if k == Land.BRIDGE: own = 0.0
 			var way := x >= 1 and x <= 5; var pave: Array = P.way if way and (land.set_of == "dungeon" or x >= 2 and x <= 4 and R.randf() < 0.82) else Land.FLOORS[land.set_of]; var id: int = pave[posmod(x + y * 3, pave.size())] if way and P.n == "ritual" else pave[R.randi() % pave.size()]

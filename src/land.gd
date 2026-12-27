@@ -6,9 +6,9 @@ const X0 := -7
 const X1 := 13
 const LONG := 10
 const RISE := 22.0 # picture points from one level to the next
-const LEFT := {hall = ["flat", "alcove", "alcove", "dais", "pool", "stage"], rock = ["flat", "alcove", "dais", "pool", "pool"], open = ["wood", "terrace", "terrace", "pool", "ruin"]}
-const RIGHT := {hall = ["sunk", "canal", "drop", "columns", "broken", "sunk"], rock = ["drop", "canal", "broken", "sunk", "canal"], open = ["wood", "canal", "drop", "sunk"]}
-const CROSS := {hall = ["door", "river", "none", "door"], rock = ["river", "none", "door", "none"], open = ["river", "none", "none", "river"]}
+const LEFT := {hall = ["flat", "alcove", "alcove", "dais", "pool", "stage", "falls", "crypt"], rock = ["flat", "alcove", "dais", "pool", "falls", "pool"], open = ["wood", "terrace", "terrace", "pool", "ruin", "falls"]}
+const RIGHT := {hall = ["sunk", "canal", "drop", "columns", "broken", "stones"], rock = ["drop", "canal", "broken", "sunk", "stones"], open = ["wood", "canal", "drop", "sunk", "stones"]}
+const CROSS := {hall = ["door", "river", "none", "row", "chasm"], rock = ["river", "none", "door", "chasm"], open = ["river", "none", "row", "chasm", "none"]}
 ## Themes: name of the light in Rooms.TONE, what is set into the walls (facing right, facing the party), great things, small things, floor along the way
 static var THEMES := {
 	dungeon = [
@@ -60,6 +60,11 @@ var seed_of := 0
 var kept := {} # stretches worked out already
 var arena := 1e9 # the row where a guardian waits, 1e9 = none
 var ring := {}
+var what := "arena" # which place of its own lies at that row
+var shafts := [] # light that falls from above there
+var gate := 1e9 # the row of the way out, 1e9 = none
+var gate_light := Color.WHITE
+var out := {}
 
 func _init(s: String, n: int) -> void:
 	set_of = s; seed_of = n
@@ -70,10 +75,13 @@ func deal(L: Array, c: int, salt: int): # like cards from a shuffled deck: no pa
 
 ## Which stretch a row belongs to and how far into it the row lies.
 func at(y: int) -> Array:
-	var r := -y - int(arena) if arena < 1e8 else 99
-	if r >= -3 and r <= 13:
-		if ring.is_empty(): ring = arena_part()
-		return [ring, r + 3]
+	if gate < 1e8 and -y >= gate:
+		if out.is_empty(): out = way_out()
+		return [out, mini(-y - int(gate), out.rows - 1)]
+	if arena < 1e8:
+		var r := -y - int(arena); if ring.is_empty(): ring = arena_part() if what == "arena" else room()
+		if r >= -3 and r <= 13: return [ring, r + 3]
+		if ring.has("closed") and (r > 13 or what == "nacht"): return [ring, 16]
 	var c := floori(-y / float(LONG)); if not kept.has(c): kept[c] = part(c)
 	return [kept[c], posmod(-y, LONG)]
 func kind(x: int, y: int) -> int:
@@ -123,6 +131,14 @@ func left(P: Dictionary, how: String, R: RandomNumberGenerator, F: String) -> vo
 			if F == "rock": for r in range(a, b + 1): if R.randf() < 0.5: fill(P, -5, -4 - R.randi() % 2, r, r, WALL)
 			if R.randf() < 0.6: var m := R.randi_range(a + 1, b - 2); fill(P, -4, -3, m, m + 1, FLOOR, 0); P.things.append(["heart", -4, m])
 			if F == "open": fill(P, X0, -5, 0, 9, FLOOR, 1)
+		"falls": # out of the wall it comes and falls into a basin
+			var a := R.randi_range(2, 5); fill(P, X0, -1, 0, 9, WALL); if F != "hall": fill(P, -5, -3, 0, 9, FLOOR, 2)
+			if F == "open": fill(P, X0, -6, 0, 9, FLOOR, 2)
+			fill(P, -2, -1, a - 2, a + 3, POOL, -1); fill(P, X0, -3, a, a + 1, POOL, 2)
+			if F != "hall": for r in LONG: if r < a - 2 or r > a + 3: fill(P, -2, -1, r, r, FLOOR, 1 if R.randf() < 0.6 else 0)
+		"crypt": # the dead lie side by side
+			wall.call(-1); fill(P, -4, -1, 0, 8, FLOOR, 1); wall.call(-5); for r in [1, 4, 7]: P.things.append([134 + R.randi() % 2, -3, r])
+			fill(P, 0, 0, 4, 5, STAIR, 0); fill(P, -1, -1, 4, 5, FLOOR, 1)
 		"wood": pass
 		"ruin": fill(P, -5, -2, 3, 7, FLOOR, 1); P.things.append(["heart", -3, 5]); fill(P, X0, -5, 0, 9, FLOOR, 2)
 
@@ -139,6 +155,9 @@ func right(P: Dictionary, how: String, R: RandomNumberGenerator, F: String) -> v
 		"drop":
 			fill(P, e + 1, X1, 0, 9, VOID, -5); for r in LONG: if F != "hall" and R.randf() < 0.5: fill(P, e + 1, e + 1, r, r, FLOOR, 0)
 			if R.randf() < 0.7: var m := R.randi_range(1, 6); fill(P, e + 3, e + 5, m, m + 2, FLOOR, -1); P.things.append(["low", e + 4, m + 1]) # something stands out of the deep
+		"stones": # single stones stand in what flows there
+			fill(P, e + 1, X1, 0, 9, POOL, -1); if F != "open": fill(P, 12, X1, 0, 9, VOID, -5)
+			for i in 5: var r := R.randi_range(0, 9); var x := R.randi_range(e + 2, 11); fill(P, x, x, r, r, FLOOR, -R.randi_range(0, 1)); if i % 2: P.things.append(["low", x, r])
 		"columns": fill(P, 11, X1, 0, 9, VOID, -5); for r in [1, 4, 7]: P.things.append([110, 7, r])
 		"broken":
 			fill(P, 10, X1, 0, 9, VOID, -5); var x := e + 2
@@ -152,6 +171,11 @@ func across(P: Dictionary, how: String, R: RandomNumberGenerator, F: String) -> 
 			var a := R.randi_range(1, 5); var b := a + R.randi_range(1, 2); fill(P, X0 if F == "open" else -5, X1, a, b, POOL, -1); fill(P, 1, 5, a, b, BRIDGE, 0); P.things = P.things.filter(func(q): return q[2] < a or q[2] > b)
 			if F != "open": fill(P, X0, -6, a, b, WALL)
 			for r in [a - 1, b + 1]: fill(P, 0, 0, r, r, FLOOR, 0); fill(P, 6, 6, r, r, FLOOR, 0)
+		"chasm": # the ground is torn open, a bridge is all that is left
+			var a := R.randi_range(1, 5); var b := a + R.randi_range(1, 2); fill(P, -5 if F != "open" else X0, X1, a, b, VOID, -5); fill(P, 1, 5, a, b, BRIDGE, 0); P.things = P.things.filter(func(q): return q[2] < a or q[2] > b); P.dry = true
+			for r in [a - 1, b + 1]: fill(P, 0, 0, r, r, FLOOR, 0); fill(P, 6, 6, r, r, FLOOR, 0)
+		"row": # pillars, or old stones, on both sides
+			var id := 110 if F == "hall" else 134; for r in [1, 4, 7]: for x in [0, 6]: if P.k[r][x - X0] == FLOOR and P.h[r][x - X0] == 0: P.things.append([id, x, r])
 		"door": # a wall across, the way leads through
 			fill(P, X0, 0, 9, 9, WALL); fill(P, 6, 10, 9, 9, WALL); fill(P, 6, 10, 8, 8, FLOOR, 0); if F == "hall": P.gate = 9
 
@@ -160,7 +184,7 @@ func dress(P: Dictionary, R: RandomNumberGenerator, F: String) -> void:
 	var one := func(a: Array): return a[R.randi() % a.size()]
 	var S := []; var used := {}
 	var free := func(x: int, r: int) -> bool: return r >= 0 and r < P.rows and x >= X0 and x <= X1 and P.k[r][x - X0] == FLOOR and not used.has(x * 100 + r)
-	var put := func(id, x: int, r: int, k := 1.0): used[x * 100 + r] = true; S.append([id, x, r, k])
+	var put := func(id, x: int, r: int, k := 1.0): used[x * 100 + r] = true; id = P.small[0] if id in [296, 744] and x > -2 else id; S.append([id, x, r, k])
 	for q in P.things:
 		if not free.call(q[1], q[2]): continue
 		if q[0] is int: put.call(q[0], q[1], q[2])
@@ -198,4 +222,48 @@ func arena_part() -> Dictionary:
 		if i % 2: P.fires.append([x, r])
 		else: S.append([{dungeon = 128 if x < 3 else 111, cave = 147, grassland = 133, snowplains = 133}[set_of], x, r, 1.0 if x < 3 else 0.8])
 	if F == "open": for r in 17: for x in [-7, -6, -5]: if R.randf() < 0.6: S.append([P.tree[R.randi() % P.tree.size()], x, r, 0.6])
+	P.things = S; P.m = marks; P.s = shafts; P.off = 3; return P
+
+## Places that are not a guardian's: rooms of the labyrinth, the fire of the long night, the camp of the title.
+func room() -> Dictionary:
+	var R := RandomNumberGenerator.new(); R.seed = hash([seed_of, arena, what]); var F := family(); var P := blank(17, FLOOR, 0); P.merge(THEMES[set_of][R.randi() % THEMES[set_of].size()]); P.erase("rug"); P.n = what; P.parts = ["ring", "ring", "ring"]; P.round = true; P.off = 3; P.m = marks; P.s = shafts; var S := []
+	match what:
+		"nacht": # a piece of ground in the middle of nothing
+			fill(P, X0, X1, 0, 16, VOID, -5); P.closed = true
+			for r in 17: for x in range(X0, X1 + 1):
+				var d := Vector2(x - 2.8, (r - 4.6) * 0.95).length(); if d < 5.4 or d < 6.2 and R.randf() < 0.5: P.k[r][x - X0] = FLOOR; P.h[r][x - X0] = 0
+				elif d > 7.0 and r < 16 and R.randf() < 0.13: P.k[r][x - X0] = FLOOR; P.h[r][x - X0] = R.randi_range(-2, 1)
+			S = [[264, 3, 6, 1.0], [140, -1, 2, 1.0], [142, -1, 6, 1.0], [143, 0, 9, 1.0], [141, 7, 3, 0.8], [142, 7, 7, 0.8], [133, 2, 9, 1.0], [134, 5, 9, 0.9], [104, -2, 4, 1.0]]; P.fires.append([2.5, 3])
+		"lager": # a clearing with a view
+			if F == "open": fill(P, X0, -1, 0, 16, FLOOR, 1); fill(P, X0, -3, 0, 16, FLOOR, 2); fill(P, X0, 0, 9, 16, FLOOR, 1); fill(P, 1, 4, 10, 16, FLOOR, 1); fill(P, 8, X1, 0, 16, POOL, -1); fill(P, 7, 7, 3, 16, POOL, -1)
+			else: fill(P, X0, -1, 0, 16, WALL); fill(P, -3, -1, 3, 6, FLOOR, 0); fill(P, 8, X1, 0, 16, VOID, -5); S.append([P.big[0], -2, 4, 1.0])
+			if F == "open": for r in 17: for x in [-6, -5, -4, -2]: if R.randf() < 0.5: S.append([P.tree[R.randi() % P.tree.size()], x, r, 0.9 if x > -4 else 0.6])
+			for q in [[-1, 8], [0, 11], [6, 1], [5, 9]]: if P.k[q[1]][q[0] - X0] == FLOOR: S.append([P.small[R.randi() % P.small.size()], q[0], q[1], 0.9])
+		_:
+			P.way = [32, 33, 34, 35]; fill(P, X0, -1, 0, 16, WALL)
+			match what:
+				"tuer": # three doors, and behind them nobody knows
+					fill(P, X0, 10, 8, 16, WALL); P.closed = true; P.face = {0: 65, 1: 113, 2: 107, 3: 113, 4: 107, 5: 113, 6: 65, 7: 103, 8: 65}; fill(P, -4, -1, 2, 5, FLOOR, 0); fill(P, 9, X1, 0, 7, VOID, -5)
+					S = [[128, -3, 3, 1.0], [130, 0, 7, 1.0], [130, 6, 7, 1.0], [129, 7, 3, 0.8]]; P.fires = [[0, 5], [6, 5]]
+				"falle": # nothing but a narrow way
+					fill(P, X0, X1, 0, 16, VOID, -5); fill(P, 0, 6, 0, 16, FLOOR, 0); fill(P, X0, -4, 0, 16, WALL); P.way = [51, 56, 57, 51, 58, 59, 51, 60]; for i in 4: var r := 2 + i * 3; var x := 8 + R.randi() % 3; fill(P, x, x + 1, r, r + 1, FLOOR, -1 - i % 2)
+					S = [[182, 0, 5, 1.0], [178, 0, 8, 1.0], [183, 6, 7, 0.9], [180, 6, 10, 0.9]]; P.fires = [[0, 2], [6, 3]]
+				"altar": # still water on both sides
+					fill(P, -5, -1, 0, 9, POOL, -1); fill(P, X0, -6, 0, 16, WALL); fill(P, 7, 11, 0, 9, POOL, -1); fill(P, 12, X1, 0, 16, VOID, -5); fill(P, -5, 11, 10, 16, FLOOR, 1); fill(P, -5, 11, 13, 16, FLOOR, 2)
+					for q in [[-3, 3], [-3, 7], [9, 4]]: fill(P, q[0], q[0], q[1], q[1], FLOOR, 0); S.append([128 if q[0] < 0 else 130, q[0], q[1], 1.0])
+					S += [[265, 3, 6, 1.0], [164, 3, 11, 1.0], [130, 0, 11, 1.0], [130, 6, 11, 1.0]]; P.fires = [[1, 11], [5, 11], [0, 2]]
+				"truhe": # who kept all this here?
+					fill(P, -5, -1, 1, 12, FLOOR, 1); fill(P, -5, -3, 3, 10, FLOOR, 2); fill(P, 0, 0, 6, 7, STAIR, 0); fill(P, 8, X1, 0, 16, FLOOR, -1); fill(P, 11, X1, 0, 16, VOID, -5)
+					S = [[288, -4, 6, 1.0], [288, -4, 9, 1.0], [144, -4, 4, 1.0], [145, -2, 3, 1.0], [146, -2, 10, 1.0], [160, 0, 10, 1.0], [288, 9, 8, 0.85], [147, 9, 4, 0.85], [161, 10, 6, 0.85], [130, -2, 5, 1.0], [130, -2, 8, 1.0]]; P.fires = [[0, 3], [0, 9], [6, 9]]
+				_: # somebody great has made his lair here
+					fill(P, -4, -1, 4, 9, FLOOR, 0); fill(P, 8, X1, 0, 16, VOID, -5); fill(P, 7, 7, 5, 8, VOID, -5); fill(P, X0, 0, 13, 16, WALL); fill(P, 5, 9, 13, 16, WALL)
+					S = [[178, -2, 5, 1.0], [182, -1, 8, 1.0], [180, 6, 6, 0.9], [176, 6, 9, 0.9], [147, 0, 11, 1.0], [135, -3, 7, 1.0]]; P.fires = [[0, 6], [6, 2]]
 	P.things = S; return P
+
+## The way out of a region: an old gate, and behind it already the light of the next one.
+func way_out() -> Dictionary:
+	var R := RandomNumberGenerator.new(); R.seed = hash([seed_of, gate]); var F := family(); var P := blank(30, FLOOR, 0); P.merge(THEMES[set_of][0]); P.erase("rug"); P.n = "tor"; P.parts = ["ring", "ring", "ring"]; P.round = true; P.off = 0; var c := gate_light
+	fill(P, X0, X1, 6, 29, VOID, -5); fill(P, 1, 5, 6, 29, BRIDGE, 0)
+	if F == "open": fill(P, X0, -1, 0, 3, FLOOR, 1); fill(P, X0, 0, 4, 5, FLOOR, 3); fill(P, 6, X1, 4, 5, FLOOR, 2); P.over = [[110, 0, 3], [110, 6, 3]]
+	else: fill(P, X0, -1, 0, 3, WALL); fill(P, X0, 0, 5, 5, WALL); fill(P, 6, 10, 5, 5, WALL); fill(P, 8, X1, 0, 4, VOID, -5); P.over = [[110, 0, 4], [110, 6, 4]] if F == "hall" else []
+	P.fires = [[0, 2], [6, 2]]; P.m = [[3, 4, c, 1.2], [3, 6, c, 1.5, 30], [3, 8, c, 1.6, 40], [3, 11, c.lerp(Color.WHITE, 0.4), 1.7, 40]]; return P

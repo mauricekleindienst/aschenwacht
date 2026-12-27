@@ -105,8 +105,8 @@ func draw_card(L: Array, s: float, till: float, y: float) -> void: # a name that
 var placed := 9.0 # how long the name of a new place has been up
 var place := ""
 func place_name(usual: String) -> String:
-	var st = game.stage; if st.land == null or Core.lab or Core.night: return usual
-	var a: Array = st.land.name_of(-floori(st.way) - 2) if st.place_at(-floori(st.way) - 2)[0].has("land") else []; var now := "%s %s" % [Db.t(a[0]), Db.t(a[1])] if a else ""
+	var st = game.stage; if st.land == null or Core.lab or Core.night or st.scene >= 0: return usual
+	var a: Array = st.land.name_of(-floori(st.way) - 2); var now := "%s %s" % [Db.t(a[0]), Db.t(a[1])] if a else ""
 	if now != place: place = now; placed = 0.0
 	if Db.testing: Db.words[now] = now # put together from two translated words
 	placed += get_process_delta_time(); return place if placed < 4.0 and place != "" else usual

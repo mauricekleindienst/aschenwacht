@@ -2,7 +2,6 @@ class_name Stage
 extends Node2D
 ## The fight above the menus: a hall that scrolls past, the party on the left, foes on the right.
 
-const WIDE := 9
 const LOOK := [
 	["m_", {main = "m_greatsword", feet = "m_plate_boots", legs = "m_plate_greaves", hands = "m_plate_gauntlets", chest = "m_plate_cuirass", head = "m_plate_helm"}, "swing", Color.WHITE],
 	["w_", {main = "w_greatstaff", feet = "w_mage_boots", legs = "w_mage_skirt", hands = "w_mage_sleeves", chest = "w_mage_vest", head = "w_head_long"}, "cast", Color(1.25, 0.95, 0.8)],
@@ -84,7 +83,7 @@ func _ready() -> void:
 
 func scenery() -> void:
 	var now := force if force >= 0 else Core.biome()
-	var own := site_of() if force < 0 else {}
+	var own := site_of() if force < 0 or scene >= 0 else {}
 	if own and arena != goal or gate >= 0 and force < 0: last_biome = -1
 	if force < 0 and Core.lab: now += 100 # built, not grown
 	elif force < 0 and Core.night: now = 205
@@ -103,14 +102,15 @@ var land: Land # the way as it was rolled
 var earth: Ground
 var veils := [] # what would stand in front of the fight: [piece, row]
 func settle() -> void: # the guardian's place lies in the middle of the way
-	var here: bool = arena >= 0 and site.get("n") == "arena"; land.arena = roundf(arena) if here else 1e9; land.ring = {}; land.marks = site.get("m", []) if here else []
+	land.arena = roundf(arena) if arena >= 0 else 1e9; land.ring = {}; land.what = site.get("n", "arena"); land.marks = site.get("m", []); land.shafts = site.get("s", []); land.gate = roundf(gate) if gate >= 0 else 1e9; land.gate_light = Core.region().torch; land.out = {}
 
 ## A place of its own for guardians, lords, duels and everything in the labyrinth; empty = just the way.
 func site_of() -> Dictionary:
+	if scene >= 0: return Rooms.arena() if scene == 5 else {} if scene == 4 else {n = "lager"}
 	if Core.night: return Rooms.NIGHT
-	var t: String = Core.BIOMES[Core.biome()].t; var boss: bool = Core.foes.any(func(f): return f.boss)
-	if Core.lab: return Rooms.arena("dungeon") if boss else (Rooms.LAB[behind] if Rooms.LAB.has(behind) else Rooms.pick("dungeon", int(Core.lab.step), int(Core.lab.n)))
-	return Rooms.arena(t, int(Core.trek.get("lord", -1)), not (Core.duel.is_empty() and Core.trial.is_empty())) if boss else {}
+	var boss: bool = Core.foes.any(func(f): return f.boss)
+	if Core.lab: return Rooms.arena() if boss else Rooms.LAB.get(behind, {})
+	return Rooms.arena(int(Core.trek.get("lord", -1)), not (Core.duel.is_empty() and Core.trial.is_empty())) if boss else {}
 
 func line_up() -> void:
 	for h in heroes.keys(): if not h in Core.party: heroes[h].queue_free(); heroes.erase(h)
@@ -323,7 +323,7 @@ func shatter(w: int) -> void: # what is made of wood near a heavy blow does not 
 
 func fly() -> void: # bats start up and cross the picture
 	var b := Node2D.new(); b.material = Spark.unshaded; b.z_index = 21; add_child(b); var from := Vector2(-60, randf_range(60, 200)); var to := Vector2(800, randf_range(-60, 60)); if randf() < 0.5: from.x = 780; to.x = -80
-	for i in 7: later(0.3 + i * 0.27, func(): Snd.play("bat", -17 + 2 * sin(i * 0.5), 0.5))
+	if B.t in ["dungeon", "cave"]: for i in 7: later(0.3 + i * 0.27, func(): Snd.play("bat", -17 + 2 * sin(i * 0.5), 0.5))
 	var l := [0.0]; var own := range(6).map(func(i): return [Vector2(randf_range(-70, 70), randf_range(-34, 34)), randf() * 9, randf_range(0.7, 1.15)])
 	b.draw.connect(func():
 		var k: float = l[0]; var at := (from.lerp(to, k) + Vector2(0, sin(k * PI) * 70) - position) / zoom
@@ -383,7 +383,7 @@ func show_now(e: Dictionary) -> void:
 		"blessed": for q in heroes.values(): pillar(q.position, Color("ffdf9a"))
 		"fate": answer(e.m, e.i)
 		"way":
-			if stand.size() > 4 and is_instance_valid(stand[e.i * 4]): var p: Vector2 = stand[e.i * 4].position; var c := Color("ff5a2a") if e.i else Color("6ab8ff"); spark("beam", p, 1.0, c, 2.4); spark("ring", p, 0.7, c, 3.0); spray(p - Vector2(0, 20), c, 22, 2.0); Snd.play("burn"); shake = 6 if e.i else 0
+			if stand.size() > 4 and is_instance_valid(stand[e.i * 4]): var p: Vector2 = stand[e.i * 4].position; var c := Color("ff5a2a") if e.i else Color("6ab8ff"); spark("beam", p, 0.8, Color(c, 0.6), 1.3); spark("ring", p, 0.7, c, 3.0); spray(p - Vector2(0, 20), c, 22, 2.0); Snd.play("burn"); shake = 6 if e.i else 0
 		"party", "join": line_up()
 		"adds":
 			var n := foes.size(); place_foes(n)
@@ -770,7 +770,7 @@ func step_on() -> void: # to the next fight; a guardian waits further on, in his
 
 func leave() -> void: # the guardian has fallen: through the gate into the next region
 	if Core.aside() or scene >= 0 or Core.stage % 10 != 1 or Core.biome() + (10 if Core.deep() else 0) == last_biome: return
-	goal = roundf(goal) + 15; gate = goal - 7; Snd.play("erwachen", -6)
+	goal = roundf(goal) + 15; gate = roundf(goal - 7); settle(); Snd.play("erwachen", -6)
 	for y in rows.keys(): if -y - gate >= 0: for m in rows[y]: m.queue_free(); rows.erase(y)
 
 func hush_omen() -> void:
@@ -973,7 +973,7 @@ func come_upon(k: String) -> void:
 	if k == "weg": # two fires, one for each way
 		for i in 2:
 			var p := ActorSprite.iso(Vector2([4.6, 5.9][i], [-1.3, -2.3][i]) - Vector2(0, goal)); var col := Color("ff5a2a") if i else Color("6ab8ff"); var b := tile(THING.feuer, 0, 0, ents, "dungeon"); b.position = p; b.scale = Vector2(1.5, 1.5); stand.append(b)
-			var fl := flame(p - Vector2(0, 14), 1.1, col); top.add_child(fl); var li := light(col, 1.3, 1.6); li.position = p - Vector2(0, 20); ents.add_child(li); var gl := glow(p - Vector2(0, 16), Color(col, 0.4), 0.6); top.add_child(gl); stand += [fl, li, gl]; spark("beam", p, 0.9, col, 1.5)
+			var fl := flame(p - Vector2(0, 14), 1.1, col); top.add_child(fl); var li := light(col, 0.8, 1.5); li.position = p - Vector2(0, 20); ents.add_child(li); var gl := glow(p - Vector2(0, 16), Color(col, 0.4), 0.6); top.add_child(gl); stand += [fl, li, gl]; spark("beam", p, 0.9, col, 1.5)
 		Snd.play("ruf", -8); return
 	if k == "feind":
 		var R: Dictionary = Core.rival; var a := ActorSprite.new(); a.set_body(Core.RIVALS[R.k][1]); a.tint = Core.TRAITS[R.t][2].lerp(Color.WHITE, 0.45) * 1.15; a.scale = Vector2.ONE * (1.35 + 0.05 * R.n); a.dir = 7; a.play("stance"); a.pos = spot; a.animate(0); ents.add_child(a); stand.append(a); extra_still.append(a); voice(a, "war", 0); shake = 6; spark("smoke", at, 0.9, Color("c8b8a0"), 2.0)
@@ -1097,25 +1097,8 @@ func tile(id: int, x: float, y: float, to: Node2D, set_of: String = B.t) -> Spri
 	s.region_rect = Rect2(a[0], a[1], a[2], a[3]); s.centered = false; s.offset = Vector2(-a[4], -a[5]); s.position = ActorSprite.iso(Vector2(x + 0.5, y + 0.5))
 	s.material = soil(); to.add_child(s); return s
 
-## A row of the floor in few pieces: every piece is one call to the graphics chip instead of one for each tile.
-func strips(lay: Array, y: int) -> Array:
-	var out := []; var tex := Db.tex("tiles_" + B.t); var T: Dictionary = Db.tiles[B.t]; var big := tex.get_size()
-	for i in range(0, lay.size(), 6):
-		var pt := PackedVector2Array(); var uv := PackedVector2Array(); var co := PackedColorArray(); var ix := PackedInt32Array(); var x0: int = lay[i][1]
-		for p in lay.slice(i, i + 6):
-			var a: Array = T[str(p[0])]; var at := ActorSprite.iso(Vector2(p[1] - x0, 0)) - Vector2(a[4], a[5]); var n := pt.size()
-			for c in [Vector2.ZERO, Vector2(1, 0), Vector2.ONE, Vector2(0, 1)]: pt.append(at + c * Vector2(a[2], a[3])); uv.append((Vector2(a[0], a[1]) + c * Vector2(a[2], a[3])) / big); co.append(p[2])
-			for q in [0, 1, 2, 0, 2, 3]: ix.append(n + q)
-		var ar := []; ar.resize(Mesh.ARRAY_MAX); ar[Mesh.ARRAY_VERTEX] = pt; ar[Mesh.ARRAY_TEX_UV] = uv; ar[Mesh.ARRAY_COLOR] = co; ar[Mesh.ARRAY_INDEX] = ix
-		var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
-		var s := MeshInstance2D.new(); s.mesh = m; s.texture = tex; s.position = ActorSprite.iso(Vector2(x0 + 0.5, y + 0.5)); s.material = soil(true); base.add_child(s); out.append(s)
-	return out
-
 ## Which place a row belongs to and how far into it the row lies.
 func place_at(y: int) -> Array:
-	if scene < 0 and gate >= 0 and -y >= gate: return [Rooms.gate(B.t, Core.region().torch), -y - int(gate)]
-	if scene < 0 and arena >= 0 and -y - arena >= -3 and -y - arena <= 13: return land.at(y) if site.get("n") == "arena" else [site, -y - int(arena)]
-	if scene >= 0: return [Rooms.SETS[B.t][0 if scene == 3 else 4 if B.t == "grassland" else 1], posmod(-y, Rooms.LONG)]
 	return land.at(y)
 
 ## Every kind of place has its own light: it tints the darkness of the region and pulls its fires towards another colour.
@@ -1124,48 +1107,8 @@ func fire_of(P: Dictionary) -> Color:
 func dusk(dt: float) -> void: # the light follows the party from place to place
 	var P: Dictionary = place_at(-floori(way) - 2)[0]; var to: Color = Color.WHITE.lerp(Rooms.TONE[P.n][0], [1.0, 0.8].get(last_biome) if last_biome in [0, 1] else 0.5) if Rooms.TONE.has(P.n) else Color.WHITE # later regions keep their own colour
 	tone = to if fade > 0.95 else tone.lerp(to, 1 - exp(-dt * 2.0))
-func ends(P: Dictionary, r: int) -> int: # first column without ground in this row, 99 = none
-	return P.pit if P.has("pit") and (P.n == "arena" or r >= 1 and r <= 8) else 99
-
 func build_row(y: int) -> void:
-	var at := place_at(y); var P: Dictionary = at[0]; var r: int = at[1]; var R := RandomNumberGenerator.new(); R.seed = y * 7919 + last_biome
-	if P.has("land"): rows[y] = land_row(y, P, r, R); return
-	var one := func(a: Array): return a[R.randi() % a.size()]
-	var n: Array = []; var lay := []; var end := ends(P, r); var back := end < 99 and ends(place_at(y - 1)[0], place_at(y - 1)[1]) == 99 # the far edge of a pit
-	if P.has("cross") and r > P.cross[0] and P.n != "tor": rows[y] = n; return
-	var lane: bool = P.n == "tor" and r > 4 # only a strip of light behind the gate
-	if B.t in ["grassland", "snowplains"]: open_row(y, P, end, back, R, n)
-	else:
-		var D: bool = B.t == "dungeon"; var plain: Array = P.get("f", [16, 17, 18, 19] if D else range(16, 32)); var L: Dictionary = P.get("l", {})
-		for x in range(-1, WIDE + 2):
-			if lane and (x < 1 or x > 3): continue
-			var id: int = one.call(plain); var k := 1.0 - 0.28 * int(x <= 0) - 0.4 * int(x >= WIDE)
-			if L.has(x): id = L[x][posmod(r, L[x].size())]
-			elif R.randf() < P.get("c", 0.1): id = R.randi_range(36, 47) if D else R.randi_range(48, 55)
-			if x >= end:
-				if D: continue
-				id = (201 if back else 192) if x == end else (193 if back else 216)
-			var c := Color(k, k, k); if P.has("rug") and x >= P.rug[0] and x <= P.rug[1]: c *= P.rug[2]; c.a = 1.0
-			lay.append([id, x, c])
-		if D and P.n != "arena" and not P.has("cross") and r == 0: # the way into the next hall
-			n.append(tile(110, 0, y, ents)); for x in range(6, WIDE + 1): n.append(tile(81, x, y, ents)); n[-1].self_modulate = Color(0.7, 0.67, 0.74)
-		if D and end < 99: # the wall below the floor
-			n.append(tile(48 if back else 49, end, y, base)); if back: for x in range(end + 1, WIDE + 2): n.append(tile(50, x, y, base))
-		var W: Array = P.w; var torch := posmod(y, 5) == 0 and not lane
-		if not lane: n.append(tile(102 if torch and D else W[posmod(r, W.size())], -1, y, ents))
-		if end == 99 and not lane: n.append(tile(82 if D else one.call([66, 70]), WIDE + 1, y, ents)); n[-1].self_modulate = Color(0.45, 0.42, 0.5)
-		if torch:
-			var l := light(fire_of(P), 1.35, 2.1); l.position = ActorSprite.iso(Vector2(0.9, y + 0.5)) - Vector2(0, 24); ents.add_child(l); n.append(l)
-			var g := glow(ActorSprite.iso(Vector2(-0.5, y + 0.5)) + Vector2(4, -50), Color(fire_of(P), 0.6), 0.34); top.add_child(g); n.append(g)
-			var f := flame(ActorSprite.iso(Vector2(-0.5, y + 0.5)) + Vector2(4, -46), 0.62); top.add_child(f); n.append(f); flames.append([g, l, R.randf() * 9])
-	if P.has("cross") and r == P.cross[0]: for x in P.cross[1].size(): if P.cross[1][x]: n.append(tile(P.cross[1][x], x, y - 1, ents, "dungeon"))
-	if lay: n.append_array(strips(lay, y))
-	var hot: bool = B.m == "glutminen"
-	if end < 99 and (hot and not Core.opts.eco or posmod(y, 2) == 0) and not (B.t in ["grassland", "snowplains"]): # light from far below
-		var g := glow(ActorSprite.iso(Vector2(end + 2.4, y + 0.5)) + Vector2(0, 26), Color(fire_of(P), 0.85 if hot else 0.25), 1.0); g.scale.y = 0.6; base.add_child(g); n.append(g)
-	if last_biome == 11 and scene < 0 and P.n not in ["arena", "tor"]: # the brood
-		for q in [[0.15, 0.45], [6.5, 0.4], [0.75, 0.2]]: if R.randf() < q[1] and end == 99: var o := egg(ActorSprite.iso(Vector2(q[0] + R.randf() * 0.4, y + 0.3 + R.randf() * 0.4)), R.randf_range(0.7, 1.15), R.randf() * 9); ents.add_child(o); n.append(o)
-	furnish(P, r, y, n); rows[y] = n
+	var at := place_at(y); var R := RandomNumberGenerator.new(); R.seed = hash([y, land.seed_of]); rows[y] = land_row(y, at[0], at[1], R)
 
 ## A row of the rolled way: the ground, the walls with their corners, what stands there.
 func land_row(y: int, P: Dictionary, r: int, R: RandomNumberGenerator) -> Array:
@@ -1184,6 +1127,7 @@ func land_row(y: int, P: Dictionary, r: int, R: RandomNumberGenerator) -> Array:
 			elif b: torch = B.t == "dungeon" and x == -2 and P.n != "arena"; id = 103 if torch else one.call(P.wy if R.randf() < 0.75 else G[3])
 			elif x < Land.X1 and land.kind(x + 1, y + 1) != Land.WALL: id = one.call(G[1])
 			if id == 0: continue
+			if b and P.has("face") and P.face.has(x): id = P.face[x]
 			var s := tile(id, x, y, ents); var l := maxi(0, land.level(x + 1, y) if a else 0); s.offset.y -= l * Land.RISE; var k := earth.shine(x + 1); s.self_modulate = Color(k, k, k); n.append(s)
 			if x >= 6: veils.append([s, y])
 			if torch:
@@ -1199,10 +1143,22 @@ func land_row(y: int, P: Dictionary, r: int, R: RandomNumberGenerator) -> Array:
 		if q[1] != r: continue
 		var l := land.level(q[0], y) * Land.RISE; var at := ActorSprite.iso(Vector2(q[0] + 0.5, y + 0.5)) - Vector2(0, l)
 		var s := tile(151, q[0], y, ents) if B.t == "dungeon" else tile(102, q[0], y, ents, "grassland" if B.t == "cave" else B.t); s.offset.y -= l; n.append(s)
-		var f := flame(at - Vector2(0, 14), 0.9); (top if l else ents).add_child(f); n.append(f)
+		var f := flame(at - Vector2(0, 14), 1.5 if P.n == "nacht" else 0.9); (top if l else ents).add_child(f); n.append(f)
 		n.append_array(lamp(at - Vector2(0, 16), at - Vector2(0, 14), P, posmod(y, 2) == 0 or P.n == "arena" and q[0] < 6, R, false))
-	if Core.opts.eco: return n
-	for q in land.marks: if P.n == "arena" and floori(q[1]) == r - 3: var g := glow(ActorSprite.iso(Vector2(q[0] + 0.5, y + 0.5)) - Vector2(0, 10), Color(q[2], 0.5), q[3]); g.scale.y *= 0.7; top.add_child(g); n.append(g)
+	for q in P.get("over", []): if q[2] == r: n.append(tile(q[0], q[1], y, ents, "dungeon"))
+	if last_biome == 11 and scene < 0 and not P.has("round"): # the brood
+		for q in [[0, 0.45], [6, 0.4], [-1, 0.3], [-3, 0.3]]: if R.randf() < q[1] and land.kind(q[0], y) == Land.FLOOR and land.level(q[0], y) == 0: var o := egg(ActorSprite.iso(Vector2(q[0] + 0.15 + R.randf() * 0.5, y + 0.3 + R.randf() * 0.4)), R.randf_range(0.7, 1.15), R.randf() * 9); ents.add_child(o); n.append(o)
+	if Core.opts.eco: return n # the thrifty picture does without light that only decorates
+	for q in P.get("m", []):
+		if floori(q[1]) == r - P.off: var g := glow(ActorSprite.iso(Vector2(q[0] + 0.5, y + 0.5)) - Vector2(0, q[4] if q.size() > 4 else 10), Color(q[2], 0.5), q[3]); g.scale.y *= 0.7 if q.size() < 5 else 1.6; top.add_child(g); n.append(g)
+	for q in P.get("s", []):
+		if q[1] != r - P.off: continue
+		var at := ActorSprite.iso(Vector2(q[0] + 0.5, y + 0.5)); var ray := Polygon2D.new(); ray.material = Spark.additive; ray.position = at
+		ray.polygon = RAY; ray.vertex_colors = PackedColorArray(range(9).map(func(i): return Color(q[2], 0.34 if i == 4 else 0.0))); ray.polygons = RAY_NET
+		top.add_child(ray); n.append(ray); var g := glow(at, Color(q[2], 0.3), 0.42); g.scale.y *= 0.5; ground.add_child(g); n.append(g)
+	if posmod(y, 4) == 1: # something always rises from what lies there
+		var wet := range(-5, 12).filter(func(x): return land.kind(x, y) == Land.POOL)
+		if wet.size() >= 2: n.append(rise(ActorSprite.iso(Vector2(wet[wet.size() / 2] + 0.5, y + 0.5)) + Vector2(0, 26), wet.size() * 14.0))
 	var hot: float = Ground.FLUID.get(last_biome % 100, Ground.FLUID[0])[2]
 	if hot > 0.2 and posmod(y, 3) == 0: # it lights the banks
 		for x in [-3, 8, 11]:
@@ -1214,32 +1170,14 @@ func lamp(at: Vector2, low: Vector2, P: Dictionary, real_light: bool, R: RandomN
 	if real_light: var l := light(fire_of(P), 1.35, 2.1); l.position = low; ents.add_child(l); out.append(l); flames.append([g, l, R.randf() * 9])
 	return out
 
-## What stands in a row of a place: things, fires, lights.
-func furnish(P: Dictionary, r: int, y: int, n: Array) -> void:
-	for q in P.get("p", []):
-		if q[2] != r: continue
-		var flat: bool = q[0] in [264, 265]; n.append(tile(q[0], q[1], y, ground if flat else ents)); if q[1] >= 8 and not flat: n[-1].self_modulate = Color(0.72, 0.7, 0.78)
-		if flat: ground.move_child(n[-1], 1)
-		if BREAKS.has(B.t) and BREAKS[B.t].has(q[0]): frail.append([n[-1], BREAKS[B.t][q[0]]])
-	for q in P.get("g", []):
-		if floori(q[1]) != r: continue
-		var at := ActorSprite.iso(Vector2(q[0] + 0.5, y + 0.5 - fposmod(q[1], 1.0)))
-		if B.t == "dungeon": n.append(tile(151, q[0], y, ents))
-		else: n.append(tile(102, q[0], y, ents, "grassland" if B.t == "cave" else B.t))
-		var g := glow(at - Vector2(0, 16), Color(fire_of(P), 0.7), 0.5); top.add_child(g); n.append(g); var f := flame(at - Vector2(0, 14), 1.5 if P.n == "nacht" and q[0] == 2.5 else 0.9); ents.add_child(f); n.append(f)
-		if P.n in ["arena", "nacht"] and q[0] > 0: var l := light(fire_of(P), 0.9, 1.5); l.position = at - Vector2(0, 14); ents.add_child(l); n.append(l); flames.append([g, l, y * 1.7])
-	if Core.opts.eco: return # the thrifty picture does without light that only decorates
-	for q in P.get("s", []):
-		if q[1] != r or scene >= 0: continue
-		var at := ActorSprite.iso(Vector2(q[0] + 0.5, y + 0.5)); var ray := Polygon2D.new(); ray.material = Spark.additive; ray.position = at
-		ray.polygon = RAY; ray.vertex_colors = PackedColorArray(range(9).map(func(i): return Color(q[2], 0.34 if i == 4 else 0.0))); ray.polygons = RAY_NET
-		top.add_child(ray); n.append(ray); var g := glow(at, Color(q[2], 0.3), 0.42); g.scale.y *= 0.5; ground.add_child(g); n.append(g)
-	for q in P.get("m", []):
-		if floori(q[1]) == r: var g := glow(ActorSprite.iso(Vector2(q[0] + 0.5, y + 0.5)) - Vector2(0, q[4] if q.size() > 4 else 10), Color(q[2], 0.5), q[3]); g.scale.y *= 0.7 if q.size() < 5 else 1.6; top.add_child(g); n.append(g)
+func rise(at: Vector2, half: float) -> CPUParticles2D: # bubbles, or embers over something molten
+	var Q: Array = Ground.FLUID.get(last_biome % 100, Ground.FLUID[0]); var hot: float = Q[2]; var p := CPUParticles2D.new(); p.texture = light_tex; p.material = Spark.additive; p.position = at; p.amount = 9; p.lifetime = 2.6 if hot > 0.6 else 1.5; p.preprocess = 3.0
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE; p.emission_rect_extents = Vector2(half, 26); p.direction = Vector2(0.15, -1); p.spread = 14; p.gravity = Vector2.ZERO; p.initial_velocity_min = 6 + 14 * hot; p.initial_velocity_max = 14 + 34 * hot
+	p.scale_amount_min = 0.014; p.scale_amount_max = 0.034; var c: Color = Q[1]; var g := Gradient.new(); g.offsets = PackedFloat32Array([0, 0.3, 0.8, 1]); g.colors = PackedColorArray([Color(c, 0), Color(c.lerp(Color.WHITE, 0.4), 0.9), Color(c, 0.6), Color(c, 0)]); p.color_ramp = g; top.add_child(p); return p
 
 ## A picture without a fight: 0 the camp of the title, 1 to 5 the prologue.
 func picture(n: int) -> void:
-	clear_act(); scene = n; scene_t = 0; force = [5, 5, 5, 5, 0, 0][n]; if last_biome != force or n in [3, 4]: last_biome = -1
+	clear_act(); scene = n; scene_t = 0; force = [5, 5, 5, 5, 0, 0][n]; last_biome = -1; goal = roundf(way); way = goal
 	scenery(); fade = 1.0; amb.color = B.amb * [Color.WHITE, Color.WHITE, Color(0.42, 0.5, 0.95), Color(0.5, 0.6, 0.95), Color.WHITE, Color(1.0, 0.6, 0.6)][n]; amb.color.a = 1
 	for h in heroes: heroes[h].hide()
 	for a in foes: if is_instance_valid(a): a.hide()
@@ -1288,29 +1226,6 @@ func play_act(dt: float) -> void:
 	if hearth: # it burns, or it dies
 		var k := (1 + 0.12 * sin(tm * 9) + 0.08 * sin(tm * 23)) * (1.0 if scene != 2 else clampf(1.0 - scene_t / 2.5, 0, 1)); hearth[0].energy = 2.0 * k; hearth[1].modulate.a = 0.8 * k; hearth[2].modulate.a = minf(1, k)
 
-## Under the open sky: a clearing between trees and rocks, with fires along the way.
-func open_row(y: int, P: Dictionary, end: int, back: bool, R: RandomNumberGenerator, n: Array) -> void:
-	var one := func(a: Array): return a[R.randi() % a.size()]
-	var G: bool = B.t == "grassland"; var lay := []; var low: Array = range(176, 192) if G else [344, 345, 348, 349, 352, 353, 356, 357, 360, 361]
-	for x in range(-5, WIDE + 4):
-		var path: bool = x >= 2 and x <= 4 and R.randf() < P.get("road", 0.75)
-		var id: int = one.call(range(32, 48) if path else range(16, 32)); var k := clampf(1.0 - 0.17 * maxf(0, 1 - x) - 0.10 * maxf(0, x - 5), 0.16, 1.0) * (1.0 if G else 0.8)
-		if x == end - 1: id = 144 if G else 424
-		elif x >= end: id = one.call(low) if not back else (145 if G else 425); k = maxf(k, 0.55)
-		lay.append([id, x, Color(k, k, k)])
-	n.append_array(strips(lay, y)); var fire: bool = posmod(y, 6) == 0 and (scene < 0 and P.n != "arena")
-	var E: Array = P.e; var held: Array = P.p.filter(func(q): return q[2] == int(place_at(y)[1])).map(func(q): return q[1])
-	for x in [-1, -2, -4]: # the edge of the wood
-		if x == -1 and (fire or R.randf() > E[1]) or x < -1 and R.randf() < 0.3 or x in held: continue
-		if P.n == "ruine" and x < -1: continue
-		var wood: Array = [248, 249, 250, 251, 252, 254] if G and P.n != "arena" else [132, 133, 134, 135, 244, 247]
-		var s := tile(one.call(E[0] if x == -1 else wood), x, y, ents); var k: float = {-1: 0.92, -2: 0.7, -4: 0.45}[x]; s.self_modulate = Color(k, k, k); n.append(s)
-	if end == 99 and R.randf() < 0.6: n.append(tile(one.call([128, 129, 130, 131, 136, 116, 122] if G else [128, 129, 130, 131, 136]), WIDE + 1, y, ents)); n[-1].self_modulate = Color(0.5, 0.48, 0.55)
-	if fire:
-		n.append(tile(102, 0, y, ents)); var at := ActorSprite.iso(Vector2(0.5, y + 0.5))
-		var l := light(fire_of(P), 1.5, 2.3); l.position = at - Vector2(0, 18); ents.add_child(l); n.append(l)
-		var g := glow(at - Vector2(0, 14), Color(fire_of(P), 0.65), 0.34); top.add_child(g); n.append(g); var f := flame(at - Vector2(0, 8), 1.0); ents.add_child(f); n.append(f); flames.append([g, l, R.randf() * 9])
-
 ## Ash, embers or snow drifting through the picture.
 func weather() -> void:
 	if air: air.queue_free(); air = null
@@ -1345,7 +1260,7 @@ func _process(dt: float) -> void:
 	if air: air.position = (Vector2(360, 280) - position) / zoom
 	fade = maxf(0, fade - dt * 1.6); shake = maxf(0, shake - real * (12 + shake * 3.2)); wob += real
 	for i in 3: var h := minf(real, 0.05) / 3; cam_v += (-cam * 260 - cam_v * 17) * h; cam += cam_v * h; near_v += (-near * 200 - near_v * 16) * h; near += near_v * h
-	if B.t in ["dungeon", "cave"] and scene < 0 and not Core.opts.eco:
+	if scene < 0 and not Core.opts.eco:
 		bats -= dt; if bats <= 0: bats = randf_range(16, 34); fly()
 	if gate >= 0: fade = maxf(fade, clampf(1.15 - (goal - way) / 3.0, 0, 1)) # into the dark behind it
 	var run := goal - way > 0.02

@@ -294,7 +294,6 @@ func _ready() -> void:
 	for st_g in [4, 5, 6, 7, 8, 9, 14, 15, 36, 49]: # somebody from further down shows himself in the last wave
 		var kept: int = Core.stage; var lab_k: Dictionary = Core.lab; Core.lab = {}; Core.stage = st_g; Core.wave = 2; Core.way = {}; Core.meet = {}; Core.new_wave(); if Core.foes and Core.crowd() == "": ok(Core.foes.any(func(f): return f.id in Core.BIOMES[st_g / 10 + 1].foes) and Core.foes.any(func(f): return f.id in Core.BIOMES[st_g / 10].foes), "Besuch auf Ebene %d" % st_g)
 		Core.stage = kept; Core.lab = lab_k
-	for set_r in Rooms.SETS: for r_r in Rooms.SETS[set_r]: ok(Rooms.TONE.has(r_r.n), "Licht fuer %s" % r_r.n)
 	ok(Core.lab.is_empty() and Core.maze == 1 and Core.keys == 1 and Core.stage == 58 and seen_rooms.has("boss"), "Labyrinth gewonnen: %s %d %s" % [Core.lab, Core.maze, seen_rooms])
 	ok(Core.ascent_points(0) == 2 and Core.choose_class(0, 1) and not Core.ascend(0, 1) and Core.ascend(0, 0) and Core.ascend(0, 1) and not Core.ascend(0, 2) and Core.gain(0, "henk") > 0.3, "Aufstieg")
 	ok(not Core.read(JSON.stringify(Core.pack(), "", false, true)).is_empty(), "Aufstieg im Spielstand"); Core.lvl = [1, 1, 1, 1, 1, 1]; Core.tree = [[], [], [], [], [], []]; Core.grown = [null, null, null, null, null, null]; Core.begin(); Core.enter(1)
@@ -478,22 +477,19 @@ func _ready() -> void:
 				ok(land_q.at(y_q)[0].k[land_q.at(y_q)[1]] == twin_q.at(y_q)[0].k[twin_q.at(y_q)[1]], "gleiche Saat, gleicher Weg")
 			for c_q in land_q.kept:
 				var P_q: Dictionary = land_q.kept[c_q]; looks_q[hash([P_q.k, P_q.h, P_q.things])] = 1; for i_q in 3: kinds_q[str(i_q) + P_q.parts[i_q]] = 1
-				ok(P_q.things.all(func(q): return Db.tiles[set_q].has(str(q[0])) and (q[1] < 1 or q[1] > 5)), "Dinge neben dem Weg in %s/%s" % [set_q, P_q.n]); ok(Rooms.TONE.has(P_q.n), "Licht fuer %s" % P_q.n)
+				ok(P_q.things.all(func(q): return Db.tiles[set_q].has(str(q[0])) and (q[1] < 1 or q[1] > 5) and (q[1] < -1 or not q[0] in [296, 744])), "Dinge neben dem Weg in %s/%s" % [set_q, P_q.n]); ok(Rooms.TONE.has(P_q.n), "Licht fuer %s" % P_q.n)
 			ok(land_q.ring.things.all(func(q): return Db.tiles[set_q].has(str(q[0])) or q[0] == 264), "Arena in %s" % set_q)
 		ok(looks_q.size() >= 150, "%d verschiedene Orte in %s" % [looks_q.size(), set_q]); ok(kinds_q.size() >= 10, "%d Bauteile in %s" % [kinds_q.size(), set_q])
 		for id_q in Land.THEMES[set_q].reduce(func(a, t): return a + t.big + t.small + t.way + t.get("tree", []) + t.get("wx", []) + t.get("wy", []), []): ok(Db.tiles[set_q].has(str(id_q)), "Kachel %s in %s" % [id_q, set_q])
-	for set_r in Rooms.SETS:
-		var tor_r := Rooms.gate(set_r, Color.WHITE); ok(tor_r.w.all(func(id): return Db.tiles[set_r].has(str(id))) if tor_r.has("w") else true, "Tor in %s" % set_r); ok(tor_r.cross[1].slice(1, 4) == [0, 0, 0] and tor_r.cross[1].all(func(id): return id == 0 or Db.tiles.dungeon.has(str(id))) and tor_r.p.is_empty(), "Durchgang in %s" % set_r)
-		var all_r: Array = Rooms.SETS[set_r] + [Rooms.arena(set_r), Rooms.arena(set_r, 2), Rooms.arena(set_r, -1, true)] + (Rooms.LAB.values() if set_r == "dungeon" else []); var have_r: Dictionary = Db.tiles[set_r]
-		for P_r in all_r:
-			var ids_r: Array = P_r.get("w", []) + P_r.get("f", []) + P_r.p.map(func(q): return q[0]) + (P_r.e[0] if P_r.has("e") else []); if P_r.has("cross"): ids_r += P_r.cross[1]
-			for l_r in P_r.get("l", {}).values(): ids_r += l_r
-			ok(ids_r.all(func(i): return have_r.has(str(i))), "Teile von %s/%s" % [set_r, P_r.n]); ok(P_r.has("w") != P_r.has("e"), "Rand von %s/%s" % [set_r, P_r.n])
-			ok(P_r.p.all(func(q): return q[1] < 1 or q[1] > 4 or q[2] >= 7 and P_r.n == "arena" or q[0] in [264, 265] or P_r.n == "altar"), "Weg frei in %s/%s" % [set_r, P_r.n]); ok(P_r.p.all(func(q): return q[2] < Rooms.LONG or P_r.n == "arena"), "Laenge von %s/%s" % [set_r, P_r.n])
-		for seed_r in 5:
-			var seen_r := {}; var twice_r := 0
-			for k_r in 200: var p_r := Rooms.pick(set_r, k_r, seed_r); seen_r[p_r.n] = 1; twice_r += int(k_r > 0 and Rooms.pick(set_r, k_r - 1, seed_r).n == p_r.n)
-			ok(seen_r.size() == Rooms.SETS[set_r].size(), "alle Orte in %s" % set_r); ok(twice_r == 0, "%d mal zweimal derselbe Ort in %s" % [twice_r, set_r])
+	for set_r in Land.THEMES: # places of their own: the way through stays free, every piece exists
+		for what_r in ["arena", "nacht", "lager", "tuer", "falle", "altar", "truhe", "elite", "tor"]:
+			if set_r != "dungeon" and what_r in Rooms.LAB: continue
+			for seed_r in 6:
+				var land_r := Land.new(set_r, seed_r); land_r.what = what_r; if what_r == "tor": land_r.gate = 40.0
+				else: land_r.arena = 40.0
+				for y_r in range(-50, -36): for x_r in range(1, 6): ok(land_r.kind(x_r, y_r) in [Land.FLOOR, Land.BRIDGE] and land_r.level(x_r, y_r) == 0 or what_r in ["tuer", "altar", "elite", "lager", "nacht"] and y_r < -44, "Weg frei in %s/%s" % [set_r, what_r])
+				var P_r: Dictionary = land_r.at(-42)[0]; ok(P_r.n == what_r or P_r.has("round"), "Ort %s" % what_r)
+				ok(P_r.things.all(func(q): return Db.tiles[set_r].has(str(q[0])) or q[0] in [264, 104, 140, 141, 142, 143, 133, 134]) and P_r.get("over", []).all(func(q): return Db.tiles.dungeon.has(str(q[0]))) and P_r.get("face", {}).values().all(func(i): return Db.tiles.dungeon.has(str(i))), "Teile von %s/%s" % [set_r, what_r])
 	for set_n in Core.SETS: # a set piece that gains a power still has a name without German rests
 		for leg_n in Core.LEGEND:
 			var it_n := Core.make(9.0); it_n.s = 1; it_n.h = 2; it_n.leg = ""; it_n.set = set_n; Core.title(it_n); it_n.leg = leg_n
@@ -524,7 +520,7 @@ func _ready() -> void:
 	Core.apply(pk_n); ok(Core.owed.is_empty() and Core.ash >= int(pk_n.ash) + 3 and Core.night.is_empty(), "Topf nach dem Laden"); pk_n.owed = {gold = 1.0}; ok(not Core.sound(pk_n), "falscher Topf abgelehnt"); pk_n.owed = {}; pk_n.longest = 21.0; ok(not Core.sound(pk_n), "zu lange Nacht abgelehnt")
 	setup(50, 80); Core.record = 80; Core.best = 80; Core.torches = {day = Core.today(), n = 1}; Core.light(); Core.night.at = "choice"; Core.night.t = 0.05; Core.night.offers = Core.burdens(); Core.tick(); ok(Core.night.is_empty(), "wer nicht antwortet, geht heim"); ok(not Core.light(), "ohne Fackel keine Nacht")
 	Core.torches = {day = Core.today() - 9, n = 0}; ok(Core.torches_left() == 3, "Fackeln sammeln sich"); Core.light(); Core.night.h = 20; Core.stage = Core.hour_floor(20); Core.bag = []; Core.longest = 19; Core.tally.vigil = 15; for w_n in 3: Core.night_on()
-	ok(Core.night.is_empty() and Core.longest == 20 and Core.done("dawn") == 1 and Core.done("legend") > 0, "Morgen nach zwanzig Stunden"); ok(Rooms.NIGHT.p.all(func(q): return Db.tiles.grassland.has(str(q[0]))) and Rooms.NIGHT.e[0].all(func(i): return Db.tiles.grassland.has(str(i))), "Teile am Feuer")
+	ok(Core.night.is_empty() and Core.longest == 20 and Core.done("dawn") == 1 and Core.done("legend") > 0, "Morgen nach zwanzig Stunden")
 	setup(34, 60); Core.record = 34; Core.best = 34; Core.way = {b = 3, o = "gold", p = "gold", hard = 0}; Core.rival = {}; Core.rival_in = 1; Core.heads = 0; Core.record = 32; ok(not Core.rival_due(), "Rivale erst ab 33"); Core.record = 34
 	Core.quiet = false; ok(Core.rival_due() and Core.rival.met == 1 and Core.rival_in == Core.RIVAL_GAP and not Core.rival_due(), "er kommt, dann lange nicht"); Core.rival.k = 0; Core.rival.t = "panzer"; Core.encounter("feind"); ok(Core.meet.k == "feind" and Core.foes.is_empty() and Core.price(0) == 0.0, "er steht im Weg")
 	Core.choose(1); ok(Core.meet.is_empty() and Core.rival.n == 1 and Core.foes.all(func(q): return not q.has("rival")), "ziehen lassen: er waechst"); Core.encounter("feind"); Core.choose(0); var rv: Dictionary = Core.foes[0]; ok(rv.has("rival") and rv.elite == "panzer" and Core.focus == 0 and Core.foes.size() <= 3, "gestellt")

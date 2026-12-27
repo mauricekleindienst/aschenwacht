@@ -11,7 +11,6 @@ func _ready() -> void:
 	Core.persist = false; Core.rng.seed = 7; seed(7); DirAccess.remove_absolute(Core.SAVE); Core.reset_all(); Upd.api = "http://127.0.0.1:9/"; Db.testing = true
 	if A.state != "new": prepare(int(A.stage) if A.stage else {mid = 24, late = 47}[A.state])
 	if A.has("way"): Land.salt = int(A.way); Core.tally.meet = 1 # nobody stands in the way
-	if A.has("room"): Rooms.only = A.room; Core.tally.meet = 1 # look at one kind of place
 	for k in ["sfx", "music", "amb"]: if A.has(k): Core.opts[k] = float(A[k]) # one of them alone, for measuring
 	game = load("res://src/main.tscn").instantiate(); add_child(game)
 	if A.state != "new" and not "title" in A.show and A.monkey != "1": game.enter()
@@ -145,6 +144,7 @@ func _process(dt: float) -> void:
 						if w in ["stay", "ndawn"]: Core.night.step = 2; Core.foes = []; Core.team[0].hp *= 0.4; Core.night_on()
 						if w == "nfall": Core.lose_night()
 				"gift", "gifted": Core.daily = {day = 0, n = int(A.day) if A.has("day") else 4}; H.over = {k = "gift"}; if w == "gifted": get_tree().create_timer(1.6).timeout.connect(func(): tap(H.hot[-1][0].get_center()))
+				"gateway": var st_t: int = Core.stage; Core.stage = st_t / 10 * 10 + 11; game.stage.leave(); Core.stage = st_t; Core.walk = 9.0 # in front of the gate
 				"hold": Core.opts.push = false; Core.retry = 60; H.banner("Inzwischen", "")
 				"wipe": H.over = {k = "wipe", n = 0}
 				"bring": H.over = {k = "bring", d = Core.from_code(Core.to_code())}
