@@ -54,7 +54,9 @@ const MEET_FOR := 20.0
 const FIND_AT := 6
 const FIND_ODDS := 0.06 # for each wave
 const PLACES := {gruft = "gold", saeulen = "xp", bibliothek = "xp", kerker = "shards", ritual = "favor", einsturz = "shards", wachstube = "shards", schatz = "gold", stollen = "stone", pilze = "favor", nest = "gold", tropfstein = "stone",
-	friedhof = "gold", hain = "xp", felsen = "stone", ruine = "gold", rastplatz = "favor", eis = "shards"}
+	friedhof = "gold", hain = "xp", felsen = "stone", ruine = "gold", rastplatz = "favor", eis = "shards", thron = "gold", kristall = "stone", steinkreis = "xp"}
+const RARE := ["thron", "kristall", "steinkreis"] # where a find is worth more
+const RARE_PAY := 3
 const PLACE_RANK := [1, 5, 20] # finds in one kind of place
 const LORE := 0.005 # gold and experience for each rank, for ever
 var places := {} # kind of place -> finds there; 0 = only seen
@@ -612,7 +614,8 @@ func new_wave() -> void:
 		if quiet: choose(0)
 		else: say({k = "meet", m = "weg"})
 		return
-	foes = []; focus = -1; fight = 0; guarded = false; windup = -1; next_move = 5.0; walk = 1.3
+	foes = []; focus = -1; fight = 0; guarded = false; windup = -1; next_move = 5.0; walk = 1.3; if wave == 0: embers = stage >= SPILL_AT and not aside()
+	if aside(): embers = false
 	var B := region()
 	if lab: lab_foes(B)
 	elif trek: trek_foes(B)
@@ -641,8 +644,18 @@ func new_wave() -> void:
 			var g := foe("goblin_runner", 2.6, 0.0, 9.0, false); g.flee = FLEES; foes[-1] = g; say({k = "bearer"})
 		elif stage >= 7 and x < 0.17: crown(foes[rng.randi() % foes.size()])
 	for m in team: m.rose = m.rose and not lab and not trek; m.wall = maxf(m.wall, gain(m.h, "schild"))
-	if stage >= FIND_AT and stage % 10 and not aside() and randf() < FIND_ODDS: find = {k = PLACES.keys().pick_random(), n = stage} # the picture knows better which place it is
+	if stage >= FIND_AT and stage % 10 and not aside() and randf() < FIND_ODDS: find = {k = PLACES.keys().slice(0, -RARE.size()).pick_random(), n = stage} # the picture knows better which place it is
 	say({k = "wave"})
+
+## Once on each floor the player may tip a fire over the foes.
+const SPILL_AT := 7
+const SPILL := 1.2 # of what all of them together strike for
+var embers := false
+func spill() -> bool:
+	if not embers or not meet.is_empty() or foes.all(func(f): return f.hp <= 0): return false
+	embers = false; did("spill"); var by := 0.0; for m in team: if m.up: by += m.st.atk
+	for i in foes.size(): if foes[i].hp > 0: foes[i].burn = 5.0; foes[i].burn_v = maxf(foes[i].burn_v, by * 0.05); hurt(i, by * SPILL, null, "feuer")
+	return true
 
 func place_rank(k: String) -> int:
 	return PLACE_RANK.filter(func(n): return places.get(k, 0) >= n).size()
@@ -654,13 +667,13 @@ func visit(k: String) -> bool: # true the first time
 	places[k] = 0; return true
 func take_find(by_hand: bool) -> void:
 	if find.is_empty(): return
-	var q := find; find = {}; var full := 1.0 if by_hand else 0.5; var what: String = PLACES[q.k]; var r := place_rank(q.k); var v := 0.0
+	var q := find; find = {}; var many := RARE_PAY if q.k in RARE else 1; var full := (1.0 if by_hand else 0.5) * many; var what: String = PLACES[q.k]; var r := place_rank(q.k); var v := 0.0
 	if what == "stone" and record < STONES_AT: what = "gold"
 	match what:
 		"gold": v = foe_gold(q.n) * 7 * full; gold += v
 		"xp": for h in 6: if known(h): learn(h, foe_xp(q.n) * 6 * full * (1.0 if h in party else yard_share()))
 		"shards": v = maxi(1, roundi((2 + q.n / 25) * full)); shards += int(v)
-		"stone": if by_hand or randf() < 0.5: find_stone()
+		"stone": if by_hand or many > 1 or randf() < 0.5: find_stone(many if by_hand else 1)
 		"favor": favor = maxf(favor, FAVOR * 0.5 * full)
 	places[q.k] = places.get(q.k, 0) + 1; did("find"); say({k = "found", n = q.k, what = what, v = v, hand = by_hand, up = place_rank(q.k) > r})
 

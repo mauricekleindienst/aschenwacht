@@ -6,9 +6,12 @@ const X0 := -7
 const X1 := 13
 const LONG := 10
 const RISE := 22.0 # picture points from one level to the next
-const LEFT := {hall = ["flat", "alcove", "alcove", "dais", "pool", "stage", "falls", "crypt"], rock = ["flat", "alcove", "dais", "pool", "falls", "pool"], open = ["wood", "terrace", "terrace", "pool", "ruin", "falls"]}
-const RIGHT := {hall = ["sunk", "canal", "drop", "columns", "broken", "stones"], rock = ["drop", "canal", "broken", "sunk", "stones"], open = ["wood", "canal", "drop", "sunk", "stones"]}
-const CROSS := {hall = ["door", "river", "none", "row", "chasm"], rock = ["river", "none", "door", "chasm"], open = ["river", "none", "row", "chasm", "none"]}
+const LEFT := {hall = ["flat", "alcove", "alcove", "dais", "pool", "stage", "falls", "crypt", "tower", "gallery", "isles", "tiers"], rock = ["flat", "alcove", "dais", "pool", "falls", "isles", "tower", "tiers"], open = ["wood", "terrace", "terrace", "pool", "ruin", "falls", "isles", "wood"]}
+const RIGHT := {hall = ["sunk", "canal", "drop", "columns", "broken", "stones", "causeway", "quay"], rock = ["drop", "canal", "broken", "sunk", "stones", "causeway", "quay"], open = ["wood", "canal", "drop", "sunk", "stones", "causeway", "quay"]}
+const CROSS := {hall = ["door", "river", "none", "row", "chasm", "moat", "none", "span"], rock = ["river", "none", "door", "chasm", "span", "none"], open = ["river", "none", "row", "chasm", "none", "moat", "none"]}
+## Seen only now and then: a place that is remembered, and what lies there is worth more.
+const RARE := {dungeon = "thron", cave = "kristall", grassland = "steinkreis", snowplains = "steinkreis"}
+const SELDOM := 14 # one stretch out of so many
 ## Themes: name of the light in Rooms.TONE, what is set into the walls (facing right, facing the party), great things, small things, floor along the way
 static var THEMES := {
 	dungeon = [
@@ -44,11 +47,13 @@ static var FLOORS := {dungeon = [16, 17, 18, 19], cave = range(16, 32), grasslan
 static var WORN := {dungeon = range(36, 48), cave = range(48, 56), grassland = range(16, 32), snowplains = range(16, 32)}
 
 static var salt := randi() # another way with every start; tests set it
+static var only := {} # tests and pictures may ask for certain parts
 var region := 0
 var marks := []
 ## Every stretch has a name of its own: what sets it apart, what it is.
 const NOUN := {gruft = ["Totenkammer", "Ruhestätte"], saeulen = ["Säulenhalle", "Prozessionshalle"], bibliothek = ["Bücherhalle", "Schreibstube"], kerker = ["Zellentrakt", "Folterkeller"], ritual = ["Beschwörungskreis", "Kapelle"], einsturz = ["Trümmerhalle", "Einsturz"], wachstube = ["Wachraum", "Rüstkammer der Alten"], schatz = ["Schatzgewölbe", "Königskammer"],
-	stollen = ["Stollen der Alten", "Schacht"], pilze = ["Pilzgarten", "Sporengrotte"], nest = ["Brutnest", "Knochengrube"], tropfstein = ["Tropfsteinhöhle", "Kristallgrotte"], friedhof = ["Gräberfeld", "Totenacker"], hain = ["Hain der Krähen", "Dickicht"], felsen = ["Klippen", "Felsentor"], ruine = ["Gehöft", "Turmruine"], rastplatz = ["Lagerplatz", "Händlerrast"], eis = ["Eisfeld", "Gletscherspalte"]}
+	stollen = ["Stollen der Alten", "Schacht"], pilze = ["Pilzgarten", "Sporengrotte"], nest = ["Brutnest", "Knochengrube"], tropfstein = ["Tropfsteinhöhle", "Kristallgrotte"], friedhof = ["Gräberfeld", "Totenacker"], hain = ["Hain der Krähen", "Dickicht"], felsen = ["Klippen", "Felsentor"], ruine = ["Gehöft", "Turmruine"], rastplatz = ["Lagerplatz", "Händlerrast"], eis = ["Eisfeld", "Gletscherspalte"],
+	thron = ["Thron der Alten", "Hoher Saal"], kristall = ["Kristalldom", "Herz des Berges"], steinkreis = ["Steinkreis", "Ort der Ahnen"]}
 const KIND := ["Verschollen", "Schweigend", "Hohl", "Flüsternd", "Namenlos", "Verflucht", "Verwaist", "Krumm", "Letzt", "Blind", "Ruhelos", "Verraten"]
 const WET := {0: "Ertrunken", 1: "Trüb", 2: "Vergiftet", 3: "Brennend", 4: "Gefroren", 5: "Brennend", 6: "Vereist", 10: "Ertrunken", 11: "Trüb", 12: "Blutend", 13: "Kalt brennend", 14: "Vergoldet", 15: "Vergiftet", 16: "Vereist"}
 func name_of(y: int) -> Array: # [what sets it apart, what it is], empty for a guardian's place
@@ -102,9 +107,28 @@ func fill(P: Dictionary, x0: int, x1: int, r0: int, r1: int, k: int, h := 0) -> 
 func part(c: int) -> Dictionary:
 	var R := RandomNumberGenerator.new(); R.seed = hash([seed_of, c, set_of]); var F := family(); var T: Dictionary = deal(THEMES[set_of], c, 1); var P := blank(LONG, FLOOR, 0); P.merge(T)
 	var L: String = deal(LEFT[F], c, 2); var Q: String = deal(RIGHT[F], c, 3); var X: String = deal(CROSS[F], c, 4); P.parts = [L, Q, X]
+	if only: L = only.get("l", L); Q = only.get("r", Q); X = only.get("x", X); P.parts = [L, Q, X]
+	if posmod(hash([seed_of, c, "rare"]), SELDOM) == 0 and not only or only.has("rare"): rare(P, R, F); return P
 	right(P, Q, R, F); left(P, L, R, F); across(P, X, R, F)
 	for r in LONG: for x in range(1, 6): if P.k[r][x - X0] != BRIDGE: P.k[r][x - X0] = FLOOR; P.h[r][x - X0] = 0
 	dress(P, R, F); return P
+
+func rare(P: Dictionary, R: RandomNumberGenerator, F: String) -> void:
+	P.n = RARE[set_of]; P.parts = ["mark", "mark", "mark"]; P.rare = true; P.off = 0; P.erase("rug")
+	match P.n:
+		"thron": # high above the way stands an empty chair
+			fill(P, X0, -1, 0, 9, WALL); fill(P, -5, -1, 2, 9, FLOOR, 1); fill(P, -5, -3, 4, 9, FLOOR, 2); fill(P, 0, 0, 6, 8, STAIR, 0); fill(P, -2, -2, 6, 8, STAIR, 1)
+			fill(P, 11, X1, 0, 9, VOID, -5); P.way = [32, 33, 34, 35]; P.rug = Color(1.0, 0.36, 0.3); P.things = [[133, -4, 7], [129, -3, 5], [129, -3, 9], [288, -4, 5], [110, 7, 1], [110, 7, 4], [110, 7, 7]]
+			P.fires = [[-1, 4], [0, 9], [6, 5]]; P.m = [[-4, 7, Color("ffd070"), 1.0, 50]]; P.s = [[-4, 7, Color("ffe0a0")]]
+		"kristall": # it glows out of the water, nobody knows how deep it goes
+			fill(P, X0, -1, 0, 9, WALL); fill(P, -5, -1, 0, 8, POOL, -1); fill(P, 7, X1, 0, 9, POOL, -1); fill(P, 11, X1, 0, 9, VOID, -5); P.things = []; P.m = []; P.fires = [[0, 1], [6, 6]]
+			for q in [[-3, 7, 148, 1.4], [-4, 3, 145, 0.8], [-2, 4, 147, 0.9], [-1, 8, 144, 0.7], [8, 3, 147, 0.9], [9, 8, 145, 0.9]]: fill(P, q[0], q[0], q[1], q[1], FLOOR, 0); P.things.append([q[2], q[0], q[1]]); P.m.append([q[0], q[1], Color("6ad8ff") if q[1] % 2 else Color("b48cff"), q[3], 46])
+			P.s = [[-3, 7, Color("a8d8ff")]]
+		_: # the old ones stand in a ring and wait
+			fill(P, X0, -1, 0, 9, FLOOR, 1); fill(P, X0, X0, 0, 9, FLOOR, 2); fill(P, 0, 0, 6, 7, STAIR, 0); fill(P, 9, X1, 0, 9, FLOOR, -1); P.things = [[133, -5, 7], [134, -4, 5], [132, -2, 5], [134, -4, 9], [133, -2, 9], [132, 7, 4], [134, 8, 8]]; P.fires = [[0, 2], [6, 8]]
+			if set_of == "grassland": P.things.append([264, -3, 7])
+			P.m = [[-3, 7, Color("7affc0"), 1.2, 14]]; P.s = [[-3, 7, Color("b0ffd8")]]
+	fill(P, 1, 5, 0, 9, FLOOR, 0); P.things = P.things.map(func(q): return q + [1.15])
 
 func left(P: Dictionary, how: String, R: RandomNumberGenerator, F: String) -> void:
 	var wall := func(x: int, r0 := 0, r1 := LONG - 1): if F != "open": fill(P, X0, x, r0, r1, WALL)
@@ -139,6 +163,15 @@ func left(P: Dictionary, how: String, R: RandomNumberGenerator, F: String) -> vo
 		"crypt": # the dead lie side by side
 			wall.call(-1); fill(P, -4, -1, 0, 8, FLOOR, 1); wall.call(-5); for r in [1, 4, 7]: P.things.append([134 + R.randi() % 2, -3, r])
 			fill(P, 0, 0, 4, 5, STAIR, 0); fill(P, -1, -1, 4, 5, FLOOR, 1)
+		"tower": # step by step around the corner and up
+			var a := R.randi_range(0, 3); wall.call(-1); fill(P, -5, -1, a, a + 5, FLOOR, 1); fill(P, -5, -3, a, a + 2, FLOOR, 2); fill(P, -5, -4, a + 3, a + 5, FLOOR, 3); fill(P, 0, 0, a + 3, a + 4, STAIR, 0); fill(P, -2, -2, a + 1, a + 1, STAIR, 1); P.things.append(["heart", -5, a + 4]); P.things.append(["heart", -4, a + 1])
+		"gallery": # somebody could stand up there and look down
+			fill(P, X0, -3, 0, 9, FLOOR, 3); fill(P, X0, -6, 0, 9, WALL); for r in [1, 4, 7]: P.things.append(["heart", -4, r]); P.things.append([110, -2, r])
+		"isles":
+			fill(P, -5, -1, 0, 9, POOL, -1); wall.call(-6); if F == "open": fill(P, X0, -6, 0, 9, FLOOR, 1)
+			for q in [[R.randi_range(-5, -4), 1], [R.randi_range(-3, -2), 4], [R.randi_range(-5, -4), 7]]: fill(P, q[0], q[0] + 1, q[1], q[1] + R.randi() % 2, FLOOR, 0); P.things.append(["heart", q[0], q[1]])
+		"tiers": # broad steps, as if many had sat here
+			fill(P, -2, -1, 0, 9, FLOOR, 1); fill(P, -4, -3, 0, 9, FLOOR, 2); fill(P, -6, -5, 0, 9, FLOOR, 3); fill(P, X0, X0, 0, 9, WALL); for r in [2, 7]: P.things.append(["heart", -5, r])
 		"wood": pass
 		"ruin": fill(P, -5, -2, 3, 7, FLOOR, 1); P.things.append(["heart", -3, 5]); fill(P, X0, -5, 0, 9, FLOOR, 2)
 
@@ -164,6 +197,12 @@ func right(P: Dictionary, how: String, R: RandomNumberGenerator, F: String) -> v
 			for r in LONG: x = clampi(x + R.randi_range(-1, 1), 7, 10); fill(P, x, X1, r, r, VOID, -5)
 			for i in 2: var r := R.randi_range(0, 8); fill(P, 8, 9, r, r + 1, FLOOR, -2)
 		"wood": fill(P, 9, X1, 0, 9, FLOOR, -1)
+		"causeway": # a narrow way out to a place where something stands
+			var m := R.randi_range(2, 6); var wet := R.randf() < 0.5; fill(P, e + 1, X1, 0, 9, POOL if wet else VOID, -1 if wet else -5); if F != "open": fill(P, 12, X1, 0, 9, VOID, -5)
+			fill(P, e + 1, e + 2, m, m, FLOOR, 0); fill(P, e + 3, e + 5, m - 1, m + 1, FLOOR, 0); P.things.append(["low", e + 4, m])
+		"quay": # down to the water
+			fill(P, e + 1, X1, 0, 9, FLOOR, -1); fill(P, e + 3, X1, 0, 9, POOL, -2); if F != "open": fill(P, 12, X1, 0, 9, VOID, -5)
+			P.things.append(["low", e + 2, R.randi_range(1, 8)])
 
 func across(P: Dictionary, how: String, R: RandomNumberGenerator, F: String) -> void:
 	match how:
@@ -174,6 +213,11 @@ func across(P: Dictionary, how: String, R: RandomNumberGenerator, F: String) -> 
 		"chasm": # the ground is torn open, a bridge is all that is left
 			var a := R.randi_range(1, 5); var b := a + R.randi_range(1, 2); fill(P, -5 if F != "open" else X0, X1, a, b, VOID, -5); fill(P, 1, 5, a, b, BRIDGE, 0); P.things = P.things.filter(func(q): return q[2] < a or q[2] > b); P.dry = true
 			for r in [a - 1, b + 1]: fill(P, 0, 0, r, r, FLOOR, 0); fill(P, 6, 6, r, r, FLOOR, 0)
+		"moat", "span": # twice across, or far out
+			var dry := how == "span" and R.randf() < 0.5; if dry: P.dry = true
+			for q in ([[1, 1], [6, 6]] if how == "moat" else [[2, 6]]):
+				var a: int = q[0]; var b: int = q[1]; fill(P, X0 if F == "open" else -5, X1, a, b, VOID if dry else POOL, -5 if dry else -1); fill(P, 1, 5, a, b, BRIDGE, 0); if F != "open": fill(P, X0, -6, a, b, WALL)
+				P.things = P.things.filter(func(t): return t[2] < a or t[2] > b); for r in [a - 1, b + 1]: fill(P, 0, 0, r, r, FLOOR, 0); fill(P, 6, 6, r, r, FLOOR, 0)
 		"row": # pillars, or old stones, on both sides
 			var id := 110 if F == "hall" else 134; for r in [1, 4, 7]: for x in [0, 6]: if P.k[r][x - X0] == FLOOR and P.h[r][x - X0] == 0: P.things.append([id, x, r])
 		"door": # a wall across, the way leads through

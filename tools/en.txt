@@ -1911,3 +1911,11 @@ Im Vorbeigehen: %s|In passing: %s
 Neuer Ort entdeckt: %s|New place discovered: %s
 Am Wegrand glänzt etwas. Tippe darauf!|Something glints beside the way. Tap it!
 Glänzt etwas am Wegrand, tippe darauf, dann bekommt ihr alles. Im Vorbeigehen ist es nur die Hälfte. Funde heben den Rang des Ortes.|If something glints beside the way, tap it to get all of it. In passing you only get half. Finds raise the rank of the place.
+Das Feuer lässt sich umstoßen. Tippe darauf!|That fire can be knocked over. Tap it!
+Selten, und jeder Fund ist hier dreimal so viel wert.|Rare, and every find here is worth three times as much.
+Thron der Alten|Throne of the Ancients
+Hoher Saal|High Hall
+Kristalldom|Crystal Dome
+Herz des Berges|Heart of the Mountain
+Steinkreis|Stone Circle
+Ort der Ahnen|Place of the Forebears

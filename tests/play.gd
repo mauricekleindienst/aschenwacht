@@ -11,6 +11,7 @@ func _ready() -> void:
 	Core.persist = false; Core.rng.seed = 7; seed(7); DirAccess.remove_absolute(Core.SAVE); Core.reset_all(); Upd.api = "http://127.0.0.1:9/"; Db.testing = true
 	if A.state != "new": prepare(int(A.stage) if A.stage else {mid = 24, late = 47}[A.state])
 	if A.has("way"): Land.salt = int(A.way); Core.tally.meet = 1 # nobody stands in the way
+	for k in ["l", "r", "x", "rare"]: if A.has(k): Land.only[k] = A[k]
 	for k in ["sfx", "music", "amb"]: if A.has(k): Core.opts[k] = float(A[k]) # one of them alone, for measuring
 	game = load("res://src/main.tscn").instantiate(); add_child(game)
 	if A.state != "new" and not "title" in A.show and A.monkey != "1": game.enter()
@@ -127,8 +128,15 @@ func _process(dt: float) -> void:
 					for q in H.guide.steps: Core.seen[q[0]] = 1
 					for q in Core.PLACES.keys().slice(0, 13): Core.places[q] = [0, 1, 3, 7, 24][Core.PLACES.keys().find(q) % 5]
 					H.tab = "trips"; H.road = 1; H.lands = true
+				"tip": # a fire falls over the foes
+					for q in H.guide.steps: Core.seen[q[0]] = 1
+					for f in Core.foes: f.hp *= 4; f.max *= 4
+					Core.embers = true; game.stage.pick_fire(); get_tree().create_timer(3.0).timeout.connect(func():
+						if game.stage.pyre.is_empty(): print("FEHLER kein Feuer in der Naehe"); return
+						tap(game.stage.seen(game.stage.pyre[3] - Vector2(0, 14))); if Core.embers: print("FEHLER das Feuer laesst sich nicht umstossen"))
 				"find", "lift": # something beside the way
 					for q in H.guide.steps: Core.seen[q[0]] = 1
+					for f in Core.foes: f.hp *= 4; f.max *= 4
 					Core.find = {k = "gruft", n = Core.stage}; game.stage.hide_find()
 					if A.show == "lift": get_tree().create_timer(2.5).timeout.connect(func():
 						if game.stage.lure.is_empty() or H.over: print("FEHLER nichts zum Antippen da"); return

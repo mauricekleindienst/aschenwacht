@@ -597,6 +597,7 @@ func _ready() -> void:
 			ok(two_e.search(str_e.sub(L_e[i_e], "", true)) == null, "doppeltes if vor else: %s:%d" % [f_e, i_e + 1])
 	# what glints beside the way, and the kinds of place
 	var K_p: Array = []; for q in Land.THEMES.values(): for t_p in q: if not t_p.n in K_p: K_p.append(t_p.n)
+	for r_p in Land.RARE.values(): if not r_p in K_p: K_p.append(r_p)
 	ok(K_p.size() == Core.PLACES.size() and K_p.all(func(k): return Core.PLACES.has(k) and Land.NOUN.has(k) and Pages.VIEW.has(k) and Db.tiles[Pages.VIEW[k][0]].has(str(Pages.VIEW[k][1]))), "jeder Ort steht im Verzeichnis")
 	for k_p in Core.PLACES:
 		var got_p := []
@@ -608,6 +609,10 @@ func _ready() -> void:
 	var before_p: int = Core.places.values()[0]; Core.take_find(true); ok(Core.places.values()[0] == before_p, "ohne Fund kein Lohn"); Core.places = {gruft = 20, hain = 5, eis = 4}; ok(is_equal_approx(Core.lore(), Core.LORE * 6), "Raenge zaehlen zusammen")
 	ok(not Core.visit("hain") and Core.visit("nest") and not Core.visit("arena") and Core.places.nest == 0, "entdeckt wird nur einmal")
 	var P_p: Dictionary = Core.read(JSON.stringify(Core.pack(), "", false, true)); ok(not P_p.is_empty() and P_p.places.gruft == 20.0, "Orte im Spielstand"); P_p.places = {unsinn = 3.0}; ok(not Core.sound(P_p), "unbekannter Ort wird abgelehnt"); P_p.erase("places"); ok(Core.sound(P_p), "alter Spielstand ohne Orte")
+	setup(44, 44); Core.wave = 0; Core.new_wave(); ok(Core.embers, "ein Feuer je Ebene"); var hp_s: Array = Core.foes.map(func(f): return f.hp); ok(Core.spill() and not Core.spill(), "nur einmal umstossen")
+	ok(range(hp_s.size()).all(func(i): return Core.foes[i].hp < hp_s[i] and Core.foes[i].hp >= 0 or Core.foes[i].ward > 0), "das Feuer trifft alle"); Core.wave = 1; Core.new_wave(); ok(not Core.embers, "erst auf der naechsten Ebene wieder")
+	var rare_n := 0; for i in 400: var l_s := Land.new("dungeon", 5); var P_s := l_s.part(i); rare_n += int(P_s.has("rare"))
+	ok(rare_n > 12 and rare_n < 50, "Wahrzeichen bleiben selten: %d" % rare_n); for set_s in Land.RARE: for i in 60: var P_s := Land.new(set_s, 9).part(i); if P_s.has("rare"): ok(P_s.things.all(func(q): return q.size() == 4) and Land.NOUN.has(P_s.n), "Wahrzeichen %s" % set_s)
 	var n_p := 0; setup(44, 44); for i in 4000: Core.find = {}; Core.wave = 0; Core.new_wave(); n_p += int(not Core.find.is_empty())
 	ok(n_p > 160 and n_p < 330, "Funde bleiben selten: %d" % n_p); Core.find = {}
 	print("REGELN ok" if bad == 0 else "REGELN %d Fehler" % bad); get_tree().quit(bad)

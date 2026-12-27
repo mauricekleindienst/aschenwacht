@@ -19,7 +19,8 @@ const TONE := {
 	ritual = [Color(0.85, 0.74, 1.45), Color("8a80ff")], abgrund = [Color(1.40, 0.76, 0.66), Color("ff4a20")], einsturz = [Color(1.15, 1.22, 1.15), Color("ffd090")], wachstube = [Color(1.32, 1.06, 0.76), Color("ffa040")],
 	schatz = [Color(1.28, 1.10, 0.78), Color("ffd870")], stollen = [Color(1.18, 1.0, 0.84), Color("ffb060")], pilze = [Color(0.76, 0.92, 1.36), Color("70c8ff")], nest = [Color(0.94, 1.14, 0.76), Color("c8e070")], schlucht = [Color(1.24, 0.82, 0.80), Color("ff7040")], tropfstein = [Color(0.86, 1.02, 1.28), Color("a0c8ff")],
 	friedhof = [Color(0.84, 0.92, 1.22), Color("c0d8ff")], rastplatz = [Color(1.12, 1.0, 0.88), Color("ffb060")], fluss = [Color(0.90, 1.0, 1.14), Color("ffd0a0")], eis = [Color(0.88, 1.02, 1.18), Color("b0e0ff")], ruine = [Color(1.16, 1.0, 0.88), Color("ff9048")],
-	hain = [Color(0.92, 1.12, 0.86), Color("e0e080")], felsen = [Color(0.88, 0.97, 1.14), Color("d0e0ff")]}
+	hain = [Color(0.92, 1.12, 0.86), Color("e0e080")], felsen = [Color(0.88, 0.97, 1.14), Color("d0e0ff")],
+	thron = [Color(1.25, 1.02, 0.80), Color("ffd070")], kristall = [Color(0.80, 0.92, 1.42), Color("80d0ff")], steinkreis = [Color(0.82, 1.10, 1.08), Color("b0ffe0")]}
 ## Cards from a shuffled deck: each one once before any comes again, and never the same twice in a row.
 static func deck(n: int, block: int, seed_of: int, plain := false) -> Array:
 	var R := RandomNumberGenerator.new(); R.seed = hash(block * 7349 + seed_of * 131 + 17); var o := range(n)
