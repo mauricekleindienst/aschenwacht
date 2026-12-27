@@ -1,6 +1,7 @@
 class_name Journey extends RefCounted
 ## The crossroads: six places as pictures, and under each what waits there right now.
 const PLACES := [["Unterwegs", 0], ["Erfolge", 0], ["Die lange Nacht", Core.NIGHT_AT], ["Halle der Wächter", Core.HALL_AT], ["Labyrinth", Core.LAB_AT], ["Karten", Core.MAP_AT]]
+const SPOT := [0, 1, 4, 3, 2, 5] # where each place lies on the page: in the order in which they open
 const GAP := 10.0
 var h: Hud
 
@@ -49,7 +50,7 @@ func news(i: int) -> String:
 
 func hub() -> void:
 	var w := (h.room.x - 36 - GAP) / 2; var tall := 196.0
-	var R := range(6).map(func(i): return Rect2(18 + (w + GAP) * (i % 2), h.y0 + 16 + (tall + GAP) * (i / 2), w, tall)); var P := R.map(func(r): return Rect2(r.position + Vector2(5, 5), Vector2(w - 10, tall - 72)))
+	var R := SPOT.map(func(i): return Rect2(18 + (w + GAP) * (i % 2), h.y0 + 16 + (tall + GAP) * (i / 2), w, tall)); var P := R.map(func(r): return Rect2(r.position + Vector2(5, 5), Vector2(w - 10, tall - 72)))
 	var hot := range(6).map(func(i): return open(i) and waits(i)) # layer by layer: the same kind of thing in a row costs a single call
 	for i in 6: h.dip(R[i]); h.box(R[i], 0.62 if hot[i] else 0.4); h.lay(h.lay_o, h.lay_z)
 	for i in 6: h.dip(R[i]); picture(i, P[i], open(i)); h.lay(h.lay_o, h.lay_z)

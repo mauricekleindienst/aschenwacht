@@ -38,6 +38,14 @@ func _ready() -> void:
 	# a device that cannot keep up: the glow of the ground goes out at once and comes back
 	var stg := Stage.new(); stg.last_biome = 13; stg.B = Core.BIOMES[3]; var gm: ShaderMaterial = stg.soil(true); var full = gm.get_shader_parameter("vein"); stg.plain(gm, true)
 	ok(full != Vector3.ZERO and gm.get_shader_parameter("vein") == Vector3.ZERO and gm.get_shader_parameter("heap") == 0.0, "sparsamer Boden"); stg.plain(gm, false); ok(gm.get_shader_parameter("vein") == full, "Boden wieder voll"); stg.free()
+	setup(105, 90); Core.way = {}; var deep_o := {}; for i_o in 9: deep_o[Core.usual(101 + i_o * 10)] = 1
+	ok(deep_o.size() == Core.OMENS.size() and Core.OMENS.keys().all(func(q): return Hud.OMEN_PIC.has(q)), "unter 100 gibt es jedes Zeichen")
+	for i_o in 40: Core.stage = 101 + i_o * 10; var W_o: Array = Core.ways(); ok(W_o[0].o != W_o[1].o, "zwei verschiedene Zeichen")
+	var sworn_o := func(o: String): Core.stage = 105; Core.way = {b = 10, o = o, p = Core.PRIZE.keys()[0], hard = 0}; Core.foes = range(3).map(func(_i): return Core.foe("skeleton", 1.0, 1.0, 1.0, false))
+	sworn_o.call("blut"); var atk_o: float = Core.foes[1].atk; Core.foes[0].hp = 0.0; Core.slain(Core.foes[0], null); ok(is_equal_approx(Core.foes[1].atk, atk_o * 1.15), "Blutschwur")
+	sworn_o.call("reihe"); var hit_o := func() -> float: var was_o: float = Core.foes[0].hp; Core.hurt(0, was_o * 0.1, null, "stahl"); return (was_o - Core.foes[0].hp) / was_o
+	var all_o: float = hit_o.call(); Core.foes[1].hp = 0.0; ok(is_equal_approx(hit_o.call() / all_o, 1.69), "Dichte Reihen")
+	sworn_o.call("dunst"); var m_o: Dictionary = Core.team[0]; m_o.hp = 1.0; Core.mend(m_o, 10.0); var mist_o: float = m_o.hp - 1; Core.way.o = "gold"; m_o.hp = 1.0; Core.mend(m_o, 10.0); ok(is_equal_approx(mist_o / (m_o.hp - 1), 0.65), "Grabdunst"); Core.way = {}
 	# omens: each one changes what it says and nothing before stage 31
 	ok(Core.omen(30) == "" and Core.omen(31) == Core.omen(40) and Core.omen(31) != Core.omen(41), "Omen je Region"); var all := {}
 	for i in 6: all[Core.omen(31 + i * 10)] = true

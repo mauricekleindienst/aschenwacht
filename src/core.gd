@@ -248,7 +248,12 @@ const GIFTS := [["shards", 10], ["shards", 20], ["item", 2], ["shards", 40], ["s
 ## From stage 31 on every ten stages stand under a sign that changes the rules.
 const OMENS := {haut = ["Dicke Haut", "Normale Angriffe richten nur halben Schaden an. Fähigkeiten zählen."], glut = ["Glutfest", "Feuer richtet nur halben Schaden an."],
 	raserei = ["Raserei", "Gegner greifen 35% schneller an, haben aber 20% weniger Leben."], sturm = ["Elementarsturm", "Reaktionen sind doppelt so stark, alles andere 15% schwächer."],
-	gold = ["Goldrausch", "Gegner lassen doppelt so viel Gold fallen und haben 25% mehr Leben."], frost = ["Tauwetter", "Eis richtet nur halben Schaden an und friert halb so lange ein."]}
+	gold = ["Goldrausch", "Gegner lassen doppelt so viel Gold fallen und haben 25% mehr Leben."], frost = ["Tauwetter", "Eis richtet nur halben Schaden an und friert halb so lange ein."],
+	reihe = ["Dichte Reihen", "Solange drei oder mehr Gegner stehen, halten sie 30% mehr aus. Die letzten zwei trifft es 30% härter."], blut = ["Blutschwur", "Fällt ein Gegner, schlagen die übrigen 15% härter zu. Sie haben 15% weniger Leben."],
+	dunst = ["Grabdunst", "Heilung wirkt 35% schwächer. Gegner haben 20% weniger Leben."]}
+const FEW_OMENS := 6 # so many there are down to floor 100, the rest waits below
+func signs(n: int) -> Array:
+	return OMENS.keys() if n > 100 else OMENS.keys().slice(0, FEW_OMENS)
 
 signal said(lines: Array) # somebody has something to tell
 signal found(it: Dictionary)
@@ -445,7 +450,7 @@ func omen(n := -1) -> String:
 	if n >= FORK_AT and not aside() and way.get("b", -1) == (n - 1) / 10: return way.o
 	return usual(n)
 func usual(n: int) -> String: # the sign of ten floors if nobody chooses another one
-	return "" if n < 31 or aside() else OMENS.keys()[((n - 1) / 10 * 5 + runs) % OMENS.size()]
+	return "" if n < 31 or aside() else signs(n)[((n - 1) / 10 * 5 + runs) % signs(n).size()]
 func on_way() -> bool:
 	return not way.is_empty() and not aside() and int(way.b) == (stage - 1) / 10
 func hard() -> bool:
@@ -455,8 +460,8 @@ func prize(k: String) -> float:
 func forks() -> bool:
 	return stage >= FORK_AT and stage % 10 != 0 and not aside() and (stage - 1) / 10 > int(way.get("b", -1))
 func ways() -> Array: # both ways: the usual one and the hard one
-	var b := (stage - 1) / 10; var o := usual(stage); var K := OMENS.keys(); var P := PRIZE.keys(); var p := (b + runs) % 4
-	return [{b = b, o = o, p = P[p], hard = 0}, {b = b, o = K[(K.find(o) + 1 + (b * 3 + runs) % 5) % 6], p = P[(p + 1 + b % 3) % 4], hard = 1}]
+	var b := (stage - 1) / 10; var o := usual(stage); var K := signs(stage); var P := PRIZE.keys(); var p := (b + runs) % 4
+	return [{b = b, o = o, p = P[p], hard = 0}, {b = b, o = K[(K.find(o) + 1 + (b * 3 + runs) % (K.size() - 1)) % K.size()], p = P[(p + 1 + b % 3) % 4], hard = 1}]
 func aside() -> bool: # somewhere else than on the way down
 	return not (duel.is_empty() and lab.is_empty() and trek.is_empty() and night.is_empty() and trial.is_empty())
 func biome(n := -1) -> int:
@@ -689,7 +694,7 @@ func crowd() -> String:
 	return {2: "koloss", 3: "paar" if stage >= PAIR_AT else "", 4: "horde"}.get(stage % 5, "")
 
 func foe(id: String, hp: float, atk: float, spd: float, boss: bool) -> Dictionary:
-	var o := omen(); var v := foe_hp(stage) * hp * (0.8 if o == "raserei" else (1.25 if o == "gold" else 1.0)); if o == "raserei": spd /= 1.35
+	var o := omen(); var v := foe_hp(stage) * hp * ({raserei = 0.8, gold = 1.25, blut = 1.0 if boss else 0.85, dunst = 0.8}.get(o, 1.0) as float); if o == "raserei": spd /= 1.35
 	v *= 1 + risk("zaeh"); atk *= 1 + risk("wut"); spd /= 1 + risk("hast"); v *= 1 + sworn("zaeh"); atk *= 1 + sworn("wut"); if hard(): v *= 1 + HARD[0]; atk *= 1 + HARD[1]
 	return {id = id, lore = rank(kind(id)), hp = v, max = v, atk = foe_atk(stage) * atk, spd = spd, cd = rng.randf_range(0.5, 1.0) * spd, boss = boss, burn = 0.0, burn_v = 0.0, tox = 0.0, tox_v = 0.0, froz = 0.0, slow = 0.0, shock = 0.0, open = 0.0, wrath = false, phase = 0, struck = 0, blows = 0, rose = false, elite = "", flee = 0.0, gone = false, worth = 1.0, ward = 0.0, ward_max = 0.0, ward_t = 0.0, stood = false, chain = -1, chain_v = 0.0, chain_max = 0.0, chain_t = 0.0}
 
@@ -730,6 +735,7 @@ func hurt(i: int, v: float, m, el: String, skill := false, sure := false, meets 
 	var crit := false; var o := omen()
 	if o == "haut" and m != null and not skill or o == "glut" and el == "feuer" or o == "frost" and el == "eis": v *= 0.5
 	if o == "sturm" and m != null: v *= 0.85
+	if o == "reihe" and not f.boss: v *= 1 / 1.3 if alive() > 2 else 1.3
 	if m != null:
 		if f.elite == "panzer" and not skill: v *= 0.4
 		v *= (1 + 0.03 * f.lore) * ((1.5 if fights(2, 1) else 1.3) if bless > 0 else 1.0) * (1.2 if favor > 0 else 1.0) * rng.randf_range(0.92, 1.08)
@@ -792,6 +798,7 @@ func slain(f: Dictionary, m) -> void:
 	if f.elite == "teilung":
 		for i in 2: var q := foe(f.id, 0.55, 0.6, 1.7, false); q.size = 0.85; q.worth = 0.3; q.rose = true; foes.append(q)
 		say({k = "adds"})
+	if omen() == "blut": for q in foes: if q.hp > 0 and not q.boss: q.atk *= 1.15; say({k = "rage", i = foes.find(q)})
 	if f.has("pair"): for q in foes: if q.hp > 0 and q.has("pair"): q.atk *= 1.5; q.spd /= 1.25; say({k = "rage", i = foes.find(q)})
 	if f.burn > 0 and fights(1, 0): # a burning foe goes off, everywhere they fight
 		say({k = "boom", i = foes.find(f)}); var by: float = team.filter(func(q): return q.h == 1)[0].st.atk
@@ -847,6 +854,7 @@ func learn(h: int, x: float) -> void:
 func mend(m: Dictionary, v: float, show := true) -> void:
 	if not m.up: return
 	if wrath("curse"): v *= 0.5
+	if omen() == "dunst": v *= 0.65
 	v *= 1 - risk("fluch")
 	v *= 1 + m.st.fx.heal; m.hp = minf(m.max, m.hp + v)
 	if show: count("heal"); say({k = "heal", h = m.h, v = v})

@@ -1948,3 +1948,9 @@ Jeder Treffer hält jede ladende Fähigkeit 1 Sekunde länger auf.|Every hit hol
 Talente von selbst|Spend talents for me
 Jeder neue Punkt geht dorthin, wo er am meisten hilft|Every new point goes where it helps most
 Schon wieder Talentpunkte! Mit „Selbst verteilen“ gehen alle auf einmal dorthin, wo sie am meisten helfen.|More talent points! “Spend for me” puts them all where they help most.
+Dichte Reihen|Close Ranks
+Solange drei oder mehr Gegner stehen, halten sie 30% mehr aus. Die letzten zwei trifft es 30% härter.|While three or more foes stand, they endure 30% more. The last two take 30% more damage.
+Blutschwur|Blood Oath
+Fällt ein Gegner, schlagen die übrigen 15% härter zu. Sie haben 15% weniger Leben.|When a foe falls, the others hit 15% harder. They have 15% less health.
+Grabdunst|Grave Mist
+Heilung wirkt 35% schwächer. Gegner haben 20% weniger Leben.|Healing is 35% weaker. Foes have 20% less health.

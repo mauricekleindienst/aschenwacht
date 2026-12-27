@@ -903,7 +903,7 @@ func card_wipe() -> void: # asks twice
 	button(Rect2(r.position.x + 26, r.end.y - 98, 260, 70), "Nicht löschen", true, func(): over = {})
 	button(Rect2(r.end.x - 286, r.end.y - 98, 260, 70), "Löschen", true, game.forget)
 
-const OMEN_PIC := {haut = "quake", glut = "fireball", raserei = "fire_k", sturm = "storm", gold = "orb", frost = "frost_n"}
+const OMEN_PIC := {haut = "quake", glut = "fireball", raserei = "fire_k", sturm = "storm", gold = "orb", frost = "frost_n", reihe = "wall_k", blut = "slash", dunst = "echo"}
 const ORDER_PIC := ["blitz", "fire_n", "wall_k", "echo", "fire", "stahl", "wall_n", "guard", "slash"]
 func card_omen() -> void:
 	var O: Array = Core.OMENS[over.o]; var mine: bool = Core.on_way(); var r := card(510 if mine else 410, O[0]); var m := Vector2(room.x / 2, r.position.y + 138)
