@@ -147,6 +147,38 @@ func record() -> void:
 		else: h.note("In der Zwischenablage liegt kein gültiger Code.", Color("ff9a7a")))
 	var del := Rect2(W / 2 - 120, y + 62, 240, 44); h.label(del.get_center() + Vector2(0, 7), "Alles löschen", 20, Color("e08a78"), Db.font_text, 1); h.area(del, func(): h.over = {k = "wipe", n = 0})
 
+## The gift of the day: a chest that wants to be opened, and the days before and after it.
+func chest(c: Vector2, k: float, open: bool, dim := false) -> void: # as it stands in the crypts; c is the middle of its foot
+	var a: Array = Db.tiles.dungeon["289" if open else "288"]; h.draw_texture_rect_region(Db.tex("tiles_dungeon"), Rect2(c - Vector2(a[4], a[5]) * k, Vector2(a[2], a[3]) * k), Rect2(a[0], a[1], a[2], a[3]), Color(0.4, 0.38, 0.42) if dim else Color.WHITE)
+func gift() -> void:
+	var O: Dictionary = h.over; var got: bool = O.has("got"); var day: int = (Core.daily.n - (1 if got else 0)) % 7; var G: Array = Core.GIFTS[day]; var r := h.card(664, "Tägliche Gabe"); var c := Vector2(r.get_center().x, r.position.y + 292)
+	var col: Color = Color("cfe0ff") if G[0] == "shards" else Core.RARITY[G[1]][1]; var k: float = h.t - O.at if got else 0.0
+	h.label(Vector2(c.x, r.position.y + 90), Db.t("Tag %d") % (day + 1), 24, Hud.INK, Db.font_text, 1)
+	h.pages.shine(c - Vector2(0, 50), Vector2(620, 420), Color(col, 0.55 if got else 0.26 + 0.06 * sin(h.t * 2.2)))
+	if got: # light breaks out, and turns slowly
+		var far := 210.0 * (1 - pow(1 - minf(1, k / 0.4), 3)); for i in 12: var d := Vector2.from_angle(i * TAU / 12 + h.t * 0.22); var n := d.orthogonal() * 11; var m := c - Vector2(0, 62); h.draw_polygon([m + n, m + d * far * (1.0 if i % 2 else 0.72), m - n], [Color(col, 0.3), Color(col, 0), Color(col, 0.3)])
+	h.pages.shine(c + Vector2(0, 28), Vector2(330, 110), Color(0, 0, 0, 0.75))
+	var beat := fmod(h.t, 1.9); var sway := sin(beat * 44) * 5 * maxf(0, 1 - beat / 0.32) if not got else 0.0; chest(c + Vector2(sway, 26 - (12 * maxf(0, 1 - k / 0.2) if got else 0.0)), 2.5, got)
+	if got: # what was in it rises
+		var up := 1 - pow(1 - clampf((k - 0.1) / 0.5, 0, 1), 3); var p := c - Vector2(0, 40 + 88 * up); var z := 50 * up
+		if O.got is Dictionary: Ui.skin(h, "slot%d" % O.got.r, Rect2(p - Vector2(z, z) * 0.92, Vector2(z, z) * 1.84)); h.draw_texture_rect(Db.item_icon(O.got), Rect2(p - Vector2(z, z) * 0.74, Vector2(z, z) * 1.48), false)
+		else: h.draw_texture_rect(Db.icon(71), Rect2(p - Vector2(z, z), Vector2(z, z) * 2), false)
+		if k > 0.45: h.label(Vector2(c.x, r.position.y + 400), Db.t("+%d Splitter") % O.got if not O.got is Dictionary else str(O.got.n), 29, col, Db.font_title, 1, r.size.x - 60)
+	else: h.label(Vector2(c.x, r.position.y + 400), Db.t("+%d Splitter") % (G[1] + Core.record / 4) if G[0] == "shards" else Db.t(Core.RARITY[G[1]][0]), 25, col, Db.font_title, 1)
+	var w := (r.size.x - 44) / 7
+	for i in 7:
+		var q := Rect2(r.position.x + 22 + w * i, r.position.y + 424, w, 104).grow(-3); var X: Array = Core.GIFTS[i]; var past: bool = i < day or i == day and got; Ui.skin(h, "lit" if i == day else "card", q); var m := q.get_center() + Vector2(0, 8)
+		h.label(Vector2(m.x, q.position.y + 22), str(i + 1), 18, Hud.GOLD if i == day else Hud.DIM, Db.font_text, 1); var ink := Color.WHITE if X[0] == "shards" else Core.RARITY[X[1]][1] as Color; if past: ink = Color(ink.darkened(0.55), 0.6)
+		h.draw_texture_rect(Db.icon(71 if X[0] == "shards" else 30), Rect2(m - Vector2(20, 20), Vector2(40, 40)), false, ink)
+		if past: h.draw_polyline([m + Vector2(-13, 1), m + Vector2(-4, 11), m + Vector2(15, -12)], Hud.GOOD, 5, true)
+		elif X[0] == "shards": h.label(Vector2(m.x, q.end.y - 8), str(X[1] + Core.record / 4), 17, Hud.INK, Db.font_text, 1)
+	if not got: h.label(Vector2(c.x, r.end.y - 104), "Verpasste Tage nehmen dir nichts weg.", 19, Hud.DIM, Db.font_text, 1)
+	if got: h.button(Rect2(c.x - 150, r.end.y - 88, 300, 66), "Annehmen", k > 0.5, func(): h.over = {}); return
+	h.button(Rect2(c.x - 150, r.end.y - 88, 300, 66), "Aufmachen", true, func():
+		var g = Core.take_gift(); if g == null: h.over = {}; return
+		h.over.got = g; h.over.at = h.t; Snd.play("holz", -3); Snd.play("inventory_metal", -2); Snd.play("fund" if g is Dictionary else "inventory_gem", -2); Snd.play("neu", -6)
+		h.juice.burst(c - Vector2(0, 50), col, 44, 360); h.game.buzz(35))
+
 ## Everything there is to know, one picture each: the page it explains, its name, its picture, the floor that opens it.
 const TOPICS := [["react", "Reaktionen", "fire", 0], ["guard", "Wächter", "cry", 0], ["meet", "Am Weg", "blink", Core.MEET_AT],
 	["group0", "Ausrüstung", "shield", 0], ["group1", "Taktik", "slash", 0], ["group2", "Talente", "codex", 0],

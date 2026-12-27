@@ -65,6 +65,7 @@
 - [x] 0.64.0: the way between fights
 - [x] 0.65.0: a book of help, livelier encounters
 - [x] 0.66.0: skills and their partners
+- [x] 0.67.0: six reactions with a face, the gift chest
 - [ ] Test on real devices (performance, battery, legibility, installing an update); tune the pace over several days with real players, revise the music after feedback
 - [ ] Play Store (AAB, without the built-in updater) and iOS through TestFlight; settle the CC-BY-SA licence question for the App Store
 - [ ] 1.0 Bug fixes only, texts and pictures for the stores

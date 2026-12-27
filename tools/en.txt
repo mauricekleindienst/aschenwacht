@@ -321,7 +321,6 @@ ja|yes
 nein|no
 aus|off
 voll|full
-geholt|taken
 %d Std|%d h
  %d Min| %d min
 %d Min|%d min
@@ -1801,3 +1800,4 @@ Reaktionen in eurer Gruppe|Reactions in Your Party
 Dieses Element reagiert mit nichts.|This element reacts with nothing.
 Sie trifft keinen Gegner.|It does not touch any foe.
 Noch passt niemand dazu. Holt jemanden mit einem anderen Element in die Gruppe.|Nobody matches it yet. Take someone with another element into the party.
+Aufmachen|Open

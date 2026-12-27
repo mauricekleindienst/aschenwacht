@@ -137,7 +137,7 @@ func _process(dt: float) -> void:
 						Core.new_wave(); Core.walk = 0.4
 						if w in ["stay", "ndawn"]: Core.night.step = 2; Core.foes = []; Core.team[0].hp *= 0.4; Core.night_on()
 						if w == "nfall": Core.lose_night()
-				"gift": H.over = {k = "gift"}
+				"gift", "gifted": Core.daily = {day = 0, n = int(A.day) if A.has("day") else 4}; H.over = {k = "gift"}; if w == "gifted": get_tree().create_timer(1.6).timeout.connect(func(): tap(H.hot[-1][0].get_center()))
 				"hold": Core.opts.push = false; Core.retry = 60; H.banner("Inzwischen", "")
 				"wipe": H.over = {k = "wipe", n = 0}
 				"bring": H.over = {k = "bring", d = Core.from_code(Core.to_code())}
@@ -163,6 +163,9 @@ func _process(dt: float) -> void:
 				"explain": H.over = {k = "explain", p = "group1"}
 				"xreact", "xguard", "xomen", "xmeet", "xcraft": H.tab = "more"; H.more = 2; H.over = {k = "explain", p = w.substr(1)}
 				"elite": Core.foes[0].flee = 0.0; Core.crown(Core.foes[mini(1, Core.foes.size() - 1)]); game.stage.clear_foes(); game.stage.place_foes(); Core.aim(mini(1, Core.foes.size() - 1))
+				"reacts": # the six of them, one after the other
+					Core.walk = 0; for f in Core.foes: f.max = 1e15; f.hp = 1e15
+					for i in 6: get_tree().create_timer(1.5 + 1.6 * i).timeout.connect(func(): Core.say({k = "react", i = 0, n = Core.REACT.values()[i][0], el = "feuer"}))
 				"cast": for f in Core.foes: f.max = 1e15; f.hp = 1e15
 				"up": Core.shards = 99999; H.over = {}; H.tab = "group"; H.page = 0; H.sel = 0; H.tap_r = Rect2(18, H.y0 + 266, 424, 106); H.tap_t = Hud.TAP; for i in 3: Core.upgrade(Core.worn[0][0])
 				"claim": H.press(Vector2(180, H.y0 + 140))

@@ -561,6 +561,10 @@ func _ready() -> void:
 		Core.cast(Core.team[0], j_l); var on_l := Core.marked(Core.foes[0]); ok(Core.leaves(h_l, j_l) == ([on_l] if on_l != "" else []), "%d/%d hinterlaesst %s" % [h_l, j_l, on_l])
 	setup(30, 40, [1, 4]); var P_l := Core.partners(4, 0); ok(P_l.size() == 1 and P_l[0] == ["eis+feuer", "feuer", [1]], "Edda und Yrsa: Dampf"); ok(Core.partners(1, 1).size() == 1, "Entzuenden trifft auf Eis")
 	setup(30, 40, [0, 2]); ok(Core.partners(0, 0).is_empty() and Core.partners(2, 0).is_empty(), "Stahl und Licht allein: nichts"); setup(30, 40, [0, 4]); ok(Core.partners(0, 1).is_empty() and Core.partners(4, 1).is_empty() and Core.partners(4, 0).size() == 1, "Stahl trifft auf Eis, der Schildwall nicht")
+	ok(Core.REACT.values().all(func(q): return Stage.MEET.has(q[0])) and Stage.MEET.size() == 6, "jede Reaktion hat ihr Bild")
+	for d_g in 7: # the gift of each day is what the card shows, and there is one a day
+		setup(20, 20); Core.daily = {day = 0, n = d_g}; var sh_g: int = Core.shards; var g_g = Core.take_gift(); var G_g: Array = Core.GIFTS[d_g]
+		ok(g_g is Dictionary and g_g.r == G_g[1] if G_g[0] == "item" else g_g == G_g[1] + Core.record / 4 and Core.shards == sh_g + g_g, "Gabe %d" % d_g); ok(Core.take_gift() == null, "nur eine am Tag")
 	var T_h: Array = Desk.TOPICS.map(func(q): return q[0]) # the book of help knows every page, and nothing that is not there
 	ok(T_h.all(func(k): return Guide.EXPLAIN.has(k)) and Guide.EXPLAIN.keys().all(func(k): return k in T_h or k == "trips-1"), "die Hilfe kennt jede Seite")
 	ok(Desk.TOPICS.all(func(q): return not Ui.t("o_sp_" + q[2]) == null) and Core.REACT.size() == 6, "jedes Thema hat ein Bild")

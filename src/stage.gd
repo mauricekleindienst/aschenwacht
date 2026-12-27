@@ -423,8 +423,8 @@ func show_now(e: Dictionary) -> void:
 		"react":
 			var a := foe_at(e.i)
 			if a:
-				spark("ring", a.position, 0.45, Core.EL[e.el], 3.0); spark("flare", a.position - Vector2(0, 22), 0.35, Core.EL[e.el], 2.0); spray(a.position - Vector2(0, 22), Core.EL[e.el], 14, 1.5); thump(1); snd("boom", -6, a.position)
-				if tm - react_t > 0.5: react_t = tm; number(a.position - Vector2(0, 84), e.n, Color("fff0c0"), true)
+				var fresh: bool = tm - react_t > 0.35; if fresh: react_t = tm; number(a.position - Vector2(0, 84), e.n, MEET[e.n], true)
+				meeting(e.n, a, fresh)
 		"hurt":
 			if not heroes.has(e.h): return
 			var part := clampf(e.v / life_of(e.h), 0, 1); var a: ActorSprite = heroes[e.h]; a.struck(0.25 + 2 * part); a.knock(Vector2(-0.9, 0.45), 0.6 + 2 * part); wound(a, e.h, part)
@@ -896,6 +896,34 @@ func bolt(p: Vector2, q: Vector2, c: Color) -> void:
 	var l := Line2D.new(); l.width = 3; l.default_color = c.lightened(0.4); l.material = Spark.additive
 	for i in 8: l.add_point(p.lerp(q, i / 7.0) + (Vector2(randf_range(-9, 9), randf_range(-9, 9)) if i > 0 and i < 7 else Vector2.ZERO))
 	top.add_child(l); var tw := l.create_tween(); tw.tween_property(l, "modulate:a", 0.0, 0.25); tw.tween_callback(l.queue_free)
+
+## Two elements meet: six pairs, six pictures, six sounds. Several at once share one great picture, the others get a flash.
+const MEET := {"Dampf": Color("e8f4ff"), "Überladung": Color("ffb050"), "Leitung": Color("a8dcff"), "Splittern": Color("d8f4ff"), "Brandpfeil": Color("ffa860"), "Entladung": Color("e0c0ff")}
+func meeting(n: String, a: ActorSprite, great: bool) -> void:
+	var p: Vector2 = a.position; var at := p - Vector2(0, 24); var c: Color = MEET[n]; var rich: bool = great and not (Core.opts.eco or tight)
+	spark("flare", at, 0.3, c, (1.2 if n == "Dampf" else 2.0) if great else 1.0)
+	if not great: spray(at, c, 6, 1.0); return
+	thump(1); var others: Array = range(foes.size()).map(func(i): return foe_at(i)).filter(func(q): return q != null and q != a)
+	match n:
+		"Dampf": # hissing white clouds roll over all of them
+			snd("ice_hit", -5, p); snd("burn", -4, p); spark("ring", p, 0.6, Color(c, 0.6), 3.6); spark("cloud", at, 1.3, Color(c, 0.6), 1.9)
+			if rich: for q in others: spark("cloud", q.position - Vector2(0, 14), 1.0, Color(c, 0.7), 1.0)
+			spray(at, c, 10, 1.6)
+		"Überladung": # it bursts, and lightning leaps from one to the next
+			snd("boom", -4, p); snd("zap", -5, p); fx("blast", p, 0.9); spark("ring", p, 0.45, c, 3.4); spray(at, c, 14, 1.7)
+			for q in others.slice(0, 5 if rich else 2): bolt(at, q.position - Vector2(0, 22), Color("d0a8ff"))
+		"Leitung": # the ice carries the current: it crawls all over the frozen one
+			snd("zap", -3, p); snd("ice_hit", -8, p); spark("charge", at, 0.9, Color("b8a8ff"), 1.5); spark("ring", p, 0.4, c, 1.8)
+			for i in (4 if rich else 2): var w := i * TAU / 4 + 0.5; bolt(at + Vector2(cos(w) * 30, sin(w) * 34), at - Vector2(cos(w) * 26, sin(w) * 30), c)
+		"Splittern": # it breaks like glass
+			snd("platzen", -3, p); snd("mace", -7, p); chips(at, c, 14, Vector2(0.9, -0.45), 46); spray(at, c, 18, 2.0); spark("ring", p, 0.35, c, 2.2)
+			a.knock(Vector2(0.9, -0.45), 1.2); hold = maxf(hold, 0.06)
+		"Brandpfeil": # the poison catches fire and burns up in a green and golden flame
+			snd("fireball", -5, p); snd("burn", -6, p); pillar(p, Color("b8f060")); pillar(p, c); spark("motes", at, 1.0, Color("c8ff70"), 1.7); spark("ring", p, 0.55, c, 3.2)
+			if rich: for q in others: spray(q.position - Vector2(0, 18), c, 6, 1.0)
+		"Entladung": # the blade is a lightning rod
+			snd("zap", -2, p); snd("mace", -8, p); for i in 2: bolt(at + Vector2(randf_range(-26, 26), -210), at, Color("e8d4ff"))
+			spark("beam", p, 0.35, Color("cfa0ff"), 1.0); spray(at, Color("fff0c8"), 16, 1.8); spark("scorch", p, 1.4, Color("cfa0ff"), 0.9)
 
 func spark(m: String, at: Vector2, life: float, c: Color, r := 1.0) -> void:
 	var s := Spark.make(m, at, life, c); s.r = r; (ground if m in ["ring", "scorch", "frost"] else top).add_child(s)

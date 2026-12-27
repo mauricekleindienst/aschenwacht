@@ -788,16 +788,7 @@ func card_story() -> void:
 	label(Vector2(r.end.x - 24, r.end.y - 22), Db.t("Weiter  %d/%d") % [over.i + 1, over.lines.size()], 21, DIM, Db.font_text, 2)
 	area(Rect2(Vector2.ZERO, size), func(): over.i += 1; if over.i >= over.lines.size(): over = {})
 
-func card_gift() -> void:
-	var r := card(520, "Tägliche Gabe"); var day: int = Core.daily.n % 7; var w := (r.size.x - 40) / 4
-	for i in 7:
-		var q := Rect2(r.position.x + 20 + w * (i % 4) + (w / 2 if i > 3 else 0.0), r.position.y + 78 + 134 * (i / 4), w, 130).grow(-4); var G: Array = Core.GIFTS[i]; Ui.skin(self, "lit" if i == day else "card", q)
-		label(Vector2(q.get_center().x, q.position.y + 26), Db.t("Tag %d") % (i + 1), 20, GOLD if i == day else DIM, Db.font_text, 1)
-		draw_texture_rect(Db.icon(71 if G[0] == "shards" else 30), Rect2(q.get_center() - Vector2(24, 26), Vector2(48, 48)), false, Color.WHITE if G[0] == "shards" else Core.RARITY[G[1]][1])
-		label(Vector2(q.get_center().x, q.end.y - 12), "geholt" if i < day else (str(G[1] + Core.record / 4) if G[0] == "shards" else Core.RARITY[G[1]][0]), 20, INK if i >= day else GOOD, Db.font_text, 1, w - 14)
-	label(Vector2(size.x / 2, r.end.y - 106), "Verpasste Tage nehmen dir nichts weg.", 20, DIM, Db.font_text, 1)
-	button(Rect2(size.x / 2 - 150, r.end.y - 88, 300, 66), "Annehmen", true, func():
-		var g = Core.take_gift(); over = {}; Snd.play("inventory_gem"); Snd.play("neu", -5); cheer(GOLD, 40); if g is int: note(Db.t("+%d Splitter") % g, GOLD))
+func card_gift() -> void: desk.gift()
 
 func card_bring() -> void:
 	var r := card(400, "Spielstand übernehmen?"); var d: Dictionary = over.d
