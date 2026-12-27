@@ -1,6 +1,6 @@
 ## What is each legendary and set effect worth (kind=gear), each mastery, each big talent (alone, for the hero it belongs to), each rune (level 3 on every skill), each bond of two? The same party and the same seeds, with and without it: how much faster it
 ## clears ordinary floors, and how much more it takes from a guardian nobody can beat.
-## tools/run.sh worth lv=62 st=61 [seeds=8] [only=chill,echo] [kind=mastery|rune|pact|talent|turn] (turn = a turning point on top of a grown tree)
+## tools/run.sh worth lv=62 st=61 [seeds=8] [only=chill,echo] [kind=mastery|rune|pact|talent|turn|klass] (turn = a turning point on top of a grown tree)
 extends Node
 
 var arg := {lv = "62", st = "61", seeds = "8", only = "", kind = "gear"}
@@ -9,9 +9,9 @@ var bases := {}
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): var p := a.split("="); if p.size() == 2: arg[p[0]] = p[1]
 	Core.persist = false
-	var all: Array = {gear = Core.LEGEND.keys() + Core.SETS.keys(), rune = Core.RUNES.keys(), pact = Pact.PAIRS.keys(), mastery = range(12).map(func(i): return "%d%d" % [i / 2, i % 2]), talent = nodes(), turn = nodes().slice(0, 6)}[arg.kind]
+	var all: Array = {gear = Core.LEGEND.keys() + Core.SETS.keys(), rune = Core.RUNES.keys(), pact = Pact.PAIRS.keys(), mastery = range(12).map(func(i): return "%d%d" % [i / 2, i % 2]), talent = nodes(), turn = nodes().slice(0, 6), klass = range(36).map(func(i): return "%d%d%d" % [i / 6, i / 3 % 2, i % 3])}[arg.kind]
 	for k in (Array(arg.only.split(",", false)) if arg.only else all):
-		var P := [0, 3, 2, 5] if k in ["falke", "sturm"] or arg.kind in ["mastery", "talent", "turn"] and int(k[0]) in [3, 5] else [0, 1, 2, 4]
+		var P := [0, 3, 2, 5] if k in ["falke", "sturm"] or arg.kind in ["mastery", "talent", "turn", "klass"] and int(k[0]) in [3, 5] else [0, 1, 2, 4]
 		if arg.kind == "pact": # both, and whoever else is needed for four
 			P = [int(k[0]), int(k[1])]; for h in [2, 0, 1, 4]: if P.size() < 4 and not h in P: P.append(h)
 			P.sort()
@@ -60,5 +60,6 @@ func kind(k: String) -> void:
 		for h in 6: Core.tree[h] = []; Core.grown[h] = null; Core.spend(h); if k and int(k[0]) == h: Core.tree[h].append(int(k.split(":")[1])); Core.grown[h] = null
 	else: for h in 6: Core.tree[h] = [int(k.split(":")[1])] if arg.kind == "talent" and k and int(k[0]) == h else []; Core.grown[h] = null
 	if arg.kind == "pact" and k: Core.bond = [int(k[0]), int(k[1])]
+	for h in 6: Core.ascent[h] = [int(k[1]), [int(k[2]) * 2 + 1]] if arg.kind == "klass" and k and int(k[0]) == h else [-1, []]; Core.grown[h] = null # hero, class, branch: only the big one
 	Core.master = [-1, -1, -1, -1, -1, -1]
 	if arg.kind == "mastery" and k: Core.master[int(k[0])] = int(k[1])

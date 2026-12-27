@@ -442,7 +442,6 @@ Ein Fund in der Tasche|One find in the bag
 %d Minuten|%d minutes
 %s schließt sich an|%s joins you
 %s wartet unter Gruppe|%s waits under Party
-Sieg!|Victory!
 %s ist gefallen|%s has fallen
 Zurückgeschlagen|Driven Back
 Schmiedet, lernt, ändert eure Taktik.|Forge, learn, change your tactics.
@@ -637,8 +636,6 @@ Asche|Ash
 %s Rang %d|%s rank %d
 Rang %d · +%d%%|Rank %d · +%d%%
 Sicher episch in höchstens %d Funden, legendär in %d.|Guaranteed epic within %d finds, legendary within %d.
-Makelloser Sieg!|Flawless victory!
-Niemand ist gefallen: doppelte Splitter.|Nobody fell: double shards.
 Ihr kennt ihn jetzt besser: +%d%% Schaden gegen den Wächter.|You know it better now: +%d%% damage against the guardian.
 Legendär!|Legendary!
 Gepanzerter|Ironclad
@@ -1693,3 +1690,5 @@ Zwei Klassen für jeden Helden|Two classes for each hero
 Steine machen Karten schwerer und reicher|Stones make maps harder and richer
 Vier Fragmente rufen einen Herrscher|Four fragments call a lord
 Atlaspunkte lenken die Beute|Atlas points shape the loot
+Makelloser Sieg: doppelte Splitter.|Flawless victory: double shards.
+Der Weg in die Tiefe ist frei.|The way down is open.
