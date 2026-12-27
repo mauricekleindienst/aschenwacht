@@ -13,7 +13,7 @@ every skill has an order that says when to use it ("3 or more foes", "Target aff
 
 ## Layout
 `src/core.gd` rules and save · `src/stage.gd` the fight on screen · `src/hud.gd` menus · `src/main.gd` main loop · `src/snd.gd` sound and music · `src/upd.gd` updates.
-`tools/build_music.py` composes and renders the music with a recorded orchestra (`tools/orchestra.py`), `tools/build_sounds.py` mixes the sounds. Where the recordings come from: [docs/SOUNDS.md](docs/SOUNDS.md).
+`tools/build_music.py` composes and renders the music with a recorded orchestra (`tools/orchestra.py`), `tools/build_sounds.py` mixes the sounds. Where the recordings come from: [docs/SOUNDS.md](docs/SOUNDS.md). `tools/build_sheet.py` puts the small pictures from `art/ui` on one sheet, `tools/pack_sheets.py` takes unused pictures out of the creature sheets.
 
 ## Tests
     GFX=--headless tools/run.sh rules                    # rules, save, tactics

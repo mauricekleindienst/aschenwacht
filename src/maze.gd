@@ -20,7 +20,7 @@ func page() -> void:
 	var from := maxi(1, Core.maze - 1); if Core.lab: run(Rect2(18, y + 40, W - 36, 270))
 	for i in 0 if Core.lab else 3:
 		var n := from + i; var r := Rect2(18, y + 40 + i * 92, W - 36, 86); var why := Core.lab_why(n); var beaten := n <= Core.maze; Ui.skin(h, "lit" if why == "" else "card", r)
-		Ui.disc(h, r.position + Vector2(46, 43), 32, Ui.t("sp_guard"), Color.WHITE if n <= Core.maze + 1 else Color(0.35, 0.35, 0.4)); h.label(r.position + Vector2(92, 36), Db.t("Labyrinth %d") % n, 24, Color("fff0d0") if n <= Core.maze + 1 else Hud.DIM, Db.font_title); h.label(r.position + Vector2(262, 36), Db.t("wie Ebene %d") % Core.lab_floor(n), 19, Hud.GOOD if Core.best >= Core.lab_floor(n) else Color("ffb07a"))
+		Ui.disc(h, r.position + Vector2(46, 43), 32, "sp_guard", Color.WHITE if n <= Core.maze + 1 else Color(0.35, 0.35, 0.4)); h.label(r.position + Vector2(92, 36), Db.t("Labyrinth %d") % n, 24, Color("fff0d0") if n <= Core.maze + 1 else Hud.DIM, Db.font_title); h.label(r.position + Vector2(262, 36), Db.t("wie Ebene %d") % Core.lab_floor(n), 19, Hud.GOOD if Core.best >= Core.lab_floor(n) else Color("ffb07a"))
 		var gain := "Episches Stück, 2 Runen" if beaten else ("2 Aufstiegspunkte je Held, legendäres Stück" if n < 3 else "Legendäres Stück und Asche"); h.label(r.position + Vector2(92, 66), gain, 18, Hud.INK if beaten else Hud.GOLD, Db.font_text, 0, r.size.x - 260)
 		if i == 0: h.mark("lab", r)
 		h.button(Rect2(r.end.x - 158, r.position.y + 13, 146, 60), "Betreten", why == "", func(): go_in(n))
@@ -55,7 +55,7 @@ func pips(y: float) -> void: # nine rooms, the builder in every third
 	h.draw_line(Vector2(x, y), Vector2(x + 8 * 34, y), Color(1, 1, 1, 0.18), 2)
 	for i in Core.LAB_LEN:
 		var c := Vector2(x + i * 34, y); var big := i % 3 == 2; var r := 10.0 if big else 6.5; var past: bool = i < Core.lab.step; var now: bool = i == Core.lab.step
-		h.draw_circle(c, r + 2.5, Color(0, 0, 0, 0.75), true, -1, true); h.draw_circle(c, r, Hud.GOLD if past else (Color("ff6a3a") if big else Color("6a6678")), true, -1, true)
+		Ui.spot(h, c, r + 2.5, Color(0, 0, 0, 0.75)); Ui.spot(h, c, r, Hud.GOLD if past else (Color("ff6a3a") if big else Color("6a6678")))
 		if now: h.draw_circle(c, r + 5 + sin(h.t * 5), Color("fff0c8"), false, 2.5, true)
 
 var news := ["", Color.WHITE, 9.0] # what the last room has brought
@@ -71,13 +71,13 @@ func inside(y: float) -> void:
 	for i in n:
 		var q := Rect2(r.position.x + 10 + (w + 10) * i, y + 48, w, 218); var k: String = L.doors[i]; var D: Array = Core.BLESS[k] if altar else Core.ROOMS[k]; h.dip(q); h.plate(q, "btn"); var c := Vector2(q.get_center().x, q.position.y + 82)
 		arch(Vector2(c.x, q.position.y + 146), 1.0, GLOW.get(k, Color("6aa8ff")), i)
-		Ui.disc(h, c, 30, Ui.t("sp_" + ({atk = "cry", hp = "orb", dr = "shield", cdr = "rift", crit = "slash"}[k] if altar else D[2]))); Ui.ring(h, c, 30)
+		Ui.disc(h, c, 30, "sp_" + ({atk = "cry", hp = "orb", dr = "shield", cdr = "rift", crit = "slash"}[k] if altar else D[2])); Ui.ring(h, c, 30)
 		h.label(Vector2(c.x, q.position.y + 172), D[0], 21, Color("fff4dc"), Db.font_title, 1, w - 16); var T := h.split_two(D[1], w - 20, 17)
 		for l in T.size(): h.draw_string(Db.font_text, Vector2(q.position.x + 6, q.position.y + 192 + 18 * l), T[l], HORIZONTAL_ALIGNMENT_CENTER, w - 12, 17, Hud.INK)
 		h.lay(h.lay_o, h.lay_z); h.area(q, func(): answer(i))
 	if news[2] < 6.0 or L.get("pact", 0) > 0: # it stays in mind while it lasts
 		var fresh: bool = news[2] < 6.0; var tx: String = news[0] if fresh else Db.t("Blutpakt: Gegner schlagen %d%% härter zu.") % roundi(Core.PACT * L.pact * 100); var q := Rect2(W / 2 - 330, r.end.y + 10, 660, 40)
-		h.draw_rect(q, Color(0, 0, 0, 0.6 * minf(1, news[2] * 4) if fresh else 0.45)); h.draw_string(Db.font_text, Vector2(q.position.x + 8, q.position.y + 27), tx, HORIZONTAL_ALIGNMENT_CENTER, q.size.x - 16, 20, Color(news[1], minf(1, news[2] * 4)) if fresh else Color("ff8a6a"))
+		Ui.fill(h, q, Color(0, 0, 0, 0.6 * minf(1, news[2] * 4) if fresh else 0.45)); h.draw_string(Db.font_text, Vector2(q.position.x + 8, q.position.y + 27), tx, HORIZONTAL_ALIGNMENT_CENTER, q.size.x - 16, 20, Color(news[1], minf(1, news[2] * 4)) if fresh else Color("ff8a6a"))
 	Ui.meter(h, Rect2(r.position.x + 14, r.end.y - 22, r.size.x - 28, 9), L.t / 20.0, Color("b8893a"))
 
 const GLOW := {kampf = Color("d8a070"), elite = Color("b070ff"), falle = Color("b8c4d8"), altar = Color("6aa8ff"), rast = Color("70e090"), truhe = Color("ffd060"), fluch = Color("e0302a"), esse = Color("ff9a40"), boss = Color("ff5030"), atk = Color("ff7a4a"), hp = Color("70e090"), crit = Color("ffd060")}
@@ -110,8 +110,8 @@ func blades(r: Rect2) -> void:
 	Ui.skin(h, "rail", Rect2(m - Vector2(half + 12, 15), Vector2(half * 2 + 24, 30))); Ui.skin(h, "fill", Rect2(m - Vector2(half * 0.26, 12), Vector2(half * 0.52, 24)), Color("6fd66a") if absf(x) < 0.26 else Color("3f7a44"))
 	var c := m + Vector2(half * x, 0); var a := h.t * 14 # a wheel of blades
 	for i in 6: var d := Vector2.from_angle(a + TAU * i / 6); h.draw_colored_polygon([c + d * 30, c + d.rotated(0.55) * 15, c + d.rotated(-0.35) * 13], Color("d6d2e0"))
-	h.draw_circle(c, 14, Color("5a5666"), true, -1, true); h.draw_circle(c, 7, Color("ff7a3a"), true, -1, true)
-	for i in 3: h.draw_circle(Vector2(m.x - 24 + i * 24, r.position.y + 180), 7, Color("45424d") if i >= L.blade else Hud.GOLD, true, -1, true)
+	Ui.spot(h, c, 14, Color("5a5666")); Ui.spot(h, c, 7, Color("ff7a3a"))
+	for i in 3: Ui.spot(h, Vector2(m.x - 24 + i * 24, r.position.y + 180), 7, Color("45424d") if i >= L.blade else Hud.GOLD)
 	if hit < 0.7: h.label(m + Vector2(0, -26 - hit * 20), "Durch!" if fine else "Getroffen!", 26, Color(Hud.GOOD if fine else Color("ff6a4a"), 1 - hit / 0.7), Db.font_title, 1)
 	else: h.label(Vector2(m.x, r.position.y + 214), "Dreimal ohne Treffer: +10% Schaden und zwei Steine.", 18, Hud.DIM, Db.font_text, 1, r.size.x - 30)
 	if hit > 0.25: h.area(Rect2(0, 0, h.size.x, h.y0 - 60), func(): hit = 0; fine = absf(swing()) < 0.26; Core.blade(fine))
@@ -135,9 +135,9 @@ func card() -> void:
 		var q := Rect2(x, y + b * 134, w, 126); Ui.skin(h, "trough", q); var B: Array = Ascend.C[who][look][2 + b]; var s := q.position + Vector2(40, 63); var g := q.position + Vector2(q.size.x - 52, 63)
 		for k in 2:
 			var n: int = b * 2 + k; var has: bool = mine and n in A[1]; var can: bool = mine and pts > 0 and not has and (k == 0 or n - 1 in A[1]); var c := s if k == 0 else g; var rad := 24.0 if k == 0 else 38.0; var col: Color = Core.EL[Core.HEROES[who].el]
-			if k == 0: h.draw_line(s, g, Hud.GOLD if mine and n + 1 in A[1] else Color(1, 1, 1, 0.12), 3); h.draw_rect(Rect2(q.position + Vector2(76, 12), Vector2(q.size.x - 178, 102)), Color("0d0c11"))
+			if k == 0: h.draw_line(s, g, Hud.GOLD if mine and n + 1 in A[1] else Color(1, 1, 1, 0.12), 3); Ui.fill(h, Rect2(q.position + Vector2(76, 12), Vector2(q.size.x - 178, 102)), Color("0d0c11"))
 			if can or has: var rr := rad * (2.0 + 0.2 * sin(h.t * 4 + n)); h.draw_texture_rect_region(Starmap.sheet, Rect2(c - Vector2(rr, rr), Vector2(rr, rr) * 2), Rect2(128, 0, 64, 64), Color(Hud.GOLD if can else col, 0.55))
-			h.draw_circle(c, rad, col.darkened(0.35) if has else Color("1b1a21"), true, -1, true); h.draw_circle(c, rad, Hud.GOLD if can else (col.lightened(0.3) if has else Color("5a5666")), false, 3, true)
+			Ui.spot(h, c, rad, col.darkened(0.35) if has else Color("1b1a21")); h.draw_circle(c, rad, Hud.GOLD if can else (col.lightened(0.3) if has else Color("5a5666")), false, 3, true)
 			var ic: int = Starmap.ICON.get(B[0][0], 31) if k == 0 else SIGN[B[2][0]]; var z := rad * 1.2; h.draw_texture_rect_region(Starmap.signs, Rect2(c - Vector2(z, z) / 2, Vector2(z, z)), Rect2(ic % 8 * 32, ic / 8 * 32, 32, 32), Color.WHITE if has or can else Color(1, 1, 1, 0.4))
 			if can: h.mark("rise", Rect2(c - Vector2(rad, rad), Vector2(rad, rad) * 2)); h.area(Rect2(c - Vector2(rad + 12, rad + 20), Vector2(rad + 12, rad + 20) * 2), func(): if Core.ascend(who, n): Snd.play("level_up", -4); h.juice.burst(c, col, 46 if k else 24); h.game.buzz(50))
 		h.label(q.position + Vector2(84, 34), h.percent(B[0][0], B[0][1]), 18, Color("a8c4ff") if mine and b * 2 in A[1] else Hud.DIM, Db.font_text, 0, q.size.x - 200); h.label(q.position + Vector2(84, 64), B[1], 22, Hud.GOLD if mine and b * 2 + 1 in A[1] else Color("fff0d0"), Db.font_title, 0, q.size.x - 200)

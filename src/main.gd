@@ -130,7 +130,7 @@ var greeted := {}
 func entrance(n: String, over_it: String, line: String, hard := 12.0) -> void:
 	stage.shake = hard; buzz(40 if hard < 16 else 90); Snd.play("waechter", 0 if hard < 16 else 1); var k := "%s %d" % [n, Core.stage]
 	if greeted.has(k) or hud.over: hud.banner(n, line, Color("ffb08a")); return
-	greeted[k] = true; stage.look = stage.SIGHT; pause = 0.3; hud.guest = [n, over_it, line, Color("ffb08a")]; hud.ban[3] = 99.0
+	greeted[k] = true; Core.walk = minf(Core.walk, 0.1); stage.look = stage.SIGHT; pause = 0.3; hud.guest = [n, over_it, line, Color("ffb08a")]; hud.ban[3] = 99.0
 func announce(e: Dictionary) -> void:
 	match e.k:
 		"join": hud.banner(Db.t("%s schließt sich an") % Core.HEROES[e.h].n, Core.HEROES[e.h].role, Core.EL[Core.HEROES[e.h].el]); Snd.play("level_up"); hud.note(Db.t("%s wartet unter Gruppe") % Core.HEROES[e.h].n) if not e.h in Core.party else null

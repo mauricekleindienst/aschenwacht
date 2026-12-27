@@ -39,7 +39,7 @@ func tex(n: String) -> Texture2D:
 func icon(i: int) -> AtlasTexture:
 	var key := "icon%d" % i
 	if not _tex.has(key):
-		var a := AtlasTexture.new(); a.atlas = tex("icons"); a.region = Rect2((i % 8) * 32, (i / 8) * 32, 32, 32); _tex[key] = a
+		var o: Array = Ui.sheet.icons; _tex[key] = Ui.piece(Rect2(o[0] + (i % 8) * 32, o[1] + (i / 8) * 32, 32, 32))
 	return _tex[key]
 
 const ART := [[[97, 98, 99], [104, 105, 105], [109, 110, 111], [113, 114, 115], [104, 106, 107], [104, 106, 107]], [[153, 161, 161], [193, 193, 193], [137, 137, 137], [145, 145, 145], [185, 185, 185], [185, 185, 185]]]

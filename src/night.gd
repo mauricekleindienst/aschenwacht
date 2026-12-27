@@ -85,7 +85,7 @@ func run(b: Rect2) -> void: # while they hold it: the pot, the burdens, the woun
 # --- in the fight ------------------------------------------------------------------------------
 func pips(y: float) -> void: # the waves of this hour, and what is in the pot
 	var W := h.size.x
-	for i in 3: var big: bool = i == 2 and Core.boss_hour(); h.draw_circle(Vector2(W / 2 - 18 + i * 18, y - 4), 7 if big else 5, Hud.GOLD if i < Core.night.step else (Color("ff6a3a") if big else Color(1, 1, 1, 0.2)), true, -1, true)
+	for i in 3: var big: bool = i == 2 and Core.boss_hour(); Ui.spot(h, Vector2(W / 2 - 18 + i * 18, y - 4), 7 if big else 5, Hud.GOLD if i < Core.night.step else (Color("ff6a3a") if big else Color(1, 1, 1, 0.2)))
 
 func inside(y: float) -> void: # stay or go
 	var N: Dictionary = Core.night; if N.at == "fight": return
@@ -94,7 +94,7 @@ func inside(y: float) -> void: # stay or go
 	for i in 2:
 		var o: Dictionary = N.offers[i]; var q := Rect2(r.position.x + 10 + (w + 10) * i, y + 82, w, 146); h.dip(q); h.plate(q, "btn"); var c := q.get_center().x; var T := h.split_two(Trek.text(o.k, o.v), w - 22, 19)
 		for l in T.size(): h.draw_string(Db.font_text, Vector2(q.position.x + 6, q.position.y + (30 if T.size() > 1 else 41) + 22 * l), T[l], HORIZONTAL_ALIGNMENT_CENTER, w - 12, 19, Color("ffb090"))
-		h.draw_rect(Rect2(q.position.x + 24, q.position.y + 66, w - 48, 1), Color(1, 1, 1, 0.14)); h.label(Vector2(c, q.position.y + 91), Db.t("Mehr %s") % Db.t(SIGN[o.p]), 20, Hud.GOLD, Db.font_title, 1, w - 16)
+		Ui.fill(h, Rect2(q.position.x + 24, q.position.y + 66, w - 48, 1), Color(1, 1, 1, 0.14)); h.label(Vector2(c, q.position.y + 91), Db.t("Mehr %s") % Db.t(SIGN[o.p]), 20, Hud.GOLD, Db.font_title, 1, w - 16)
 		pot(Vector2(c, q.position.y + 118), Core.promise(i), 26, 20, Color("fff4dc"), true); h.lay(h.lay_o, h.lay_z); h.area(q, func(): answer(i))
 	var a := Rect2(r.position.x + 10, y + 236, w, 78); var b := Rect2(a.end.x + 10, y + 236, w, 78); h.mark("home", b)
 	h.button(a, "Holz nachlegen", N.wood > 0, func(): answer(2), "alle heil, halber Lohn, keine Last" if N.wood else "das Holz ist verbraucht")

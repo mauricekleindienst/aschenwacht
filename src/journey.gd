@@ -52,7 +52,7 @@ func hub() -> void:
 	for i in 6: h.dip(R[i]); h.draw_texture_rect(dusk(), Rect2(P[i].position + Vector2(0, P[i].size.y - 34), Vector2(P[i].size.x, 34)), false); h.lay(h.lay_o, h.lay_z)
 	for i in 6:
 		var r: Rect2 = R[i]; var on := open(i); h.dip(r)
-		if not on: h.draw_rect(P[i], Color(0.03, 0.025, 0.05, 0.62)); padlock(P[i].get_center())
+		if not on: Ui.fill(h, P[i], Color(0.03, 0.025, 0.05, 0.62)); padlock(P[i].get_center())
 		h.label(Vector2(r.position.x + 16, r.end.y - 38), PLACES[i][0], 24, Color("fff0d0") if on else Hud.DIM, Db.font_title, 0, w - 30)
 		h.label(Vector2(r.position.x + 16, r.end.y - 13), news(i), 19, Hud.GOLD if hot[i] else (Hud.INK if on else Hud.DIM), Db.font_text, 0, w - 30); h.lay(h.lay_o, h.lay_z)
 		if hot[i]: h.dot(Vector2(r.end.x - 18, r.position.y + 18))
@@ -72,7 +72,7 @@ func head() -> void:
 	for i in 6: h.mark("road%d" % i, b)
 
 func padlock(c: Vector2) -> void:
-	h.draw_circle(c, 27, Color(0, 0, 0, 0.55), true, -1, true); var k := Color("9a94a8"); h.draw_arc(c + Vector2(0, -4), 8, PI, TAU, 14, k, 3.5, true); h.draw_rect(Rect2(c + Vector2(-12, -4), Vector2(24, 17)), k); h.draw_circle(c + Vector2(0, 4), 3, Color("1a1920"), true, -1, true)
+	Ui.spot(h, c, 27, Color(0, 0, 0, 0.55)); var k := Color("9a94a8"); h.draw_arc(c + Vector2(0, -4), 8, PI, TAU, 14, k, 3.5, true); Ui.fill(h, Rect2(c + Vector2(-12, -4), Vector2(24, 17)), k); Ui.spot(h, c + Vector2(0, 4), 3, Color("1a1920"))
 
 func picture(i: int, p: Rect2, on: bool) -> void:
 	var m := p.get_center()
@@ -85,14 +85,14 @@ func picture(i: int, p: Rect2, on: bool) -> void:
 			h.pages.shine(m, Vector2(p.size.x, 170), Color(1, 0.6, 0.25, 0.4)); var L: Array = range(Core.FEATS.size()); L.sort_custom(func(a, b): return near(a) > near(b))
 			for j in [3, 4, 1, 2, 0]:
 				var F: Array = Core.FEATS[L[j]]; var g: int = Core.feats.get(F[2], 0); var side: int = (j + 1) / 2 * (1 if j % 2 else -1); var ready := Core.feat_ready(L[j])
-				h.pages.medal(m + Vector2(side * 61, absi(side) * 7), 35.0 - absi(side) * 7, Ui.t("sp_" + Pages.FEAT_PIC[F[2]]), true, Hud.GOLD if ready else Pages.RIM[mini(5, g + 1)], minf(1, near(L[j])))
+				h.pages.medal(m + Vector2(side * 61, absi(side) * 7), 35.0 - absi(side) * 7, "sp_" + Pages.FEAT_PIC[F[2]], true, Hud.GOLD if ready else Pages.RIM[mini(5, g + 1)], minf(1, near(L[j])))
 		2: h.night.dusk(p); h.night.fire(Vector2(m.x, p.end.y - 14), Core.party)
 		3:
 			h.pages.shine(m + Vector2(0, 20), Vector2(p.size.x, 160), Color(1, 0.5, 0.22, 0.45))
 			for q in [[1, -106, 74], [6, 106, 74], [4, -54, 92], [2, 56, 92], [3, 0, 112]]: h.beast(Core.BIOMES[q[0]].boss, Vector2(m.x + q[1], p.end.y - 6 - absf(q[1]) * 0.1), q[2], 1.3)
 		4:
 			h.pages.shine(m, Vector2(p.size.x, 170), Color(0.5, 0.65, 1, 0.35)); var P := PackedVector2Array(); for j in 5: P.append(m + Vector2((j - 2) * 62, 20 if j % 2 else -14))
-			h.draw_polyline(P, Color("5a5468"), 5, true); for j in 5: h.pages.medal(P[j], 23 if j != 2 else 31, Ui.t("sp_" + ["guard", "wall_n", "whirl", "wall_n", "guard"][j]), true, Pages.RIM[4] if j == 2 else Pages.RIM[2])
+			h.draw_polyline(P, Color("5a5468"), 5, true); for j in 5: h.pages.medal(P[j], 23 if j != 2 else 31, "sp_" + ["guard", "wall_n", "whirl", "wall_n", "guard"][j], true, Pages.RIM[4] if j == 2 else Pages.RIM[2])
 		5:
 			h.draw_texture_rect(Ui.t("parchment"), p, false, Color(0.66, 0.57, 0.46)); var P := PackedVector2Array(); var q := p.grow_individual(-26, -20, -26, -26)
 			for a in Trek.PLACES: P.append(q.position + Vector2(a[2], a[3]) * q.size)

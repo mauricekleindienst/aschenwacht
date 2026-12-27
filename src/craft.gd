@@ -100,7 +100,7 @@ func piece(r: Rect2) -> void: # on the left it lies on the anvil, on the right s
 	y += 66; var ks: Array = it.af.keys(); ks.sort_custom(func(p, q): return Core.AFFIX[p][3] < Core.AFFIX[q][3]); var free := 0 if it.get("sealed", false) else maxi(0, Core.ROOM[it.r] - it.af.size())
 	for k in ks: # the bar behind a property: how good it is, measured by the best there can be
 		var t := Core.tier(k, it.af[k]); var fresh: bool = glow > 0 and before.get(k) != it.af[k]; var q := Rect2(x - 6, y - 22, wide + 12, 29); var tc := TIER_C[t - 1]
-		h.draw_rect(q, Color(0, 0, 0, 0.28)); h.draw_rect(Rect2(q.position, Vector2(q.size.x * clampf(it.af[k] / Core.AFFIX[k][2] / Core.SPAN[5], 0.06, 1), q.size.y)), Color(tc, 0.17 + (0.3 * minf(1, glow) if fresh else 0.0)))
+		Ui.fill(h, q, Color(0, 0, 0, 0.28)); Ui.fill(h, Rect2(q.position, Vector2(q.size.x * clampf(it.af[k] / Core.AFFIX[k][2] / Core.SPAN[5], 0.06, 1), q.size.y)), Color(tc, 0.17 + (0.3 * minf(1, glow) if fresh else 0.0)))
 		h.label(Vector2(x + 2, y), h.percent(k, it.af[k]), 21, Color("fffaf0") if fresh else Hud.INK, Db.font_text, 0, wide - 152)
 		var note: String = "Werkbank" if it.get("bench", "") == k else ("gehalten" if Core.held(it, k) else ["Präfix", "Suffix"][Core.AFFIX[k][3]])
 		h.label(Vector2(e - 46, y - 1), note, 18, Hud.GOLD if note == "Werkbank" else (Hud.GOOD if note == "gehalten" else Color(Hud.INK, 0.72)), Db.font_text, 2, 96); h.label(Vector2(e - 2, y), "T%d" % t, 21, Color("fff1c4") if t == 1 else tc, Db.font_title, 2); y += 33
@@ -112,10 +112,10 @@ func piece(r: Rect2) -> void: # on the left it lies on the anvil, on the right s
 	if it.get("set", "") != "" and y < r.end.y - 8: h.label(Vector2(x, y), Db.t("%d Teile: %s") % [2, Db.t(Core.SETS[it.set][1])], 19, Hud.GOOD, Db.font_text, 0, wide)
 
 func glyph(c: Vector2, r: String, s: float, on := true) -> void: # a rune, or an empty socket
-	h.draw_circle(c, s, Color("0e0a08"), true, -1, true); h.draw_arc(c, s, 0, TAU, 28, Color("8a6a3c") if on else Color("4a3d2e"), 2, true)
+	Ui.spot(h, c, s, Color("0e0a08")); h.draw_arc(c, s, 0, TAU, 28, Color("8a6a3c") if on else Color("4a3d2e"), 2, true)
 	if r == "": return
 	var k := r.rstrip("12345"); var col: Color = Core.RUNES[k][3] if on else Color("5a5048"); var q := s * 0.6
-	if on: h.draw_circle(c, s * 0.82, Color(col, 0.13), true, -1, true)
+	if on: Ui.spot(h, c, s * 0.82, Color(col, 0.13))
 	for L in SIGN[k]: h.draw_line(c + Vector2(L[0], L[1]) * q, c + Vector2(L[2], L[3]) * q, col, maxf(2, s * 0.13), true)
 
 func roman(l: int) -> String:

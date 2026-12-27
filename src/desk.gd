@@ -15,7 +15,7 @@ func settings() -> void:
 	y += 80; h.box(Rect2(18, y, W - 36, 150)); h.label(Vector2(36, y + 38), "Updates", 25, Color("fff0d0"), Db.font_title); h.label(Vector2(36, y + 70), Upd.line(), 21, Hud.GOLD if Upd.state in ["new", "ready"] else Hud.INK, Db.font_text, 0, 360)
 	if Upd.state in ["new", "load", "ready"]: h.button(Rect2(W - 18 - 270, y + 14, 256, 62), "Ansehen", true, func(): h.over = {k = "update"})
 	else: h.button(Rect2(W - 18 - 270, y + 14, 256, 62), "Jetzt suchen", Upd.state != "check", func(): Upd.check())
-	h.draw_rect(Rect2(36, y + 86, W - 72, 1), Color(1, 1, 1, 0.08))
+	Ui.fill(h, Rect2(36, y + 86, W - 72, 1), Color(1, 1, 1, 0.08))
 	h.label(Vector2(36, y + 122), "Beim Start auf GitHub nachsehen", 21, Hud.INK, Db.font_text, 0, 480); h.toggle(Rect2(W - 18 - 100, y + 92, 86, 46), Core.opts.upd, func(): Core.opts.upd = not Core.opts.upd; Core.save())
 
 func switch(r: Rect2, k: String, tx: String, sub := "") -> void: # the whole field can be touched
@@ -28,8 +28,8 @@ func slider(r: Rect2, k: String, tx: String) -> void:
 	var v: float = Core.opts[k]; var q := Rect2(r.position.x + 170, r.get_center().y - 9, r.size.x - 280, 18); var x := q.position.x + q.size.x * v; var c := Vector2(x, q.get_center().y)
 	h.label(Vector2(r.position.x + 18, c.y + 8), tx, 23, Hud.INK); Ui.skin(h, "rail", q)
 	if v > 0.02: Ui.skin(h, "fill", Rect2(q.position + Vector2(3, 3), Vector2(maxf(12, x - q.position.x - 3), 12)), Color(1, 0.66, 0.24))
-	for i in range(1, 4): h.draw_circle(Vector2(q.position.x + q.size.x * i / 4.0, c.y), 2, Color(1, 1, 1, 0.22))
-	h.draw_circle(c + Vector2(0, 3), 20, Color(0, 0, 0, 0.55), true, -1, true); h.draw_circle(c, 19, Color("b98a3c"), true, -1, true); h.draw_circle(c, 16, Color("fff0cc"), true, -1, true); h.draw_circle(c, 6, Color("d9a24a"), true, -1, true)
+	for i in range(1, 4): Ui.spot(h, Vector2(q.position.x + q.size.x * i / 4.0, c.y), 2, Color(1, 1, 1, 0.22))
+	Ui.spot(h, c + Vector2(0, 3), 20, Color(0, 0, 0, 0.55)); Ui.spot(h, c, 19, Color("b98a3c")); Ui.spot(h, c, 16, Color("fff0cc")); Ui.spot(h, c, 6, Color("d9a24a"))
 	h.label(Vector2(r.end.x - 18, c.y + 8), Db.t("aus") if v < 0.01 else "%d%%" % roundi(v * 100), 21, Hud.GOLD if v > 0.01 else Hud.DIM, Db.font_text, 2)
 	h.area(Rect2(q.position.x - 24, r.position.y, q.size.x + 48, r.size.y), func():
 		h.slide = func(at: float): Core.opts[k] = snappedf(clampf((at - q.position.x) / q.size.x, 0, 1), 0.05)
@@ -37,7 +37,7 @@ func slider(r: Rect2, k: String, tx: String) -> void:
 
 func record() -> void:
 	var W := h.size.x; var y := h.y0 + 78; var T: int = Core.tally.get("time", 0); var p := Rect2(18, y, W - 36, 148)
-	h.road_book.land(p, Core.biome(Core.stage) % 3, h.t * 6); h.draw_rect(p, Color(0, 0, 0, 0.35)); h.draw_rect(p, Color("a9834a"), false, 2)
+	h.road_book.land(p, Core.biome(Core.stage) % 3, h.t * 6); Ui.fill(h, p, Color(0, 0, 0, 0.35)); h.draw_rect(p, Color("a9834a"), false, 2)
 	var n := Core.party.size()
 	for i in n: h.road_book.figure(Core.party[i], Vector2(p.end.x - 60 - 78 * (n - 1 - i), p.end.y - 18), 1.7, "stance", 6, h.t * 0.6 + i * 0.7)
 	h.label(p.position + Vector2(22, 38), "Tiefste Ebene", 20, Hud.INK); h.label(p.position + Vector2(20, 96), str(Core.record), 60, Hud.GOLD, Db.font_title); h.label(p.position + Vector2(22, 130), Db.t("%d Std %d Min gespielt") % [T / 3600, T / 60 % 60], 20, Hud.INK, Db.font_text, 0, 260)
@@ -62,9 +62,9 @@ func help() -> void:
 		var r := Rect2(18, y, W - 36, 114); h.box(r); var c := Vector2(r.position.x + 66, r.get_center().y)
 		h.pages.shine(c, Vector2(150, 130), Color([Color("ff9a4a"), Color("ff5a3a"), Color("a08aff"), Color("ffc45a")][i], 0.45))
 		match i:
-			0: h.pages.medal(c + Vector2(-15, -9), 28, Ui.t("sp_frost"), true, Pages.RIM[0]); h.pages.medal(c + Vector2(17, 13), 28, Ui.t("sp_fire"), true, Hud.GOLD)
+			0: h.pages.medal(c + Vector2(-15, -9), 28, "sp_frost", true, Pages.RIM[0]); h.pages.medal(c + Vector2(17, 13), 28, "sp_fire", true, Hud.GOLD)
 			1: h.beast(Core.BIOMES[0].boss, c + Vector2(0, 42), 88, 2.0, h.t)
-			2: h.pages.medal(c, 36, Ui.t("sp_t0"), true, Pages.RIM[0])
+			2: h.pages.medal(c, 36, "sp_t0", true, Pages.RIM[0])
 			3: h.draw_texture_rect(Ui.t("nav_loot"), Rect2(c - Vector2(34, 34), Vector2(68, 68)), false, Color("ffd58a")); var a := c + Vector2(30, -30 - 3 * sin(h.t * 3)); h.draw_colored_polygon([a + Vector2(0, -12), a + Vector2(14, 8), a + Vector2(-14, 8)], Hud.GOOD)
 		h.label(Vector2(r.position.x + 136, y + 32), L[0], 23, Hud.GOLD, Db.font_title); h.para(Vector2(r.position.x + 136, y + 57), r.size.x - 152, L[1], 19, Hud.INK, 3); y += 119; i += 1
 	var w := (W - 44) / 2; y = h.y0 + 558
@@ -82,5 +82,5 @@ func credits(y: float) -> void:
 	for L in MADE:
 		var tall := 104.0 if L[0] == "guard" else (122.0 if L[0] == "echo" else 74.0); var r := Rect2(18, y, h.size.x - 36, tall); h.box(r, 0.5); var c := Vector2(r.position.x + 52, r.get_center().y)
 		if L[0] == "": h.pages.shine(c, Vector2(110, 90), Color(1, 0.6, 0.25, 0.3)); h.road_book.figure(4, Vector2(c.x, r.end.y - 12), 1.5, "stance", 6, h.t)
-		else: h.pages.medal(c, 27, Ui.t("sp_" + L[0]), true, Pages.RIM[1])
+		else: h.pages.medal(c, 27, "sp_" + L[0], true, Pages.RIM[1])
 		h.label(Vector2(r.position.x + 100, y + 31), L[1], 22, Hud.GOLD, Db.font_title, 0, r.size.x - 116); h.para(Vector2(r.position.x + 100, y + 58), r.size.x - 116, L[2], 19); y += tall + 6

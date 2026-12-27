@@ -25,12 +25,12 @@ func through() -> void: # the fire takes them
 func card() -> void:
 	t += minf(h.step, 0.1); var W := h.size.x; var H := h.size.y; var mid := Vector2(W / 2, H * 0.40)
 	if not done and t >= WALK: through()
-	h.draw_rect(Rect2(Vector2.ZERO, h.size), Color(0.035, 0.02, 0.03, minf(1, t * 3)))
+	Ui.fill(h, Rect2(Vector2.ZERO, h.size), Color(0.035, 0.02, 0.03, minf(1, t * 3)))
 	if done: after(W, H)
 	else: before(W, H, mid)
 
 func embers(n: int, H: float, W: float, a: float) -> void:
-	for i in n: var u := fposmod(h.t * (0.09 + 0.05 * sin(i * 3.7)) + i * 0.137, 1); h.draw_circle(Vector2(fposmod(i * 173.0 + 34 * sin(h.t * 0.8 + i), W), H * (1.02 - u)), 1.4 + 1.8 * absf(sin(i * 1.9)), Color(1, 0.55 + 0.25 * sin(i), 0.25, a * sin(PI * u)))
+	for i in n: var u := fposmod(h.t * (0.09 + 0.05 * sin(i * 3.7)) + i * 0.137, 1); Ui.spot(h, Vector2(fposmod(i * 173.0 + 34 * sin(h.t * 0.8 + i), W), H * (1.02 - u)), 1.4 + 1.8 * absf(sin(i * 1.9)), Color(1, 0.55 + 0.25 * sin(i), 0.25, a * sin(PI * u)))
 
 func blaze(c: Vector2, high: float, wide: float) -> void: # tongues of fire, standing on c
 	h.pages.shine(c - Vector2(0, high * 0.35), Vector2(wide * 3.4, high * 2.6), Color(1, 0.42, 0.12, 0.65))
@@ -45,7 +45,7 @@ func blaze(c: Vector2, high: float, wide: float) -> void: # tongues of fire, sta
 func before(W: float, H: float, mid: Vector2) -> void:
 	var k := t / WALK; var foot := Vector2(W * 0.66, mid.y + 150); var big := 1 + 0.5 * k * k
 	blaze(foot, 330 * big, 210 * big); embers(26, H, W, 0.8)
-	h.draw_rect(Rect2(0, foot.y, W, 3), Color(1, 0.5, 0.2, 0.25))
+	Ui.fill(h, Rect2(0, foot.y, W, 3), Color(1, 0.5, 0.2, 0.25))
 	for i in who.size(): # one after the other into the light
 		var u := clampf(k * 1.5 - i * 0.13, 0, 1); if u >= 1: continue
 		h.road_book.figure(who[i], Vector2(lerpf(W * 0.02 - 20 * i, foot.x, u), foot.y + 10 + 8 * (i % 2)), 2.5, "run", 5, h.t * 0.9 + i * 0.3)
@@ -53,7 +53,7 @@ func before(W: float, H: float, mid: Vector2) -> void:
 		var a := clampf(k * 4 - i * 0.7, 0, 1) * clampf(4.0 - k * 4 + i * 0.3, 0, 1); var tx: String = [Db.t("Stufe %d") % lost[0], Db.t("%d Talente") % lost[1], Db.t("%s Gold") % Core.short(lost[2])][i]
 		h.label(Vector2(W / 2, foot.y + 96 + i * 44 - 30 * k), tx, 30, Color(Color("ffb07a").lerp(Color("6a6068"), clampf(k * 2.4 - i * 0.4, 0, 1)), a), Db.font_title, 1)
 	h.label(Vector2(W / 2, H * 0.13), "Was ihr wart, wird Asche.", 32, Color(1, 0.9, 0.75, minf(1, t * 2)), Db.font_title, 1, W - 40)
-	h.draw_rect(Rect2(Vector2.ZERO, h.size), Color(1, 0.8, 0.55, pow(maxf(0, k - 0.8) / 0.2, 2)))
+	Ui.fill(h, Rect2(Vector2.ZERO, h.size), Color(1, 0.8, 0.55, pow(maxf(0, k - 0.8) / 0.2, 2)))
 	h.area(Rect2(Vector2.ZERO, h.size), func(): if t > 0.5: through())
 
 func after(W: float, H: float) -> void:
@@ -68,7 +68,7 @@ func after(W: float, H: float) -> void:
 		var k: String = L[i]; var B: Array = Core.BOONS[k]; var in_t := clampf((a - 0.7 - i * 0.15) / 0.25, 0, 1); if in_t <= 0: continue
 		var r := Rect2(16 + w * i, y + 424 + 40 * pow(1 - in_t, 2), w, 268).grow(-5); var cost := Core.boon_cost(k); var can: bool = Core.boon(k) < B[4] and Core.ash >= cost; var n := Core.boon(k); var c := Vector2(r.get_center().x, r.position.y + 72); var hit := maxf(0, 1 - (h.t - took) / 0.5) if pick == k else 0.0
 		h.dip(r); h.box(r, 0.7 if can else 0.4); if can or hit > 0: h.pages.shine(c, Vector2(190, 190) * (1 + hit), Color(1, 0.5, 0.2, 0.45 + 0.5 * hit))
-		h.pages.medal(c, 46 + 8 * hit, Ui.t("sp_" + Pages.BOON_PIC[k]), can or n > 0, Color("ff8a3a") if can else Pages.RIM[0])
+		h.pages.medal(c, 46 + 8 * hit, "sp_" + Pages.BOON_PIC[k], can or n > 0, Color("ff8a3a") if can else Pages.RIM[0])
 		h.label(Vector2(c.x, r.position.y + 150), B[0], 23, Color("fff0d0"), Db.font_title, 1, w - 20); h.label(Vector2(c.x, r.position.y + 180), B[1], 19, Hud.INK, Db.font_text, 1, w - 20)
 		h.label(Vector2(c.x, r.position.y + 212), Db.t("Stufe %d") % n if n else "", 20, Hud.GOOD, Db.font_text, 1); h.label(Vector2(c.x, r.end.y - 18), Db.t("%s Asche") % Core.short(cost), 22, Color("ffb07a") if can else Color("8a7060"), Db.font_text, 1); h.lay(h.lay_o, h.lay_z)
 		if i == 0: h.mark("bless", r)

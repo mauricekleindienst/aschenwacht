@@ -100,7 +100,7 @@ func point(dt: float) -> void:
 	if shown != S[0] + name: shown = S[0] + name; age = 0
 	age += dt; if age > PATIENT: rest = S[0]; shown = ""; return
 	var a := minf(1, minf(age, PATIENT - age) * 4); var r: Rect2 = h.spots[name].grow(6 + 3 * sin(h.t * 5) * float(S[4])); var W := h.size; var dark := Color(0, 0, 0, 0.62 * a)
-	for q in [Rect2(0, 0, W.x, r.position.y), Rect2(0, r.end.y, W.x, W.y - r.end.y), Rect2(0, r.position.y, r.position.x, r.size.y), Rect2(r.end.x, r.position.y, W.x - r.end.x, r.size.y)]: if q.size.x > 0 and q.size.y > 0: h.draw_rect(q, dark)
+	for q in [Rect2(0, 0, W.x, r.position.y), Rect2(0, r.end.y, W.x, W.y - r.end.y), Rect2(0, r.position.y, r.position.x, r.size.y), Rect2(r.end.x, r.position.y, W.x - r.end.x, r.size.y)]: if q.size.x > 0 and q.size.y > 0: Ui.fill(h, q, dark)
 	var b := Hud.look("card").duplicate(); b.draw_center = false; b.set_border_width_all(3); b.border_color = Color(1, 0.86, 0.45, a); h.draw_style_box(b, r)
 	var tw := W.x - 28 - 130; var hh := maxf(118, Db.font_text.get_multiline_string_size(Db.t(S[1]), HORIZONTAL_ALIGNMENT_LEFT, tw - 22, 24).y + 78)
 	var y := r.position.y - hh - 26 if r.get_center().y > W.y * 0.45 and r.position.y > hh + 40 else r.end.y + 26
@@ -117,8 +117,8 @@ func point(dt: float) -> void:
 	h.area(out, skip)
 
 func sign_of() -> void: # nobody followed the hint: it no longer stands in the way of the fight
-	var c := Vector2(100, h.y0 - 84); var r := 25.0 + 1.5 * sin(h.t * 3); h.draw_circle(c, r + 3, Color(1, 0.86, 0.45), true, -1, true); h.draw_circle(c, r, Color("1a1920"), true, -1, true)
-	Ui.disc(h, c, r, Ui.t("por_marta")); var b := c + Vector2(19, -19); h.draw_circle(b, 11, Color("c8431f"), true, -1, true); h.label(b + Vector2(0, 7), "!", 19, Color.WHITE, Db.font_title, 1)
+	var c := Vector2(100, h.y0 - 84); var r := 25.0 + 1.5 * sin(h.t * 3); Ui.spot(h, c, r + 3, Color(1, 0.86, 0.45)); Ui.spot(h, c, r, Color("1a1920"))
+	Ui.disc(h, c, r, "por_marta"); var b := c + Vector2(19, -19); Ui.spot(h, b, 11, Color("c8431f")); h.label(b + Vector2(0, 7), "!", 19, Color.WHITE, Db.font_title, 1)
 	h.mark("rest", Rect2(c - Vector2(30, 30), Vector2(60, 60))); h.area(Rect2(c - Vector2(27, 34), Vector2(72, 68)), func(): rest = ""; shown = ""; age = 0)
 
 # --- after a defeat ----------------------------------------------------------------------------
@@ -207,10 +207,10 @@ func next_scene() -> void:
 
 func prologue(dt: float) -> void:
 	scene_t += dt; var W := h.size; var bar := W.y * 0.09
-	h.draw_rect(Rect2(0, 0, W.x, bar), Color.BLACK); shade(W.y * 0.78, W.y * 0.55, 1.0); h.draw_rect(Rect2(0, W.y * 0.78, W.x, W.y * 0.22), Color.BLACK)
+	Ui.fill(h, Rect2(0, 0, W.x, bar), Color.BLACK); shade(W.y * 0.78, W.y * 0.55, 1.0); Ui.fill(h, Rect2(0, W.y * 0.78, W.x, W.y * 0.22), Color.BLACK)
 	var tx := Db.t(PROLOGUE[scene]); var n := int(scene_t * 42); var hh := Db.font_text.get_multiline_string_size(tx, HORIZONTAL_ALIGNMENT_CENTER, W.x - 90, 31).y
 	h.draw_multiline_string(Db.font_text, Vector2(45, W.y * 0.79 - hh / 2 + 24), tx.left(n), HORIZONTAL_ALIGNMENT_CENTER, W.x - 90, 31, -1, Color("f2e4c8"))
-	for i in PROLOGUE.size(): h.draw_circle(Vector2(W.x / 2 + (i - 2) * 22, W.y * 0.93), 5, Hud.GOLD if i <= scene else Color(1, 1, 1, 0.2), true, -1, true)
+	for i in PROLOGUE.size(): Ui.spot(h, Vector2(W.x / 2 + (i - 2) * 22, W.y * 0.93), 5, Hud.GOLD if i <= scene else Color(1, 1, 1, 0.2))
 	h.area(Rect2(Vector2.ZERO, W), next_scene if n >= tx.length() else func(): scene_t = 99.0)
 	h.chip(Rect2(W.x - 186, h.inset.y + 14, 172, 46), "Überspringen", false, h.game.leave_prologue)
 	if scene_t > 7.5 + tx.length() / 42.0 and scene_t < 90: next_scene()
@@ -240,7 +240,7 @@ func path() -> void:
 		var i := first + j; var G: Array = Core.GOALS[i]; var q := Rect2(r.position.x + 22, r.position.y + 136 + j * 84, r.size.x - 44, 78); var got := i < Core.goals; var there: bool = Core.record >= G[0]
 		Ui.skin(h, "lit" if there and not got else "card", q); var c := q.position + Vector2(40, 39)
 		if j < 6: h.draw_line(c + Vector2(0, 28), c + Vector2(0, 56), Hud.GOLD if there else Color("3a3844"), 4)
-		h.draw_circle(c, 27, Hud.GOLD if there else Color("3a3844"), true, -1, true); h.draw_circle(c, 24, Color("2a1d10") if not got else Color("7a5a1c"), true, -1, true)
+		Ui.spot(h, c, 27, Hud.GOLD if there else Color("3a3844")); Ui.spot(h, c, 24, Color("2a1d10") if not got else Color("7a5a1c"))
 		h.label(c + Vector2(0, 8), str(G[0]), 23, Color("fff0d0") if there else Hud.DIM, Db.font_text, 1)
 		h.label(q.position + Vector2(82, 32), G[1], 22, Color("fff0d0") if there else Hud.INK, Db.font_title, 0, q.size.x - 200); h.label(q.position + Vector2(82, 60), G[2], 19, Hud.DIM, Db.font_text, 0, q.size.x - 200)
 		var p := Vector2(q.end.x - 54, q.position.y + 30); var R: Array = G[3]
@@ -262,7 +262,7 @@ func chronicle(r: Rect2) -> void:
 	var here := (Core.base() - 1) / 10 % 14; var at := here if look < 0 else look; var w := (r.size.x - 44) / 7; var x := r.position.x + 22; var y := r.position.y + 146
 	for i in 14:
 		var B := Core.region(i * 10 + 1); var c := Vector2(x + w * (i % 7 + 0.5), y + 38 + 104 * (i / 7)); var seen: bool = Core.record > i * 10; var fell: bool = Core.record > i * 10 + 10; var q := Rect2(c - Vector2(w / 2, 38), Vector2(w, 102)).grow(-1); h.dip(q)
-		h.draw_circle(c, 33, Color(B.torch.darkened(0.45 if fell else 0.7), 1) if seen else Color("1c1a24"), true, -1, true)
+		Ui.spot(h, c, 33, Color(B.torch.darkened(0.45 if fell else 0.7), 1) if seen else Color("1c1a24"))
 		if seen: h.beast(B.boss, c + Vector2(0, 27), 52)
 		else: h.label(c + Vector2(0, 9), "?", 27, Color("5a5668"), Db.font_title, 1)
 		h.draw_arc(c, 34, 0, TAU, 48, Hud.GOLD if fell else (B.torch.darkened(0.3) if seen else Color("33303e")), 4, true)

@@ -23,18 +23,18 @@ func ridge(r: Rect2, y: float, amp: float, wide: float, off: float, c: Color) ->
 func land(r: Rect2, k: int, go: float) -> void: # `go` = how far they have walked, in picture points
 	var a: Color = SKY[k][0]; var b: Color = SKY[k][1]
 	h.draw_polygon([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)], [a, a, b, b])
-	var m := Vector2(r.position.x + r.size.x * 0.66, r.position.y + r.size.y * 0.36); var s := r.size.y * 0.7; h.pages.shine(m, Vector2(s, s), Color(1, 0.85, 0.65, 0.5)); h.draw_circle(m, r.size.y * 0.09, Color("ffe9c8"), true, -1, true)
+	var m := Vector2(r.position.x + r.size.x * 0.66, r.position.y + r.size.y * 0.36); var s := r.size.y * 0.7; h.pages.shine(m, Vector2(s, s), Color(1, 0.85, 0.65, 0.5)); Ui.spot(h, m, r.size.y * 0.09, Color("ffe9c8"))
 	ridge(r, 0.80, r.size.y * 0.46, 95, go * 0.10, LAND[k][0]); ridge(r, 0.90, r.size.y * 0.34, 60, go * 0.28, LAND[k][1])
 	for i in 9: # what stands along the way
 		var x := fposmod(i * 97.0 + sin(i * 7.3) * 40 - go * 0.6, r.size.x + 40) - 20; if x < 8 or x > r.size.x - 8: continue
 		var f := r.position + Vector2(x, r.size.y * 0.90); var t := r.size.y * (0.22 + 0.10 * sin(i * 3.1)); var c: Color = LAND[k][2]
 		if (i + k) % 3 == 2: h.draw_colored_polygon([f + Vector2(-5, 3), f + Vector2(-4, -t * 0.7), f + Vector2(2, -t * 0.8), f + Vector2(5, 3)], c)
 		else: h.draw_colored_polygon([f + Vector2(-t * 0.28, 2), f + Vector2(0, -t), f + Vector2(t * 0.28, 2)], c)
-	h.draw_rect(Rect2(r.position.x, r.position.y + r.size.y * 0.88, r.size.x, r.size.y * 0.12), LAND[k][2])
+	Ui.fill(h, Rect2(r.position.x, r.position.y + r.size.y * 0.88, r.size.x, r.size.y * 0.12), LAND[k][2])
 
 ## Somebody of the watch, drawn on a menu. d = where they look: 5 to the right, 6 towards us.
 func figure(who: int, foot: Vector2, k: float, what: String, d: int, t: float) -> void:
-	var L: Array = Stage.LOOK[who]; h.draw_set_transform(foot, 0, Vector2(k, k * 0.5)); h.draw_circle(Vector2.ZERO, 13, Color(0, 0, 0, 0.4), true, -1, true); h.draw_set_transform(Vector2.ZERO)
+	var L: Array = Stage.LOOK[who]; h.draw_set_transform(foot, 0, Vector2(k, k * 0.5)); Ui.spot(h, Vector2.ZERO, 13, Color(0, 0, 0, 0.4)); h.draw_set_transform(Vector2.ZERO)
 	for part in ActorSprite.ORDER[d]:
 		var n: String = L[1].get(part, ""); if n == "": continue
 		var a: Dictionary = Db.anims[n].get(what, {}); if a.is_empty(): continue
@@ -55,7 +55,7 @@ func row(r: Rect2, q: Dictionary) -> void:
 	if on:
 		h.para(p.position + Vector2(14, 50), p.size.x * 0.46, Db.t("„%s“") % Db.t(says(q, v)), 18, Color("e8dcc4"), 2); h.label(Vector2(p.end.x - 12, p.position.y + 25), Db.t("noch %s") % h.clock(left), 20, Hud.INK, Db.font_text, 2)
 		if r.size.y > 100: Ui.meter(h, Rect2(p.position.x + 14, p.end.y - 20, p.size.x * 0.36, 12), v, Color("6aa0e0"))
-		else: h.draw_rect(Rect2(p.position.x, p.end.y - 4, p.size.x, 4), Color(0, 0, 0, 0.6)); h.draw_rect(Rect2(p.position.x, p.end.y - 4, p.size.x * v, 4), Color("6aa0e0"))
+		else: Ui.fill(h, Rect2(p.position.x, p.end.y - 4, p.size.x, 4), Color(0, 0, 0, 0.6)); Ui.fill(h, Rect2(p.position.x, p.end.y - 4, p.size.x * v, 4), Color("6aa0e0"))
 	else:
 		h.label(p.position + Vector2(14, 54), "Wieder da!", 20, Hud.GOOD); h.button(Rect2(r.end.x - 256, r.get_center().y - 31, 244, 62), "Willkommen heißen", true, func(): h.game.home(q))
 

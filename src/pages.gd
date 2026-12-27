@@ -4,7 +4,6 @@ const FEAT_PIC := {kill = "stahl", boss = "fire_k", record = "rift", react = "no
 const BOON_PIC := {kraft = "stahl_n", herz = "wall_k", gold = "bounty", xp = "codex", fund = "guard", gut = "jagd_k", pfad = "rift", nacht = "blitz_k"}
 const LEG_PIC := {echo = "blitz_n", thorns = "quake", leech = "stahl", phoenix = "cry", giant = "slash", swift = "jagd_n", chill = "nova", greed = "bounty"}
 const RIM := [Color("5c5868"), Color("b8763e"), Color("c8ccd8"), Color("ffca52"), Color("ff8a3a"), Color("d07aff")] # by rank
-static var light: GradientTexture2D
 var h: Hud
 var feat := 0
 var kind := 0
@@ -18,13 +17,10 @@ func _init(hud: Hud) -> void:
 
 ## A soft light, wide and flat or round.
 func shine(c: Vector2, s: Vector2, col: Color) -> void:
-	if light == null:
-		var g := Gradient.new(); g.set_color(0, Color.WHITE); g.set_color(1, Color(1, 1, 1, 0)); g.add_point(0.45, Color(1, 1, 1, 0.42))
-		light = GradientTexture2D.new(); light.gradient = g; light.fill = GradientTexture2D.FILL_RADIAL; light.fill_from = Vector2(0.5, 0.5); light.fill_to = Vector2(1, 0.5); light.width = 128; light.height = 128
-	h.draw_texture_rect(light, Rect2(c - s / 2, s), false, col)
+	h.draw_texture_rect(Ui.t("light"), Rect2(c - s / 2, s), false, col)
 
 ## A round picture in a metal rim; `v` fills the rim from below like a clock, below 0 the rim is whole.
-func medal(c: Vector2, r: float, pic: Texture2D, on: bool, rim: Color, v := -1.0) -> void:
+func medal(c: Vector2, r: float, pic: String, on: bool, rim: Color, v := -1.0) -> void:
 	Ui.spot(h, c + Vector2(0, 4), r + 6, Color(0, 0, 0, 0.5)); Ui.spot(h, c, r + 5, Color("1a1820"))
 	if pic: Ui.disc(h, c, r - 1, pic, Color.WHITE if on else Color(0.34, 0.33, 0.4))
 	Ui.rim(h, c, r + 2, rim if v >= 1 else (rim.darkened(0.62) if v >= 0 else rim.darkened(0.15)), 0.28 if on else 0.1)
@@ -48,7 +44,7 @@ func feats() -> void:
 	for i in Core.FEATS.size():
 		var F: Array = Core.FEATS[i]; var g: int = Core.feats.get(F[2], 0); var c := Vector2(18 + w * (i % 5 + 0.5), y + 42 + rise * (i / 5)); var ready := Core.feat_ready(i); var r := Rect2(c - Vector2(w / 2, 48), Vector2(w, rise)).grow(-1)
 		if ready: var q := Core.feat_gift(i); all += q[0]; ash += q[1]; shine(c, Vector2(150, 150) * (1 + 0.08 * sin(h.t * 4 + i)), Color(1, 0.62, 0.2, 0.75))
-		h.dip(r); medal(c, 34, Ui.t("sp_" + FEAT_PIC[F[2]]), ready or g > 0 or Core.done(F[2]) > 0, Hud.GOLD if ready else RIM[mini(5, g + 1)], 1.0 if ready or g == 5 else float(Core.done(F[2])) / F[3][g])
+		h.dip(r); medal(c, 34, "sp_" + FEAT_PIC[F[2]], ready or g > 0 or Core.done(F[2]) > 0, Hud.GOLD if ready else RIM[mini(5, g + 1)], 1.0 if ready or g == 5 else float(Core.done(F[2])) / F[3][g])
 		if i == feat: chosen(c, 34)
 		pips(c, 34, g); h.lay(h.lay_o, h.lay_z)
 		h.area(r, func(): turn(); feat = i; if Core.claim_feat(i): got(6))
@@ -78,7 +74,7 @@ func beasts(y: float) -> void:
 		else: h.label(f - Vector2(0, 14), "?", 60, Color("4a4656"), Db.font_title, 1)
 		h.label(Vector2(f.x, r.position.y + 162), B[1] if n else "Unbekannt", 21, Color("fff0d0") if n else Hud.DIM, Db.font_title, 1, w - 24); h.lay(h.lay_o, h.lay_z)
 		if k: h.label(Vector2(r.end.x - 12, r.position.y + 30), "+%d%%" % (k * 3), 22, Hud.GOLD, Db.font_text, 2)
-		for j in 5: h.draw_circle(Vector2(f.x + (j - 2) * 20, r.position.y + 180), 6, Color("0e0c12"), true, -1, true); h.draw_circle(Vector2(f.x + (j - 2) * 20, r.position.y + 180), 4.5, Hud.GOLD if j < k else Color("4a4656"), true, -1, true)
+		for j in 5: Ui.spot(h, Vector2(f.x + (j - 2) * 20, r.position.y + 180), 6, Color("0e0c12")); Ui.spot(h, Vector2(f.x + (j - 2) * 20, r.position.y + 180), 4.5, Hud.GOLD if j < k else Color("4a4656"))
 		h.area(r, func(): turn(); kind = i)
 	var B: Array = Core.BEASTS[kind]; var n := Core.done("beast_" + B[0]); var k := Core.rank(B[0]); var b := Rect2(X + 4, y + 420, W - 8, 118); h.box(b); glide(); var x := b.position.x + 20
 	if n == 0: h.label(b.get_center() + Vector2(0, 8), "Diese Art ist euch noch nicht begegnet.", 21, Hud.DIM, Db.font_text, 1, b.size.x - 40); still(); return
@@ -104,12 +100,12 @@ func locked(title: String, at: int, about: String, what: String) -> void:
 			shine(mid, Vector2(640, 260), Color(0.5, 0.65, 1, 0.3)); var P := PackedVector2Array()
 			for i in 9: P.append(Vector2(r.position.x + 56 + i * (r.size.x - 112) / 8, mid.y + (34 if i % 2 else -30)))
 			h.draw_polyline(P, Color("5a5468"), 6, true)
-			for i in 9: medal(P[i], 27 if i % 3 < 2 else 36, Ui.t("sp_" + ["guard", "wall_n", "whirl"][i % 3]), i % 3 == 2, RIM[2] if i % 3 < 2 else RIM[4])
+			for i in 9: medal(P[i], 27 if i % 3 < 2 else 36, "sp_" + ["guard", "wall_n", "whirl"][i % 3], i % 3 == 2, RIM[2] if i % 3 < 2 else RIM[4])
 		"maps":
 			h.draw_texture_rect(Ui.t("parchment"), r.grow(-8), false, Color(0.62, 0.54, 0.44)); var P := PackedVector2Array(); var q := r.grow_individual(-50, -34, -50, -34)
 			for p in Trek.PLACES: P.append(q.position + Vector2(p[2], p[3]) * q.size)
 			h.draw_polyline(P, Color("3a2618", 0.75), 4, true)
-			for i in P.size(): h.draw_circle(P[i], 13, Color("2a1a10"), true, -1, true); h.draw_circle(P[i], 9, Core.BIOMES[Trek.PLACES[i][1]].torch.darkened(0.15), true, -1, true)
+			for i in P.size(): Ui.spot(h, P[i], 13, Color("2a1a10")); Ui.spot(h, P[i], 9, Core.BIOMES[Trek.PLACES[i][1]].torch.darkened(0.15))
 		_:
 			h.road_book.land(r.grow(-6), 0 if what == "camp" else 2, 0); shine(mid + Vector2(0, 66), Vector2(300, 130), Color(1, 0.6, 0.2, 0.9)); if what == "shop": shine(mid + Vector2(0, 30), Vector2(460, 260), Color(1, 0.75, 0.4, 0.8))
 			if what == "camp": for i in 4: h.road_book.figure([0, 1, 2, 4][i], Vector2(mid.x + [-130, -62, 66, 132][i], r.end.y - 26), 1.5, "stance", [5, 5, 6, 6][i], h.t)
@@ -123,7 +119,7 @@ func locked(title: String, at: int, about: String, what: String) -> void:
 	h.draw_multiline_string(Db.font_text, Vector2(60, r.end.y + 154), about, HORIZONTAL_ALIGNMENT_CENTER, h.size.x - 120, 23, 4, Hud.INK)
 	var F: Array = FACTS.get(what, []); var w := (h.size.x - 36) / 3
 	for i in F.size(): # what to look forward to
-		var q := Rect2(18 + w * i, r.end.y + 206, w, 112).grow(-4); h.box(q, 0.5); var m := Vector2(q.get_center().x, q.position.y + 30); medal(m, 21, Ui.t("sp_" + F[i][0]), true, RIM[2])
+		var q := Rect2(18 + w * i, r.end.y + 206, w, 112).grow(-4); h.box(q, 0.5); var m := Vector2(q.get_center().x, q.position.y + 30); medal(m, 21, "sp_" + F[i][0], true, RIM[2])
 		h.draw_multiline_string(Db.font_text, Vector2(q.position.x + 8, q.position.y + 72), Db.t(F[i][1]), HORIZONTAL_ALIGNMENT_CENTER, w - 24, 19, 2, Hud.INK)
 
 # --- hall of the guardians ---------------------------------------------------------------------
@@ -146,7 +142,7 @@ func hall() -> void:
 	h.label(Vector2(x, q.position.y + 138), R[0], 25, Hud.GOLD, Db.font_title, 0, wide); h.label(Vector2(x, q.position.y + 170), Db.t("Jetzt: +%d%% %s") % [roundi(Core.relic(foe) * 100), Db.t(R[1])], 22, Hud.INK, Db.font_text, 0, wide)
 	h.label(Vector2(x, q.position.y + 200), Db.t("Nach dem Sieg: +%d%%") % roundi(Core.relic(foe) * 100 + R[2] * 100), 22, Hud.GOOD, Db.font_text, 0, wide); h.label(Vector2(x, q.position.y + 230), "Bleibt für immer", 20, Hud.DIM, Db.font_text, 0, wide)
 	still(); h.label(Vector2(x, q.position.y + 278), "Siegel", 21, Hud.DIM)
-	for i in Core.SEALS * 2: var c := Vector2(x + 96 + i * 34, q.position.y + 271); h.draw_circle(c, 13, Color("0e0c12"), true, -1, true); h.draw_circle(c, 11, Color("e04a2a") if i < left else Color("2c2934"), true, -1, true); if i < left: h.draw_circle(c, 6, Color("ff9a6a"), false, 2, true)
+	for i in Core.SEALS * 2: var c := Vector2(x + 96 + i * 34, q.position.y + 271); Ui.spot(h, c, 13, Color("0e0c12")); Ui.spot(h, c, 11, Color("e04a2a") if i < left else Color("2c2934")); if i < left: h.draw_circle(c, 6, Color("ff9a6a"), false, 2, true)
 	var br := Rect2(q.position.x + 20, q.end.y - 92, q.size.x - 40, 74)
 	if Core.duel: h.label(br.get_center() + Vector2(0, 8), "Kampf läuft", 24, Hud.GOLD, Db.font_title, 1)
 	else: h.button(br, "Fordern", left > 0, func():
@@ -157,7 +153,7 @@ func hall() -> void:
 func ash() -> void:
 	var W := h.size.x; var g := Core.reward(); var top := Rect2(18, h.y0 + 14, W - 36, 190); h.box(top); var c := Vector2(110, h.y0 + 112)
 	if g > 0: shine(c, Vector2(230, 230) * (1 + 0.05 * sin(h.t * 2.4)), Color(1, 0.4, 0.12, 0.8))
-	medal(c, 66, Ui.t("sp_whirl"), g > 0, Color("ff8a3a") if g else RIM[0])
+	medal(c, 66, "sp_whirl", g > 0, Color("ff8a3a") if g else RIM[0])
 	h.label(Vector2(210, h.y0 + 52), "Aschetor", 30, Color("fff0d0"), Db.font_title); h.label(Vector2(W - 36, h.y0 + 50), Db.t("Asche: %s") % Core.short(Core.ash), 24, Color("ffb07a"), Db.font_text, 2)
 	h.para(Vector2(210, h.y0 + 80), W - 246, "Beginne von vorn und werde mit Asche für immer stärker. Ausrüstung kühlt ab.", 20, Hud.DIM, 2)
 	h.button(Rect2(208, h.y0 + 122, W - 244, 72), "Durch das Tor gehen", g > 0, func(): if Core.reward() > 0: h.over = {k = "gate"}, Db.t("+%s Asche") % Core.short(g) if g else "ab Ebene 30 in diesem Durchgang")
@@ -166,7 +162,7 @@ func ash() -> void:
 		var P: Array = Core.BOONS[k]; var r := Rect2(18 + w * (i % 2), h.y0 + 210 + 95 * (i / 2), w, 95).grow(-4); i += 1; h.dip(r); var n := Core.boon(k)
 		var full: bool = n >= P[4]; var can: bool = not full and Core.ash >= Core.boon_cost(k); h.box(r, 0.62 if can else 0.42); var m := r.position + Vector2(47, 43)
 		if can: shine(m, Vector2(120, 120), Color(1, 0.5, 0.2, 0.5))
-		medal(m, 30, Ui.t("sp_" + BOON_PIC[k]), can or n > 0, Color("ff8a3a") if can else RIM[3 if full else 0]); h.draw_circle(m + Vector2(24, 24), 14, Color("0e0c12"), true, -1, true); h.label(m + Vector2(24, 31), str(n), 19, Hud.GOLD if n else Hud.DIM, Db.font_text, 1, 24)
+		medal(m, 30, "sp_" + BOON_PIC[k], can or n > 0, Color("ff8a3a") if can else RIM[3 if full else 0]); Ui.spot(h, m + Vector2(24, 24), 14, Color("0e0c12")); h.label(m + Vector2(24, 31), str(n), 19, Hud.GOLD if n else Hud.DIM, Db.font_text, 1, 24)
 		h.label(r.position + Vector2(92, 36), P[0], 21, Color("fff0d0") if can or full else Hud.DIM, Db.font_title, 0, r.size.x - 158); h.label(r.position + Vector2(92, 64), P[1], 20, Hud.INK if can or full else Hud.DIM, Db.font_text, 0, r.size.x - 104)
 		if not full: h.draw_texture_rect(Ui.t("nav_ash"), Rect2(r.end.x - 42, r.position.y + 11, 32, 32), false, Color("ff9a50") if can else Color("8a7060"))
 		h.label(Vector2(r.end.x - (14 if full else 42), r.position.y + 36), "voll" if full else Core.short(Core.boon_cost(k)), 24, Hud.GOOD if full else (Color("ffb07a") if can else Color("8a7060")), Db.font_text, 2)
@@ -184,11 +180,11 @@ func legends() -> void: # every kind of legendary, found or not
 		for i in row[2].size():
 			var k: String = row[2][i]; var n := Core.done("leg_" + k); var c := Vector2(x + w * (i + 0.5), y + s + 6); var q := Rect2(c - Vector2(w / 2, s + 8), Vector2(w, s * 2 + 16))
 			if n: shine(c, Vector2(150, 150), Color(1, 0.55, 0.15, 0.55))
-			h.dip(q); medal(c, s, null if k in Core.CROWNS else Ui.t("sp_" + LEG_PIC[k]) if k in LEG_PIC else null, n > 0, Core.RARITY[4][1] if n else RIM[0])
+			h.dip(q); medal(c, s, "" if k in Core.CROWNS or not k in LEG_PIC else "sp_" + LEG_PIC[k], n > 0, Core.RARITY[4][1] if n else RIM[0])
 			if k in Core.CROWNS: h.atlas.glyph(12, Rect2(c - Vector2(24, 24), Vector2(48, 48)), Color(Trek.LORDS[i].tint * Core.RARITY[4][1] if n else Color("5a5666")))
 			elif k in Core.HEIR: portrait(c, s - 1, i, n > 0)
 			if k == leg: chosen(c, s)
-			if n > 1: h.draw_circle(c + Vector2(30, 28), 15, Color("0e0c12"), true, -1, true); h.label(c + Vector2(30, 35), str(n), 19, Hud.GOLD, Db.font_text, 1, 26)
+			if n > 1: Ui.spot(h, c + Vector2(30, 28), 15, Color("0e0c12")); h.label(c + Vector2(30, 35), str(n), 19, Hud.GOLD, Db.font_text, 1, 26)
 			h.lay(h.lay_o, h.lay_z); h.area(q, func(): turn(); leg = k)
 		y += s * 2 + (24 if row[0] == "Überall zu finden" else 46)
 	var n := Core.done("leg_" + leg); var b := Rect2(x, y - 20, W, 142); h.box(b, 0.62 if n else 0.4); glide(); var T: String = Core.LEGEND[leg][0]
@@ -199,6 +195,4 @@ func legends() -> void: # every kind of legendary, found or not
 	still(); h.button(Rect2(r.position.x + 150, r.end.y - 86, r.size.x - 300, 64), "Weiter", true, func(): h.over = {})
 
 func portrait(c: Vector2, r: float, i: int, on: bool) -> void:
-	var tx := Ui.t("por_" + Hud.FACE[i]); var s := tx.get_size(); var p := PackedVector2Array(); var uv := PackedVector2Array(); var m: Vector2 = Hud.CROP[i] + Vector2(110, 110)
-	for j in 40: var d := Vector2.from_angle(TAU * j / 40); p.append(c + d * r); uv.append((m + d * 105) / s)
-	h.draw_polygon(p, [Color.WHITE if on else Color(0.3, 0.29, 0.34)], uv, tx)
+	Ui.disc(h, c, r, "face_" + Hud.FACE[i], Color.WHITE if on else Color(0.3, 0.29, 0.34))

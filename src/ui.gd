@@ -3,9 +3,22 @@ class_name Ui
 
 static var cache := {}
 
+static var sheet: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/sheet.json"))
+static var page: Texture2D
+## A picture of the interface. Nearly all of them lie on one sheet (tools/build_sheet.py), so that a whole page of them costs a few draw calls.
 static func t(n: String) -> Texture2D:
-	if not cache.has(n): cache[n] = load("res://assets/ui/%s.png" % n)
+	if not cache.has(n): cache[n] = piece(Rect2(sheet[n][0], sheet[n][1], sheet[n][2], sheet[n][3])) if sheet.has(n) else load("res://assets/ui/%s.png" % n)
 	return cache[n]
+static func piece(r: Rect2) -> AtlasTexture:
+	if page == null: page = load("res://assets/ui/sheet.png")
+	var a := AtlasTexture.new(); a.atlas = page; a.region = r; return a
+static func inside(tx: Texture2D, uv: PackedVector2Array) -> PackedVector2Array: # from the picture to its place on the sheet
+	if not tx is AtlasTexture: return uv
+	var r: Rect2 = tx.region; var s: Vector2 = tx.atlas.get_size(); var o := PackedVector2Array()
+	for q in uv: o.append((r.position + q * r.size) / s)
+	return o
+static func fill(ci: CanvasItem, r: Rect2, c: Color) -> void: # a plain rectangle, from the same sheet
+	ci.draw_texture_rect(t("white"), r, false, c)
 
 static func nine(ci: CanvasItem, n: String, r: Rect2, m: float, k := 1.0, c := Color.WHITE) -> void:
 	var tx := t(n); var s := tx.get_size(); var M := m * k
@@ -42,30 +55,15 @@ static func plate(ci: CanvasItem, r: Rect2, n := "btn", c := Color.WHITE) -> voi
 	ci.draw_texture_rect_region(tx, Rect2(r.end.x - cap * k, r.position.y, cap * k, r.size.y), Rect2(285 - cap, 0, cap, 54), c)
 
 ## Round cut-out of a square picture.
-static func disc(ci: CanvasItem, c: Vector2, r: float, tx: Texture2D, col := Color.WHITE) -> void:
-	var p := PackedVector2Array(); var uv := PackedVector2Array()
-	for i in 40:
-		var d := Vector2.from_angle(TAU * i / 40)
-		p.append(c + d * r); uv.append(Vector2(0.5, 0.5) + d * 0.5)
-	ci.draw_polygon(p, [col], uv, tx)
+static func disc(ci: CanvasItem, c: Vector2, r: float, n: String, col := Color.WHITE) -> void:
+	ci.draw_texture_rect(t("o_" + n), Rect2(c - Vector2(r, r), Vector2(r, r) * 2), false, col)
 
 ## Discs, rims and their shine. All of them come from one picture, so that any number in a row costs a single call.
-static var round_t: ImageTexture
-static func rounds() -> ImageTexture: # cells of 128: rim, shine, disc; then a small disc of 32
-	if round_t == null:
-		var I := Image.create(416, 128, false, Image.FORMAT_RGBA8)
-		for y in 128: for x in 128:
-			var d := Vector2(x - 63.5, y - 63.5); var l := d.length(); if l > 64: continue
-			var up := clampf((-d.y / maxf(l, 1) - 0.25) * 2.2, 0, 1)
-			I.set_pixel(x, y, Color(1, 1, 1, clampf(4.6 - absf(l - 57), 0, 1))); I.set_pixel(x + 128, y, Color(1, 1, 1, clampf(2.4 - absf(l - 51), 0, 1) * up)); I.set_pixel(x + 256, y, Color(1, 1, 1, clampf(60.5 - l, 0, 1)))
-		for y in 32: for x in 32: I.set_pixel(x + 384, y, Color(1, 1, 1, clampf(15.0 - Vector2(x - 15.5, y - 15.5).length(), 0, 1)))
-		round_t = ImageTexture.create_from_image(I)
-	return round_t
 static func spot(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
-	var big := r > 14; var s := r * (64 / 60.0 if big else 16 / 14.5); ci.draw_texture_rect_region(rounds(), Rect2(c - Vector2(s, s), Vector2(s, s) * 2), Rect2(256, 0, 128, 128) if big else Rect2(384, 0, 32, 32), col)
+	var big := r > 14; var s := r * (64 / 60.0 if big else 16 / 14.5); ci.draw_texture_rect_region(t("rounds"), Rect2(c - Vector2(s, s), Vector2(s, s) * 2), Rect2(256, 0, 128, 128) if big else Rect2(384, 0, 32, 32), col)
 static func rim(ci: CanvasItem, c: Vector2, r: float, col: Color, gleam := 0.0) -> void: # `r` = the middle of the metal
-	var s := r * 64 / 57.0; var b := Rect2(c - Vector2(s, s), Vector2(s, s) * 2); ci.draw_texture_rect_region(rounds(), b, Rect2(0, 0, 128, 128), col)
-	if gleam > 0: ci.draw_texture_rect_region(rounds(), b, Rect2(128, 0, 128, 128), Color(1, 1, 1, gleam))
+	var s := r * 64 / 57.0; var b := Rect2(c - Vector2(s, s), Vector2(s, s) * 2); ci.draw_texture_rect_region(t("rounds"), b, Rect2(0, 0, 128, 128), col)
+	if gleam > 0: ci.draw_texture_rect_region(t("rounds"), b, Rect2(128, 0, 128, 128), Color(1, 1, 1, gleam))
 
 static func ring(ci: CanvasItem, c: Vector2, r: float, col := Color.WHITE) -> void:
 	var s := r / 0.845
@@ -73,7 +71,7 @@ static func ring(ci: CanvasItem, c: Vector2, r: float, col := Color.WHITE) -> vo
 
 static func medal(ci: CanvasItem, c: Vector2, r: float, pic: String, on := true, rim := Color.WHITE) -> void:
 	ci.draw_circle(c + Vector2(0, 4), r * 1.2, Color(0, 0, 0, 0.45))
-	disc(ci, c, r, t("sp_" + pic), Color.WHITE if on else Color(0.3, 0.3, 0.33))
+	disc(ci, c, r, "sp_" + pic, Color.WHITE if on else Color(0.3, 0.3, 0.33))
 	ring(ci, c, r, rim if on else rim.darkened(0.45))
 
 static func meter(ci: CanvasItem, r: Rect2, v: float, c: Color) -> void:

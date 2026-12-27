@@ -35,13 +35,13 @@ func half(c: Vector2, r: float, i: int, right: bool, bright: Color) -> void: # h
 	var p := PackedVector2Array(); var uv := PackedVector2Array(); var tx := Ui.t("por_" + Hud.FACE[i]); var T := tx.get_size(); var from: Vector2 = Hud.CROP[i]
 	for q in 21:
 		var d := Vector2.from_angle((-PI / 2 if right else PI / 2) + PI * q / 20); p.append(c + d * r); uv.append((from + Vector2(110, 110) + Vector2(d.x * 88 + (-44 if right else 44), d.y * 100)) / T)
-	h.draw_polygon(p, [bright], uv, tx)
+	h.draw_polygon(p, [bright], Ui.inside(tx, uv), Ui.page)
 
 func gauge() -> void: # on the edge of the fight
 	var P := Core.bonded(); if P.is_empty() or h.busy(): return
 	var c := Vector2(50, h.y0 - 160); var full: bool = Core.accord >= FULL; var r := 33.0 + (3 * sin(h.t * 7) if full else 0.0); var a: Color = Core.EL[Core.HEROES[P[0]].el]; var b: Color = Core.EL[Core.HEROES[P[1]].el]
 	if full: h.pages.shine(c, Vector2(190, 190), Color(a.lerp(b, 0.5), 0.75)); h.shine(c, 74, a.lerp(b, 0.5).lightened(0.3), 0.5, 10)
-	h.draw_circle(c, r + 8, Color(0.05, 0.05, 0.07, 0.92), true, -1, true); var dull := Color.WHITE if full else Color(0.55, 0.53, 0.56)
+	Ui.spot(h, c, r + 8, Color(0.05, 0.05, 0.07, 0.92)); var dull := Color.WHITE if full else Color(0.55, 0.53, 0.56)
 	half(c, r, P[0], false, dull); half(c, r, P[1], true, dull); h.draw_line(c - Vector2(0, r), c + Vector2(0, r), Color(0, 0, 0, 0.8), 3, true)
 	h.draw_arc(c, r + 4, 0, TAU, 48, Color("34323c"), 6, true); var f := clampf(h.roll("accord", Core.accord) / FULL, 0, 1)
 	for s in 2: if f > 0.01: h.draw_arc(c, r + 4, PI / 2, PI / 2 + (PI * f if s == 0 else -PI * f), 26, a if s == 0 else b, 6, true)
@@ -67,7 +67,7 @@ func cut_in() -> void: # both faces sweep across the picture
 		h.draw_texture_rect_region(tx, Rect2(fx, y, w, H), Rect2(Hud.CROP[i], Vector2(220, 220 * H / w)))
 		for q in 5: var ly := y + 18 + 36 * q; var lx := fposmod(cut * 900 + q * 170, W * 0.5); h.draw_line(Vector2(x + lx, ly), Vector2(minf(x + lx + 70, x + W * 0.5 - tilt), ly), Color(1, 1, 1, 0.16), 2)
 		h.draw_line(Q[0], Q[1], c.lightened(0.3), 3, true); h.draw_line(Q[3], Q[2], c.lightened(0.3), 3, true)
-	if off <= 0: h.draw_rect(Rect2(0, y + H - 2, W, 46), Color(0, 0, 0, 0.72 * k)); h.label(Vector2(W / 2, y + H + 33), name_now, 32, Color(Color("fff0c0"), k), Db.font_title, 1, W - 40)
+	if off <= 0: Ui.fill(h, Rect2(0, y + H - 2, W, 46), Color(0, 0, 0, 0.72 * k)); h.label(Vector2(W / 2, y + H + 33), name_now, 32, Color(Color("fff0c0"), k), Db.font_title, 1, W - 40)
 
 func card() -> void: # which two of the party belong together
 	var up: Array = Core.party.duplicate(); up.sort(); var L: Array = []; for i in up.size(): for j in range(i + 1, up.size()): L.append([up[i], up[j]])

@@ -457,15 +457,15 @@ func show_now(e: Dictionary) -> void:
 		"move": unleash(e)
 		"crowd":
 			later(0.5, func():
-				if e.n == "koloss": var a := foe_at(0); if a and Core.foes[0].worth > 2: a.hop(240); thump(2, Vector2(0, 1)); Snd.play("quake", -5); voice(a, "war", -2); spark("ring", a.position, 0.6, Color("ffcf9a"), 3.0); spark("smoke", a.position, 0.9, Color("c8b8a0"), 1.8)
+				if e.n == "koloss": var a := foe_at(0); if a and a.get_meta("foe").worth > 2: a.hop(240); thump(2, Vector2(0, 1)); Snd.play("quake", -5); voice(a, "war", -2); spark("ring", a.position, 0.6, Color("ffcf9a"), 3.0); spark("smoke", a.position, 0.9, Color("c8b8a0"), 1.8)
 				else: Snd.play("warcry", -4))
 		"ward": var a := foe_at(e.i); if a and randf() < 0.5: spray(a.position - Vector2(randf_range(-20, 20), randf_range(20, 70)), Color("ffe9c0"), 3, 0.9)
 		"bulwark":
 			hush_omen(); var a := foe_at(0); var c := OMEN[Core.biome()]
-			if a: a.play("cast" if a.ref.has("cast") else "swing", 0.5, true); thump(2, Vector2(0, -1)); Snd.play("shield", 2); Snd.play("zorn", -6); Snd.duck(1.0); darken(c.lerp(Color(0.4, 0.4, 0.5), 0.6), 1.4); spark("ring", a.position, 0.6, c, 4.0); a.add_child(dome(Core.foes[0], c))
+			if a: a.play("cast" if a.ref.has("cast") else "swing", 0.5, true); thump(2, Vector2(0, -1)); Snd.play("shield", 2); Snd.play("zorn", -6); Snd.duck(1.0); darken(c.lerp(Color(0.4, 0.4, 0.5), 0.6), 1.4); spark("ring", a.position, 0.6, c, 4.0); a.add_child(dome(a.get_meta("foe"), c))
 		"bond": unite(e)
 		"chain":
-			var a := foe_at(0); if a and heroes.has(e.h): top.add_child(shackle(Core.foes[0], a, heroes[e.h])); spark("ring", heroes[e.h].position, 0.6, OMEN[7], 1.8); Snd.play("kette"); Snd.play("zorn", -8); shake = maxf(shake, 8)
+			var a := foe_at(0); if a and heroes.has(e.h): top.add_child(shackle(a.get_meta("foe"), a, heroes[e.h])); spark("ring", heroes[e.h].position, 0.6, OMEN[7], 1.8); Snd.play("kette"); Snd.play("zorn", -8); shake = maxf(shake, 8)
 		"unchain":
 			if heroes.has(e.h):
 				var p: Vector2 = heroes[e.h].position

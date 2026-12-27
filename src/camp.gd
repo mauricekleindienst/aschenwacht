@@ -59,7 +59,7 @@ func trader() -> void:
 		if T.size() < 2: h.label(Vector2(c2.x, r.position.y + 94), title(g), 20, colour(g), Db.font_text, 1, r.size.x - 14)
 		else: for l in 2: h.draw_string(Db.font_text, Vector2(r.position.x + 5, r.position.y + 82 + 17 * l), T[l], HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 10, 17, colour(g))
 		if g.k == "gear" and Core.wearer(g.it) >= 0: h.draw_colored_polygon([Vector2(r.end.x - 24, r.position.y + 14), Vector2(r.end.x - 11, r.position.y + 32), Vector2(r.end.x - 37, r.position.y + 32)], Hud.GOOD)
-		h.draw_rect(Rect2(r.position.x + 3, r.end.y - 34, r.size.x - 6, 31), Color(0, 0, 0, 0.32)); price(Vector2(r.get_center().x, r.end.y - 11), Core.good_cost(i), on); h.lay(h.lay_o, h.lay_z)
+		Ui.fill(h, Rect2(r.position.x + 3, r.end.y - 34, r.size.x - 6, 31), Color(0, 0, 0, 0.32)); price(Vector2(r.get_center().x, r.end.y - 11), Core.good_cost(i), on); h.lay(h.lay_o, h.lay_z)
 		h.area(r, func(): Snd.play("inventory_cloth"); h.over = {k = "good", i = i})
 	luck(Rect2(18, y + 290, W - 36, 130))
 
@@ -122,7 +122,7 @@ func place() -> void:
 	yard(Rect2(18, h.y0 + 70, h.size.x - 36, 330)); plan(Rect2(18, h.y0 + 408, h.size.x - 36, 212))
 
 func yard(b: Rect2) -> void:
-	var K := 1.36; var o := b.get_center(); h.draw_rect(b, Color("0a0e18"))
+	var K := 1.36; var o := b.get_center(); Ui.fill(h, b, Color("0a0e18"))
 	for y in range(-9, 10): for x in range(-5, 6):
 		var q := Vector2(x * 64 + (32 if y % 2 else 0), y * 16); var p := o + q * K; var R := Rect2(p - Vector2(32, 16) * K, Vector2(64, 32) * K); if not b.intersects(R): continue
 		var a: Array = Db.tiles.grassland[str(16 + posmod(x * 7 + y * 13, 4))]; var cut := R.intersection(b) # nothing may stand out over the edge
@@ -145,7 +145,7 @@ func fire(p: Vector2, K: float) -> void:
 		var x := (i - 2) * 6.0; var f := (30 - absf(i - 2) * 7) * (1 + 0.22 * sin(h.t * (8 + i) + i * 2)); var w := 7.0; var s := 4 * sin(h.t * 5 + i)
 		h.draw_colored_polygon([p + Vector2(x - w, -8), p + Vector2(x + s, -8 - f), p + Vector2(x + w, -8), p + Vector2(x, -2)], Color(1, 0.45 + 0.1 * (i % 3), 0.12, 0.85))
 	for i in 3: h.draw_colored_polygon([p + Vector2(i * 6 - 10, -8), p + Vector2(i * 6 - 6 + 2 * sin(h.t * 7 + i), -22 - 4 * sin(h.t * 9 + i * 2)), p + Vector2(i * 6 - 2, -8)], Color(1, 0.9, 0.55, 0.9))
-	for i in 6: var u := fposmod(h.t * 0.35 + i / 6.0, 1); h.draw_circle(p + Vector2(10 * sin(i * 2.4 + h.t * 1.3 + u * 4), -20 - 95 * u), 2.2 * (1 - u), Color(1, 0.7, 0.3, 1 - u))
+	for i in 6: var u := fposmod(h.t * 0.35 + i / 6.0, 1); Ui.spot(h, p + Vector2(10 * sin(i * 2.4 + h.t * 1.3 + u * 4), -20 - 95 * u), 2.2 * (1 - u), Color(1, 0.7, 0.3, 1 - u))
 
 func thing(i: int, o: Vector2, K: float) -> void:
 	var Y: Array = YARD[i]; var n: int = Core.camp[i]; var p: Vector2 = o + Y[0] * K; var age := h.t - built_t if built == i else 9.0; var c := lit(Y[0]); var room := Rect2(p + Y[1].position * K, Y[1].size * K); var on: bool = n < Core.CAMP[i][2] and Core.gold >= Core.camp_cost(i)
@@ -157,12 +157,12 @@ func thing(i: int, o: Vector2, K: float) -> void:
 		piece(v[0], v[1], p + Vector2(v[2], v[3]) * K - Vector2(0, up), v[4] * K, c if n else Color(0.6, 0.78, 1.2, 0.38))
 	if i == 4 and n: h.pages.shine(p + Vector2(50, -74) * K, Vector2(60, 50) * (0.8 + 0.2 * n), Color(1, 0.7, 0.3, 0.5 + 0.1 * sin(h.t * 6)))
 	if i == 0 and n >= 4: h.pages.shine(p + Vector2(26, 14) * K, Vector2(70, 60), Color(1, 0.4, 0.15, 0.7))
-	if on: var m := Vector2(room.get_center().x, maxf(room.position.y + 4, o.y - 138) + 4 * sin(h.t * 3 + i)); h.draw_circle(m, 15, Color(0, 0, 0, 0.55), true, -1, true); h.draw_texture_rect(Db.icon(88), Rect2(m - Vector2(12, 12), Vector2(24, 24)), false)
+	if on: var m := Vector2(room.get_center().x, maxf(room.position.y + 4, o.y - 138) + 4 * sin(h.t * 3 + i)); Ui.spot(h, m, 15, Color(0, 0, 0, 0.55)); h.draw_texture_rect(Db.icon(88), Rect2(m - Vector2(12, 12), Vector2(24, 24)), false)
 	h.area(room, func(): sel = i; Snd.play("page", -6))
 
 func plan(b: Rect2) -> void: # what the chosen thing does, and what the next level costs
 	var i := sel; var P: Array = Core.CAMP[i]; var n: int = Core.camp[i]; var full: bool = n >= P[2]; var c := 0.0 if full else Core.camp_cost(i); var m := b.position + Vector2(66, 64); h.box(b, 0.6)
-	h.pages.medal(m, 40, null, true, Hud.GOLD if full else (Color("c98a4a") if n else Pages.RIM[0])); h.draw_texture_rect(Db.icon(PLACE[i]), Rect2(m - Vector2(24, 24), Vector2(48, 48)), false, Color.WHITE if n else Color(0.6, 0.58, 0.64)); h.pages.pips(m, 40, n, P[2])
+	h.pages.medal(m, 40, "", true, Hud.GOLD if full else (Color("c98a4a") if n else Pages.RIM[0])); h.draw_texture_rect(Db.icon(PLACE[i]), Rect2(m - Vector2(24, 24), Vector2(48, 48)), false, Color.WHITE if n else Color(0.6, 0.58, 0.64)); h.pages.pips(m, 40, n, P[2])
 	h.label(b.position + Vector2(128, 40), P[0], 27, Color("fff0d0"), Db.font_title, 0, 340); h.label(Vector2(b.end.x - 20, b.position.y + 39), Db.t("Stufe %d von %d") % [n, P[2]] if n else "Noch nicht gebaut", 20, Hud.DIM, Db.font_text, 2)
 	h.label(b.position + Vector2(128, 74), Db.t(P[1]) % Core.camp_v(i, maxi(n, 1)), 22, Hud.GOOD if n else Hud.INK, Db.font_text, 0, b.size.x - 148)
 	if n and not full: h.label(b.position + Vector2(128, 104), Db.t("Dann: %s") % (Db.t(P[1]) % Core.camp_v(i, n + 1)), 20, Hud.INK, Db.font_text, 0, b.size.x - 148)

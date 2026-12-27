@@ -3,7 +3,7 @@
 import glob, math, os, sys
 from PIL import Image, ImageDraw, ImageFilter
 FL, OGA = sys.argv[1], sys.argv[2]
-OUT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/assets/ui/'
+OUT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/art/ui/'
 os.makedirs(OUT, exist_ok=True)
 kit = Image.open(f'{OGA}/rpg_gui_v1/RPG_GUI_v1.png').convert('RGBA')
 def nine(xs, ys, mid=16):  # xs/ys: start of corner, end of corner, start of far corner, end; edge sample start
