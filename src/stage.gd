@@ -988,7 +988,7 @@ func smoulder(dt: float) -> void:
 	pyre_t -= dt; if pyre_t <= 0: pyre_t = 2.0; spark("ring", pyre[3], 0.8, Color("ffb45a", 0.8), 1.3); if not (Core.opts.eco or tight): spray(pyre[3] - Vector2(0, 18), Color("ffb45a"), 4, 0.8)
 func tip() -> void:
 	var H := pyre; pyre = []; var from: Vector2 = H[3] - Vector2(0, 16); var goals := []
-	for i in foes.size(): var a := foe_at(i); if a and Core.foes[i].hp > 0: goals.append(a.position)
+	for i in mini(foes.size(), Core.foes.size()): var a := foe_at(i); if a and Core.foes[i].hp > 0: goals.append(a.position) # between two waves the picture may still hold more
 	if not Core.spill(): return
 	var s: Sprite2D = H[0]; s.create_tween().tween_property(s, "rotation", 0.9 if goals and goals[0].x > from.x else -0.9, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN); if is_instance_valid(H[1]): H[1].emitting = false
 	for q in H[2]: if is_instance_valid(q): var tw: Tween = q.create_tween(); tw.tween_property(q, "energy" if q is PointLight2D else "modulate:a", 0.0, 0.9)

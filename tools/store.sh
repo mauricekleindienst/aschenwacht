@@ -13,5 +13,5 @@ chmod +x android/build/gradlew; sed -i "s/compileSdk         : 35/compileSdk    
 aab=build/ashwatch-$v.aab; mkdir -p build; rm -f "$aab"
 export GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$UPLOAD_KEY GODOT_ANDROID_KEYSTORE_RELEASE_USER=$UPLOAD_KEY_USER GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$UPLOAD_KEY_PASS
 godot --headless --export-release "Play Store" "$aab" > build/store.log 2>&1 || true
-[ -s "$aab" ] || { grep -iE 'error|wrong|fail' build/store.log | head -20; exit 1; }
+[ -s "$aab" ] || { grep -iE -A6 'error|went wrong' build/store.log | head -40; exit 1; }
 python3 -I tools/check_aab.py "$aab"
