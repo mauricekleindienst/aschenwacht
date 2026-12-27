@@ -137,7 +137,7 @@ func _process(dt: float) -> void:
 		if stage.stand.is_empty() and stage.scene < 0 and queue.is_empty() and stage.late.is_empty() and pause <= 0: stage.come_upon(Core.meet.k) # the game was opened in front of it
 	if later and pause <= 0 and hud.ban[3] > 2.2 and hud.bans.is_empty(): tell(later); later = []
 	if after <= 0: tune()
-	stage.center = Vector2(hud.room.x / 2, hud.y0 * lerpf(0.54, 0.64, hud.rise)); stage.zoom = clampf(maxf(hud.y0 / 330.0, hud.room.x / 420.0 if hud.wide else 0.0), 1.4, 2.8 if hud.wide else 2.3)
+	stage.center = Vector2(hud.room.x / 2, hud.y0 * lerpf(0.54, 0.64, hud.rise)); stage.zoom = clampf(minf(hud.y0 / 330.0, hud.room.x / 313.0) if hud.wide else hud.y0 / 330.0, 1.4, 2.8 if hud.wide else 2.3)
 	save_t += dt
 	if hud.over.is_empty() and Core.gift_ready() and hud.ban[3] > 3 and hud.rise == 1 and hud.guide.shown == "": hud.over = {k = "gift"}
 	if fell and hud.over.is_empty() and hud.ban[3] > 2.6 and hud.rise == 1 and not hud.busy(): fell = false; hud.guide.offer_aid()
