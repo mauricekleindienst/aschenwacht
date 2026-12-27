@@ -645,10 +645,13 @@ func shine(at: Vector2, long: float, c: Color, a: float, n: int) -> void: # rays
 
 func gear(y: float) -> void:
 	var s := Core.stats(sel); var H: Dictionary = Core.HEROES[sel]; var el: Color = Core.EL[H.el]
+	var tint := func(b: Rect2, c: Color, a: float) -> void: b = b.grow(-3); draw_polygon([b.position, Vector2(b.position.x + b.size.x * 0.75, b.position.y), Vector2(b.position.x + b.size.x * 0.6, b.end.y), Vector2(b.position.x, b.end.y)], [Color(c, a), Color(c, 0), Color(c, 0), Color(c, a * 0.7)])
+	draw_texture_rect(Ui.t("light"), Rect2(-70, y - 70, 390, 420), false, Color(el, 0.22)) # everybody stands in the light of their element
 	var p := Rect2(18, y, 214, 224); face(p, sel, Core.known(sel)); draw_polygon([p.position + Vector2(0, 110), Vector2(p.end.x, p.position.y + 110), p.end, Vector2(p.position.x, p.end.y)], [Color(el, 0), Color(el, 0), Color(el.darkened(0.45), 0.55), Color(el.darkened(0.45), 0.55)]); Ui.skin(self, "rim", p)
-	var q := Rect2(18, y + 232, 214, 98); Ui.skin(self, "trough", q); label(Vector2(q.get_center().x, q.position.y + 30), "Kraft", 19, DIM, Db.font_text, 1); stat("st%d0" % sel, Core.strength(sel), Core.short, Vector2(q.get_center().x, q.position.y + 72), 40, GOLD, Db.font_title)
+	var q := Rect2(18, y + 232, 214, 98); Ui.skin(self, "trough", q); draw_texture_rect(Ui.t("light"), Rect2(q.position + Vector2(12, 6), q.size - Vector2(24, 12)), false, Color(GOLD, 0.16)); label(Vector2(q.get_center().x, q.position.y + 30), "Kraft", 19, DIM, Db.font_text, 1); stat("st%d0" % sel, Core.strength(sel), Core.short, Vector2(q.get_center().x, q.position.y + 72), 40, GOLD, Db.font_title)
 	for i in 3:
-		var r := Rect2(242, y + i * 82, room.x - 260, 78); var it = Core.worn[sel][i]; dip(r); Ui.skin(self, "card", r); var nw := "new%d%d" % [sel, i]; roll(nw, float(it.hash()) if it != null else 0.0); var age: float = vals[nw][3]
+		var r := Rect2(242, y + i * 82, room.x - 260, 78); var it = Core.worn[sel][i]; dip(r); Ui.skin(self, "card", r); if it != null: tint.call(r, Core.RARITY[it.r][1], 0.30)
+		var nw := "new%d%d" % [sel, i]; roll(nw, float(it.hash()) if it != null else 0.0); var age: float = vals[nw][3]
 		if age < 0.4: grow_at(r.position + Vector2(39, 39), 1 + 0.3 * pow(1 - age / 0.4, 2))
 		item_tile(Rect2(r.position + Vector2(2, 1), Vector2(76, 76)), it); lay(lay_o, lay_z); dip(r)
 		if age < 0.7: draw_style_box(gleam(0.18 * (1 - age / 0.7)), r)
@@ -659,7 +662,7 @@ func gear(y: float) -> void:
 		area(r, func(): over = {k = "item", it = it, h = sel})
 	q = Rect2(242, y + 248, room.x - 260, 82); Ui.skin(self, "trough", q); var pct := func(v): return "%d%%" % roundi(v)
 	var L: Array = [["Angriff", s.atk, Core.short], ["Leben", s.hp, Core.short], ["Kritisch", s.crit * 100, pct], ["Schlag alle", s.spd, func(v): return ("%.1f s" % v).replace(".", Db.point)], ["Schutz", s.dr * 100, pct]]
-	for i in 5: var x := q.position.x + 8 + (q.size.x - 16) / 5 * (i + 0.5); stat("st%d%d" % [sel, i + 1], L[i][1], L[i][2], Vector2(x, q.position.y + 40), 24, INK, Db.font_text, i == 3); label(Vector2(x, q.position.y + 66), L[i][0], 17, DIM, Db.font_text, 1, 82)
+	for i in 5: var x := q.position.x + 8 + (q.size.x - 16) / 5 * (i + 0.5); stat("st%d%d" % [sel, i + 1], L[i][1], L[i][2], Vector2(x, q.position.y + 40), 24, [Color("ffb08a"), Color("9fe08a"), Color("ffe27a"), Color("9fdcff"), Color("d8c8ff")][i], Db.font_text, i == 3); label(Vector2(x, q.position.y + 66), L[i][0], 17, DIM, Db.font_text, 1, 82)
 
 ## A number that swells and turns green or red for a moment when it changes.
 func stat(k: String, to: float, how: Callable, p: Vector2, fs: int, c: Color, f: Font, less := false) -> void:

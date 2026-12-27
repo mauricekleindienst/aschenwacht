@@ -139,8 +139,18 @@ func bar(life: Callable, c: Color, w: float) -> Node2D:
 	b.draw.connect(func():
 		var v: float = life.call()
 		var was: float = b.get_meta("v", v); was = maxf(v, was - b.get_process_delta_time() * 0.7); b.set_meta("v", was)
-		if v > 0 and v < 0.999 or v > 0 and w > 36: b.draw_rect(Rect2(-w / 2, -50, w, 5), Color(0, 0, 0, 0.8)); b.draw_rect(Rect2(-w / 2 + 1, -49, (w - 2) * clampf(was, 0, 1), 3), Color(1, 0.9, 0.7, 0.8)); b.draw_rect(Rect2(-w / 2 + 1, -49, (w - 2) * clampf(v, 0, 1), 3), c))
+		if v > 0 and v < 0.999 or v > 0 and w > 36: life_line(b, w, clampf(v, 0, 1), clampf(was, 0, 1), c))
 	return b
+
+## The life of somebody: a dark plate with pointed ends, a shining bar in it, notches at the quarters.
+func life_line(b: Node2D, w: float, v: float, was: float, c: Color) -> void:
+	var h := w / 2; var plate := func(g: float) -> PackedVector2Array: return PackedVector2Array([Vector2(-h - g, -47.5), Vector2(-h + 2.2, -50.4 - g), Vector2(h - 2.2, -50.4 - g), Vector2(h + g, -47.5), Vector2(h - 2.2, -44.6 + g), Vector2(-h + 2.2, -44.6 + g)])
+	b.draw_colored_polygon(plate.call(2.2), Color(0, 0, 0, 0.55)); b.draw_colored_polygon(plate.call(1.3), Color("8a7a62")); b.draw_colored_polygon(plate.call(0.7), Color("120e12"))
+	var x := -h + 1.8; var l := w - 3.6
+	if was > v: b.draw_rect(Rect2(x + l * v, -49.4, l * (was - v), 3.8), Color(1, 0.9, 0.7, 0.85))
+	var up := c.lerp(Color.WHITE, 0.38); var lo := c.darkened(0.42); var e := x + l * v
+	if v > 0.01: b.draw_polygon([Vector2(x, -49.4), Vector2(e, -49.4), Vector2(e, -47.6), Vector2(x, -47.6)], [up, up, c, c]); b.draw_polygon([Vector2(x, -47.6), Vector2(e, -47.6), Vector2(e, -45.6), Vector2(x, -45.6)], [c, c, lo, lo])
+	for i in [1, 2, 3]: b.draw_rect(Rect2(x + l * i / 4 - 0.3, -49.4, 0.6, 3.8), Color(0, 0, 0, 0.45))
 
 func light(c: Color, e: float, sc: float) -> PointLight2D:
 	var l := PointLight2D.new(); l.texture = light_tex; l.color = c; l.energy = e; l.scale = Vector2(sc, sc * 0.68); return l
@@ -229,11 +239,13 @@ func regalia(d: Dictionary, back: bool) -> Node2D:
 					for q in [-1, 1]: n.draw_circle(c + Vector2(q * 1.5, 0.7), 0.95, Color(0.08, 0.09, 0.04, al), true, -1, true)
 				_: ember(n, c, i, k == "fire", al)
 	n.draw.connect(paint); return n
+func halo(n: Node2D, c: Vector2, r: float, k: Color) -> void:
+	n.draw_texture_rect(Ui.t("light"), Rect2(c - Vector2(r, r), Vector2(r, r) * 2), false, k)
 func ember(n: Node2D, c: Vector2, i: int, hot: bool, al: float) -> void: # a drop of acid or a spark with its trail
 	var C := Color("ff7a28") if hot else Color("8ee83a")
 	if not hot: # it drips
-		var f := fmod(tm * 0.9 + i * 0.37, 1.0); n.draw_circle(c + Vector2(0, 4 + 46 * f * f), 1.5, Color(C, al * (1 - f)), true, -1, true); n.draw_circle(c, 6, Color(C, al * 0.16), true, -1, true)
-	else: n.draw_circle(c, 8, Color(C, al * 0.16), true, -1, true)
+		var f := fmod(tm * 0.9 + i * 0.37, 1.0); n.draw_circle(c + Vector2(0, 4 + 46 * f * f), 1.5, Color(C, al * (1 - f)), true, -1, true); halo(n, c, 11, Color(C, al * 0.5))
+	else: halo(n, c, 15, Color(C, al * 0.55))
 	for q in 5: n.draw_circle(c + Vector2(sin(tm * 6 + i + q) * q * 0.5, (-2.9 if hot else -1.9) * q), 2.9 - q * 0.52, Color(C.lerp(Color.WHITE, 0.4 if q == 0 else 0.0), al * (0.9 - q * 0.16)), true, -1, true)
 func splinter(n: Node2D, c: Vector2, v: Vector2, L: float, wide: float, tail: float, A: Color, Z: Color, al: float) -> void: # a long piece with a light and a dark side
 	var s := v.orthogonal() * wide; var e := c - v * L * (0.9 if tail < 0.7 else 0.7)
@@ -1016,7 +1028,7 @@ func number(at: Vector2, tx: String, c: Color, big: bool, sz := 1.0) -> void:
 		if i == 9: return
 		at.y = hit[0][0].y + (hit[0][1].y + me.y + 1) * way_v
 		if way_v < 0 and seen(at).y < roof: way_v = 1; at.y += (roof - seen(at).y) / zoom # no room above: look below
-	var s := Spark.make("text", at, 0.8, c); s.text = tx if tx[0] in "+0123456789" else Db.t(tx); s.big = big; s.size = sz; s.wide = half; top.add_child(s); texts.append([s, me])
+	var s := Spark.make("text", at, 0.8, c); s.text = tx if tx[0] in "+0123456789" else Db.t(tx); s.big = big; s.size = sz; s.wide = half; s.z_index = 6; top.add_child(s); texts.append([s, me])
 
 ## A fire near the foes, once on each floor: a touch, and it falls over them.
 var pyres := [] # sprite, flame, light and glow, place, cell
