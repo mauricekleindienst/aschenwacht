@@ -75,6 +75,10 @@ var now_z := 1.0
 var firm := false # writing on a bright button
 var tab_was := "group"
 var tab_t := 9.0
+var marks := {} # row of tabs: where its light stands, and when it was last drawn
+var veil := 0.0 # how dark the picture behind a card is
+var opened := true # a card that opens grows, one that follows another does not
+var cost := 0.0 # thousandths of a second that one picture takes
 var from_right := 1.0
 var vals := {} # numbers on their way to a new value: name -> [shown, aim, change, age, last seen]
 const TAP := 0.24
@@ -213,7 +217,8 @@ func _process(dt: float) -> void:
 	tab_t += dt
 	k = over.get("k", ""); if k != over_was:
 		if not k in STILL and not over_was in STILL or k == "" and not over_was in STILL: Snd.play("tab" if k == "" else "page", -10)
-		over_was = k; over_t = 0
+		opened = over_was == ""; over_was = k; over_t = 0
+	veil = move_toward(veil, 1.0 if over and not k in ["title", "intro", "reborn"] else 0.0, dt * 6)
 	page_t += dt; over_t += dt; tap_t -= dt; gold_shown = Core.gold if absf(Core.gold - gold_shown) < 1 or Core.gold < gold_shown * 0.5 else lerpf(gold_shown, Core.gold, minf(1, dt * 9))
 	var n := range(Core.FEATS.size()).filter(Core.feat_ready).size(); if n > feats_were and rise == 1: note("Neuer Erfolg! Hol ihn unter Reisen ab.", GOLD)
 	spoils.step(dt)
@@ -223,7 +228,7 @@ func _process(dt: float) -> void:
 		if great and was < WAKE and find_t >= WAKE: juice.burst(real(at), c, 60, 480); juice.rain(c, 40); game.stage.thump(3, Vector2(0, 1)); flash = 0.22
 		if find_t > (4.6 if great else 2.4): finds.pop_front(); find_t = 0
 	pad.step(dt); feats_were = n; odd = not odd # every other picture is enough while nothing moves
-	if odd or hot.is_empty() or finds or spoils.on() or tap_t > -0.1 or page_t < 0.35 or over_t < 0.35 or tab_t < 0.4 or flash > 0 or rise < 1 or held_t >= 0: queue_redraw()
+	if odd or cost < 2.5 or veil > 0 and veil < 1 or hot.is_empty() or finds or spoils.on() or tap_t > -0.1 or page_t < 0.35 or over_t < 0.35 or tab_t < 0.4 or flash > 0 or rise < 1 or held_t >= 0: queue_redraw()
 
 func place_of(k: String) -> int: # pages lie side by side
 	var p := k.split(" "); return 0 if p.size() < 4 else NAV.map(func(n): return n[0]).find(p[0]) * 100 + p[1].to_int() + p[2].to_int() + p[3].to_int() + p[4].to_int()
@@ -307,8 +312,9 @@ func segs(y: float, names: Array, cur: int, pick: Callable, dots := []) -> void:
 		if i in dots: dot(Vector2(r.end.x - 13, r.position.y + 13))
 		area(r, func(): pick.call(i))
 func mark_tab(r: Rect2) -> void: # light from below, no box
-	var a := r.grow_individual(-3, -2, -3, -2); draw_texture_rect_region(Ui.t("skin"), a, Rect2(196, 96, 88, 96)); var y := r.end.y - 4; var c := Color("ffcf7a")
-	for s in [-1, 1]: var m := r.get_center().x; draw_polygon([Vector2(m, y - 1.5), Vector2(m + s * r.size.x * 0.42, y), Vector2(m, y + 1.5)], [c, Color(c, 0), c])
+	var key := roundi(r.position.y); var was: Array = marks.get(key, [r.get_center().x, -9.0]); var m: float = lerpf(was[0], r.get_center().x, 1 - exp(-step * 18)) if t - was[1] < 0.25 else r.get_center().x; marks[key] = [m, t] # it glides over from its neighbour
+	var y := r.end.y - 4; var c := Color("ffcf7a"); var w := r.size.x * 1.1; var up := minf(r.size.y * 0.8, 60); draw_texture_rect_region(Ui.t("light"), Rect2(m - w / 2, y - up, w, up), Rect2(0, 0, 128, 64), Color(1, 0.62, 0.2, 0.5)) # soft on every side
+	for s in [-1, 1]: draw_polygon([Vector2(m, y - 1.5), Vector2(m + s * r.size.x * 0.42, y), Vector2(m, y + 1.5)], [c, Color(c, 0), c])
 
 func dot(c: Vector2) -> void:
 	Ui.spot(self, c, 7.5, Color(0, 0, 0, 0.8)); Ui.spot(self, c, 5.5, Color("ff5a2e").lerp(Color("ffb070"), 0.35 + 0.35 * sin(t * 3)))
@@ -349,7 +355,7 @@ func item_tile(r: Rect2, it, empty := "") -> void:
 	if it.leg != "" or it.get("set", "") != "": Ui.spot(self, Vector2(r.end.x - 11, r.position.y + 11), 5, c if it.leg != "" else GOOD)
 
 func _draw() -> void:
-	drawn = true; hot = []; spots = {}; pad.turns = []; prime = Callable(); zone("field"); lay(); guide.current()
+	var began := Time.get_ticks_usec(); drawn = true; hot = []; spots = {}; pad.turns = []; prime = Callable(); zone("field"); lay(); guide.current()
 	Ui.fill(self, Rect2(Vector2.ZERO, Vector2(room.x, y0)), Color(0, 0, 0, game.stage.fade)); draw_texture_rect(Ui.t("vignette"), Rect2(0, 0, room.x, y0 + 30), false)
 	if pain > 0 and Core.opts.shake:
 		var red := Color(0.85, 0.06, 0.02, 0.5 * pain); var no := Color(red, 0)
@@ -362,19 +368,19 @@ func _draw() -> void:
 			if not over: pact.cut_in()
 			if not busy(): draw_find(); spoils.draw()
 		zone("page"); lay(); Ui.wall(self, Rect2(0, 0 if wide else y0, room.x, room.y - (0.0 if wide else y0) + 20))
-		var k := maxf(0, 1 - page_t / 0.2); lay(Vector2(46 * (1.0 if wide else from_right) * k * k, 0)); gather = true; call("draw_" + tab); write(); lay()
-		if k > 0: Ui.fill(self, Rect2(8, y0 + 8, room.x - 16, 622), Color(0.09, 0.085, 0.1, 0.85 * k * k))
+		var k := pow(maxf(0, 1 - page_t / 0.24), 2); lay(Vector2(14 * (1.0 if wide else from_right) * k, 0)); gather = true; call("draw_" + tab); write(); lay()
+		if k > 0: Ui.veil(self, Rect2(0, 0 if wide else y0, room.x, room.y - (0.0 if wide else y0) + 20), k)
 		if wide and rise > 0.6: crest()
 		gather = true; draw_nav(); write()
 	zone("all"); lay()
-	if tap_t > 0: var b := look("tap"); b.bg_color.a = tap_t * 0.8; draw_style_box(b, tap_r)
+	if tap_t > 0 and (wide or tap_r.position.y < y0 + 620): var b := look("tap"); b.bg_color.a = tap_t * tap_t * 1.6; draw_style_box(b, tap_r)
 	if flash > 0 and Core.opts.glare: Ui.fill(self, Rect2(Vector2.ZERO, size), Color(1, 0.85, 0.6, flash))
 	if not over:
-		if over_t < 0.14 and rise == 1: Ui.fill(self, Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.66 * (1 - over_t / 0.14)))
-		guide.point(step); pad.draw(); zone("field"); return
+		if veil > 0 and rise == 1: Ui.fill(self, Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.66 * veil))
+		guide.point(step); pad.draw(); zone("field"); cost = lerpf(cost, (Time.get_ticks_usec() - began) / 1000.0, 0.1); return
 	hot = []; pad.turns = []; prime = Callable(); careful = false; var soft: bool = not over.k in ["title", "intro", "reborn"]
-	if soft: Ui.fill(self, Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.66 * minf(1, over_t * 7)))
-	zone("card"); lay(); if soft: var z := 1 - 0.07 * pow(maxf(0, 1 - over_t / 0.15), 2); lay(room / 2 * (1 - z), z)
+	if soft: Ui.fill(self, Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.66 * veil))
+	zone("card"); lay(); if soft: var z := 1 - (0.06 * pow(maxf(0, 1 - over_t / 0.2), 3) if opened else 0.0); lay(room / 2 * (1 - z), z)
 	call("card_" + over.k); zone("all"); lay(); pad.draw(); zone("field")
 
 func ask() -> void: # what this screen is about

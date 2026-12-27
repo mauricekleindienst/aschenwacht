@@ -48,7 +48,7 @@ var uv: PackedVector2Array
 var co: PackedColorArray
 
 func _init(l: Land) -> void:
-	land = l; V = Db.tiles[l.set_of]; big = Db.tex("tiles_" + l.set_of).get_size()
+	land = l; V = Db.tiles[l.set_of]; big = Db.size("tiles_" + l.set_of)
 func down(x: int, y: int) -> float: # how far below the way the ground of a cell lies, in picture points
 	var k := land.kind(x, y)
 	if k == Land.VOID: return DEEP

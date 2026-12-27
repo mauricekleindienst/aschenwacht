@@ -585,7 +585,7 @@ func _ready() -> void:
 		if n_l.ends_with("_kampf.ogg"): var w_l: AudioStream = load("res://assets/music/" + n_l); var m_l: AudioStream = load("res://assets/music/" + n_l.replace("_kampf", "")); ok(absf(w_l.get_length() - m_l.get_length()) < 0.0005, "Schichten von %s" % n_l)
 	for n_l in range(1, 141, 10): ok(ResourceLoader.exists("res://assets/music/%s_kampf.ogg" % Core.region(n_l).m), "Kampfschicht auf %d" % n_l)
 	for n_p in Db.anims: # every picture of every creature lies inside its sheet
-		var z_p: Vector2 = Db.tex(n_p).get_size(); var far_p := 0
+		var z_p: Vector2 = Db.size(n_p); var far_p := 0
 		for k_p in Db.anims[n_p]: for F_p in Db.anims[n_p][k_p].f: for r_p in F_p: far_p += int(r_p[0] < 0 or r_p[1] < 0 or r_p[0] + r_p[2] > z_p.x or r_p[1] + r_p[3] > z_p.y)
 		ok(far_p == 0, "%d Bilder von %s liegen ausserhalb" % [far_p, n_p])
 	var re_p := RegEx.new(); re_p.compile("\"((?:sp|por|nav|o)_[a-z0-9_]+)\"") # and every sign the interface names is on its sheet

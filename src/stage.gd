@@ -97,7 +97,11 @@ func scenery() -> void:
 	rows = {}; flames = []; fade = 1.0; weather()
 	arena = goal if own else -1.0; site = own; gate = -1.0
 	if fresh or land.set_of != B.t: land = Land.new(B.t, hash([Land.salt, now, Core.runs])); land.region = now; land.below = Core.stage > 60; earth = Ground.new(land)
-	settle()
+	settle(); provide()
+func provide() -> void: # what is seen here and in the next region
+	var L := ["tiles_" + B.t]; for h in 6: if h in Core.party: L += LOOK[h][1].values()
+	for R in [B, Core.region(), Core.region(Core.stage + 10)]: L += R.foes + [R.boss, "tiles_" + R.t]
+	Db.tidy(L); Db.want(L)
 var land: Land # the way as it was rolled
 var earth: Ground
 var veils := [] # what would stand in front of the fight: [piece, row]
@@ -218,7 +222,8 @@ func regalia(d: Dictionary, back: bool) -> Node2D:
 				"rock": # lumps with a light top
 					var R := 5.0 + 2.4 * fmod(i * 0.618, 1.0); var P := PackedVector2Array(); var T := PackedVector2Array(); var tilt := i * 1.9 + tm * 0.25 + g * 4
 					for q in 7: var v := Vector2.from_angle(tilt + q * TAU / 7) * R * (0.82 + 0.3 * fmod((q * 3 + i) * 0.618, 1.0)); P.append(c + v); T.append(c + v * 0.62 + Vector2(-1.2, -1.8))
-					n.draw_colored_polygon(P, Color(Color("2e3548"), al)); n.draw_colored_polygon(T, Color(Color("66728e"), al))
+					var tx := Ui.t("rock"); var uv := func(L: PackedVector2Array) -> PackedVector2Array: return Ui.inside(tx, PackedVector2Array(Array(L).map(func(v): return Vector2(0.5, 0.5) + (v - c).rotated(-tilt) / R * 0.42)))
+					n.draw_colored_polygon(P, Color(Color("565f78"), al), uv.call(P), Ui.page); n.draw_colored_polygon(T, Color(Color("c2cbe0"), al), uv.call(T), Ui.page)
 				"skull":
 					var m := Color(Color("8e8568"), al); n.draw_circle(c, 3.9, m, true, -1, true); n.draw_circle(c + Vector2(-0.8, -1.1), 2.5, Color(Color("b8ae8c"), al), true, -1, true); n.draw_rect(Rect2(c + Vector2(-1.9, 2.2), Vector2(3.8, 3.0)), m)
 					for q in [-1, 1]: n.draw_circle(c + Vector2(q * 1.5, 0.7), 0.95, Color(0.08, 0.09, 0.04, al), true, -1, true)

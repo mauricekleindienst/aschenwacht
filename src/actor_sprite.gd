@@ -11,6 +11,7 @@ const FLASH := 0.11
 const STRIKES := ["swing", "cast", "shoot"]
 static var soft := true # poses flow into each other; off to save power
 var layers := {} # part -> animation set name; single sprites use "body"
+var hold := {} # the pictures it is drawn from stay as long as it does
 var anim := ""
 var dir := 6
 var t := 0.0
@@ -146,7 +147,7 @@ func _blit(n: String, an: String, f: int, d: int, al: float) -> void:
 	if a.is_empty(): return
 	var dirs: Array = a.f[mini(f, a.f.size() - 1)]
 	var r: Array = dirs[d % dirs.size()]
-	draw_texture_rect_region(Db.tex(n), Rect2(-r[4], -r[5], r[2], r[3]), Rect2(r[0], r[1], r[2], r[3]), Color(1, 1, 1, al))
+	hold[n] = Db.tex(n); draw_texture_rect_region(hold[n], Rect2(-r[4], -r[5], r[2], r[3]), Rect2(r[0], r[1], r[2], r[3]), Color(1, 1, 1, al))
 
 ## The current picture of a single sprite: [texture, region].
 func still() -> Array:

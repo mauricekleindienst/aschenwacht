@@ -102,7 +102,7 @@ func _draw() -> void:
 			for i in 10:
 				var a := i * 2.4 + position.x
 				var q := Vector2(cos(a) * r * 26 * (0.3 + k), sin(a) * r * 13 * (0.3 + k) - k * 46 * (0.5 + 0.1 * i) + 40 * k * k)
-				draw_circle(q, 2.6 * (1 - k), Color(col, 1 - k))
+				var z := (0.6 + 0.5 * fmod(i * 0.618, 1.0)) * (1 - k); draw_circle(q, 3.6 * z, Color(col, 0.16 * (1 - k)), true, -1, true); draw_circle(q, 1.5 * z, Color(col, 1 - k), true, -1, true)
 		"spray": # thrown away from the blow, falls to the ground
 			for i in pts.size():
 				var v := pts[i]; var q := v * k * r + Vector2(0, 60 * k * k); draw_line(q, q - v * 0.13 * (1 - k), Color(col.lerp(Color.WHITE, 0.5 * (1 - k)), 1 - k), 2.4 * (1 - k) + 0.4)

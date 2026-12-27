@@ -30,8 +30,8 @@ static func paint() -> void: # everything on the map comes from two pictures, so
 		im.set_pixel(128 + x, y, Color(1, 1, 1, pow(maxf(0, 1 - r), 2)))
 	im.generate_mipmaps(); sheet = ImageTexture.create_from_image(im)
 	var src: Image = Db.tex("icons").get_image(); if src.is_compressed(): src.decompress()
-	src = src.get_region(Rect2i(0, 0, 256, 160)); src.convert(Image.FORMAT_RGBA8)
-	for y in 160: for x in 256: var v := src.get_pixel(x, y).v; src.set_pixel(x, y, Color(1, 1, 1, smoothstep(0.62, 0.9, v)))
+	src = src.get_region(Rect2i(0, 0, 512, 320)); src.convert(Image.FORMAT_RGBA8)
+	for y in 320: for x in 512: var v := src.get_pixel(x, y).v; src.set_pixel(x, y, Color(1, 1, 1, smoothstep(0.62, 0.9, v)))
 	src.generate_mipmaps(); signs = ImageTexture.create_from_image(src)
 
 func open(hero: int) -> void:
@@ -124,7 +124,7 @@ func map() -> void:
 	for n in seen:
 		var q: Dictionary = Stars.N[n]; if q.k == Stars.START: continue
 		var i: int = 31 if q.k == Stars.TURN else (37 if q.k == Stars.HEART else ICON[q.g.keys()[0]]); var s: float = R[q.k] * zoom * 1.25
-		h.draw_texture_rect_region(signs, Rect2(P[n] - Vector2(s, s) / 2, Vector2(s, s)), Rect2(i % 8 * 32, i / 8 * 32, 32, 32), Color.WHITE if have.has(n) else Color(1, 1, 1, 0.5))
+		h.draw_texture_rect_region(signs, Rect2(P[n] - Vector2(s, s) / 2, Vector2(s, s)), Rect2(i % 8 * 64, i / 8 * 64, 64, 64), Color.WHITE if have.has(n) else Color(1, 1, 1, 0.5))
 	for n in seen:
 		var q: Dictionary = Stars.N[n]
 		if q.k == Stars.START:
