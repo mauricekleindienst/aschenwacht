@@ -469,6 +469,19 @@ func _ready() -> void:
 		ok(q_t.gold > 0 and q_t.items.size() == (2 if h_t == 3 else 1) and (q_t.shards > 0) == (h_t == 0) and Core.shards >= sh_t + q_t.shards and q_t.stones.values().reduce(func(p, v): return p + v, 0) >= (5 if h_t == 1 else 3) and q_t.runes.values().reduce(func(p, v): return p + v, 0) == (2 if h_t == 4 else 1), "Mitbringsel von %d" % h_t)
 	for n_t in 30: Core.trips = [{h = 2, k = 2, start = 0.0}]; ok(Core.come_home(Core.trips[0]).items.any(func(it): return it.r >= 2), "weite Reise bringt Seltenes"); Core.bag = []
 	ok(is_equal_approx(Core.trip_len(1, 5), Core.trip_len(1) * 0.75), "Tamsin ist schneller")
+	for set_q in Land.THEMES: # the rolled ways: always passable, never the same
+		var looks_q := {}; var kinds_q := {}
+		for seed_q in 12:
+			var land_q := Land.new(set_q, seed_q); var twin_q := Land.new(set_q, seed_q); land_q.arena = 100.0; twin_q.arena = 100.0
+			for y_q in range(-130, 12):
+				for x_q in range(1, 6): ok(land_q.kind(x_q, y_q) in [Land.FLOOR, Land.BRIDGE] and land_q.level(x_q, y_q) == 0, "Weg frei in %s, Zeile %d" % [set_q, y_q])
+				ok(land_q.at(y_q)[0].k[land_q.at(y_q)[1]] == twin_q.at(y_q)[0].k[twin_q.at(y_q)[1]], "gleiche Saat, gleicher Weg")
+			for c_q in land_q.kept:
+				var P_q: Dictionary = land_q.kept[c_q]; looks_q[hash([P_q.k, P_q.h, P_q.things])] = 1; for i_q in 3: kinds_q[str(i_q) + P_q.parts[i_q]] = 1
+				ok(P_q.things.all(func(q): return Db.tiles[set_q].has(str(q[0])) and (q[1] < 1 or q[1] > 5)), "Dinge neben dem Weg in %s/%s" % [set_q, P_q.n]); ok(Rooms.TONE.has(P_q.n), "Licht fuer %s" % P_q.n)
+			ok(land_q.ring.things.all(func(q): return Db.tiles[set_q].has(str(q[0])) or q[0] == 264), "Arena in %s" % set_q)
+		ok(looks_q.size() >= 150, "%d verschiedene Orte in %s" % [looks_q.size(), set_q]); ok(kinds_q.size() >= 10, "%d Bauteile in %s" % [kinds_q.size(), set_q])
+		for id_q in Land.THEMES[set_q].reduce(func(a, t): return a + t.big + t.small + t.way + t.get("tree", []) + t.get("wx", []) + t.get("wy", []), []): ok(Db.tiles[set_q].has(str(id_q)), "Kachel %s in %s" % [id_q, set_q])
 	for set_r in Rooms.SETS:
 		var tor_r := Rooms.gate(set_r, Color.WHITE); ok(tor_r.w.all(func(id): return Db.tiles[set_r].has(str(id))) if tor_r.has("w") else true, "Tor in %s" % set_r); ok(tor_r.cross[1].slice(1, 4) == [0, 0, 0] and tor_r.cross[1].all(func(id): return id == 0 or Db.tiles.dungeon.has(str(id))) and tor_r.p.is_empty(), "Durchgang in %s" % set_r)
 		var all_r: Array = Rooms.SETS[set_r] + [Rooms.arena(set_r), Rooms.arena(set_r, 2), Rooms.arena(set_r, -1, true)] + (Rooms.LAB.values() if set_r == "dungeon" else []); var have_r: Dictionary = Db.tiles[set_r]

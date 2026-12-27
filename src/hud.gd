@@ -102,6 +102,14 @@ func draw_card(L: Array, s: float, till: float, y: float) -> void: # a name that
 	var x := cx - (f.get_string_size(tx, 0, -1, fs).x + tight * (tx.length() - 1)) / 2
 	for i in tx.length(): draw_string_outline(f, Vector2(x, y + 20), tx[i], 0, -1, fs, 10, Color(0, 0, 0, a)); draw_string(f, Vector2(x, y + 20), tx[i], 0, -1, fs, Color(c.lerp(Color.WHITE, 0.4), a)); x += f.get_string_size(tx[i], 0, -1, fs).x + tight
 	draw_multiline_string(Db.font_text, Vector2(cx - size.x * 0.38, y + 78), Db.t(L[2]), HORIZONTAL_ALIGNMENT_CENTER, size.x * 0.76, 24, 3, Color(INK, a * clampf(s * 2 - 1.2, 0, 1)))
+var placed := 9.0 # how long the name of a new place has been up
+var place := ""
+func place_name(usual: String) -> String:
+	var st = game.stage; if st.land == null or Core.lab or Core.night: return usual
+	var a: Array = st.land.name_of(-floori(st.way) - 2) if st.place_at(-floori(st.way) - 2)[0].has("land") else []; var now := "%s %s" % [Db.t(a[0]), Db.t(a[1])] if a else ""
+	if now != place: place = now; placed = 0.0
+	if Db.testing: Db.words[now] = now # put together from two translated words
+	placed += get_process_delta_time(); return place if placed < 4.0 and place != "" else usual
 func banner(a: String, b: String, c := GOLD) -> void:
 	if ban[3] < 2.2: bans.append([a, b, c, 0.0]); bans = bans.slice(-3) # one after the other
 	else: ban = [a, b, c, 0.0]
@@ -407,7 +415,7 @@ func draw_top() -> void:
 		elif Core.windup >= 0: label(Vector2(cx, y + 144), "%s!" % Db.t(Core.MOVES[Core.move_no()][0]), 28, Color("ff6a4a").lerp(Color.WHITE, 0.4 + 0.4 * sin(t * 18)), Db.font_title, 1)
 	elif fallen: label(Vector2(cx, y + 76), fallen[1], 24, Color("ffb08a", 0.6), Db.font_title, 1)
 	else:
-		label(Vector2(cx, y + 70), "Die lange Nacht" if Core.night else B.n if not Core.trek else Trek.PLACES[Core.trek.m.t - 1][0], 21, DIM, Db.font_text, 1)
+		label(Vector2(cx, y + 70), place_name("Die lange Nacht" if Core.night else B.n if not Core.trek else Trek.PLACES[Core.trek.m.t - 1][0]), 21, DIM.lerp(GOLD, clampf(minf(4.0 - placed, placed * 3.0), 0, 0.75)), Db.font_text, 1)
 		if Core.lab: maze.pips(y + 94)
 		elif Core.trek: atlas.pips(y + 94)
 		elif Core.night: night.pips(y + 94)

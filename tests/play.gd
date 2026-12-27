@@ -10,6 +10,7 @@ func _ready() -> void:
 	for s in OS.get_cmdline_user_args(): A[s.get_slice("=", 0)] = s.get_slice("=", 1)
 	Core.persist = false; Core.rng.seed = 7; seed(7); DirAccess.remove_absolute(Core.SAVE); Core.reset_all(); Upd.api = "http://127.0.0.1:9/"; Db.testing = true
 	if A.state != "new": prepare(int(A.stage) if A.stage else {mid = 24, late = 47}[A.state])
+	if A.has("way"): Land.salt = int(A.way); Core.tally.meet = 1 # nobody stands in the way
 	if A.has("room"): Rooms.only = A.room; Core.tally.meet = 1 # look at one kind of place
 	for k in ["sfx", "music", "amb"]: if A.has(k): Core.opts[k] = float(A[k]) # one of them alone, for measuring
 	game = load("res://src/main.tscn").instantiate(); add_child(game)
@@ -66,6 +67,9 @@ func _process(dt: float) -> void:
 		Core.forge_all(); if Core.goal_ready(): Core.claim_goals()
 	if A.has("taps"): for q in A.taps.split(","): # taps=1.5/360/235: when, and where below the fight
 		var w3: PackedStringArray = q.split("/"); if t < float(w3[0]) and t + dt >= float(w3[0]): tap(Vector2(float(w3[1]), H.y0 + float(w3[2])))
+	if A.has("look"): # only the place, from further away
+		H.visible = false; game.stage.zoom = float(A.look); game.stage.top.modulate.a = 1.0; for a in game.stage.ents.get_children(): if a is ActorSprite: a.hide()
+		for q in game.stage.texts: if is_instance_valid(q[0]): q[0].hide()
 	if A.has("end") and t >= float(A.end) and not A.has("ended"): # the next blow fells them, to look at a victory
 		if Core.stage != int(A.get("stage", Core.stage)) and not Core.aside(): A.ended = 1
 		else:
