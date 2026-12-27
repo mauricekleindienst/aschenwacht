@@ -160,6 +160,7 @@ func _process(dt: float) -> void:
 				"order8": H.over = {k = "order", h = 1, j = 2}
 				"explain3": H.tab = "trips"; H.road = 3; H.over = {k = "explain", p = "trips3"}
 				"explain": H.over = {k = "explain", p = "group1"}
+				"xreact", "xguard", "xomen", "xmeet", "xcraft": H.tab = "more"; H.more = 2; H.over = {k = "explain", p = w.substr(1)}
 				"elite": Core.foes[0].flee = 0.0; Core.crown(Core.foes[mini(1, Core.foes.size() - 1)]); game.stage.clear_foes(); game.stage.place_foes(); Core.aim(mini(1, Core.foes.size() - 1))
 				"cast": for f in Core.foes: f.max = 1e15; f.hp = 1e15
 				"up": Core.shards = 99999; H.over = {}; H.tab = "group"; H.page = 0; H.sel = 0; H.tap_r = Rect2(18, H.y0 + 266, 424, 106); H.tap_t = Hud.TAP; for i in 3: Core.upgrade(Core.worn[0][0])

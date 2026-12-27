@@ -10,6 +10,11 @@ const PROLOGUE := ["Dreihundert Jahre lang brannte auf dem Hügel ein Feuer. Sol
 ## What each screen is about: [heading, text]
 const AID_TO := 60 # up to this record a defeat by a guardian shows what lies ready
 const EXPLAIN := {
+	react = ["Reaktionen", [["So geht es", "Fähigkeiten hinterlassen ihr Element am Gegner. Trifft ihn danach eine Fähigkeit mit einem passenden anderen Element, reagieren beide. Die Reihenfolge ist egal. Die Zahl ist der Zusatzschaden, gemessen am Angriff."], ["Gruppe wählen", "Nehmt Helden mit, deren Elemente zusammenpassen, und lasst sie kurz nacheinander zuschlagen."]]],
+	guard = ["Wächter", [["Der große Schlag", "Auf jeder zehnten Ebene steht einer. Bevor er zuschlägt, holt er aus. Friert er in diesem Moment ein, fällt der Schlag aus und er steht offen."], ["Zorn", "Ab Ebene 20 kämpft er in der zweiten Hälfte anders."], ["Bollwerk", "Ab Ebene 40 schützt er sich, kurz bevor er fällt. Reaktionen reißen den Schild dreimal so schnell ein, und eure Finger helfen mit."]]],
+	omen = ["Omen", [["Die Regel", "Ab Ebene 31 gilt alle zehn Ebenen eine Regel. Sie steht oben im Kampf, tippt darauf."], ["Anpassen", "Manche schwächen ein Element, andere stärken es. Eine andere Gruppe oder Taktik ist oft mehr wert als eine Stufe."]]],
+	meet = ["Am Weg", [["Funde", "Truhen, Schreine, Gräber und Fremde. Ihr habt immer zwei Antworten. Sagst du nichts, nehmen sie die linke."], ["Der Weg gabelt sich", "Ab Ebene 31 wählt ihr zwischen einem sicheren und einem schweren Weg. Der schwere bringt mehr."], ["Einer kommt wieder", "Ab Ebene 33 stellt sich euch ein Rivale. Lasst ihr ihn ziehen, wächst er, und sein Preis mit ihm."]]],
+	craft = ["Werkstatt", [["Steine", "Sie geben einem Stück Eigenschaften, würfeln sie neu, fügen welche hinzu oder entfernen sie. Tippt einen an, dann steht da, was er tut."], ["Werkbank", "Hier setzt ihr eine Eigenschaft, die ihr selbst wählt, eine je Stück."], ["Runen", "Ab Ebene 18. In einer Fassung verändern sie, wie eine Fähigkeit wirkt. Drei gleiche werden zu einer besseren."]]],
 	group0 = ["Ausrüstung", [["Drei Plätze", "Waffe, Rüstung, Ring. Die Waffe erhöht den Angriff, die Rüstung das Leben, der Ring beides."], ["Schmieden", "Tippe auf ein Stück. Jede Stufe kostet Gold und Splitter und macht es 8% stärker."], ["Kraft", "Die goldene Zahl fasst alles zusammen. Steigt sie, kommt ihr tiefer."]]],
 	group1 = ["Taktik", [["Drei Fähigkeiten", "Sie öffnen sich auf Stufe 1, 6 und 15 und laden von selbst nach."], ["Einsatz", "Der Knopf rechts legt fest, wann eine Fähigkeit benutzt wird. Spare Starkes für den richtigen Moment."], ["Wächter", "Holt ein Wächter aus, unterbricht ihn eine Frostnova. Dann steht er 5 s offen: Angriffe treffen 50% härter, Fähigkeiten doppelt. Hebe Starkes dafür auf."]]],
 	group2 = ["Talente", [["Punkte", "Alle zwei Stufen gibt es einen Punkt für den Talentbaum. „Selbst verteilen“ nimmt dir die Wahl ab."], ["Meisterschaft", "Ab Stufe 40 wählst du eine von zweien. Du kannst jederzeit wechseln."], ["Neuer Durchgang", "Am Aschetor verbrennen die Punkte. Danach verteilst du sie neu."]]],
@@ -291,6 +296,15 @@ func chronicle(r: Rect2) -> void:
 func explain() -> void:
 	var E: Array = EXPLAIN[h.over.p]; var w := h.size.x - 72 - 72; var hh := 190.0
 	for L in E[1]: hh += 50 + Db.font_text.get_multiline_string_size(Db.t(L[1]), HORIZONTAL_ALIGNMENT_LEFT, w, 23).y
+	var pairs: bool = h.over.p == "react"; if pairs: hh += 232
 	var r := h.card(hh, E[0]); var y := r.position.y + 104
+	if pairs: # every pair there is, straight from the rules
+		var no := 0; var pic := {feuer = "fire", eis = "frost", blitz = "blitz", stahl = "stahl", holz = "jagd"}; var half := (r.size.x - 52) / 2
+		for key in Core.REACT:
+			var X: Array = Core.REACT[key]; var L: PackedStringArray = str(key).split("+"); var q := Rect2(r.position.x + 26 + half * (no % 2), r.position.y + 78 + 72 * (no / 2), half, 72).grow(-3); h.box(q)
+			for i in 2: h.pages.medal(Vector2(q.position.x + 32 + 38 * i, q.get_center().y), 19, "sp_" + str(pic[L[i]]), true, Core.EL[L[i]])
+			h.label(Vector2(q.position.x + 100, q.get_center().y - 3), X[0], 22, Color("fff0d0"), Db.font_text, 0, q.size.x - 106)
+			h.label(Vector2(q.position.x + 100, q.get_center().y + 20), Db.t("%d%%, alle Gegner" if X[2] else "%d%%, ein Gegner") % roundi(X[1] * 100), 18, Hud.GOLD if X[2] else Hud.DIM, Db.font_text, 0, q.size.x - 106); no += 1
+		y += 232
 	for L in E[1]: h.label(Vector2(r.position.x + 36, y), L[0], 24, Color("ffcf80"), Db.font_title); y += 50 + h.para(Vector2(r.position.x + 36, y + 32), w, L[1], 23, Hud.INK)
 	h.button(Rect2(h.size.x / 2 - 150, r.end.y - 90, 300, 66), "Verstanden", true, func(): h.over = {})

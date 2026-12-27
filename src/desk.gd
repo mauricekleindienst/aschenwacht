@@ -147,17 +147,23 @@ func record() -> void:
 		else: h.note("In der Zwischenablage liegt kein gültiger Code.", Color("ff9a7a")))
 	var del := Rect2(W / 2 - 120, y + 62, 240, 44); h.label(del.get_center() + Vector2(0, 7), "Alles löschen", 20, Color("e08a78"), Db.font_text, 1); h.area(del, func(): h.over = {k = "wipe", n = 0})
 
+## Everything there is to know, one picture each: the page it explains, its name, its picture, the floor that opens it.
+const TOPICS := [["react", "Reaktionen", "fire", 0], ["guard", "Wächter", "cry", 0], ["meet", "Am Weg", "blink", Core.MEET_AT],
+	["group0", "Ausrüstung", "shield", 0], ["group1", "Taktik", "slash", 0], ["group2", "Talente", "codex", 0],
+	["loot0", "Beute", "bounty", 0], ["craft", "Werkstatt", "orb", Core.STONES_AT], ["loot1", "Händler", "guard", Core.SHOP_AT],
+	["loot2", "Lager", "wall", Core.CAMP_AT], ["trips0", "Unterwegs", "jagd", 0], ["trips1", "Erfolge", "stahl", 0],
+	["trips4", "Labyrinth", "fireball", Core.LAB_AT], ["ash", "Aschetor", "whirl", 30], ["omen", "Omen", "t0", 31],
+	["trips3", "Wächterhalle", "quake", Core.HALL_AT], ["trips2", "Lange Nacht", "meteor", Core.NIGHT_AT], ["trips5", "Karten", "map", Core.MAP_AT]]
 func help() -> void:
-	var W := h.size.x; var y := h.y0 + 76; var i := 0
-	for L in [["Reaktionen", "Trifft eine Fähigkeit einen Gegner, an dem noch ein anderes Element haftet, gibt es Zusatzschaden. Feuer auf Eis: Dampf. Stahl auf Eis: Splittern. Blitz auf Feuer: Überladung."], ["Wächter", "Auf jeder zehnten Ebene. Vor dem großen Schlag holen sie aus. Frieren sie in diesem Moment ein, fällt der Schlag aus."], ["Omen", "Ab Ebene 31 gilt alle zehn Ebenen eine Regel. Sie steht oben im Kampf. Passe Gruppe und Taktik an."], ["Beute", "Grüner Pfeil: besser als das, was jemand trägt. Überzählige Stücke werden zu Splittern für die Schmiede."]]:
-		var r := Rect2(18, y, W - 36, 114); h.box(r); var c := Vector2(r.position.x + 66, r.get_center().y)
-		h.pages.shine(c, Vector2(150, 130), Color([Color("ff9a4a"), Color("ff5a3a"), Color("a08aff"), Color("ffc45a")][i], 0.45))
-		match i:
-			0: h.pages.medal(c + Vector2(-15, -9), 28, "sp_frost", true, Pages.RIM[0]); h.pages.medal(c + Vector2(17, 13), 28, "sp_fire", true, Hud.GOLD)
-			1: h.beast(Core.BIOMES[0].boss, c + Vector2(0, 42), 88, 2.0, h.t)
-			2: h.pages.medal(c, 36, "sp_t0", true, Pages.RIM[0])
-			3: h.draw_texture_rect(Ui.t("nav_loot"), Rect2(c - Vector2(34, 34), Vector2(68, 68)), false, Color("ffd58a")); var a := c + Vector2(30, -30 - 3 * sin(h.t * 3)); h.draw_colored_polygon([a + Vector2(0, -12), a + Vector2(14, 8), a + Vector2(-14, 8)], Hud.GOOD)
-		h.label(Vector2(r.position.x + 136, y + 32), L[0], 23, Hud.GOLD, Db.font_title); h.para(Vector2(r.position.x + 136, y + 57), r.size.x - 152, L[1], 19, Hud.INK, 3); y += 119; i += 1
+	var W := h.size.x; var y := h.y0 + 76; var w3 := (W - 36) / 3
+	for i in TOPICS.size():
+		var T: Array = TOPICS[i]; var r := Rect2(18 + w3 * (i % 3), y + 79 * (i / 3), w3, 79).grow(-3); var on: bool = Core.record >= T[3]
+		h.dip(r); Ui.skin(h, "card", r); var c := Vector2(r.position.x + 40, r.get_center().y); if on: h.pages.shine(c, Vector2(110, 90), Color(1.0, 0.6, 0.28, 0.28))
+		h.pages.medal(c, 25, "sp_" + T[2], on, Hud.GOLD if on else Color("6a6674"))
+		h.label(Vector2(r.position.x + 75, c.y + (7 if on else -3)), T[1], 21, Color("fff0d0") if on else Hud.DIM, Db.font_text, 0, r.size.x - 82)
+		if not on: h.label(Vector2(r.position.x + 75, c.y + 20), Db.t("Ebene %d") % T[3], 17, Hud.DIM, Db.font_text, 0, r.size.x - 82)
+		else: h.area(r, func(): h.over = {k = "explain", p = T[0]})
+		h.lay(h.lay_o, h.lay_z)
 	var w := (W - 44) / 2; y = h.y0 + 558
 	h.button(Rect2(18, y, w, 58), "Anleitung neu starten", true, func(): Core.seen = {}; h.tab = "group"; h.page = 0)
 	h.button(Rect2(26 + w, y, w, 58), "Geschichte lesen", true, func():

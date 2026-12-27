@@ -955,6 +955,32 @@ func come_upon(k: String) -> void:
 	if k == "feuer": var f := flame(at - Vector2(0, 16), 0.4, Color("c05020")); top.add_child(f); stand.append(f)
 	Snd.play("neu", -10)
 
+## They wait for an answer: one goes up to it, the others look about, and the thing itself does not lie still.
+var scout := -1 # who went ahead, as a hero
+var linger := 0.0 # how long they have been standing there
+var stir := 0.0 # until the next small sign
+func wait_here(dt: float) -> void:
+	var k: String = Core.meet.get("k", "")
+	if k == "" or stand.is_empty() or not is_instance_valid(stand[0]) or goal - way > 0.05: scout = -1; linger = 0; stir = 0.7; return
+	linger += dt; stir -= dt
+	if scout < 0 and linger > 0.25 and not k in ["weg", "feind"]:
+		for i in [2, 0, 3, 1]: if i < Core.party.size() and Core.team[i].up: scout = Core.party[i]; break
+	if stir > 0: return
+	stir = randf_range(1.5, 2.3); var s: Node2D = stand[0]; var at: Vector2 = s.position; var rich: bool = not (Core.opts.eco or tight)
+	match k:
+		"truhe": # it rattles, and light comes through the gap
+			var tw := s.create_tween(); for i in 5: tw.tween_property(s, "rotation", 0.045 * (1 - i * 0.2) * (1 if i % 2 else -1), 0.05)
+			tw.tween_property(s, "rotation", 0.0, 0.05); Snd.play("holz", -17, 0.6); if rich: spray(at - Vector2(0, 26), Color("ffd98a"), 6, 0.8)
+		"schrein": if rich: spark("rays", at - Vector2(0, 26), 1.2, Color("8fd8ff", 0.6), 1.1)
+		"grab": if rich: spark("motes", at - Vector2(0, 10), 1.6, Color("c8c0ff"), 1.4)
+		"feuer": if rich: spray(at - Vector2(0, 16), Color("ff9a48"), 5, 0.7)
+		"schmied": s.play("swing"); later(0.45, func(): if not Core.meet.is_empty(): Snd.play("hammer", -12); spray(at + Vector2(-14, -14), Color("9ad8ff"), 7, 0.9))
+		"spieler": s.play("cast"); if rich: spray(at - Vector2(10, 30), Color("ffe08a"), 4, 0.6)
+		"wanderer": s.play("block")
+		"feind": s.play("swing"); shake = maxf(shake, 2.5)
+	var L: Array = heroes.keys().filter(func(h): return h != scout and heroes[h].anim == "stance") # and somebody looks over the shoulder
+	if L: var a: ActorSprite = heroes[L.pick_random()]; a.dir = [2, 4, 5].pick_random(); later(randf_range(0.7, 1.1), func(): if is_instance_valid(a) and a.anim == "stance": a.dir = 3)
+
 func gone_by() -> void:
 	for q in stand: if is_instance_valid(q): q.queue_free()
 	stand = []; extra_still = []
@@ -1254,9 +1280,16 @@ func _process(dt: float) -> void:
 	flames = flames.filter(func(f): return is_instance_valid(f[0]) and not f[0].is_queued_for_deletion())
 	for f in flames:
 		var k := 1 + 0.12 * sin(tm * 9 + f[2]) + 0.08 * sin(tm * 23 + f[2]); f[0].scale = Vector2(0.34, 0.34) * k; f[1].energy = 1.35 * k
+	wait_here(dt)
 	for h in heroes:
 		var a: ActorSprite = heroes[h]; var home: Vector2 = a.get_meta("place") + Vector2(0, -way); var no: int = Core.party.find(h)
 		if stride > 0: home += Vector2(sin(tm * 2.1 + h * 1.9) * 0.22, 0.16 * no - 0.2 + sin(tm * 1.5 + h * 2.7) * 0.3) * smoothstep(0, 1, stride) # nobody marches in step
+		if h == scout and not run and a.anim != "die": # goes up to it, and stays there
+			var to := FIND + (Vector2(-0.95, 1.7) if Core.meet.k == "schrein" else Vector2(-0.95, 0.75)) - Vector2(0, goal); var gone := a.pos.distance_to(to) > 0.05
+			a.pos = a.pos.move_toward(to, dt * 3.6); a.dir = 3
+			if gone and a.anim != "run": a.play("run", 1.05)
+			elif not gone and (a.anim == "run" or a.anim != "stance" and a.done()): a.play("stance")
+			a.animate(dt); a.get_child(1).queue_redraw(); continue
 		if a.anim == "die": # the fallen stay behind until the others carry them on
 			if run: a.play("run", 1.3)
 			else: a.animate(dt); continue
@@ -1287,7 +1320,9 @@ func _process(dt: float) -> void:
 		if a is ActorSprite and a.has_meta("dead"):
 			var sl: Vector2 = a.get_meta("slide", Vector2.ZERO); a.pos += sl * dt; a.set_meta("slide", sl * exp(-5 * dt)); a.animate(dt)
 			if a.pos.y > -way + 6: a.queue_free()
-	for a in extra_still: if is_instance_valid(a): a.animate(dt)
+	for a in extra_still:
+		if not is_instance_valid(a): continue
+		a.animate(dt); if a.anim != "stance" and a.done(): a.play("stance")
 	for a in extra.duplicate(): a.animate(dt); if a.progress() >= 1: extra.erase(a); a.queue_free()
 	var z := zoom * (1 + clampf(near, -0.02, 0.06) * float(Core.opts.shake)); var mid := ActorSprite.iso(Vector2(3.3, -1.7 - way)); var set_down := center
 	if look > 0 and late.is_empty():
