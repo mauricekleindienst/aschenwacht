@@ -545,7 +545,8 @@ func draw_nav() -> void:
 		if on: mark_tab(Rect2(w * i + 4, y - 2, w - 8, 98))
 		var up := sin(PI * minf(1, tab_t / 0.32)) if on else 0.0
 		draw_texture_rect(Ui.t("nav_" + n[0]), Rect2(c - Vector2(26, 26 + 9 * up), Vector2(52, 52)).grow(5 * up), false, Color("ffd98a") if on else (Color("8f8a9a") if not locked else Color("45424d")))
-		label(c + Vector2(0, 50), Db.t("Ebene %d") % OPENS[n[0]] if locked else n[1], 21, Color("fff0d0") if on else DIM, Db.font_text, 1, w - 14)
+		label(c + Vector2(0, 50), n[1], 21, Color("fff0d0") if on else (DIM if not locked else Color("6f6a7a")), Db.font_text, 1, w - 14)
+		if locked: var tx := Db.t("Ebene %d") % OPENS[n[0]]; var tw := Db.font_text.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 18; var q := Rect2(c + Vector2(-tw / 2, -13), Vector2(tw, 26)); Ui.skin(self, "pop", q); label(q.get_center() + Vector2(0, 6), tx, 18, Color("d8c8a0"), Db.font_text, 1)
 		var d := false
 		match n[0]:
 			"group": d = range(6).any(func(h): return Core.known(h) and todo(h))
@@ -673,7 +674,7 @@ func talents(y: float) -> void:
 	for i in mini(4, sum.size()): var two: PackedStringArray = (sum[i][0] as String).split(" ", true, 1); label(r0.position + Vector2(96, 70 + i * 26), two[0], 21, GOLD, Db.font_text, 2); label(r0.position + Vector2(108, 70 + i * 26), two[1], 20, INK, Db.font_text, 0, 280)
 	if sum.is_empty(): para(r0.position + Vector2(16, 72), 360, Db.t("Noch nichts gelernt. Alle zwei Stufen gibt es einen Punkt."), 20, DIM, 3)
 	mark("plus", Rect2(18, y + 172, (room.x - 44) * 0.6, 62)); button(Rect2(18, y + 172, (room.x - 44) * 0.6, 62), "Talentbaum", Core.known(sel), func(): stars.open(sel))
-	button(Rect2(26 + (room.x - 44) * 0.6, y + 172, (room.x - 44) * 0.4, 62), "Selbst verteilen", pts > 0, func(): Core.spend(sel); cheer(); Snd.play("rune", -4))
+	mark("share", Rect2(26 + (room.x - 44) * 0.6, y + 172, (room.x - 44) * 0.4, 62)); button(Rect2(26 + (room.x - 44) * 0.6, y + 172, (room.x - 44) * 0.4, 62), "Selbst verteilen", pts > 0, func(): Core.count("spread"); Core.spend(sel); cheer(); Snd.play("rune", -4))
 	var open: bool = Core.known(sel) and Core.lvl[sel] >= Core.MASTER_AT; var h := sel; var w := (room.x - 44) / 2; mark("master", Rect2(18, y + 242, room.x - 36, 114))
 	for i in 2: # one of the two, changed at will
 		var M: Array = Core.MASTERY[sel][i]; var on: bool = open and Core.master[sel] == i; var r := Rect2(18 + i * (w + 8), y + 242, w, 114); dip(r); Ui.skin(self, "lit" if on else "card", r)

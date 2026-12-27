@@ -1945,3 +1945,6 @@ Seelenhirte|Soul Shepherd
 Solange er lebt, erleiden die anderen nur 35% Schaden.|While he lives, the others take only 35% damage.
 Stundendieb|Hour Thief
 Jeder Treffer hält jede ladende Fähigkeit 1 Sekunde länger auf.|Every hit holds back each charging skill by 1 second.
+Talente von selbst|Spend talents for me
+Jeder neue Punkt geht dorthin, wo er am meisten hilft|Every new point goes where it helps most
+Schon wieder Talentpunkte! Mit „Selbst verteilen“ gehen alle auf einmal dorthin, wo sie am meisten helfen.|More talent points! “Spend for me” puts them all where they help most.

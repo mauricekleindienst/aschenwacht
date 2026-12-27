@@ -56,6 +56,9 @@ func _init(hud: Hud) -> void:
 			if Core.points(h.sel) <= 0: return "face%d" % range(6).filter(func(i): return Core.known(i) and Core.points(i) > 0)[0]
 			return "seg2" if h.page != 2 else "plus"), true, func(): return Core.tree.any(func(q): return q.size() > 0)],
 		["forge", "Ihr habt Gold und Splitter. In der Schmiede wird eure Ausrüstung stärker.", func(): return Core.record >= 4 and Core.gold > 60 and Core.shards > 2, func(): return "nav_loot" if h.tab != "loot" else ("mart0" if h.mart else "forge"), true, func(): return Core.worn.any(func(w): return w.any(func(it): return it != null and it.up > 0))],
+		["points", "Schon wieder Talentpunkte! Mit „Selbst verteilen“ gehen alle auf einmal dorthin, wo sie am meisten helfen.", func(): return Core.known(0) and range(6).any(func(i): return many(i)), func(): return party_tab.call(func():
+			if not many(h.sel): return "face%d" % range(6).filter(many)[0]
+			return "seg2" if h.page != 2 else "share"), true, func(): return Core.done("spread") > 0 or Core.opts.spread],
 		["meet", "Etwas liegt am Weg. Ihr habt die Wahl. Sagst du nichts, nehmen sie die linke.", func(): return h.meeting() and not Core.meet.k in ["weg", "feind"], func(): return "pick", true, func(): return Core.meet.is_empty() and Core.done("meet") > 0],
 		["more", "Schon wieder Belohnungen! Sie warten immer hier oben, bis du sie abholst.", func(): return Core.goals > 0 and Core.goals + 1 < Core.GOALS.size() and Core.record >= Core.GOALS[Core.goals + 1][0], func(): return "goal", true, func(): return Core.goals > 2],
 		["trader", "Ein Händler! Er verkauft Steine, Splitter und Ausrüstung für Gold.", func(): return Core.record >= Core.SHOP_AT and Core.gold >= Core.luck_cost(), func(): return "nav_loot" if h.tab != "loot" else "mart1", true, func(): return h.tab == "loot" and h.mart == 1],
@@ -80,6 +83,8 @@ func _init(hud: Hud) -> void:
 			if not ripe(h.sel): return "face%d" % range(6).filter(ripe)[0]
 			return "seg2" if h.page != 2 else "master"), true, func(): return Core.master.any(func(v): return v >= 0)]]
 
+func many(i: int) -> bool: # points that nobody has spent for a while
+	return Core.known(i) and Core.points(i) >= 3
 func ripe(i: int) -> bool:
 	return Core.known(i) and Core.lvl[i] >= Core.MASTER_AT and Core.master[i] < 0
 
@@ -137,7 +142,7 @@ func aid(k: String) -> Array:
 		"goal": if Core.goal_ready(): return ["Meilenstein erreicht", "Deine Belohnung liegt noch da.", "Abholen", func(): Core.claim_goals()]
 		"points":
 			var n := range(6).reduce(func(s, i): return s + (Core.points(i) if Core.known(i) else 0), 0) as int
-			if n > 0: return ["Talentpunkte frei", Db.t("%d Punkte warten im Talentbaum.") % n if n > 1 else "Ein Punkt wartet im Talentbaum.", "Verteilen", func(): for i in 6: if Core.known(i): Core.spend(i)]
+			if n > 0: return ["Talentpunkte frei", Db.t("%d Punkte warten im Talentbaum.") % n if n > 1 else "Ein Punkt wartet im Talentbaum.", "Verteilen", func(): Core.count("spread"); for i in 6: if Core.known(i): Core.spend(i)]
 		"trade":
 			var b := bargain()
 			if b >= 0: return ["Skrit hat etwas Besseres", Db.t("%s für %s Gold") % [Db.item_name(Core.shop.goods[b].it), Core.short(Core.good_cost(b))], "Kaufen", func(): Core.buy(b)]

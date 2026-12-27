@@ -19,7 +19,7 @@ func _ready() -> void:
 	if A.state != "new" and not "title" in A.show and A.monkey != "1": game.enter()
 func prepare(st: int) -> void:
 	Core.record = st; Core.best = st; Core.stage = st; Core.heard = {1: true, 11: true, 21: true, 31: true, 41: true, 51: true, 61: true, 71: true}; Core.goals = Core.GOALS.filter(func(g): return g[0] < st - 5).size()
-	for k in ["fight", "level", "goal", "claim", "edda", "tactic", "order", "talent", "forge", "focus", "trips", "gate", "hall", "trial", "open", "master", "trader", "camp", "build"]: Core.seen[k] = 1
+	for k in ["fight", "level", "goal", "claim", "edda", "tactic", "order", "talent", "forge", "focus", "trips", "gate", "hall", "trial", "open", "master", "trader", "camp", "build", "points"]: Core.seen[k] = 1
 	Core.party = Array(A.party.split(",")).map(func(x): return int(x)) if A.has("party") else [0, 1, 2, 4] if st > 21 else [0, 1, 2].filter(func(q): return st >= Core.HEROES[q].at)
 	for h in 6: Core.lvl[h] = maxi(1, int(st * 0.95) + 2); Core.spend(h)
 	for i in 60: Core.take(Core.make(2.5))

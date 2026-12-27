@@ -8,7 +8,7 @@ func _init(hud: Hud) -> void:
 # --- settings ----------------------------------------------------------------------------------
 ## The four parts: name, sign, and the settings that belong to it.
 const PARTS := [["Ton", "ton", ["all", "mute", "music", "sfx", "amb", "voices", "tense"]], ["Bild", "bild", ["shake", "numbers", "crits", "fps", "glare", "scenes", "eco", "awake"]],
-	["Spiel", "group", ["auto", "scrap", "treks", "fast", "buzz", "hints"]], ["App", "app", ["upd"]]]
+	["Spiel", "group", ["auto", "scrap", "spread", "treks", "fast", "buzz", "hints"]], ["App", "app", ["upd"]]]
 var part := 0
 var undo := {} # what the last reset changed
 var undo_t := -99.0
@@ -51,6 +51,7 @@ func play(y: float, W: float) -> float:
 	var w := (W - 36) / 2
 	switch(Rect2(18, y, W - 36, 74).grow(-3), "auto", "Besseres selbst anlegen", "Neue Funde werden getragen, wenn sie stärker machen"); y += 74
 	choice(Rect2(18, y, W - 36, 60).grow(-3), "Gleich zerlegen", ["nichts", "Gewöhnlich", "bis Magisch", "bis Selten"], Core.opts.scrap, func(i): Core.opts.scrap = i); y += 60
+	switch(Rect2(18, y, W - 36, 74).grow(-3), "spread", "Talente von selbst", "Jeder neue Punkt geht dorthin, wo er am meisten hilft"); y += 74
 	if h.game.on_desk: switch(Rect2(18, y, W - 36, 62).grow(-3), "hints", "Hinweise zeigen")
 	else: switch(Rect2(18, y, w, 62).grow(-3), "buzz", "Vibration"); switch(Rect2(18 + w, y, w, 62).grow(-3), "hints", "Hinweise zeigen")
 	y += 62

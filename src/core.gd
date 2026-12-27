@@ -310,7 +310,7 @@ var blank := {} # the save of a game that has not begun
 var heard := {}
 ## Every setting as it is in a new game. `push`, `fast` and `treks` belong to the course of the game as well.
 const PLAIN := {all = 1.0, mute = false, sfx = 0.8, music = 0.7, amb = 0.7, voices = true, tense = true, shake = 1.0, numbers = true, crits = false, fps = 60, glare = true, scenes = true, eco = false, awake = false,
-	buzz = true, hints = true, auto = true, scrap = 1, push = true, fast = false, treks = false, upd = true}
+	buzz = true, hints = true, auto = true, scrap = 1, push = true, fast = false, treks = false, spread = false, upd = true}
 var opts := PLAIN.duplicate()
 func reset_opts(K: Array) -> Dictionary: # gives back what was there before
 	var was := {}
@@ -840,6 +840,7 @@ func slain(f: Dictionary, m) -> void:
 func learn(h: int, x: float) -> void:
 	xp[h] += x
 	while xp[h] >= xp_need(lvl[h]):
+		if opts.spread: spread.call_deferred(h)
 		xp[h] -= xp_need(lvl[h]); lvl[h] += 1; say({k = "level", h = h}); refresh()
 		for j in 3: if lvl[h] > [1, 6, 15][j] and (lvl[h] - [1, 6, 15][j]) % 12 == 0 and skill_rank(h, j) < 15 and h in party: say({k = "rank", h = h, j = j})
 
@@ -1824,6 +1825,8 @@ func advise(h: int) -> Array: # the way that brings most for each point, empty =
 	var n := best_n
 	while from[n] != -1: w.push_front(n); n = from[n]
 	return w
+func spread(h: int) -> void: # new points find their place by themselves, the mastery stays a choice
+	if opts.spread and (lvl[h] < MASTER_AT or master[h] >= 0): spend(h)
 func spend(h: int) -> void: # sensible for everybody: always the way that brings most for each point; turning points are left to the player
 	if lvl[h] >= MASTER_AT and master[h] < 0: choose_mastery(h, 0)
 	var pts := points(h)

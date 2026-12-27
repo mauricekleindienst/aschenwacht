@@ -15,7 +15,7 @@ func shot(n: String) -> void:
 func _ready() -> void:
 	Core.persist = false; seed(7); Core.reset_all(); Upd.api = "http://127.0.0.1:9/"
 	Core.record = 24; Core.stage = 24; Core.heard = {1: true, 11: true, 21: true}; Core.party = [0, 1, 2]; for h in 3: Core.lvl[h] = 25
-	for k in ["fight", "level", "goal", "claim", "edda", "tactic", "order", "talent", "forge", "focus", "trips", "gate", "hall", "trial", "open", "master", "trader", "camp", "build"]: Core.seen[k] = 1
+	for k in ["fight", "level", "goal", "claim", "edda", "tactic", "order", "talent", "forge", "focus", "trips", "gate", "hall", "trial", "open", "master", "trader", "camp", "build", "points"]: Core.seen[k] = 1
 	Core.begin(); var game: Node = load("res://src/main.tscn").instantiate(); add_child(game); var w := get_window(); var hud = game.hud; hud.guide.skip(); await wait(20)
 	var free := DisplayServer.screen_get_usable_rect(); check("Fenster passt nicht auf den Schirm: %s" % w.size, w.size.y <= free.size.y and w.size.x <= free.size.x and w.size.x > w.size.y and hud.wide)
 	check("Titel fehlt", hud.over and hud.over.k == "title"); await press(KEY_ESCAPE); check("Esc schliesst das Titelbild", hud.over and hud.over.k == "title"); await shot("titel")
