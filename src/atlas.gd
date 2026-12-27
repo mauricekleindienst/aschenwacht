@@ -28,7 +28,7 @@ func frag(c: Vector2, k: int, s: float, on: bool) -> void:
 
 # --- the page ----------------------------------------------------------------------------------
 func page() -> void:
-	var W := h.size.x; var y := h.y0 + 74
+	var W := h.room.x; var y := h.y0 + 74
 	if Core.record < Core.MAP_AT:
 		h.pages.locked("Der Atlas", Core.MAP_AT, Db.t("Karten führen an Orte jenseits des Abstiegs. Dort liegen die Fragmente, mit denen ihr die alten Herrscher ruft."), "maps"); return
 	var pts := Core.atlas_points(); h.label(Vector2(24, y + 28), Db.t("Karten %d/%d") % [Core.maps.size(), Core.MAPS_MAX], 24, Hud.INK, Db.font_title)
@@ -40,7 +40,7 @@ func page() -> void:
 		if i >= Core.maps.size(): Ui.skin(h, "slot0", r, Color(1, 1, 1, 0.35)); continue
 		sheet(r, Core.maps[i]); h.area(r, func(): at = i; said = ""; h.over = {k = "map"}); if i == 0: h.mark("map0", r)
 	if Core.maps.is_empty(): h.label(Vector2(W / 2, y + w * 1.5), "Wächter ab Ebene 60 tragen Karten bei sich.", 22, Hud.DIM, Db.font_text, 1)
-	y += w * 3 + 34; h.label(Vector2(24, y), "Die Herrscher", 24, Hud.INK, Db.font_title); h.label(Vector2(W - 24, y), "Nur Fragmente aus Karten rufen sie.", 18, Hud.DIM, Db.font_text, 2); y += 10; var hh := minf(84, (h.size.y - h.inset.w - 118 - y) / 2 - 4)
+	y += w * 3 + 34; h.label(Vector2(24, y), "Die Herrscher", 24, Hud.INK, Db.font_title); h.label(Vector2(W - 24, y), "Nur Fragmente aus Karten rufen sie.", 18, Hud.DIM, Db.font_text, 2); y += 10; var hh := minf(84, (h.room.y - h.inset.w - 118 - y) / 2 - 4)
 	for k in 4:
 		var L: Dictionary = Trek.LORDS[k]; var r := Rect2(18 + k % 2 * (W - 36) / 2, y + k / 2 * (hh + 4), (W - 36) / 2, hh).grow_individual(-2, 0, -2, 0); var can: bool = Core.can_call(k) and not Core.trek; Ui.skin(h, "lit" if can else "card", r)
 		h.label(r.position + Vector2(14, 28), L.n, 21, Color("fff0d0") if can else Hud.INK, Db.font_title, 0, r.size.x - 70); if Core.trophies[k]: h.label(Vector2(r.end.x - 12, r.position.y + 27), Db.t("Rang %d") % Core.trophies[k], 17, Hud.GOLD, Db.font_text, 2)
@@ -52,7 +52,7 @@ func page() -> void:
 
 func pips(y: float) -> void:
 	if Core.trek.lord >= 0: return
-	var W := h.size.x
+	var W := h.room.x
 	for i in 5:
 		var c := Vector2(W / 2 - 60 + i * 30, y); var r := 9.0 if i == 4 else 6.0; Ui.spot(h, c, r + 2, Color(0, 0, 0, 0.75)); Ui.spot(h, c, r, Hud.GOLD if i < Core.trek.step else (Color("ff6a3a") if i == 4 else Color("6a6678")))
 		if i == Core.trek.step: h.draw_circle(c, r + 5 + sin(h.t * 5), Color("fff0c8"), false, 2.5, true)
@@ -60,7 +60,7 @@ func pips(y: float) -> void:
 # --- one map -----------------------------------------------------------------------------------
 func card_map() -> void:
 	if at >= Core.maps.size(): h.over = {}; return
-	var m: Dictionary = Core.maps[at]; var P: Array = Trek.PLACES[m.t - 1]; var W := h.size.x; var r := Rect2(20, maxf(h.inset.y + 8, (h.size.y - 806) / 2), W - 40, 798); Ui.panel(h, r); h.area(Rect2(Vector2.ZERO, h.size), func(): h.over = {}); h.area(r, func(): pass); glow = maxf(0, glow - h.step * 1.6)
+	var m: Dictionary = Core.maps[at]; var P: Array = Trek.PLACES[m.t - 1]; var W := h.room.x; var r := Rect2(20, maxf(h.inset.y + 8, (h.room.y - 806) / 2), W - 40, 798); Ui.panel(h, r); h.area(h.everywhere(), func(): h.over = {}); h.area(r, func(): pass); glow = maxf(0, glow - h.step * 1.6)
 	var x := r.position.x + 22; var w := r.size.x - 44; var y := r.position.y + 22; sheet(Rect2(x, y, 116, 116), m, true); var c: Color = Core.RARITY[m.r][1]; var fl := Core.map_floor(m.t)
 	h.label(Vector2(x + 134, y + 34), P[0], 29, c, Db.font_title, 0, w - 140); h.label(Vector2(x + 134, y + 64), Db.t("%s, Stufe %d") % [Db.t(Core.RARITY[m.r][0]), m.t], 20, Hud.DIM); h.label(Vector2(x + w, y + 64), Db.t("wie Ebene %d") % fl, 20, Hud.GOOD if Core.best >= fl else Color("ffb07a"), Db.font_text, 2)
 	h.label(Vector2(x + 134, y + 102), Db.t("+%d%% Beute") % roundi((Core.map_loot(m) - 1) * 100), 26, Hud.GOLD, Db.font_title)
@@ -89,8 +89,8 @@ func use() -> void:
 
 # --- a lord ------------------------------------------------------------------------------------
 func card_lord() -> void:
-	var k: int = h.over.i; var L: Dictionary = Trek.LORDS[k]; h.area(Rect2(Vector2.ZERO, h.size), func(): h.over = {}); var r := h.card(680, L.n); var x := r.position.x + 32; var w := r.size.x - 64; var y := r.position.y + 84
-	h.label(Vector2(h.size.x / 2, y), L.w, 22, Hud.DIM, Db.font_text, 1); y += 34; var tx := "%s" % Db.t("„%s“"); h.para(Vector2(x, y + 8), w, tx % Db.t(L.say), 22, Hud.INK, 2); y += 78
+	var k: int = h.over.i; var L: Dictionary = Trek.LORDS[k]; h.area(h.everywhere(), func(): h.over = {}); var r := h.card(680, L.n); var x := r.position.x + 32; var w := r.size.x - 64; var y := r.position.y + 84
+	h.label(Vector2(h.room.x / 2, y), L.w, 22, Hud.DIM, Db.font_text, 1); y += 34; var tx := "%s" % Db.t("„%s“"); h.para(Vector2(x, y + 8), w, tx % Db.t(L.say), 22, Hud.INK, 2); y += 78
 	h.label(Vector2(x, y), "Seine Schläge", 19, Hud.DIM); var px := x; var shown := {}
 	for v in L.moves:
 		if shown.has(v): continue
@@ -107,7 +107,7 @@ func card_lord() -> void:
 
 # --- the atlas ---------------------------------------------------------------------------------
 func card_atlas() -> void:
-	var W := h.size.x; var r := Rect2(14, h.inset.y + 8, W - 28, minf(1240, h.size.y - h.inset.y - h.inset.w - 16)); Ui.panel(h, r); h.area(Rect2(Vector2.ZERO, h.size), func(): h.over = {}); h.area(r, func(): pass)
+	var W := h.room.x; var r := Rect2(14, h.inset.y + 8, W - 28, minf(1240, h.room.y - h.inset.y - h.inset.w - 16)); Ui.panel(h, r); h.area(h.everywhere(), func(): h.over = {}); h.area(r, func(): pass)
 	var pts := Core.atlas_points(); h.label(Vector2(W / 2, r.position.y + 46), "Der Atlas", 32, Hud.GOLD, Db.font_title, 1); var row := 58.0; var v := Rect2(r.position.x + 16, r.position.y + 64, r.size.x - 32, r.size.y - 64 - 44 - 7 * row - 92)
 	Ui.fill(h, v, Color("14100f")); h.draw_texture_rect(Ui.t("parchment"), v, false, Color(0.5, 0.42, 0.36)); Ui.skin(h, "rim", v); var pos := func(i: int) -> Vector2: var q: Array = Trek.PLACES[i]; return v.position + Vector2(28, 26) + Vector2(q[2], q[3]) * (v.size - Vector2(56, 74))
 	for i in Trek.PLACES.size() - 1:
@@ -125,6 +125,6 @@ func card_atlas() -> void:
 		var G: Array = Trek.GIFTS[k]; var n := Core.atl(k); var q := Rect2(v.position.x, y, v.size.x, row - 5); var can: bool = pts > 0 and n < G[3]; Ui.skin(h, "lit" if can else "card", q)
 		h.label(q.position + Vector2(14, 23), G[0], 20, Color("fff0d0") if n or can else Hud.DIM, Db.font_title); h.label(q.position + Vector2(14, 45), Db.t(G[1]) % (G[2] * maxi(1, n)), 18, Color("a8c4ff") if n else Hud.DIM)
 		for j in G[3]: Ui.spot(h, Vector2(q.end.x - 78 - (G[3] - 1 - j) * 22, q.get_center().y), 7, Hud.GOLD if j < n else Color("3a3740"))
-		h.label(Vector2(q.end.x - 32, q.get_center().y + 11), "+" if can else "", 32, Hud.GOLD, Db.font_title, 1); h.area(q, func(): if Core.learn_gift(k): Snd.play("level_up", -6); h.juice.burst(q.get_center(), Hud.GOLD, 24)); y += row
+		h.label(Vector2(q.end.x - 32, q.get_center().y + 11), "+" if can else "", 32, Hud.GOLD, Db.font_title, 1); h.area(q, func(): if Core.learn_gift(k): Snd.play("level_up", -6); h.juice.burst(h.real(q.get_center()), Hud.GOLD, 24)); y += row
 	h.button(Rect2(v.position.x, r.end.y - 84, v.size.x / 2 - 5, 66), "Neu verteilen", not Core.gifts.is_empty() and Core.shards >= Trek.RESET, func(): Core.reset_gifts(), Db.t("%d Splitter") % Trek.RESET)
 	h.button(Rect2(v.position.x + v.size.x / 2 + 5, r.end.y - 84, v.size.x / 2 - 5, 66), "Fertig", true, func(): h.over = {})

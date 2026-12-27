@@ -46,7 +46,7 @@ const VIEW := {gruft = ["dungeon", 134], saeulen = ["dungeon", 129], bibliothek 
 const HIDES := {gold = "Hier liegt Gold verborgen.", xp = "Hier wartet altes Wissen: Erfahrung für alle.", shards = "Hier liegen Splitter verborgen.", stone = "Hier findet ihr Steine.", favor = "Hier findet ihr Gunst: +20% Schaden für eine Weile."}
 const WHERE := {dungeon = "Irgendwo in den Hallen", cave = "Irgendwo in den Höhlen", grassland = "Irgendwo unter freiem Himmel", snowplains = "Irgendwo im Schnee"}
 func lands() -> void: # every kind of place, seen or not
-	var K := Core.PLACES.keys(); var w := (h.size.x - 36) / 7; var rise := 129.0; var y := h.y0 + 72
+	var K := Core.PLACES.keys(); var w := (h.room.x - 36) / 7; var rise := 129.0; var y := h.y0 + 72
 	for i in K.size():
 		var k: String = K[i]; var on: bool = Core.places.has(k); var n: int = Core.places.get(k, 0); var g := Core.place_rank(k); var c := Vector2(18 + w * (i % 7 + 0.5), y + 50 + rise * (i / 7)); var r := Rect2(c - Vector2(w / 2, 54), Vector2(w, rise)).grow(-2)
 		h.dip(r); medal(c, 38, "", on, RIM[[0, 1, 2, 4][g]] if on else RIM[0], 1.0 if g == 3 or g == 0 else float(n) / Core.PLACE_RANK[g]); var V: Array = VIEW[k]; var a: Array = Db.tiles[V[0]][str(V[1])]; var f := minf(1.7, minf(58.0 / a[2], 58.0 / a[3])); var z := Vector2(a[2], a[3]) * f
@@ -55,7 +55,7 @@ func lands() -> void: # every kind of place, seen or not
 		if k == place: chosen(c, 38)
 		for j in 3: var m := c + Vector2((j - 1) * 17, 54); Ui.spot(h, m, 6, Color("0e0c12")); Ui.spot(h, m, 4, Hud.GOLD if j < g else Color("4a4654"))
 		h.lay(h.lay_o, h.lay_z); h.area(r, func(): turn(); place = k)
-	var b := Rect2(18, y + 392, h.size.x - 36, 152); h.box(b, 0.5); glide(); var x := b.position.x + 20; var wide := b.size.x - 40; var on: bool = Core.places.has(place); var n: int = Core.places.get(place, 0); var g := Core.place_rank(place)
+	var b := Rect2(18, y + 392, h.room.x - 36, 152); h.box(b, 0.5); glide(); var x := b.position.x + 20; var wide := b.size.x - 40; var on: bool = Core.places.has(place); var n: int = Core.places.get(place, 0); var g := Core.place_rank(place)
 	h.label(Vector2(x, b.position.y + 36), (Db.t(Land.NOUN[place][0]) + "  ·  " + Db.t(Land.NOUN[place][1])) if on else "Noch nicht entdeckt", 25, Hud.GOLD if on else Hud.DIM, Db.font_title, 0, wide - 150)
 	h.label(Vector2(x + wide, b.position.y + 36), "%d / %d" % [n, Core.PLACE_RANK[mini(g, 2)]], 21, Hud.GOOD if g == 3 else Hud.INK, Db.font_text, 2)
 	h.label(Vector2(x, b.position.y + 68), ("Selten, und jeder Fund ist hier dreimal so viel wert." if place in Core.RARE else HIDES[Core.PLACES[place]]) if on else WHERE[VIEW[place][0]], 21, Hud.INK, Db.font_text, 0, wide); Ui.meter(h, Rect2(x, b.position.y + 82, wide, 12), minf(1, float(n) / Core.PLACE_RANK[mini(g, 2)]), Hud.GOLD); still()
@@ -63,7 +63,7 @@ func lands() -> void: # every kind of place, seen or not
 
 # --- feats -------------------------------------------------------------------------------------
 func feats() -> void:
-	var y := h.y0 + 76; var w := (h.size.x - 36) / 5; var all := 0; var ash := 0; var rise := 100.0 # five in a row; the name stands below, for the chosen one
+	var y := h.y0 + 76; var w := (h.room.x - 36) / 5; var all := 0; var ash := 0; var rise := 100.0 # five in a row; the name stands below, for the chosen one
 	for i in Core.FEATS.size():
 		var F: Array = Core.FEATS[i]; var g: int = Core.feats.get(F[2], 0); var c := Vector2(18 + w * (i % 5 + 0.5), y + 42 + rise * (i / 5)); var ready := Core.feat_ready(i); var r := Rect2(c - Vector2(w / 2, 48), Vector2(w, rise)).grow(-1)
 		if ready: var q := Core.feat_gift(i); all += q[0]; ash += q[1]; shine(c, Vector2(150, 150) * (1 + 0.08 * sin(h.t * 4 + i)), Color(1, 0.62, 0.2, 0.75))
@@ -71,7 +71,7 @@ func feats() -> void:
 		if i == feat: chosen(c, 34)
 		pips(c, 34, g); h.lay(h.lay_o, h.lay_z)
 		h.area(r, func(): turn(); feat = i; if Core.claim_feat(i): got(6))
-	var F: Array = Core.FEATS[feat]; var g: int = Core.feats.get(F[2], 0); var b := Rect2(18, y + 406, h.size.x - 36, 134); h.box(b, 0.62 if all else 0.4); glide(); var x := b.position.x + 20; var wide := b.size.x - (256 if all else 40)
+	var F: Array = Core.FEATS[feat]; var g: int = Core.feats.get(F[2], 0); var b := Rect2(18, y + 406, h.room.x - 36, 134); h.box(b, 0.62 if all else 0.4); glide(); var x := b.position.x + 20; var wide := b.size.x - (256 if all else 40)
 	h.label(Vector2(x, b.position.y + 34), F[0], 25, Hud.GOLD, Db.font_title, 0, wide); h.label(Vector2(x, b.position.y + 63), F[1], 21, Hud.INK, Db.font_text, 0, wide - 150)
 	h.label(Vector2(x + wide, b.position.y + 63), "%s / %s" % [Core.short(Core.done(F[2])), Core.short(F[3][mini(g, 4)])], 21, Hud.GOOD if g == 5 else Hud.INK, Db.font_text, 2)
 	Ui.meter(h, Rect2(x, b.position.y + 74, wide, 14), 1.0 if g == 5 else float(Core.done(F[2])) / F[3][g], Hud.GOLD)
@@ -89,7 +89,7 @@ func got(n: int) -> void:
 
 # --- kinds of foes -----------------------------------------------------------------------------
 func beasts(y: float) -> void:
-	var X := 48.0; var W := h.size.x - 2 * X; var w := W / 3
+	var X := 48.0; var W := h.room.x - 2 * X; var w := W / 3
 	for i in 6:
 		var B: Array = Core.BEASTS[i]; var n := Core.done("beast_" + B[0]); var k := Core.rank(B[0]); var r := Rect2(X + w * (i % 3), y + 208 * (i / 3), w, 208).grow(-4); h.dip(r); h.box(r, 0.6 if i == kind else 0.4)
 		var f := Vector2(r.get_center().x, r.position.y + 128)
@@ -112,7 +112,7 @@ const FACTS := {hall = [["shield", "Drei Siegel jeden Tag"], ["slash", "Nur Sieg
 	maze = [["rift", "Ein Schlüssel öffnet es"], ["quake", "Fallen, Altäre und Truhen"], ["codex", "Zwei Klassen für jeden Helden"]],
 	maps = [["meteor", "Steine machen Karten schwerer und reicher"], ["orb", "Vier Fragmente rufen einen Herrscher"], ["map", "Atlaspunkte lenken die Beute"]]}
 func locked(title: String, at: int, about: String, what: String) -> void:
-	var r := Rect2(18, h.y0 + 80, h.size.x - 36, 218); var mid := r.get_center(); h.box(r, 0.7)
+	var r := Rect2(18, h.y0 + 80, h.room.x - 36, 218); var mid := r.get_center(); h.box(r, 0.7)
 	match what:
 		"hall":
 			shine(mid + Vector2(0, 40), Vector2(620, 240), Color(1, 0.55, 0.25, 0.4))
@@ -138,9 +138,9 @@ func locked(title: String, at: int, about: String, what: String) -> void:
 			else: h.beast("goblin_runner", Vector2(mid.x, r.end.y - 24), 130, 2.0)
 	var fr := r.grow(-2); h.draw_polygon([fr.position, Vector2(fr.end.x, fr.position.y), fr.end, Vector2(fr.position.x, fr.end.y)], [Color(0.03, 0.02, 0.05, 0.25), Color(0.03, 0.02, 0.05, 0.25), Color(0.03, 0.02, 0.05, 0.45), Color(0.03, 0.02, 0.05, 0.45)])
 	h.label(Vector2(mid.x, r.end.y + 48), title, 34, Color("fff0d0"), Db.font_title, 1)
-	Ui.meter(h, Rect2(mid.x - 170, r.end.y + 68, 340, 16), float(Core.record) / at, Hud.GOLD); h.label(Vector2(mid.x, r.end.y + 114), Db.t("Öffnet sich auf Ebene %d. Ihr wart schon auf %d.") % [at, Core.record], 21, Hud.GOLD, Db.font_text, 1, h.size.x - 60)
-	h.draw_multiline_string(Db.font_text, Vector2(60, r.end.y + 154), about, HORIZONTAL_ALIGNMENT_CENTER, h.size.x - 120, 23, 4, Hud.INK)
-	var F: Array = FACTS.get(what, []); var w := (h.size.x - 36) / 3
+	Ui.meter(h, Rect2(mid.x - 170, r.end.y + 68, 340, 16), float(Core.record) / at, Hud.GOLD); h.label(Vector2(mid.x, r.end.y + 114), Db.t("Öffnet sich auf Ebene %d. Ihr wart schon auf %d.") % [at, Core.record], 21, Hud.GOLD, Db.font_text, 1, h.room.x - 60)
+	h.draw_multiline_string(Db.font_text, Vector2(60, r.end.y + 154), about, HORIZONTAL_ALIGNMENT_CENTER, h.room.x - 120, 23, 4, Hud.INK)
+	var F: Array = FACTS.get(what, []); var w := (h.room.x - 36) / 3
 	for i in F.size(): # what to look forward to
 		var q := Rect2(18 + w * i, r.end.y + 206, w, 112).grow(-4); h.box(q, 0.5); var m := Vector2(q.get_center().x, q.position.y + 30); medal(m, 21, "sp_" + F[i][0], true, RIM[2])
 		h.draw_multiline_string(Db.font_text, Vector2(q.position.x + 8, q.position.y + 72), Db.t(F[i][1]), HORIZONTAL_ALIGNMENT_CENTER, w - 24, 19, 2, Hud.INK)
@@ -149,14 +149,14 @@ func locked(title: String, at: int, about: String, what: String) -> void:
 func hall() -> void:
 	if Core.record < Core.HALL_AT:
 		locked("Halle der Wächter", Core.HALL_AT, Db.t("Fordert besiegte Wächter erneut heraus. Jeder Sieg bringt Kraft, die für immer bleibt."), "hall"); return
-	var y := h.y0 + 76; var w := (h.size.x - 36) / 7; var left := Core.seals_left()
+	var y := h.y0 + 76; var w := (h.room.x - 36) / 7; var left := Core.seals_left()
 	for b in 7:
 		var r := Rect2(18 + w * b, y, w, 112).grow(-3); var open := Core.beaten(b); h.dip(r); Ui.skin(h, "slot4" if b == foe else "slot0", r)
 		if open: h.beast(Core.BIOMES[b].boss, Vector2(r.get_center().x, r.end.y - 28), 66); h.label(Vector2(r.get_center().x, r.end.y - 9), "+%d%%" % roundi(Core.relic(b) * 100), 19, Hud.GOLD if Core.relics[b] else Hud.DIM, Db.font_text, 1)
 		else: h.label(Vector2(r.get_center().x, r.get_center().y + 10), str(10 * (b + 1)), 28, Color("5a5666"), Db.font_title, 1)
 		h.lay(h.lay_o, h.lay_z); h.area(r, func(): turn(); foe = b)
 		if open and left > 0 and not Core.duel and Core.duel_floor(b, Core.relics[b] + 1) <= Core.best: h.dot(r.position + Vector2(r.size.x - 10, 10))
-	var R: Array = Core.RELICS[foe]; var n: int = Core.relics[foe]; var q := Rect2(18, y + 120, h.size.x - 36, 420); h.box(q); h.mark("hall", q); var at := Vector2(q.position.x + 168, q.position.y + 290); var col: Color = Core.BIOMES[foe].torch
+	var R: Array = Core.RELICS[foe]; var n: int = Core.relics[foe]; var q := Rect2(18, y + 120, h.room.x - 36, 420); h.box(q); h.mark("hall", q); var at := Vector2(q.position.x + 168, q.position.y + 290); var col: Color = Core.BIOMES[foe].torch
 	shine(at - Vector2(0, 110), Vector2(400, 400), Color(col, 0.5)); shine(at + Vector2(0, 4), Vector2(290, 74), Color(0, 0, 0, 0.9))
 	if not Core.beaten(foe): h.label(at - Vector2(0, 70), "?", 120, Color("4a4656"), Db.font_title, 1); h.para(Vector2(q.position.x + 340, q.position.y + 150), q.size.x - 370, Db.t("Wartet auf Ebene %d") % (10 * (foe + 1)), 25, Hud.DIM); return
 	glide(-60); h.beast(Core.BIOMES[foe].boss, at + Vector2(0, 14), 250, 2.4, h.t - since + 1.3); still(); glide()
@@ -174,7 +174,7 @@ func hall() -> void:
 
 # --- the gate of ash ---------------------------------------------------------------------------
 func ash() -> void:
-	var W := h.size.x; var g := Core.reward(); var top := Rect2(18, h.y0 + 14, W - 36, 190); h.box(top); var c := Vector2(110, h.y0 + 112)
+	var W := h.room.x; var g := Core.reward(); var top := Rect2(18, h.y0 + 14, W - 36, 190); h.box(top); var c := Vector2(110, h.y0 + 112)
 	if g > 0: shine(c, Vector2(230, 230) * (1 + 0.05 * sin(h.t * 2.4)), Color(1, 0.4, 0.12, 0.8))
 	medal(c, 66, "sp_whirl", g > 0, Color("ff8a3a") if g else RIM[0])
 	h.label(Vector2(210, h.y0 + 52), "Aschetor", 30, Color("fff0d0"), Db.font_title); h.label(Vector2(W - 36, h.y0 + 50), Db.t("Asche: %s") % Core.short(Core.ash), 24, Color("ffb07a"), Db.font_text, 2)

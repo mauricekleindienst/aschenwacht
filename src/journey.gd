@@ -48,7 +48,7 @@ func news(i: int) -> String:
 	return ""
 
 func hub() -> void:
-	var w := (h.size.x - 36 - GAP) / 2; var tall := 196.0
+	var w := (h.room.x - 36 - GAP) / 2; var tall := 196.0
 	var R := range(6).map(func(i): return Rect2(18 + (w + GAP) * (i % 2), h.y0 + 16 + (tall + GAP) * (i / 2), w, tall)); var P := R.map(func(r): return Rect2(r.position + Vector2(5, 5), Vector2(w - 10, tall - 72)))
 	var hot := range(6).map(func(i): return open(i) and waits(i)) # layer by layer: the same kind of thing in a row costs a single call
 	for i in 6: h.dip(R[i]); h.box(R[i], 0.62 if hot[i] else 0.4); h.lay(h.lay_o, h.lay_z)
@@ -68,7 +68,7 @@ static func dusk() -> GradientTexture2D:
 
 ## Above each place: the way back and its name.
 func head() -> void:
-	var r := Rect2(18, h.y0 + 14, h.size.x - 36, 50); Ui.skin(h, "trough", r); var b := Rect2(r.position, Vector2(150, 50)); var c := Vector2(b.position.x + 22, b.get_center().y)
+	var r := Rect2(18, h.y0 + 14, h.room.x - 36, 50); Ui.skin(h, "trough", r); var b := Rect2(r.position, Vector2(150, 50)); var c := Vector2(b.position.x + 22, b.get_center().y)
 	h.draw_polyline([c + Vector2(5, -9), c + Vector2(-4, 0), c + Vector2(5, 9)], Hud.GOLD, 3, true); h.label(c + Vector2(16, 8), "Reisen", 21, Hud.INK, Db.font_text)
 	if h.road == 1 or h.road == 3 and Core.record >= Core.HALL_AT: # two halves of one place
 		var hall: bool = h.road == 3

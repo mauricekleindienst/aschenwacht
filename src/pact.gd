@@ -57,7 +57,7 @@ func step_up(e: Dictionary) -> void:
 
 func cut_in() -> void: # both faces sweep across the picture
 	if cut > 1.5: return
-	cut += h.step; var k := clampf(cut / 0.16, 0, 1); var off := clampf((cut - 1.15) / 0.3, 0, 1); var W := h.size.x; var y := h.inset.y + 190; var H := 190.0
+	cut += h.step; var k := clampf(cut / 0.16, 0, 1); var off := clampf((cut - 1.15) / 0.3, 0, 1); var W := h.room.x; var y := h.inset.y + 190; var H := 190.0
 	for s in 2:
 		var i: int = who[s]; var c: Color = Core.EL[Core.HEROES[i].el]; var dx := (1 - k * k) * W + off * off * W; var x := -dx if s == 0 else W * 0.5 + dx; var tilt := 34.0; var drift := cut * 14 * (1 if s == 0 else -1)
 		var Q := PackedVector2Array([Vector2(x - (0 if s == 0 else tilt), y + (0 if s == 0 else H)), Vector2(x + (0 if s == 0 else tilt), y), Vector2(x + W * 0.5 + (tilt if s == 0 else 0), y), Vector2(x + W * 0.5 - (tilt if s == 0 else 0), y + H)])

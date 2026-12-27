@@ -58,7 +58,7 @@ func fire(f: Vector2, who: Array) -> void: # those who keep it, around it
 
 # --- the page ----------------------------------------------------------------------------------
 func page() -> void:
-	var W := h.size.x; var y := h.y0 + 76
+	var W := h.room.x; var y := h.y0 + 76
 	if Core.record < Core.NIGHT_AT:
 		h.pages.locked("Die lange Nacht", Core.NIGHT_AT, Db.t("Haltet ein Feuer, Stunde um Stunde. Jede füllt den Topf. Wer zu lange bleibt, verliert das meiste davon."), "night"); return
 	var on: bool = not Core.night.is_empty(); var r := Rect2(18, y, W - 36, 262); sky(r, Core.night.h if on else 0); fire(Vector2(r.get_center().x, r.end.y - 26), Core.party); Ui.skin(h, "rim", r)
@@ -84,12 +84,12 @@ func run(b: Rect2) -> void: # while they hold it: the pot, the burdens, the woun
 
 # --- in the fight ------------------------------------------------------------------------------
 func pips(y: float) -> void: # the waves of this hour, and what is in the pot
-	var W := h.size.x
+	var W := h.room.x
 	for i in 3: var big: bool = i == 2 and Core.boss_hour(); Ui.spot(h, Vector2(W / 2 - 18 + i * 18, y - 4), 7 if big else 5, Hud.GOLD if i < Core.night.step else (Color("ff6a3a") if big else Color(1, 1, 1, 0.2)))
 
 func inside(y: float) -> void: # stay or go
 	var N: Dictionary = Core.night; if N.at == "fight": return
-	var W := h.size.x; var r := Rect2(16, y, W - 32, 336); Ui.skin(h, "pop", r.grow(5), Color.WHITE, 0.6); var w := (r.size.x - 30) / 2
+	var W := h.room.x; var r := Rect2(16, y, W - 32, 336); Ui.skin(h, "pop", r.grow(5), Color.WHITE, 0.6); var w := (r.size.x - 30) / 2
 	h.label(Vector2(W / 2, y + 36), Db.t("Stunde %d ist gehalten") % N.h, 27, Hud.GOLD, Db.font_title, 1); var next: int = N.h + 1; var foe := Db.t("Die nächste ist wie Ebene %d, und ein Wächter kommt.") if next % 3 == 0 else Db.t("Die nächste ist wie Ebene %d."); h.label(Vector2(W / 2, y + 68), foe % Core.hour_floor(next), 21, Hud.GOOD if Core.hour_floor(next) <= Core.best - 5 else (Color("ffb07a") if Core.hour_floor(next) <= Core.best + 5 else Color("ff7a5a")), Db.font_text, 1, r.size.x - 36)
 	for i in 2:
 		var o: Dictionary = N.offers[i]; var q := Rect2(r.position.x + 10 + (w + 10) * i, y + 82, w, 146); h.dip(q); h.plate(q, "btn"); var c := q.get_center().x; var T := h.split_two(Trek.text(o.k, o.v), w - 22, 19)

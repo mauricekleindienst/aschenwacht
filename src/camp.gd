@@ -45,7 +45,7 @@ func picture(g: Dictionary, r: Rect2) -> void:
 
 func trader() -> void:
 	if not Core.shop_open(): wait("Händler", Core.SHOP_AT, "Skrit, ein Goblin mit einem großen Sack, verkauft Steine, Splitter und Ausrüstung für Gold."); return
-	seen_t = maxf(seen_t, Core.shop.t); var W := h.size.x; var y := h.y0 + 76; var b := Rect2(18, y, W - 36, 112); h.box(b); var f := Vector2(84, y + 98)
+	seen_t = maxf(seen_t, Core.shop.t); var W := h.room.x; var y := h.y0 + 76; var b := Rect2(18, y, W - 36, 112); h.box(b); var f := Vector2(84, y + 98)
 	h.pages.shine(f - Vector2(0, 40), Vector2(210, 170), Color(1, 0.65, 0.2, 0.45)); h.beast("goblin_runner", f, 112, 2.8, h.t)
 	h.label(Vector2(160, y + 38), "Skrit, Händler", 27, Color("fff0d0"), Db.font_title, 0, 280); h.label(Vector2(160, y + 68), SAYS[int(h.t / 9) % SAYS.size()], 20, Hud.INK, Db.font_text, 0, 280); h.label(Vector2(160, y + 96), Db.t("Neue Ware in %s") % h.clock(Core.shop_left()), 20, Hud.DIM, Db.font_text, 0, 280)
 	var c := Core.again_cost(); h.button(Rect2(W - 36 - 216, y + 20, 216, 72), "Neue Ware", Core.gold >= c, func(): if Core.restock(): Snd.play("inventory_coins"); h.cheer(), Db.t("%s Gold") % Core.short(c))
@@ -119,7 +119,7 @@ func choice() -> int: # what to show at first: the cheapest that is not finished
 func place() -> void:
 	if Core.record < Core.CAMP_AT: wait("Lager", Core.CAMP_AT, "Baut mit Gold ein Lager aus. Was dort steht, bleibt für immer, auch nach dem Aschetor."); return
 	if sel < 0: sel = choice()
-	yard(Rect2(18, h.y0 + 70, h.size.x - 36, 330)); plan(Rect2(18, h.y0 + 408, h.size.x - 36, 212))
+	yard(Rect2(18, h.y0 + 70, h.room.x - 36, 330)); plan(Rect2(18, h.y0 + 408, h.room.x - 36, 212))
 
 func yard(b: Rect2) -> void:
 	var K := 1.36; var o := b.get_center(); Ui.fill(h, b, Color("0a0e18"))

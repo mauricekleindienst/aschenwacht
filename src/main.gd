@@ -17,27 +17,40 @@ var l: CanvasLayer
 var after := 0.0 # victory music plays on
 
 func _ready() -> void:
-	if OS.has_feature("pc") and (OS.has_feature("template") or "--desk" in OS.get_cmdline_user_args()): desk()
 	var away := Core.load_save(); var back := {}
 	if away > 60: back = welcome(away)
 	stage = Stage.new(); add_child(stage)
-	l = CanvasLayer.new(); add_child(l); hud = Hud.new(); hud.game = self; l.add_child(hud); stage.juice = hud.juice; stage.buzz = buzz
+	l = CanvasLayer.new(); add_child(l); hud = Hud.new(); hud.game = self; l.add_child(hud)
+	if OS.has_feature("pc") and (OS.has_feature("template") or "--desk" in OS.get_cmdline_user_args()): desk()
+	stage.juice = hud.juice; stage.buzz = buzz
 	Core.said.connect(func(lines): later += lines); Core.found.connect(func(it): hud.reveal(it))
 	waiting = back; title()
 	if Core.broken: hud.note(Core.broken, Color("ff9a7a"))
 	Core.events = []; tune(); comfort()
 
-## On a computer: a tall window that fits the screen, dark bars beside the picture where the window is wide.
+## On a computer: the fight on the left and the pages on the right; a narrow window looks like the phone.
+var on_desk := false
 func desk() -> void:
-	var w := get_window(); var room := DisplayServer.screen_get_usable_rect(w.current_screen); var tall := mini(roundi(room.size.y * 0.9), 1440)
-	w.min_size = Vector2i(320, 570); w.size = Vector2i(roundi(tall * 0.53), tall); w.position = room.position + (room.size - w.size) / 2
+	on_desk = true; Db.clicks(); var w := get_window(); var free := DisplayServer.screen_get_usable_rect(w.current_screen); var high := minf(free.size.y * 0.85, free.size.x * 0.9 / 1.6)
+	w.min_size = Vector2i(320, 480); w.size = Vector2i(roundi(high * 1.6), roundi(high)); w.position = free.position + (free.size - w.size) / 2
 	w.size_changed.connect(bars); bars(); set_process_unhandled_key_input(true)
+const WIDE := 1.3 # from this shape on there is room for both
 func bars() -> void:
-	var w := get_window(); w.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP if w.size.x > w.size.y * 0.5625 else Window.CONTENT_SCALE_ASPECT_EXPAND
+	var w := get_window(); if w.size.x < 1 or w.size.y < 1: return
+	var a := float(w.size.x) / w.size.y; hud.wide = a >= WIDE; var high := maxf(860, 1440 / a) # both halves are at least a phone wide
+	w.content_scale_size = Vector2i(ceili(high * a), ceili(high)) if hud.wide else Vector2i(720, 1280)
+	w.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP if a > 0.5625 and not hud.wide else Window.CONTENT_SCALE_ASPECT_EXPAND
+func full() -> bool:
+	return get_window().mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
+func toggle_full() -> void:
+	get_window().mode = Window.MODE_WINDOWED if full() else Window.MODE_FULLSCREEN
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not e.pressed or e.echo: return
-	if e.keycode == KEY_F11 or e.keycode == KEY_ENTER and e.alt_pressed: var w := get_window(); w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
-	elif e.keycode == KEY_ESCAPE and not (hud.over.is_empty() and hud.tab == "group") and not (hud.over and hud.over.k == "title"): _notification(NOTIFICATION_WM_GO_BACK_REQUEST) # back, but never out of the game by accident
+	idle = 0.0
+	if e.keycode == KEY_F11 or e.keycode == KEY_ENTER and e.alt_pressed: toggle_full()
+	elif e.keycode == KEY_ESCAPE:
+		if not (hud.over.is_empty() and hud.tab == "group") and not (hud.over and hud.over.k == "title"): _notification(NOTIFICATION_WM_GO_BACK_REQUEST) # back, but never out of the game by accident
+	else: hud.key(e.keycode)
 
 func title() -> void:
 	hud.over = {k = "title", fresh = not Core.heard.has(1)}; hud.rise = 0; stage.picture(0)
@@ -124,7 +137,7 @@ func _process(dt: float) -> void:
 		if stage.stand.is_empty() and stage.scene < 0 and queue.is_empty() and stage.late.is_empty() and pause <= 0: stage.come_upon(Core.meet.k) # the game was opened in front of it
 	if later and pause <= 0 and hud.ban[3] > 2.2 and hud.bans.is_empty(): tell(later); later = []
 	if after <= 0: tune()
-	stage.center = Vector2(hud.size.x / 2, hud.y0 * lerpf(0.54, 0.64, hud.rise)); stage.zoom = clampf(hud.y0 / 330.0, 1.4, 2.3)
+	stage.center = Vector2(hud.room.x / 2, hud.y0 * lerpf(0.54, 0.64, hud.rise)); stage.zoom = clampf(maxf(hud.y0 / 330.0, hud.room.x / 420.0 if hud.wide else 0.0), 1.4, 2.8 if hud.wide else 2.3)
 	save_t += dt
 	if hud.over.is_empty() and Core.gift_ready() and hud.ban[3] > 3 and hud.rise == 1 and hud.guide.shown == "": hud.over = {k = "gift"}
 	if fell and hud.over.is_empty() and hud.ban[3] > 2.6 and hud.rise == 1 and not hud.busy(): fell = false; hud.guide.offer_aid()

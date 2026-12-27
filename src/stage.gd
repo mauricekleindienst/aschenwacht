@@ -319,12 +319,12 @@ func shatter(w: int) -> void: # what is made of wood near a heavy blow does not 
 	frail = frail.filter(func(q): return is_instance_valid(q[0]) and not q[0].is_queued_for_deletion())
 	var all := frail.duplicate(); var many := 1 if w == 2 else 4
 	for q in all:
-		var p := seen(q[0].position); if many == 0 or p.x < 0 or p.x > 720 or p.y < 60 or p.y > center.y * 2: continue
+		var p := seen(q[0].position); if many == 0 or p.x < 0 or p.x > center.x * 2 or p.y < 60 or p.y > center.y * 2: continue
 		many -= 1; frail.erase(q); var a: Array = Db.tiles[B.t][str(q[1])]; var n: Sprite2D = q[0]; n.region_rect = Rect2(a[0], a[1], a[2], a[3]); n.offset = Vector2(-a[4], -a[5])
 		spray(n.position - Vector2(0, 14), Color("c89058"), 12, 1.6); spark("smoke", n.position, 0.7, Color("b8a080"), 0.9); snd("holz", -7, n.position)
 
 func fly() -> void: # bats start up and cross the picture
-	var b := Node2D.new(); b.material = Spark.unshaded; b.z_index = 21; add_child(b); var from := Vector2(-60, randf_range(60, 200)); var to := Vector2(800, randf_range(-60, 60)); if randf() < 0.5: from.x = 780; to.x = -80
+	var b := Node2D.new(); b.material = Spark.unshaded; b.z_index = 21; add_child(b); var from := Vector2(-60, randf_range(60, 200)); var to := Vector2(center.x * 2 + 80, randf_range(-60, 60)); if randf() < 0.5: from.x = center.x * 2 + 60; to.x = -80
 	if B.t in ["dungeon", "cave"]: for i in 7: later(0.3 + i * 0.27, func(): Snd.play("bat", -17 + 2 * sin(i * 0.5), 0.5))
 	var l := [0.0]; var own := range(6).map(func(i): return [Vector2(randf_range(-70, 70), randf_range(-34, 34)), randf() * 9, randf_range(0.7, 1.15)])
 	b.draw.connect(func():
@@ -598,7 +598,7 @@ func voice(a: ActorSprite, what: String, v := -7.0) -> void:
 	snd("%s_%s" % [VOICE.get(a.layers.body.get_slice("_", 0), "skeleton"), what], v, a.position)
 
 func snd(n: String, v: float, p: Vector2) -> void: # a sound where it happens
-	Snd.play(n, v, clampf(seen(p).x / 720.0, 0, 1))
+	Snd.play(n, v, clampf(seen(p).x / (center.x * 2), 0, 1))
 
 const BITE := {stahl = "slash", licht = "mace", holz = "arrow_hit", feuer = "fire_hit", eis = "ice_hit", blitz = "zap"} # what a blow of each element sounds like when it lands
 

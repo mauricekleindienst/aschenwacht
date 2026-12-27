@@ -53,12 +53,12 @@ func spot(i: int) -> Vector2:
 	return h.find_spot() + Vector2((i % ROW - (in_row - 1) / 2.0) * 112, (row - (rows - 1) / 2.0) * 122 - 8)
 func draw() -> void:
 	if L.is_empty() or at <= 0 or h.over: return
-	var go := maxf(0, at - full() - STAY); var a := minf(1, at * 5) * (1 - minf(1, go / OFF)); var c := h.find_spot(); var rows := ceili(L.size() / float(ROW)); var high := 74.0 + (rows - 1) * 61; var W := h.size.x
+	var go := maxf(0, at - full() - STAY); var a := minf(1, at * 5) * (1 - minf(1, go / OFF)); var c := h.find_spot(); var rows := ceili(L.size() / float(ROW)); var high := 74.0 + (rows - 1) * 61; var W := h.room.x
 	var dark := Color(0.02, 0.02, 0.04, 0.8 * a); var no := Color(0, 0, 0, 0); var gold := Color(Hud.GOLD, 0.8 * a)
 	h.draw_rect(Rect2(W * 0.14, c.y - high, W * 0.72, high * 2), dark)
 	for q in [[0.14, 0.0], [0.86, 1.0]]: h.draw_polygon([Vector2(W * q[0], c.y - high), Vector2(W * q[1], c.y - high), Vector2(W * q[1], c.y + high), Vector2(W * q[0], c.y + high)], [dark, no, no, dark])
 	for v in [-high, high]: for q in [0.02, 0.98]: h.draw_primitive([Vector2(W / 2, c.y + v - 1.5), Vector2(W * q, c.y + v), Vector2(W / 2, c.y + v + 1.5)], [gold, Color(gold, 0), gold], [])
-	var bag := Vector2(W * 0.3, h.size.y - h.inset.w - 60)
+	var bag := Vector2(h.edge + 216 if h.wide else W * 0.3, h.room.y - h.inset.w - 60)
 	for i in L.size():
 		var age := at - i * EACH; if age < 0: break
 		var q: Array = L[i]; var off := clampf((go - i * 0.02) / (OFF - 0.2), 0, 1); if off >= 1: continue

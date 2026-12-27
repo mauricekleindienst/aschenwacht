@@ -46,7 +46,7 @@ var tip := -1
 func look(n: int) -> void:
 	pick = n; way = Stars.way(Core.learned(who), who, n)
 func view() -> Rect2:
-	return Rect2(0, 138 + h.inset.y, h.size.x, h.size.y - 138 - 226 - h.inset.y - h.inset.w)
+	return Rect2(0, 138 + h.inset.y, h.room.x, h.room.y - 138 - 226 - h.inset.y - h.inset.w)
 func spot(p: Vector2) -> Vector2:
 	return view().get_center() + (p - at) * U * zoom
 
@@ -84,14 +84,14 @@ func touch(p: Vector2) -> void:
 func draw(dt: float) -> void:
 	if goal != Vector2.INF: at = at.lerp(goal, minf(1, dt * 6)); if at.distance_to(goal) < 0.02: goal = Vector2.INF
 	for n in bloom.keys(): bloom[n] += dt; if bloom[n] > 1.2: bloom.erase(n)
-	h.area(Rect2(Vector2.ZERO, h.size), func(): pass)
-	h.draw_rect(Rect2(Vector2.ZERO, h.size), Color("07060c")); sky(); map(); frame()
+	h.area(Rect2(Vector2.ZERO, h.room), func(): pass)
+	h.draw_rect(Rect2(Vector2.ZERO, h.room), Color("07060c")); sky(); map(); frame()
 
 func sky() -> void:
 	var c := view().get_center() - at * U * zoom
 	for i in 6: var p := c + Vector2.from_angle(deg_to_rad(i * 60 - 90)) * 6.4 * U * zoom; var s := 900 * zoom; h.draw_texture_rect_region(sheet, Rect2(p - Vector2(s, s) / 2, Vector2(s, s)), Rect2(128, 0, 64, 64), Color(Core.EL[Core.HEROES[Stars.ORDER[i]].el], 0.15))
 	for i in 90: # far lights move less than the map
-		var p := Vector2(fposmod(sin(i * 91.7) * 9973 - at.x * 16, 1) * h.size.x, 0); p = Vector2(fposmod(i * 137.51 - at.x * 14, h.size.x), fposmod(i * 311.7 - at.y * 14, h.size.y)); var s := 5.0 + i % 4 * 2
+		var p := Vector2(fposmod(sin(i * 91.7) * 9973 - at.x * 16, 1) * h.room.x, 0); p = Vector2(fposmod(i * 137.51 - at.x * 14, h.room.x), fposmod(i * 311.7 - at.y * 14, h.room.y)); var s := 5.0 + i % 4 * 2
 		h.draw_texture_rect_region(sheet, Rect2(p, Vector2(s, s)), Rect2(128, 0, 64, 64), Color(1, 0.95, 0.85, 0.35 + 0.3 * sin(h.t * 1.3 + i)))
 
 func map() -> void:
@@ -138,7 +138,7 @@ func put(c: Vector2, r: float, x: int, col: Color) -> void:
 	h.draw_texture_rect_region(sheet, Rect2(c - Vector2(r, r), Vector2(r, r) * 2), Rect2(x, 0, 64, 64), col)
 
 func frame() -> void:
-	var y := h.inset.y + 14; var w := h.size.x; var pts := Core.points(who)
+	var y := h.inset.y + 14; var w := h.room.x; var pts := Core.points(who)
 	h.draw_rect(Rect2(0, 0, w, view().position.y), Color("0e0b12e8")); h.draw_line(Vector2(0, view().position.y), Vector2(w, view().position.y), Color("4a4754"), 2)
 	for i in 6:
 		var q := Rect2(16 + i * 78, y, 70, 74); if not Core.known(i): Ui.skin(h, "off", q); continue
@@ -147,7 +147,10 @@ func frame() -> void:
 	h.label(Vector2(16, y + 106), Db.t("%d Punkte frei") % pts if pts != 1 else "1 Punkt frei", 23, Hud.GOLD if pts else Hud.DIM); h.label(Vector2(w - 16, y + 106), "Alle zwei Stufen gibt es einen Punkt.", 18, Hud.DIM, Db.font_text, 2)
 	h.mark("ready", Rect2(w - 16 - 210, y, 210, 74)); h.button(Rect2(w - 16 - 210, y, 210, 74), "Fertig", true, func(): h.over = {})
 	var v := view(); for i in 2: h.chip(Rect2(w - 70, v.end.y - 128 + i * 62, 56, 54), ["+", "–"][i], false, func(): nearer(1.3 if i == 0 else 1 / 1.3))
-	var b := Rect2(0, v.end.y, w, h.size.y - v.end.y); h.draw_rect(b, Color("0e0b12f2")); h.draw_line(b.position, Vector2(w, b.position.y), Color("4a4754"), 2); y = b.position.y
+	var b := Rect2(0, v.end.y, w, h.room.y - v.end.y); h.draw_rect(b, Color("0e0b12f2")); h.draw_line(b.position, Vector2(w, b.position.y), Color("4a4754"), 2)
+	var aside := maxf(0, w - 760) / 2; h.base_o.x += aside * h.base_z; h.lay(); foot(b.position.y, w - aside * 2, pts); h.base_o.x -= aside * h.base_z; h.lay()
+
+func foot(y: float, w: float, pts: int) -> void: # what the chosen star gives; in a wide window it stays in the middle
 	if pick < 0:
 		h.label(Vector2(w / 2, y + 44), "Tippe auf einen Knoten. Du lernst dann den ganzen Weg dorthin.", 21, Hud.INK, Db.font_text, 1, w - 40)
 		h.label(Vector2(w / 2, y + 74), "Große Knoten bringen viel, die sechs äußeren verändern den Kampf.", 19, Hud.DIM, Db.font_text, 1, w - 40)
@@ -173,5 +176,5 @@ func celebrate(was: Dictionary) -> void:
 	var big := false; var i := 0
 	for n in Core.tree[who]: if not was.has(n): bloom[n] = -0.08 * i; i += 1; big = big or Stars.N[n].k in [Stars.NAMED, Stars.TURN]
 	Snd.play("rune", -3); if big: Snd.play("erfolg", -4)
-	if pick >= 0: h.juice.burst(spot(Stars.N[pick].p), Core.EL[Core.HEROES[who].el], 40 if big else 16)
+	if pick >= 0: h.juice.burst(h.real(spot(Stars.N[pick].p)), Core.EL[Core.HEROES[who].el], 40 if big else 16)
 	h.game.buzz(50 if big else 20); Core.save()

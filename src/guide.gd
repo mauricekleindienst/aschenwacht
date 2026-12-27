@@ -105,13 +105,16 @@ func point(dt: float) -> void:
 	if not h.spots.has(name): return
 	if shown != S[0] + name: shown = S[0] + name; age = 0
 	age += dt; if age > PATIENT: rest = S[0]; shown = ""; return
-	var a := minf(1, minf(age, PATIENT - age) * 4); var r: Rect2 = h.spots[name].grow(6 + 3 * sin(h.t * 5) * float(S[4])); var W := h.size; var dark := Color(0, 0, 0, 0.62 * a)
+	var a := minf(1, minf(age, PATIENT - age) * 4); var r: Rect2 = h.spots[name].grow(6 + 3 * sin(h.t * 5) * float(S[4])); var W := h.room; var dark := Color(0, 0, 0, 0.62 * a)
 	for q in [Rect2(0, 0, W.x, r.position.y), Rect2(0, r.end.y, W.x, W.y - r.end.y), Rect2(0, r.position.y, r.position.x, r.size.y), Rect2(r.end.x, r.position.y, W.x - r.end.x, r.size.y)]: if q.size.x > 0 and q.size.y > 0: Ui.fill(h, q, dark)
 	var b := Hud.look("card").duplicate(); b.draw_center = false; b.set_border_width_all(3); b.border_color = Color(1, 0.86, 0.45, a); h.draw_style_box(b, r)
-	var tw := W.x - 28 - 130; var hh := maxf(118, Db.font_text.get_multiline_string_size(Db.t(S[1]), HORIZONTAL_ALIGNMENT_LEFT, tw - 22, 24).y + 78)
+	var full := minf(W.x - 28, 692.0) if h.wide else W.x - 28; var tw := full - 130; var hh := maxf(118, Db.font_text.get_multiline_string_size(Db.t(S[1]), HORIZONTAL_ALIGNMENT_LEFT, tw - 22, 24).y + 78)
 	var y := r.position.y - hh - 26 if r.get_center().y > W.y * 0.45 and r.position.y > hh + 40 else r.end.y + 26
 	if name == "stage": y = r.end.y - hh - 70
-	var k := Rect2(14, y + (1 - a) * 14, W.x - 28, hh); Ui.panel(h, k, 0.5)
+	var left := 14.0
+	if h.wide: # beside the page, or below what is shown in the fight
+		left = maxf(14, h.edge - full - 24) if r.position.x >= h.edge - 10 else clampf(r.get_center().x - full / 2, 14, maxf(14, h.edge - full - 14)); y = clampf(r.get_center().y - hh / 2 if r.position.x >= h.edge - 10 else y, 14, W.y - hh - 24)
+	var k := Rect2(left, y + (1 - a) * 14, full, hh); Ui.panel(h, k, 0.5)
 	h.draw_texture_rect(Ui.t("por_marta"), Rect2(k.position + Vector2(16, 16), Vector2(96, 96)), false); h.para(k.position + Vector2(130, 42), tw - 22, S[1], 24, Color("fff0d0"))
 	h.label(Vector2(k.end.x - 20, k.end.y - 18), "Tippe auf die helle Stelle" if S[4] else "Tippen für weiter", 19, Hud.GOLD, Db.font_text, 2)
 	var out := Rect2(k.position + Vector2(118, hh - 46), Vector2(210, 44)); h.label(out.position + Vector2(12, 28), "Überspringen", 19, Hud.DIM)
@@ -119,13 +122,13 @@ func point(dt: float) -> void:
 		var up := r.position.y > W.y * 0.45; var c := Vector2(r.get_center().x, (r.position.y - 12 if up else r.end.y + 12) + (6 * sin(h.t * 6)) * (-1 if up else 1)); var d := -14.0 if up else 14.0
 		if absf(c.y - k.get_center().y) > hh / 2: h.draw_colored_polygon([c, c + Vector2(-12, d), c + Vector2(12, d)], Hud.GOLD)
 		h.hot = h.hot.filter(func(q): return r.grow(8).encloses(q[0]) or q[0].has_point(r.get_center()) and q[0].size.y < 260)
-	else: h.hot = [[Rect2(Vector2.ZERO, W), func(): Core.seen[S[0]] = 1, false]]
+	else: h.hot = [[Rect2(Vector2.ZERO, W), func(): Core.seen[S[0]] = 1, false, "all"]]
 	h.area(out, skip)
 
 func sign_of() -> void: # nobody followed the hint: it no longer stands in the way of the fight
-	var c := Vector2(100, h.y0 - 84); var r := 25.0 + 1.5 * sin(h.t * 3); Ui.spot(h, c, r + 3, Color(1, 0.86, 0.45)); Ui.spot(h, c, r, Color("1a1920"))
+	h.zone("page"); h.lay(); var c := Vector2(100, h.y0 - 84); var r := 25.0 + 1.5 * sin(h.t * 3); Ui.spot(h, c, r + 3, Color(1, 0.86, 0.45)); Ui.spot(h, c, r, Color("1a1920"))
 	Ui.disc(h, c, r, "por_marta"); var b := c + Vector2(19, -19); Ui.spot(h, b, 11, Color("c8431f")); h.label(b + Vector2(0, 7), "!", 19, Color.WHITE, Db.font_title, 1)
-	h.mark("rest", Rect2(c - Vector2(30, 30), Vector2(60, 60))); h.area(Rect2(c - Vector2(27, 34), Vector2(72, 68)), func(): rest = ""; shown = ""; age = 0)
+	h.mark("rest", Rect2(c - Vector2(30, 30), Vector2(60, 60))); h.area(Rect2(c - Vector2(27, 34), Vector2(72, 68)), func(): rest = ""; shown = ""; age = 0); h.zone("all"); h.lay()
 
 # --- after a defeat ----------------------------------------------------------------------------
 ## What makes the party stronger at once: id -> [heading, text, icon, button, what it does]
@@ -185,7 +188,7 @@ func fallen() -> void:
 
 # --- title and prologue ------------------------------------------------------------------------
 func title() -> void:
-	var W := h.size; var c := W.x / 2; var y := W.y * 0.2; var fresh: bool = h.over.get("fresh", false)
+	var W := h.room; var c := W.x / 2; var y := W.y * 0.2; var fresh: bool = h.over.get("fresh", false)
 	shade(0.0, W.y * 0.42, 0.85); shade(W.y, W.y * 0.7, 0.9)
 	var f := Db.font_title; var fs := 82
 	while f.get_string_size("ASCHENWACHT", 0, -1, fs).x > W.x - 60: fs -= 1
@@ -197,10 +200,10 @@ func title() -> void:
 	h.label(Vector2(c, W.y * 0.84), "Tippen zum Beginnen" if fresh else "Tippen zum Weiterspielen", 30, Color(1, 0.94, 0.8, 0.6 + 0.4 * sin(h.t * 2.6)), Db.font_title, 1)
 	if not fresh: h.label(Vector2(c, W.y * 0.84 + 40), Db.t("Ebene %d  ·  Rekord %d") % [Core.stage, Core.record], 22, Hud.DIM, Db.font_text, 1)
 	h.label(Vector2(c, W.y - h.inset.w - 26), Db.t("Version %s") % Upd.here, 18, Hud.DIM, Db.font_text, 1)
-	h.area(Rect2(Vector2.ZERO, W), h.game.enter)
+	h.prime = h.game.enter; h.area(h.everywhere(), h.game.enter)
 
 func shade(from: float, to: float, a: float) -> void: # dark towards the edge of the picture
-	h.draw_polygon([Vector2(0, from), Vector2(h.size.x, from), Vector2(h.size.x, to), Vector2(0, to)], [Color(0, 0, 0, a), Color(0, 0, 0, a), Color(0, 0, 0, 0), Color(0, 0, 0, 0)])
+	h.draw_polygon([Vector2(0, from), Vector2(h.room.x, from), Vector2(h.room.x, to), Vector2(0, to)], [Color(0, 0, 0, a), Color(0, 0, 0, a), Color(0, 0, 0, 0), Color(0, 0, 0, 0)])
 
 func begin_prologue() -> void:
 	h.over = {k = "intro"}; scene = 0; scene_t = 0; h.game.stage.picture(1)
@@ -212,7 +215,7 @@ func next_scene() -> void:
 	else: h.game.stage.picture(scene + 1)
 
 func prologue(dt: float) -> void:
-	scene_t += dt; var W := h.size; var bar := W.y * 0.09
+	scene_t += dt; var W := h.room; var bar := W.y * 0.09
 	Ui.fill(h, Rect2(0, 0, W.x, bar), Color.BLACK); shade(W.y * 0.78, W.y * 0.55, 1.0); Ui.fill(h, Rect2(0, W.y * 0.78, W.x, W.y * 0.22), Color.BLACK)
 	var tx := Db.t(PROLOGUE[scene]); var n := int(scene_t * 42); var hh := Db.font_text.get_multiline_string_size(tx, HORIZONTAL_ALIGNMENT_CENTER, W.x - 90, 31).y
 	h.draw_multiline_string(Db.font_text, Vector2(45, W.y * 0.79 - hh / 2 + 24), tx.left(n), HORIZONTAL_ALIGNMENT_CENTER, W.x - 90, 31, -1, Color("f2e4c8"))
@@ -224,7 +227,7 @@ func prologue(dt: float) -> void:
 # --- the way of the watch ----------------------------------------------------------------------
 ## The strip above the panel: what comes next, or a reward that waits.
 func strip() -> void:
-	var r := Rect2(14, h.y0 - 54, h.size.x - 28, 44); h.spots.goal = r; var i := Core.goals; var G: Array = Core.GOALS[mini(i, Core.GOALS.size() - 1)]
+	var r := Rect2(14, h.y0 - 54, h.room.x - 28, 44); h.mark("goal", r); var i := Core.goals; var G: Array = Core.GOALS[mini(i, Core.GOALS.size() - 1)]
 	var ready := Core.goal_ready(); Ui.skin(h, "lit" if ready else "card", r)
 	if ready:
 		var n := 0; while i + n < Core.GOALS.size() and Core.record >= Core.GOALS[i + n][0]: n += 1
@@ -295,7 +298,7 @@ func chronicle(r: Rect2) -> void:
 	h.mark("reward", Rect2(r.position.x + 118, r.end.y - 88, r.size.x - 236, 66)); h.button(Rect2(r.position.x + 118, r.end.y - 88, r.size.x - 236, 66), "Weiter", true, func(): h.over = {})
 
 func explain() -> void:
-	var E: Array = EXPLAIN[h.over.p]; var w := h.size.x - 72 - 72; var hh := 190.0
+	var E: Array = EXPLAIN[h.over.p]; var w := h.room.x - 72 - 72; var hh := 190.0
 	for L in E[1]: hh += 50 + Db.font_text.get_multiline_string_size(Db.t(L[1]), HORIZONTAL_ALIGNMENT_LEFT, w, 23).y
 	var pairs: bool = h.over.p == "react"; if pairs: hh += 232
 	var r := h.card(hh, E[0]); var y := r.position.y + 104
@@ -308,4 +311,4 @@ func explain() -> void:
 			h.label(Vector2(q.position.x + 100, q.get_center().y + 20), Db.t("%d%%, alle Gegner" if X[2] else "%d%%, ein Gegner") % roundi(X[1] * 100), 18, Hud.GOLD if X[2] else Hud.DIM, Db.font_text, 0, q.size.x - 106); no += 1
 		y += 232
 	for L in E[1]: h.label(Vector2(r.position.x + 36, y), L[0], 24, Color("ffcf80"), Db.font_title); y += 50 + h.para(Vector2(r.position.x + 36, y + 32), w, L[1], 23, Hud.INK)
-	h.button(Rect2(h.size.x / 2 - 150, r.end.y - 90, 300, 66), "Verstanden", true, func(): h.over = {})
+	h.button(Rect2(h.room.x / 2 - 150, r.end.y - 90, 300, 66), "Verstanden", true, func(): h.over = {})

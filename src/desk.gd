@@ -14,7 +14,7 @@ var undo := {} # what the last reset changed
 var undo_t := -99.0
 
 func settings() -> void:
-	var W := h.size.x; var y := h.y0 + 74; var w := (W - 36) / 4
+	var W := h.room.x; var y := h.y0 + 74; var w := (W - 36) / 4
 	for i in 4:
 		var r := Rect2(18 + w * i, y, w, 62).grow_individual(-3, 0, -3, 0); var on: bool = part == i; Ui.skin(h, "lit" if on else "card", r)
 		sign_of(PARTS[i][1], Vector2(r.position.x + 36, r.get_center().y), Color("ffd98a") if on else Color("8f8a9a"))
@@ -42,15 +42,18 @@ func picture(y: float, W: float) -> float:
 	choice(Rect2(18, y + 60, W - 36, 60).grow(-3), "Schadenszahlen", ["keine", "kritische", "alle"], 0 if not Core.opts.numbers else (1 if Core.opts.crits else 2), func(i): Core.opts.numbers = i > 0; Core.opts.crits = i == 1)
 	choice(Rect2(18, y + 120, W - 36, 60).grow(-3), "Bilder pro Sekunde", ["30", "60", "120"], 0 if Core.opts.eco else {30: 0, 60: 1, 120: 2}.get(int(Core.opts.fps), 1), func(i): Core.opts.fps = [30, 60, 120][i]; Core.opts.eco = Core.opts.eco and i == 0)
 	y += 180; var w := (W - 36) / 2
-	switch(Rect2(18, y, w, 62).grow(-3), "glare", "Helles Aufblitzen"); switch(Rect2(18 + w, y, w, 62).grow(-3), "awake", "Bildschirm bleibt an")
+	switch(Rect2(18, y, w, 62).grow(-3), "glare", "Helles Aufblitzen"); if h.game.on_desk: tick(Rect2(18 + w, y, w, 62).grow(-3), "Vollbild  (F11)", h.game.full(), h.game.toggle_full)
+	else: switch(Rect2(18 + w, y, w, 62).grow(-3), "awake", "Bildschirm bleibt an")
 	switch(Rect2(18, y + 62, W - 36, 74).grow(-3), "scenes", "Szenen der Wächter", "Das Bild geht zu ihnen, wenn sie kommen und wenn sie fallen")
-	switch(Rect2(18, y + 136, W - 36, 74).grow(-3), "eco", "Akku sparen", "Weniger Licht und Effekte, das Handy bleibt kühler"); return y + 210
+	switch(Rect2(18, y + 136, W - 36, 74).grow(-3), "eco", "Akku sparen", "Weniger Licht und Effekte, das Handy bleibt kühler" if not h.game.on_desk else "Weniger Licht und Effekte, der Rechner bleibt leise"); return y + 210
 
 func play(y: float, W: float) -> float:
 	var w := (W - 36) / 2
 	switch(Rect2(18, y, W - 36, 74).grow(-3), "auto", "Besseres selbst anlegen", "Neue Funde werden getragen, wenn sie stärker machen"); y += 74
 	choice(Rect2(18, y, W - 36, 60).grow(-3), "Gleich zerlegen", ["nichts", "Gewöhnlich", "bis Magisch", "bis Selten"], Core.opts.scrap, func(i): Core.opts.scrap = i); y += 60
-	switch(Rect2(18, y, w, 62).grow(-3), "buzz", "Vibration"); switch(Rect2(18 + w, y, w, 62).grow(-3), "hints", "Hinweise zeigen"); y += 62
+	if h.game.on_desk: switch(Rect2(18, y, W - 36, 62).grow(-3), "hints", "Hinweise zeigen")
+	else: switch(Rect2(18, y, w, 62).grow(-3), "buzz", "Vibration"); switch(Rect2(18 + w, y, w, 62).grow(-3), "hints", "Hinweise zeigen")
+	y += 62
 	if Core.runs > 0: switch(Rect2(18, y, W - 36, 74).grow(-3), "fast", "Doppeltes Tempo", "Kämpfe laufen zweimal so schnell")
 	else: later(Rect2(18, y, W - 36, 74).grow(-3), "Doppeltes Tempo", "Öffnet sich nach dem ersten Aschetor")
 	y += 74
@@ -107,6 +110,9 @@ func choice(r: Rect2, tx: String, L: Array, cur: int, pick: Callable) -> void: #
 func later(r: Rect2, tx: String, when: String) -> void: # not yet
 	Ui.skin(h, "off", r); h.label(r.position + Vector2(16, 30), tx, 21, Hud.DIM, Db.font_text, 0, r.size.x - 40); h.label(r.position + Vector2(16, 55), when, 19, Hud.DIM, Db.font_text, 0, r.size.x - 40)
 
+func tick(r: Rect2, tx: String, on: bool, c: Callable) -> void: # a switch that is not a setting
+	h.box(r); h.label(r.position + Vector2(16, 36), tx, 21, Hud.INK, Db.font_text, 0, r.size.x - 120); h.toggle(Rect2(r.end.x - 96, r.get_center().y - 23, 86, 46), on, c)
+
 func switch(r: Rect2, k: String, tx: String, sub := "") -> void: # the whole field can be touched
 	h.box(r); h.label(r.position + Vector2(16, 36 if sub == "" else 30), tx, 21, Hud.INK, Db.font_text, 0, r.size.x - 120)
 	if sub: h.label(r.position + Vector2(16, 55), sub, 19, Hud.DIM, Db.font_text, 0, r.size.x - 130)
@@ -127,7 +133,7 @@ func slider(r: Rect2, k: String, tx: String, silent := false) -> void:
 		h.slide.call(h.finger.x))
 
 func record() -> void:
-	var W := h.size.x; var y := h.y0 + 78; var T: int = Core.tally.get("time", 0); var p := Rect2(18, y, W - 36, 148)
+	var W := h.room.x; var y := h.y0 + 78; var T: int = Core.tally.get("time", 0); var p := Rect2(18, y, W - 36, 148)
 	h.road_book.land(p, Core.biome(Core.stage) % 3, h.t * 6); Ui.fill(h, p, Color(0, 0, 0, 0.35)); h.draw_rect(p, Color("a9834a"), false, 2)
 	var n := Core.party.size()
 	for i in n: h.road_book.figure(Core.party[i], Vector2(p.end.x - 60 - 78 * (n - 1 - i), p.end.y - 18), 1.7, "stance", 6, h.t * 0.6 + i * 0.7)
@@ -177,7 +183,7 @@ func gift() -> void:
 	h.button(Rect2(c.x - 150, r.end.y - 88, 300, 66), "Aufmachen", true, func():
 		var g = Core.take_gift(); if g == null: h.over = {}; return
 		h.over.got = g; h.over.at = h.t; Snd.play("holz", -3); Snd.play("inventory_metal", -2); Snd.play("fund" if g is Dictionary else "inventory_gem", -2); Snd.play("neu", -6)
-		h.juice.burst(c - Vector2(0, 50), col, 44, 360); h.game.buzz(35))
+		h.juice.burst(h.real(c - Vector2(0, 50)), col, 44, 360); h.game.buzz(35))
 
 ## Everything there is to know, one picture each: the page it explains, its name, its picture, the floor that opens it.
 const TOPICS := [["react", "Reaktionen", "fire", 0], ["guard", "Wächter", "cry", 0], ["meet", "Am Weg", "blink", Core.MEET_AT],
@@ -187,7 +193,7 @@ const TOPICS := [["react", "Reaktionen", "fire", 0], ["guard", "Wächter", "cry"
 	["trips4", "Labyrinth", "fireball", Core.LAB_AT], ["ash", "Aschetor", "whirl", 30], ["omen", "Omen", "t0", 31],
 	["trips3", "Wächterhalle", "quake", Core.HALL_AT], ["trips2", "Lange Nacht", "meteor", Core.NIGHT_AT], ["trips5", "Karten", "map", Core.MAP_AT]]
 func help() -> void:
-	var W := h.size.x; var y := h.y0 + 76; var w3 := (W - 36) / 3
+	var W := h.room.x; var y := h.y0 + 76; var w3 := (W - 36) / 3
 	for i in TOPICS.size():
 		var T: Array = TOPICS[i]; var r := Rect2(18 + w3 * (i % 3), y + 79 * (i / 3), w3, 79).grow(-3); var on: bool = Core.record >= T[3]
 		h.dip(r); Ui.skin(h, "card", r); var c := Vector2(r.position.x + 40, r.get_center().y); if on: h.pages.shine(c, Vector2(110, 90), Color(1.0, 0.6, 0.28, 0.28))
@@ -209,7 +215,7 @@ const MADE := [["echo", "Musik", "Für dieses Spiel komponiert. Orchester: VS Ch
 	["guard", "Datenschutz", "Kein Konto, keine Werbung, keine Auswertung. Der Spielstand bleibt auf deinem Gerät. Nur die Suche nach Updates fragt GitHub."]]
 func credits(y: float) -> void:
 	for L in MADE:
-		var tall := 104.0 if L[0] == "guard" else (122.0 if L[0] == "echo" else 74.0); var r := Rect2(18, y, h.size.x - 36, tall); h.box(r, 0.5); var c := Vector2(r.position.x + 52, r.get_center().y)
+		var tall := 104.0 if L[0] == "guard" else (122.0 if L[0] == "echo" else 74.0); var r := Rect2(18, y, h.room.x - 36, tall); h.box(r, 0.5); var c := Vector2(r.position.x + 52, r.get_center().y)
 		if L[0] == "": h.pages.shine(c, Vector2(110, 90), Color(1, 0.6, 0.25, 0.3)); h.road_book.figure(4, Vector2(c.x, r.end.y - 12), 1.5, "stance", 6, h.t)
 		else: h.pages.medal(c, 27, "sp_" + L[0], true, Pages.RIM[1])
 		h.label(Vector2(r.position.x + 100, y + 31), L[1], 22, Hud.GOLD, Db.font_title, 0, r.size.x - 116); h.para(Vector2(r.position.x + 100, y + 58), r.size.x - 116, L[2], 19); y += tall + 6

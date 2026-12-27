@@ -23,9 +23,9 @@ func through() -> void: # the fire takes them
 	done = true; t = maxf(t, WALK); h.game.burn()
 
 func card() -> void:
-	t += minf(h.step, 0.1); var W := h.size.x; var H := h.size.y; var mid := Vector2(W / 2, H * 0.40)
+	t += minf(h.step, 0.1); var W := h.room.x; var H := h.room.y; var mid := Vector2(W / 2, H * 0.40)
 	if not done and t >= WALK: through()
-	Ui.fill(h, Rect2(Vector2.ZERO, h.size), Color(0.035, 0.02, 0.03, minf(1, t * 3)))
+	Ui.fill(h, Rect2(Vector2.ZERO, h.room), Color(0.035, 0.02, 0.03, minf(1, t * 3)))
 	if done: after(W, H)
 	else: before(W, H, mid)
 
@@ -53,8 +53,8 @@ func before(W: float, H: float, mid: Vector2) -> void:
 		var a := clampf(k * 4 - i * 0.7, 0, 1) * clampf(4.0 - k * 4 + i * 0.3, 0, 1); var tx: String = [Db.t("Stufe %d") % lost[0], Db.t("%d Talente") % lost[1], Db.t("%s Gold") % Core.short(lost[2])][i]
 		h.label(Vector2(W / 2, foot.y + 96 + i * 44 - 30 * k), tx, 30, Color(Color("ffb07a").lerp(Color("6a6068"), clampf(k * 2.4 - i * 0.4, 0, 1)), a), Db.font_title, 1)
 	h.label(Vector2(W / 2, H * 0.13), "Was ihr wart, wird Asche.", 32, Color(1, 0.9, 0.75, minf(1, t * 2)), Db.font_title, 1, W - 40)
-	Ui.fill(h, Rect2(Vector2.ZERO, h.size), Color(1, 0.8, 0.55, pow(maxf(0, k - 0.8) / 0.2, 2)))
-	h.area(Rect2(Vector2.ZERO, h.size), func(): if t > 0.5: through())
+	Ui.fill(h, Rect2(Vector2.ZERO, h.room), Color(1, 0.8, 0.55, pow(maxf(0, k - 0.8) / 0.2, 2)))
+	h.area(Rect2(Vector2.ZERO, h.room), func(): if t > 0.5: through())
 
 func after(W: float, H: float) -> void:
 	var a := t - WALK; var fade := clampf(a * 1.6, 0, 1); var y := maxf(h.inset.y + 60, H * 0.5 - 520); embers(34, H, W, 0.9)
@@ -72,7 +72,7 @@ func after(W: float, H: float) -> void:
 		h.label(Vector2(c.x, r.position.y + 150), B[0], 23, Color("fff0d0"), Db.font_title, 1, w - 20); h.label(Vector2(c.x, r.position.y + 180), B[1], 19, Hud.INK, Db.font_text, 1, w - 20)
 		h.label(Vector2(c.x, r.position.y + 212), Db.t("Stufe %d") % n if n else "", 20, Hud.GOOD, Db.font_text, 1); h.label(Vector2(c.x, r.end.y - 18), Db.t("%s Asche") % Core.short(cost), 22, Color("ffb07a") if can else Color("8a7060"), Db.font_text, 1); h.lay(h.lay_o, h.lay_z)
 		if i == 0: h.mark("bless", r)
-		h.area(r, func(): if Core.buy_boon(k): pick = k; took = h.t; Snd.play("inventory_gem"); Snd.play("rune", -6); h.juice.burst(c, Color("ff8a4a"), 40, 320); h.game.buzz(30))
+		h.area(r, func(): if Core.buy_boon(k): pick = k; took = h.t; Snd.play("inventory_gem"); Snd.play("rune", -6); h.juice.burst(h.real(c), Color("ff8a4a"), 40, 320); h.game.buzz(30))
 	var z := y + 716; if a > 1.2:
 		var far := Core.known_to(); if far > 1: h.para(Vector2(50, z + 22), W - 100, Db.t("Ihr kennt den Weg: Bis Ebene %d reicht eine Welle je Ebene, und sie zählt dreifach.") % far, 21, Hud.GOOD, 3)
 		if Core.can_swear(): # a harder way down for more ash, for those who want it

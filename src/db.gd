@@ -14,6 +14,10 @@ var point := "." # decimal mark
 var missing := {} # only filled while testing
 var testing := false
 
+## On a computer one clicks.
+func clicks() -> void:
+	var r := RegEx.create_from_string("\\b(T|t)ap(s?)\\b")
+	for k in words: for m in r.search_all(words[k]): words[k] = r.sub(words[k], ("C" if m.get_string(1) == "T" else "c") + "lick$2", false)
 func t(s: String) -> String:
 	if words.is_empty(): return s
 	if words.has(s): return words[s]

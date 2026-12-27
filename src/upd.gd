@@ -14,7 +14,7 @@ const FILE := "user://update.apk"
 
 func _ready() -> void:
 	if FileAccess.file_exists(FILE): DirAccess.remove_absolute(FILE) # installed or given up
-	if Core.persist and OS.has_feature("mobile"): get_tree().create_timer(3).timeout.connect(func(): if Core.opts.upd: check())
+	if Core.persist and (OS.has_feature("mobile") or OS.has_feature("pc") and OS.has_feature("template")): get_tree().create_timer(3).timeout.connect(func(): if Core.opts.upd: check())
 
 func ask(url: String, to_file: String, done: Callable) -> void:
 	if http: http.queue_free()
@@ -43,6 +43,7 @@ func answer(res: int, code: int, _h: PackedStringArray, body: PackedByteArray) -
 	var d = JSON.parse_string(body.get_string_from_utf8()) if code == 200 else null
 	if not d is Dictionary or not d.get("tag_name") is String: failed("GitHub antwortet gerade nicht. Versuche es später."); return
 	if not newer(d.tag_name, here): state = "latest"; return
+	if OS.has_feature("template") and OS.has_feature("pc"): info = {version = d.tag_name.trim_prefix("v"), notes = str(d.get("body", "")).strip_edges(), page = files + repo + "/releases/latest"}; state = "new"; return # the player fetches it from there
 	for a in d.get("assets", []):
 		var sha := str(a.get("digest", ""))
 		if str(a.name).ends_with(".apk") and str(a.browser_download_url).begins_with(files + repo + "/releases/download/") and sha.begins_with("sha256:"):

@@ -12,7 +12,7 @@ func _init(hud: Hud) -> void:
 
 # --- the page ----------------------------------------------------------------------------------
 func page() -> void:
-	var W := h.size.x; var y := h.y0 + 76
+	var W := h.room.x; var y := h.y0 + 76
 	if Core.record < Core.LAB_AT:
 		h.pages.locked("Das Labyrinth", Core.LAB_AT, Db.t("Neun Räume ohne Rast. Wer sie besiegt, steigt auf: Jeder Held wählt eine von zwei Klassen."), "maze"); return
 	h.label(Vector2(24, y + 22), "Neun Räume ohne Rast. Der Baumeister wartet dreimal.", 20, Hud.DIM, Db.font_text, 0, W - 240)
@@ -51,7 +51,7 @@ func key(c: Vector2, on: bool) -> void:
 
 # --- inside ------------------------------------------------------------------------------------
 func pips(y: float) -> void: # nine rooms, the builder in every third
-	var W := h.size.x; var x := W / 2 - 4 * 34
+	var W := h.room.x; var x := W / 2 - 4 * 34
 	h.draw_line(Vector2(x, y), Vector2(x + 8 * 34, y), Color(1, 1, 1, 0.18), 2)
 	for i in Core.LAB_LEN:
 		var c := Vector2(x + i * 34, y); var big := i % 3 == 2; var r := 10.0 if big else 6.5; var past: bool = i < Core.lab.step; var now: bool = i == Core.lab.step
@@ -64,7 +64,7 @@ func tell(tx: String, c: Color) -> void:
 func inside(y: float) -> void:
 	news[2] += h.step
 	if Core.lab.at == "fight": return
-	var W := h.size.x; var r := Rect2(16, y, W - 32, 236 if Core.lab.at == "blade" else 296); Ui.skin(h, "pop", r.grow(5), Color.WHITE, 0.6); var L: Dictionary = Core.lab
+	var W := h.room.x; var r := Rect2(16, y, W - 32, 236 if Core.lab.at == "blade" else 296); Ui.skin(h, "pop", r.grow(5), Color.WHITE, 0.6); var L: Dictionary = Core.lab
 	if L.at == "blade": blades(r); return
 	var altar: bool = L.at == "altar"; var boss: bool = L.doors == ["boss"]; var n: int = L.doors.size(); var w := (r.size.x - 20 - 10 * (n - 1)) / n
 	h.label(Vector2(W / 2, y + 34), "Wählt eine Gabe" if altar else ("Der Baumeister" if boss else "Wählt eine Tür"), 26, Hud.GOLD, Db.font_title, 1)
@@ -114,14 +114,14 @@ func blades(r: Rect2) -> void:
 	for i in 3: Ui.spot(h, Vector2(m.x - 24 + i * 24, r.position.y + 180), 7, Color("45424d") if i >= L.blade else Hud.GOLD)
 	if hit < 0.7: h.label(m + Vector2(0, -26 - hit * 20), "Durch!" if fine else "Getroffen!", 26, Color(Hud.GOOD if fine else Color("ff6a4a"), 1 - hit / 0.7), Db.font_title, 1)
 	else: h.label(Vector2(m.x, r.position.y + 214), "Dreimal ohne Treffer: +10% Schaden und zwei Steine.", 18, Hud.DIM, Db.font_text, 1, r.size.x - 30)
-	if hit > 0.25: h.area(Rect2(0, 0, h.size.x, h.y0 - 60), func(): hit = 0; fine = absf(swing()) < 0.26; Core.blade(fine))
+	if hit > 0.25: h.area(Rect2(0, 0, h.room.x, h.y0 - 60), func(): hit = 0; fine = absf(swing()) < 0.26; Core.blade(fine))
 
 # --- classes -----------------------------------------------------------------------------------
 func open(hero: int) -> void:
 	if Starmap.sheet == null: Starmap.paint()
 	who = hero; look = maxi(0, Core.ascent[who][0]); h.over = {k = "ascend"}
 func card() -> void:
-	var W := h.size.x; var hh := 790.0; var r := Rect2(20, maxf(h.inset.y + 8, (h.size.y - hh) / 2), W - 40, hh); Ui.panel(h, r); h.area(Rect2(Vector2.ZERO, h.size), func(): h.over = {}); h.area(r, func(): pass); var A: Array = Core.ascent[who]; var pts := Core.ascent_points(who); var x := r.position.x + 20; var w := r.size.x - 40; var y := r.position.y
+	var W := h.room.x; var hh := 790.0; var r := Rect2(20, maxf(h.inset.y + 8, (h.room.y - hh) / 2), W - 40, hh); Ui.panel(h, r); h.area(h.everywhere(), func(): h.over = {}); h.area(r, func(): pass); var A: Array = Core.ascent[who]; var pts := Core.ascent_points(who); var x := r.position.x + 20; var w := r.size.x - 40; var y := r.position.y
 	var p := Rect2(x, y + 22, 112, 112); h.face(p, who); Ui.skin(h, "rim", p); h.label(Vector2(x + 128, y + 58), Core.HEROES[who].n, 30, Core.EL[Core.HEROES[who].el], Db.font_title); h.label(Vector2(x + 128, y + 90), Ascend.C[who][A[0]][0] if A[0] >= 0 else "Noch ohne Klasse", 21, Hud.GOLD if A[0] >= 0 else Hud.DIM)
 	h.label(Vector2(x + 128, y + 122), Db.t("%d Punkte frei") % pts if pts != 1 else "1 Punkt frei", 20, Hud.GOLD if pts else Hud.DIM)
 	for i in 2: # step to another hero
@@ -139,7 +139,7 @@ func card() -> void:
 			if can or has: var rr := rad * (2.0 + 0.2 * sin(h.t * 4 + n)); h.draw_texture_rect_region(Starmap.sheet, Rect2(c - Vector2(rr, rr), Vector2(rr, rr) * 2), Rect2(128, 0, 64, 64), Color(Hud.GOLD if can else col, 0.55))
 			Ui.spot(h, c, rad, col.darkened(0.35) if has else Color("1b1a21")); h.draw_circle(c, rad, Hud.GOLD if can else (col.lightened(0.3) if has else Color("5a5666")), false, 3, true)
 			var ic: int = Starmap.ICON.get(B[0][0], 31) if k == 0 else SIGN[B[2][0]]; var z := rad * 1.2; h.draw_texture_rect_region(Starmap.signs, Rect2(c - Vector2(z, z) / 2, Vector2(z, z)), Rect2(ic % 8 * 32, ic / 8 * 32, 32, 32), Color.WHITE if has or can else Color(1, 1, 1, 0.4))
-			if can: h.mark("rise", Rect2(c - Vector2(rad, rad), Vector2(rad, rad) * 2)); h.area(Rect2(c - Vector2(rad + 12, rad + 20), Vector2(rad + 12, rad + 20) * 2), func(): if Core.ascend(who, n): Snd.play("level_up", -4); h.juice.burst(c, col, 46 if k else 24); h.game.buzz(50))
+			if can: h.mark("rise", Rect2(c - Vector2(rad, rad), Vector2(rad, rad) * 2)); h.area(Rect2(c - Vector2(rad + 12, rad + 20), Vector2(rad + 12, rad + 20) * 2), func(): if Core.ascend(who, n): Snd.play("level_up", -4); h.juice.burst(h.real(c), col, 46 if k else 24); h.game.buzz(50))
 		h.label(q.position + Vector2(84, 34), h.percent(B[0][0], B[0][1]), 18, Color("a8c4ff") if mine and b * 2 in A[1] else Hud.DIM, Db.font_text, 0, q.size.x - 200); h.label(q.position + Vector2(84, 64), B[1], 22, Hud.GOLD if mine and b * 2 + 1 in A[1] else Color("fff0d0"), Db.font_title, 0, q.size.x - 200)
 		h.para(q.position + Vector2(84, 88), q.size.x - 192, Ascend.text(B[2]), 18, Hud.INK, 2)
 	y += 408

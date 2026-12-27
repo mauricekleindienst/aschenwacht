@@ -34,7 +34,7 @@ func land(r: Rect2, k: int, go: float) -> void: # `go` = how far they have walke
 
 ## Somebody of the watch, drawn on a menu. d = where they look: 5 to the right, 6 towards us.
 func figure(who: int, foot: Vector2, k: float, what: String, d: int, t: float) -> void:
-	var L: Array = Stage.LOOK[who]; h.draw_set_transform(foot, 0, Vector2(k, k * 0.5)); Ui.spot(h, Vector2.ZERO, 13, Color(0, 0, 0, 0.4)); h.draw_set_transform(Vector2.ZERO)
+	var L: Array = Stage.LOOK[who]; h.put(foot, k, 0.5); Ui.spot(h, Vector2.ZERO, 13, Color(0, 0, 0, 0.4)); h.put(h.lay_o, h.lay_z)
 	for part in ActorSprite.ORDER[d]:
 		var n: String = L[1].get(part, ""); if n == "": continue
 		var a: Dictionary = Db.anims[n].get(what, {}); if a.is_empty(): continue

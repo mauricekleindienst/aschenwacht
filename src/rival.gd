@@ -11,7 +11,7 @@ func prize(c: Vector2, n: int, s: float, fs: int) -> void:
 	h.night.pot(c, Core.rival_pay(n), s, fs, Hud.INK, true)
 
 func draw(y: float) -> void:
-	var R: Dictionary = Core.rival; var W: Array = Core.RIVALS[R.k]; var T: Array = Core.TRAITS[R.t]; var k := clampf((Core.RIVAL_WAIT - Core.meet.t) * 4, 0, 1); var r := Rect2(16, y - 14 * (1 - k), h.size.x - 32, 386)
+	var R: Dictionary = Core.rival; var W: Array = Core.RIVALS[R.k]; var T: Array = Core.TRAITS[R.t]; var k := clampf((Core.RIVAL_WAIT - Core.meet.t) * 4, 0, 1); var r := Rect2(16, y - 14 * (1 - k), h.room.x - 32, 386)
 	Ui.skin(h, "pop", r.grow(5), Color.WHITE, 0.6); var p := Rect2(r.position + Vector2(14, 14), Vector2(196, 170)); Ui.skin(h, "slot0", p); h.pages.shine(p.get_center() + Vector2(0, 16), Vector2(210, 170), Color(T[2], 0.45)); h.beast(W[1], Vector2(p.get_center().x, p.end.y - 16), 138, 4.0, h.t)
 	var x := p.end.x + 18; var w := r.end.x - x - 14
 	h.label(Vector2(x, r.position.y + 42), W[0], 32, Hud.GOLD, Db.font_title, 0, w); h.label(Vector2(x, r.position.y + 70), T[0], 20, T[2], Db.font_text, 0, w - 110); stars(Vector2(r.end.x - 104, r.position.y + 63), R.n)
@@ -37,7 +37,7 @@ func draw(y: float) -> void:
 
 ## Over the fight: his life, and how long he stays.
 func inside(f: Dictionary, y: float) -> void:
-	var cx := h.size.x / 2; var T: Array = Core.TRAITS[f.elite]
+	var cx := h.room.x / 2; var T: Array = Core.TRAITS[f.elite]
 	h.draw_polygon([Vector2(cx - 250, y - 26), Vector2(cx, y - 26), Vector2(cx + 250, y - 26), Vector2(cx + 250, y + 116), Vector2(cx, y + 116), Vector2(cx - 250, y + 116)], [Color(0, 0, 0, 0), Color(0, 0, 0, 0.62), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.5), Color(0, 0, 0, 0)]) # dark behind it, whatever burns there
 	var nm := Db.t(Core.RIVALS[Core.rival.k][0]); var tw := Db.font_title.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x; h.label(Vector2(cx - 160, y), nm, 24, Color("ffb08a"), Db.font_title); h.label(Vector2(cx + 160, y), T[0], 19, T[2], Db.font_text, 2, 310 - tw)
 	Ui.meter(h, Rect2(cx - 160, y + 11, 320, 16), f.hp / f.max, Color("d01c10"))

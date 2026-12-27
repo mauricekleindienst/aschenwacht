@@ -21,7 +21,7 @@ func rule(r: Rect2, pic: String, title: String, text: String, col: Color) -> voi
 	h.label(Vector2(r.position.x + 88, r.position.y + 32), title, 21, col, Db.font_title, 0, r.size.x - 98); h.para(Vector2(r.position.x + 88, r.position.y + 58), r.size.x - 98, text, 19, Hud.INK, 2)
 
 func page() -> void:
-	var W := h.size.x; var y := h.y0 + 76
+	var W := h.room.x; var y := h.y0 + 76
 	if Core.record < Core.TRIAL_AT:
 		h.pages.locked("Wochenprüfung", Core.TRIAL_AT, Db.t("Zehn Wächter nacheinander, jede Woche unter einem anderen Gesetz."), "hall"); return
 	Core.this_week(); var on: bool = not Core.trial.is_empty(); var w := (W - 44) / 2; var L: Array = Core.LAWS[Core.law()]; var G: Array = Core.GRACES[Core.grace()]
@@ -49,4 +49,4 @@ func tile(r: Rect2, i: int, now: bool) -> void:
 			prize(i / 2, p, 24); var P: Array = Core.PRIZES[i / 2]; if P[0] != "item": h.label(p + Vector2(15, 24), str(P[1]), 17, Color("fff4dc"), Db.font_text, 2)
 
 func pips(y: float) -> void: # ten of them, those felled in gold
-	for i in Core.TRIAL_N: Ui.spot(h, Vector2(h.size.x / 2 - 72 + i * 16, y - 4), 6 if i % 2 else 4.5, Hud.GOLD if i < Core.trial.n else (Color("ff6a3a") if i == Core.trial.n else Color(1, 1, 1, 0.2)))
+	for i in Core.TRIAL_N: Ui.spot(h, Vector2(h.room.x / 2 - 72 + i * 16, y - 4), 6 if i % 2 else 4.5, Hud.GOLD if i < Core.trial.n else (Color("ff6a3a") if i == Core.trial.n else Color(1, 1, 1, 0.2)))

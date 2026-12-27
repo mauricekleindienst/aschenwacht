@@ -1919,3 +1919,7 @@ Kristalldom|Crystal Dome
 Herz des Berges|Heart of the Mountain
 Steinkreis|Stone Circle
 Ort der Ahnen|Place of the Forebears
+Die Seite mit der neuen Version öffnet sich im Browser.|The page with the new version opens in your browser.
+Seite öffnen|Open page
+Vollbild  (F11)|Fullscreen  (F11)
+Weniger Licht und Effekte, der Rechner bleibt leise|Less light and fewer effects; the computer stays quiet
