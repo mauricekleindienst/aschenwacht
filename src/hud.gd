@@ -321,7 +321,7 @@ func leave() -> void:
 	elif Core.lab: Core.keys -= 1; Core.leave_lab()
 func card_ascend() -> void: maze.card()
 func meeting() -> bool: # they stand in front of it; before that a victory has the stage
-	return not Core.meet.is_empty() and not game.stage.stand.is_empty()
+	return not Core.meet.is_empty() and not game.stage.stand.is_empty() and game.stage.goal - game.stage.way < 0.5
 func busy() -> bool: # something on the way waits for an answer
 	return meeting() or not Core.lab.is_empty() and Core.lab.at != "fight" or not Core.night.is_empty() and Core.night.at != "fight"
 func card_stars() -> void: lay(); stars.draw(step)

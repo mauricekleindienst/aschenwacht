@@ -23,7 +23,7 @@ static func make(m: String, at: Vector2, l: float, c: Color) -> Spark:
 		additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	var s := Spark.new()
 	s.mode = m; s.position = at; s.life = l; s.col = c
-	s.material = unshaded if m in ["text", "warn", "cone", "chips", "venom"] else additive
+	s.material = unshaded if m in ["text", "warn", "cone", "chips", "venom", "puff"] else additive
 	return s
 
 var still := false
@@ -135,6 +135,8 @@ func _draw() -> void:
 		"streak": # follows the shot, thin at its tail
 			var q := pts[0].lerp(pts[1], minf(1, k * 2.1)); var p := pts[0].lerp(pts[1], clampf(k * 2.1 - 0.55, 0, 0.96)); var n := (pts[1] - pts[0]).orthogonal().normalized() * 2.6 * (1 - k)
 			if q.distance_to(p) > 2 and n.length() > 0.25: draw_primitive([p, q + n, q - n], [Color(col, 0), Color(col.lerp(Color.WHITE, 0.4), 0.7 * (1 - k)), Color(col.lerp(Color.WHITE, 0.4), 0.7 * (1 - k))], [])
+		"puff": # dust or snow from under a foot
+			for i in 3: var z := Vector2(13 + 19 * k - 2 * i, 9 + 12 * k - i) * r; draw_texture_rect(Ui.t("light"), Rect2(Vector2(5 * i - 8 * k, -9 * k * (0.6 + i * 0.5)) * r - z, z * 2), false, Color(col, col.a * (1 - k) * minf(1, k * 8)))
 		"smoke": # ash that rises from the fallen
 			for i in 9: var a := i * 2.1 + position.x; draw_circle(Vector2(cos(a) * 16 * r * (0.5 + k) + sin(k * 5 + i) * 4, sin(a) * 7 * r - k * (26 + 7 * i)), (3.4 - 0.2 * i) * (1 - k) + 0.4, Color(col, (1 - k) * 0.7))
 		"comet": # falls out of the sky, tail first thin then wide

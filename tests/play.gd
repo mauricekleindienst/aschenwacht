@@ -43,6 +43,7 @@ var heats := []
 func _process(dt: float) -> void:
 	if A.has("heat"): Snd.heat = float(A.heat)
 	heats.append(Snd.heat)
+	if A.has("rich"): game.stage.slow = 0.0 # a film is slow to make, the device is not
 	t += dt; var H: Hud = game.hud
 	if A.monkey == "1" and H.hot.size(): # touches anything that can be touched
 		var at := range(3).map(func(_i): var r: Rect2 = H.hot[randi() % H.hot.size()][0]; return r.position + Vector2(randf(), randf()) * r.size)

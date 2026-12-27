@@ -294,6 +294,12 @@ func draw_mark() -> void: # turning brackets under the chosen foe
 		var p := PackedVector2Array(); for i in 7: p.append(a.position + ActorSprite.iso(Vector2.from_angle(tm * 1.6 + k * TAU / 4 + i * 0.13)) * (0.85 + 0.05 * sin(tm * 6)) * a.scale.x)
 		mark_node.draw_polyline(p, Color("ffe27a"), 2.6, true)
 
+func bury() -> void: # whoever lies there crumbles while the party walks on
+	for a in ents.get_children():
+		if not a is ActorSprite or not a.has_meta("dead") or a.has_meta("ash") or a.get_meta("foe").boss: continue
+		a.set_meta("ash", true); var tw: Tween = a.create_tween(); tw.tween_interval(randf_range(0.0, 0.35)); tw.tween_property(a, "modulate", Color(1.9, 1.3, 0.8), 0.15); tw.tween_property(a, "modulate", Color(0.5, 0.25, 0.12, 0), 0.55); tw.tween_callback(a.queue_free)
+		if not (Core.opts.eco or tight): spark("motes", a.position, 0.9, Color("ffb468"), 1.1)
+
 func clear_foes() -> void:
 	hush_omen()
 	for a in foes: if is_instance_valid(a) and not a.has_meta("dead"): spark("motes", a.position, 0.6, Color("c69bff"), 1.6); a.queue_free()
@@ -349,14 +355,14 @@ func show_now(e: Dictionary) -> void:
 	match e.k:
 		"wave":
 			if Core.lab: behind = Core.lab.get("room", "tuer") # a wave from outside may still be on its way in
-			step_on(); clear_foes(); scenery(); line_up(); place_foes(); var old := stand; stand = []
+			step_on(); bury(); clear_foes(); scenery(); line_up(); place_foes(); var old := stand; stand = []
 			later(3.5, func(): for q in old: if is_instance_valid(q): q.queue_free())
 		"rune":
 			var at := foe_at(e.i)
 			if at and heroes.has(e.h) and not (Core.opts.eco or tight): for r in e.n: var c: Color = Core.RUNES[r][3]; var own: bool = r in ["wucht", "hast", "hall", "blut", "wall"]; spark("ring" if own else "flare", heroes[e.h].position if own else at.position - Vector2(0, 22), 0.4, c, 1.1 if own else 1.7); spray((heroes[e.h] if own else at).position - Vector2(0, 16), c, 5, 0.9)
 			if at and "gabel" in e.n: for i in foes.size(): var q := foe_at(i); if q and q != at: streak(at.position - Vector2(0, 20), q.position - Vector2(0, 20), Core.RUNES.gabel[3])
 		"heir": heirloom(e.h, foe_at(e.i))
-		"meet": goal += 5.0; clear_foes(); scenery(); line_up(); come_upon(e.m)
+		"meet": goal += 5.0; bury(); clear_foes(); scenery(); line_up(); come_upon(e.m)
 		"hour": clear_foes(); scenery(); line_up(); for q in heroes.values(): spark("ring", q.position, 0.7, Color("ffcf80"), 1.6)
 		"lab": behind = "tuer"; step_on(); clear_foes(); scenery(); line_up()
 		"room": if e.n in ["falle", "altar"]: behind = e.n; step_on(); clear_foes(); scenery(); line_up()
@@ -744,6 +750,7 @@ func comet(at: Vector2, t: float, sc: float, c: Color, ice := false) -> void:
 const OMEN: Array[Color] = [Color("ffa25a"), Color("a4ee3c"), Color("8dff7a"), Color("ff5a14"), Color("8fb8ff"), Color("9affb0"), Color("d4f0ff"), Color("b48cff")]
 var omens := [] # what announces the blow; gone when he is interrupted
 var omen_no := 0
+var stride := 0.0 # how far they have loosened their ranks
 var pace := 0.0 # until the next foot comes down
 
 func step_on() -> void: # to the next fight; a guardian waits further on, in his own place
@@ -1236,7 +1243,11 @@ func _process(dt: float) -> void:
 	way = move_toward(way, goal, dt * clampf((goal - way) * 2.0, 4.0, 10.0))
 	if run: # their steps, on whatever the ground is made of
 		pace -= dt
-		if pace <= 0: pace = randf_range(0.13, 0.2); Snd.play({grassland = "step_soft", snowplains = "step_snow"}.get(B.t, "step_stone"), randf_range(-17, -14), randf_range(0.3, 0.6))
+		if pace <= 0:
+			pace = randf_range(0.13, 0.2); Snd.play({grassland = "step_soft", snowplains = "step_snow"}.get(B.t, "step_stone"), randf_range(-17, -14), randf_range(0.3, 0.6))
+			if not (Core.opts.eco or tight or heroes.is_empty()): # and what the steps stir up
+				for who in heroes.values(): if who.anim == "run" and randf() < 0.6: var puff := Spark.make("puff", who.position + Vector2(-2, 2), 0.7, Color("ffffff", 1.0) if B.t == "snowplains" else Color("a8957c", 0.42)); puff.r = 1.0; ents.add_child(puff)
+	stride = move_toward(stride, 1.0 if run else 0.0, real * 3)
 	var y0 := int(floor(-way))
 	for y in range(y0 - 13, y0 + 11): if not rows.has(y): build_row(y)
 	for y in rows.keys(): if y > y0 + 13 or y < y0 - 15: for n in rows[y]: n.queue_free(); rows.erase(y)
@@ -1244,13 +1255,14 @@ func _process(dt: float) -> void:
 	for f in flames:
 		var k := 1 + 0.12 * sin(tm * 9 + f[2]) + 0.08 * sin(tm * 23 + f[2]); f[0].scale = Vector2(0.34, 0.34) * k; f[1].energy = 1.35 * k
 	for h in heroes:
-		var a: ActorSprite = heroes[h]; var home: Vector2 = a.get_meta("place") + Vector2(0, -way)
+		var a: ActorSprite = heroes[h]; var home: Vector2 = a.get_meta("place") + Vector2(0, -way); var no: int = Core.party.find(h)
+		if stride > 0: home += Vector2(sin(tm * 2.1 + h * 1.9) * 0.22, 0.16 * no - 0.2 + sin(tm * 1.5 + h * 2.7) * 0.3) * smoothstep(0, 1, stride) # nobody marches in step
 		if a.anim == "die": # the fallen stay behind until the others carry them on
 			if run: a.play("run", 1.3)
 			else: a.animate(dt); continue
 		if a.pos.y > home.y + 5 or a.pos.y < home.y - 8: a.pos = home
 		a.pos = a.pos.move_toward(home + step_of(a, dt), dt * (14.0 if a.get_meta("step_t", 0.0) > 0 else (9.0 if not run else 40.0)))
-		if run and a.anim != "run": a.play("run", 1.3); a.dir = 3
+		if run and a.anim != "run": a.play("run", 1.22 + 0.05 * (h % 4)); a.t = h * 0.11; a.dir = 3
 		elif not run and (a.anim == "run" or a.anim != "stance" and a.done()): a.play("stance")
 		a.animate(dt); a.get_child(1).queue_redraw()
 		var ec: float = a.get_meta("echo", 0.0)

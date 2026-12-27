@@ -93,7 +93,7 @@ func _process(dt: float) -> void:
 	idle += dt / Engine.time_scale; clock += minf(dt, 0.5) * speed; flow = Engine.time_scale; Juice.flow = flow; dt /= flow; stage.real = dt; Engine.time_scale = stage.tempo(dt) * (PACE * (2 if Core.opts.fast and Core.runs > 0 else 1) if stage.scene < 0 else 1.0)
 	Core.tally["time"] = Core.tally.get("time", 0.0) + dt; after -= dt
 	l.offset = stage.cam * -0.22 * float(Core.opts.shake) if stage.cam.length() > 4 else Vector2.ZERO # a heavy blow is felt down here too
-	if hud.over and hud.over.k in ["story", "title", "intro", "reborn"] or hud.over and hud.busy() and idle < PATIENCE or pause > 0: clock = 0 # the world listens
+	if hud.over and hud.over.k in ["story", "title", "intro", "reborn"] or hud.over and hud.busy() and idle < PATIENCE or pause > 0 or Core.meet and stage.goal - stage.way >= 0.5: clock = 0 # the world listens
 	while clock >= Core.TICK: clock -= Core.TICK; Core.tick()
 	queue += Core.events; Core.events = []; pause -= dt
 	if stage.look > 0 or stage.fall > stage.REWARD - 0.2: pause = maxf(pause, 0.05)

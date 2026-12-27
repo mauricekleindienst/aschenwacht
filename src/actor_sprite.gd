@@ -132,13 +132,14 @@ func _draw() -> void:
 	var q := sq + (0.012 * sin(age * 2.6) if anim == "stance" else 0.0)
 	if living or lift > 0 or lean != 0: draw_set_transform_matrix(Transform2D(Vector2(1 + q * 0.5, 0), Vector2(-lean, 1 - q), go - Vector2(0, lift)))
 	if mix < 1 and old: # one pose flows into the next
-		pose_of(old[0], old[1], old[2], minf(1, 2 - 2 * mix)); pose_of(anim, frame / 8, dir, minf(1, 2 * mix))
+		pose_of(old[0], old[1], old[2], minf(1, 2 - 2 * mix), mix < 0.5); pose_of(anim, frame / 8, dir, minf(1, 2 * mix), mix >= 0.5)
 	else: pose_of(anim, frame / 8, dir, 1.0)
 
-func pose_of(an: String, f: int, d: int, al: float) -> void:
+## Cloth may flow from one pose into the next; a blade seen twice looks like two blades, so only one pose holds it.
+func pose_of(an: String, f: int, d: int, al: float, armed := true) -> void:
 	if layers.has("body"): _blit(layers.body, an, f, d, al)
 	else:
-		for part in ORDER[d]: if layers.get(part, "") != "": _blit(layers[part], an, f, d, al)
+		for part in ORDER[d]: if layers.get(part, "") != "" and (armed or not part in ["main", "off"]): _blit(layers[part], an, f, d, 1.0 if part in ["main", "off"] else al)
 
 func _blit(n: String, an: String, f: int, d: int, al: float) -> void:
 	var a: Dictionary = Db.anims[n].get(an, {})
