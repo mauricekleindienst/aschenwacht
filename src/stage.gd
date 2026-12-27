@@ -55,6 +55,10 @@ var cam := Vector2.ZERO # the camera gives way to a blow and swings back
 var cam_v := Vector2.ZERO
 var low := 0.0 # it looks higher up while a choice covers the upper part
 const SIGHT := 3.5
+const FALL := 2.7
+const REWARD := 1.1
+var fall := 0.0 # a guardian goes down: the picture goes to him, and only when he lies there comes what he leaves behind; seconds left
+var prey: ActorSprite
 var look := 0.0 # a guardian steps in and the picture goes to him; seconds left
 var near := 0.0 # and comes closer
 var near_v := 0.0
@@ -403,7 +407,9 @@ func show_now(e: Dictionary) -> void:
 				elif foes.all(func(q): return not is_instance_valid(q) or q == a or q.has_meta("dead")): last_blow(a) # the last one of them
 				a.set_meta("dead", true); a.set_meta("slide", Vector2(0.3, -2.6) * (1.6 if e.crit else 0.8) * (0.3 if a.get_meta("foe").boss else 1.0)); a.hop(230.0 if e.crit else 140.0)
 				a.tint = Color.WHITE; for n in a.get_children(): if n is Node2D: n.hide()
-				a.play("critdie" if e.crit and a.ref.has("critdie") else "die", 1.2, true); voice(a, "die"); spoils(a); var big: bool = a.get_meta("foe").boss
+				a.play("critdie" if e.crit and a.ref.has("critdie") else "die", 1.2, true); voice(a, "die"); var big: bool = a.get_meta("foe").boss
+				if big: go_down(a)
+				else: spoils(a)
 				a.landed = func(): spark("smoke", a.position, 0.9, Color("d8c8b8"), a.scale.x * (2.2 if big else 1.0)); snd("wucht" if big else "fall", 1 if big else -10, a.position); if big: thump(3, Vector2(0, 1))
 			elif a.anim == "stance" and a.ref.has("hit") and not a.get_meta("foe").boss: a.play("hit", 1.4, true)
 		"boom":
@@ -516,7 +522,19 @@ func pillar(at: Vector2, c: Color) -> void: # light that rises around somebody
 	var tw := g.create_tween(); tw.set_parallel(); tw.tween_property(g, "scale", Vector2(0.05, 1.3), 0.6); tw.tween_property(g, "modulate:a", 0.0, 0.6); tw.chain().tween_callback(g.queue_free)
 
 func seen(p: Vector2) -> Vector2: # from the world to the screen
-	return position + p * zoom
+	return position + p * scale.x
+
+func go_down(a: ActorSprite) -> void: # the last blow against a guardian: the world holds its breath
+	fall = FALL; prey = a; hold = 0.2; drag = 1.0; thump(3); darken(Color(0.42, 0.4, 0.5), 1.3); Snd.duck(1.4)
+	spark("flare", a.position - Vector2(0, 30 * a.scale.y), 0.35, Color("fff4dc"), 3.0); spark("ring", a.position, 0.5, Color("fff4dc"), 3.4)
+
+func to_ash(a: ActorSprite) -> void: # what is left of him glows once more and drifts away
+	if not is_instance_valid(a): return
+	snd("burn", -9, a.position)
+	var c: Color = OMEN[Core.biome(maxi(1, Core.stage - 1))].lerp(Color("ffb45a"), 0.6); var tw := a.create_tween()
+	tw.tween_property(a, "modulate", Color(2.6, 1.7, 1.0), 0.35); tw.tween_property(a, "modulate", Color(0.5, 0.22, 0.1, 0), 1.0); tw.tween_callback(a.queue_free)
+	for i in 5: later(0.15 + i * 0.2, func(): if is_instance_valid(a): spark("motes", a.position + Vector2(randf_range(-34, 34), randf_range(-16, 6)), 1.2, c, 1.8))
+	later(0.3, func(): if is_instance_valid(a): spark("smoke", a.position, 1.3, Color("b8a08c"), 2.0 * a.scale.x))
 
 func spoils(a: ActorSprite) -> void:
 	if juice == null: return
@@ -524,8 +542,8 @@ func spoils(a: ActorSprite) -> void:
 	juice.send(p, Vector2(31, y + 33), Juice.COIN, 14 if boss or a.get_meta("foe").flee > 0 else (6 if a.get_meta("foe").elite != "" else 2))
 	if a.get_meta("foe").flee > 0 or a.get_meta("foe").elite != "": juice.burst(p, Color("ffd24a"), 26, 360); spark("ring", a.position, 0.6, Color("ffd24a"), 2.6); thump(2)
 	if boss:
-		juice.send(p, Vector2(30, y + 70), Juice.SHARD, 6); juice.burst(p, Color("ffb45a"), 50, 520); juice.rain(Color("ffc860"), 70); thump(3); hold = 0.24; drag = 1.1
-		spark("ring", a.position, 0.9, Color("ffe2a0"), 5.0); pillar(a.position, Color("ffb45a"))
+		juice.send(p, Vector2(30, y + 70), Juice.SHARD, 6); juice.burst(p, Color("ffb45a"), 50, 520); juice.rain(Color("ffc860"), 70); thump(3, Vector2(0, 1)); mood_t = minf(mood_t, 0.15)
+		spark("ring", a.position, 0.9, Color("ffe2a0"), 5.0); pillar(a.position, Color("ffb45a")); later(0.7, to_ash.bind(a))
 
 ## Real flames: a few soft lights that rise and cool.
 func flame(at: Vector2, sc: float, hot: Color = B.torch) -> CPUParticles2D:
@@ -1265,6 +1283,12 @@ func _process(dt: float) -> void:
 		if him and Core.opts.shake: # whoever has switched off the shaking wants a calm picture
 			var w := smoothstep(0, 1, clampf((SIGHT - look) / 0.55, 0, 1)) * smoothstep(0, 1, clampf(look / 0.55, 0, 1)); z *= 1 + 0.32 * w
 			mid = mid.lerp(ActorSprite.iso(him.pos) - Vector2(0, 34 * him.scale.y), w); set_down += Vector2(0, center.y * -0.2 * w)
+	if fall > 0:
+		var had := fall; fall -= minf(real, 0.05); var ok := is_instance_valid(prey) and prey.is_inside_tree()
+		if ok and had >= REWARD and fall < REWARD: spoils(prey)
+		if ok and Core.opts.shake:
+			var w2 := smoothstep(0, 1, clampf((FALL - fall) / 0.3, 0, 1)) * smoothstep(0, 1, clampf(fall / 0.7, 0, 1)); z *= 1 + 0.3 * w2
+			mid = mid.lerp(ActorSprite.iso(prey.pos) - Vector2(0, 22 * prey.scale.y), w2); set_down += Vector2(0, center.y * -0.1 * w2)
 	scale = Vector2(z, z)
 	low = lerpf(low, (zoom * 88 if Core.lab and Core.lab.at != "fight" else (zoom * 34 if Core.night and Core.night.at != "fight" else 0.0)) if scene < 0 else 0.0, minf(1, real * 5))
 	position = set_down + Vector2(-zoom * 14, zoom * 88) * (low / (zoom * 88)) - mid * z + (cam + Vector2(sin(wob * 71) + 0.5 * sin(wob * 113 + 1), cos(wob * 83) + 0.5 * sin(wob * 127 + 2)) * shake * 0.55) * float(Core.opts.shake)

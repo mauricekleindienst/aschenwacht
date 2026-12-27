@@ -25,6 +25,7 @@ var over := {} # open card: {k = story | back | item | order | trip, ...}
 var t := 0.0
 var inset := Vector4.ZERO
 var y0 := 560.0
+var heads := ["", ""] # what stood above the last fight
 var fallen := [] # floor and name of the guardian who has just fallen, until they walk on
 var ban: Array = ["", "", GOLD, 99.0]
 var bans: Array = []
@@ -127,6 +128,7 @@ func press(p: Vector2) -> void:
 			if a[2]: held = a[1]; held_t = 0.38
 			return
 	if over: if not over.k in ["story", "gift", "title", "intro", "reborn"]: over = {}
+	elif p.y < y0 - 60 and game.stage.fall > game.stage.REWARD: game.stage.fall = game.stage.REWARD + 0.01
 	elif p.y < y0 - 60 and game.stage.look > 0: game.stage.look = minf(game.stage.look, 0.4) # seen enough
 	elif p.y < y0 - 60 and rise == 1: game.stage.touch(p)
 
@@ -382,9 +384,11 @@ func draw_top() -> void:
 	var gp := 5 * juice.pulse; draw_texture_rect(Db.icon(88), Rect2(14, y + 16, 34, 34).grow(gp), false); label(Vector2(54, y + 43), Core.short(gold_shown), 27 + int(gp * 0.8), GOLD.lerp(Color.WHITE, juice.pulse * 0.6))
 	var sp := 5 * juice.pulse_s; draw_texture_rect(Db.icon(71), Rect2(14, y + 54, 32, 32).grow(sp), false); label(Vector2(54, y + 79), Core.short(roundf(roll("shards", Core.shards))), 23 + int(sp * 0.8), Color("cfe4ff").lerp(Color.WHITE, juice.pulse_s * 0.6))
 	if Core.runs > 0 or Core.ash > 0: draw_texture_rect(Ui.t("nav_ash"), Rect2(size.x - 49, y + 15, 36, 36), false, Color("ff9a50")); label(Vector2(size.x - 54, y + 43), Core.short(Core.ash), 27, Color("ffb07a"), Db.font_text, 2)
-	label(Vector2(cx, y + 42), Db.t("Ebene %d") % (fallen[0] if fallen else Core.stage) if not Core.aside() else Db.t("Stunde %d") % Core.night.h if Core.night else (Db.t("Halle, Rang %d") % Core.duel.n if Core.duel else (Db.t("Labyrinth %d") % Core.lab.n if Core.lab else (Db.t("Karte %d") % Core.trek.m.t if Core.trek.lord < 0 else "Thronsaal"))), 32, INK, Db.font_title, 1)
+	var where: String = fallen[0] if fallen else (Db.t("Ebene %d") % Core.stage if not Core.aside() else Db.t("Stunde %d") % Core.night.h if Core.night else (Db.t("Halle, Rang %d") % Core.duel.n if Core.duel else (Db.t("Labyrinth %d") % Core.lab.n if Core.lab else (Db.t("Karte %d") % Core.trek.m.t if Core.trek.lord < 0 else "Thronsaal"))))
+	if fallen.is_empty(): heads = [where, Db.t(boss_name())]
+	label(Vector2(cx, y + 42), where, 32, INK, Db.font_title, 1)
 	var B := Core.region()
-	if Core.foes.size() and Core.foes[0].boss:
+	if Core.foes.size() and Core.foes[0].boss and fallen.is_empty():
 		var b: Dictionary = Core.foes[0]
 		label(Vector2(cx, y + 76), boss_name(), 24, Color("ffb08a"), Db.font_title, 1); Ui.meter(self, Rect2(cx - 190, y + 88, 380, 18), b.hp / b.max, Color("d01c10"))
 		if Core.trek and Core.trek.lord >= 0: for i in range(b.phase, 2): Ui.fill(self, Rect2(cx - 190 + 380 * [0.66, 0.33][i], y + 88, 3, 18), Color(INK, 0.75))
@@ -408,12 +412,12 @@ func draw_top() -> void:
 		elif Core.known_way(): label(Vector2(cx, y + 96), "Vertrauter Weg", 20, GOOD, Db.font_text, 1)
 		else: for i in 3: Ui.spot(self, Vector2(cx - 18 + i * 18, y + 88), 5, GOLD if i < Core.wave else Color(1, 1, 1, 0.2))
 	if meeting(): write(); draw_meet(y + 62); return # the panel lies over the words above
-	if Core.night and Core.night.at != "fight": night.inside(y + 108); return
+	if Core.night and Core.night.at != "fight" and game.stage.fall <= 0 and fallen.is_empty(): night.inside(y + 108); return
 	if Core.trek or Core.night: chip(Rect2(size.x - 150, y + 60, 136, 44), "Aufgeben", false, func(): over = {k = "quit"})
-	if Core.lab: chip(Rect2(size.x - 150, y + 60, 136, 44), "Aufgeben", false, func(): over = {k = "quit"}); if busy(): maze.inside(y + 118); return
+	if Core.lab: chip(Rect2(size.x - 150, y + 60, 136, 44), "Aufgeben", false, func(): over = {k = "quit"}); if busy() and game.stage.fall <= 0 and fallen.is_empty(): maze.inside(y + 118); return
 	if Core.favor > 0: label(Vector2(16, y + (184 if Core.runs > 0 else 132)), Db.t("Segen %d:%02d") % [int(Core.favor) / 60, int(Core.favor) % 60], 19, Color("ffe08a"))
 	var om := Core.omen()
-	if om: var q := Rect2(size.x - 190, y + 112, 176, 44); chip(q, Core.OMENS[om][0], false, func(): over = {k = "omen", o = om})
+	if om and fallen.is_empty(): var q := Rect2(size.x - 190, y + 112, 176, 44); chip(q, Core.OMENS[om][0], false, func(): over = {k = "omen", o = om})
 	if Core.runs > 0: chip(Rect2(14, y + 112, 76, 44), "2×" if Core.opts.fast else "1×", Core.opts.fast, func(): Core.opts.fast = not Core.opts.fast)
 	if Core.duel: chip(Rect2(size.x - 150, y + 112, 136, 44), "Aufgeben", false, func(): Core.leave_hall(false))
 	elif not Core.opts.push and not Core.aside():

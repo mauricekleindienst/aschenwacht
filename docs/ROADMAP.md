@@ -60,6 +60,7 @@
 - [x] 0.59.0: recorded orchestra, eight new pieces, new sound library, ambience for every place
 - [x] 0.60.0: music that follows the fight, entrances for guardians
 - [x] 0.61.0: smaller app, lighter interface
+- [x] 0.62.0: the fall of a guardian
 - [ ] Test on real devices (performance, battery, legibility, installing an update); tune the pace over several days with real players, revise the music after feedback
 - [ ] Play Store (AAB, without the built-in updater) and iOS through TestFlight; settle the CC-BY-SA licence question for the App Store
 - [ ] 1.0 Bug fixes only, texts and pictures for the stores

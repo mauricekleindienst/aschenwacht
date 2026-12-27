@@ -46,7 +46,7 @@ func buzz(ms: int) -> void:
 
 ## After a save was brought in or everything was deleted.
 func hush() -> void: # forgets what was still to be shown
-	Core.events = []; stage.gone_by(); queue = []; pause = 0; stage.look = 0; stage.late = []; later = []; hud.bans = []; hud.finds = []; hud.find_t = 0
+	Core.events = []; stage.gone_by(); queue = []; pause = 0; stage.look = 0; stage.fall = 0; stage.late = []; later = []; hud.bans = []; hud.finds = []; hud.find_t = 0
 
 func restart() -> void:
 	hush(); hud.over = {}; hud.sel = 0; stage.goal = stage.way; stage.clear_foes(); stage.last_biome = -1; stage.scenery(); stage.line_up(); stage.place_foes(); comfort(); Core.save()
@@ -95,11 +95,14 @@ func _process(dt: float) -> void:
 	if hud.over and hud.over.k in ["story", "title", "intro", "reborn"] or hud.over and hud.busy() and idle < PATIENCE or pause > 0: clock = 0 # the world listens
 	while clock >= Core.TICK: clock -= Core.TICK; Core.tick()
 	queue += Core.events; Core.events = []; pause -= dt
-	if stage.look > 0: pause = maxf(pause, 0.05)
+	if stage.look > 0 or stage.fall > stage.REWARD - 0.2: pause = maxf(pause, 0.05)
 	if pause <= 0: hud.fallen = []
 	while queue and pause <= 0:
 		var e: Dictionary = queue.pop_front(); stage.show_event(e); announce(e)
-		if e.k == "clear" and e.boss and not Core.aside(): hud.fallen = [Core.stage - 1, Core.BIOMES[Core.biome(Core.stage - 1)].bn]
+		if e.k == "hit" and e.dead and stage.foes.size() > e.i and is_instance_valid(stage.foes[e.i]) and stage.foes[e.i].get_meta("foe").boss: # first he falls, then comes everything else
+			pause = 0.5; hud.ban[3] = 99.0; hud.bans.clear()
+			hud.fallen = hud.heads
+		if e.k == "clear" and e.boss: hud.fallen = hud.heads
 		if e.k == "clear" and e.boss: pause = 2.4 if Core.aside() or Core.stage % 10 != 1 else 5.0 # the victory has the stage to itself, then they walk on
 		if e.k == "wave" and hud.land[4] == 0: pause = 1.6 # a look around
 	if Core.meet:

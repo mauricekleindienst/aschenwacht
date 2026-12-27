@@ -63,6 +63,10 @@ func _process(dt: float) -> void:
 	if A.has("go") and int(t / 15) != int((t - dt) / 15): # somebody who looks in now and then
 		if H.over: H.over = {}
 		Core.forge_all(); if Core.goal_ready(): Core.claim_goals()
+	if A.has("end") and t >= float(A.end) and not A.has("ended"): # the next blow fells them, to look at a victory
+		if Core.stage != int(A.get("stage", Core.stage)) and not Core.aside(): A.ended = 1
+		else:
+			for f in Core.foes: f.hp = minf(f.hp, 1.0); f.ward = 0.0
 	if A.has("omen") and t > 1.6: # the guardian strikes at once and nobody disturbs him
 		if Core.next_move > 1.0: Core.next_move = 1.0
 		for f in Core.foes: f.max = 1e15; f.hp = 7e14
@@ -126,7 +130,7 @@ func _process(dt: float) -> void:
 					Core.stage = Core.best; H.tab = "trips" if w in ["night", "vigil"] else "group"; H.road = 2; Core.longest = 7; Core.torches = {day = Core.today(), n = 2}; Core.night = {}; for q in H.guide.steps: Core.seen[q[0]] = 1
 					if w != "night":
 						Core.light(); Core.night.h = {nboss = 9, ndawn = 20}.get(w, 8); Core.night.pot = {ash = 23, shards = 87, stone = 5, rune = 1}; Core.night.af = {wut = 25, horde = 1}; Core.stage = Core.hour_floor(3)
-						if w == "nboss": Core.night.step = 2
+						if w == "nboss": Core.events = []; game.queue = []; Core.night.step = 2
 						Core.new_wave(); Core.walk = 0.4
 						if w in ["stay", "ndawn"]: Core.night.step = 2; Core.foes = []; Core.team[0].hp *= 0.4; Core.night_on()
 						if w == "nfall": Core.lose_night()
