@@ -54,6 +54,8 @@ var rest := 0.0 # light blows stop the picture only now and then
 var cam := Vector2.ZERO # the camera gives way to a blow and swings back
 var cam_v := Vector2.ZERO
 var low := 0.0 # it looks higher up while a choice covers the upper part
+const SIGHT := 3.5
+var look := 0.0 # a guardian steps in and the picture goes to him; seconds left
 var near := 0.0 # and comes closer
 var near_v := 0.0
 var buzz: Callable
@@ -131,6 +133,9 @@ func light(c: Color, e: float, sc: float) -> PointLight2D:
 func glow(at: Vector2, c: Color, sc: float) -> Sprite2D:
 	var g := Sprite2D.new(); g.texture = light_tex; g.modulate = c; g.scale = Vector2(sc, sc); g.position = at; g.material = Spark.additive; return g
 
+func unveil(n: Node2D) -> Node2D: # shows only once its bearer has landed
+	n.modulate.a = 0; var tw := create_tween(); tw.tween_interval(1.05); tw.tween_callback(func(): if is_instance_valid(n): n.create_tween().tween_property(n, "modulate:a", 1.0, 0.35)); return n
+
 func place_foes(from := 0) -> void:
 	if from == 0: foes = []
 	for f in range(from, Core.foes.size()):
@@ -142,8 +147,8 @@ func place_foes(from := 0) -> void:
 		if d.boss: # comes down from above
 			a.scale = Vector2.ONE * float(d.get("size", B.get("bs", 1.35))); a.lift = 260; a.hang = 0.3
 			a.landed = func(): thump(3, Vector2(0, 1)); Snd.play("quake"); spark("ring", a.position, 0.7, Color("ffcf9a"), 4.5); spark("smoke", a.position, 0.9, Color("c8b8a0"), 2.6); spray(a.position, Color("d8c0a0"), 18, 2.0)
-		if d.boss and REGALIA.has(B.bn) and not d.has("tint"): for back in ([true] if B.bn == "Morvath" else [true, false]): a.add_child(regalia(d, back))
-		if d.boss and B.bn == "Malgrin" and not d.has("tint"): for back in [true, false]: a.add_child(souls(d, back))
+		if d.boss and REGALIA.has(B.bn) and not d.has("tint"): for back in ([true] if B.bn == "Morvath" else [true, false]): a.add_child(unveil(regalia(d, back)))
+		if d.boss and B.bn == "Malgrin" and not d.has("tint"): for back in [true, false]: a.add_child(unveil(souls(d, back)))
 		if d.has("tint"): # a lord: the hall goes dark, then he falls into it
 			var c: Color = [Color("d8b878"), Color("ff6a28"), Color("5ab8ff"), Color("b060ff")][maxi(0, Core.trek.get("lord", 0))]; a.lift = 520; a.hang = 0.8; darken(Color(0.25, 0.22, 0.3), 2.6); worn(a, "rays", 3.5, c, 2.6)
 			for i in (2 if Core.opts.eco else 5): var at := a.pos + Vector2.from_angle(i * TAU / 5) * 2.2; later(0.15 + i * 0.16, func(): var p := ActorSprite.iso(at); spark("beam", p, 0.8, c, 1.5); spark("scorch", p, 3.0, Color(c, 0.6), 0.8); Snd.play("burn", -9))
@@ -1175,9 +1180,10 @@ func weather() -> void:
 	if air: air.queue_free(); air = null
 	if Core.opts.eco: return
 	# how many, where to, how fast, how big, colour
+	var like: String = {tiefe = "katakomben", glas = "bruthoehlen", sonne = "frostgruft", nordlicht = "schneepass"}.get(B.m, B.m) # the changed regions have music of their own, but the air of the old ones
 	var A: Array = {aschefelder = [44, Vector2(0.6, -1), 34, 1.9, Color(1.0, 0.55, 0.2, 0.55)], glutminen = [26, Vector2(0.6, -1), 30, 1.7, Color(1.0, 0.55, 0.2, 0.55)], schneepass = [70, Vector2(0.5, 1), 42, 2.2, Color(0.9, 0.95, 1.0, 0.55)],
-		katakomben = [22, Vector2(1, 0.3), 9, 1.3, Color(1.0, 0.86, 0.62, 0.32)], bruthoehlen = [26, Vector2(0.2, -1), 14, 1.8, Color(0.66, 0.5, 1.0, 0.45)], pestgewoelbe = [22, Vector2(0.1, -1), 16, 2.0, Color(0.6, 0.95, 0.3, 0.36)], frostgruft = [30, Vector2(0.2, 1), 14, 1.4, Color(0.7, 0.9, 1.0, 0.5)]}[B.m]
-	air = CPUParticles2D.new(); air.material = Spark.unshaded if B.m == "schneepass" else Spark.additive; air.amount = A[0]; air.lifetime = 7.0; air.preprocess = 7.0; air.z_index = 20
+		katakomben = [22, Vector2(1, 0.3), 9, 1.3, Color(1.0, 0.86, 0.62, 0.32)], bruthoehlen = [26, Vector2(0.2, -1), 14, 1.8, Color(0.66, 0.5, 1.0, 0.45)], pestgewoelbe = [22, Vector2(0.1, -1), 16, 2.0, Color(0.6, 0.95, 0.3, 0.36)], frostgruft = [30, Vector2(0.2, 1), 14, 1.4, Color(0.7, 0.9, 1.0, 0.5)]}[like]
+	air = CPUParticles2D.new(); air.material = Spark.unshaded if like == "schneepass" else Spark.additive; air.amount = A[0]; air.lifetime = 7.0; air.preprocess = 7.0; air.z_index = 20
 	air.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE; air.emission_rect_extents = Vector2(300, 190); air.direction = A[1]; air.spread = 18 if A[2] > 20 else 60; air.gravity = Vector2.ZERO
 	air.initial_velocity_min = minf(18, A[2] * 0.4); air.initial_velocity_max = A[2]; air.scale_amount_min = 0.8; air.scale_amount_max = A[3]; air.color = Color(B.torch, A[4].a) if last_biome >= 10 and last_biome < 100 else A[4]
 	add_child(air)
@@ -1251,9 +1257,17 @@ func _process(dt: float) -> void:
 			if a.pos.y > -way + 6: a.queue_free()
 	for a in extra_still: if is_instance_valid(a): a.animate(dt)
 	for a in extra.duplicate(): a.animate(dt); if a.progress() >= 1: extra.erase(a); a.queue_free()
-	var z := zoom * (1 + clampf(near, -0.02, 0.06) * float(Core.opts.shake)); scale = Vector2(z, z)
+	var z := zoom * (1 + clampf(near, -0.02, 0.06) * float(Core.opts.shake)); var mid := ActorSprite.iso(Vector2(3.3, -1.7 - way)); var set_down := center
+	if look > 0 and late.is_empty():
+		var was := look; look -= minf(real, 0.05); var him := foe_at(0)
+		if him and look < SIGHT - 1.45 and was >= SIGHT - 1.45: # he has landed; now everybody shall know it
+			him.play("cast"); voice(him, "war", 2); Snd.play("roar", -1, 0.5); thump(2, Vector2(0, 0.8)); Snd.duck(0.8); for i in 3: later(i * 0.12, func(): if is_instance_valid(him): spark("ring", him.position, 0.7, Color("ffcf9a"), 3.0 + i * 1.6))
+		if him and Core.opts.shake: # whoever has switched off the shaking wants a calm picture
+			var w := smoothstep(0, 1, clampf((SIGHT - look) / 0.55, 0, 1)) * smoothstep(0, 1, clampf(look / 0.55, 0, 1)); z *= 1 + 0.32 * w
+			mid = mid.lerp(ActorSprite.iso(him.pos) - Vector2(0, 34 * him.scale.y), w); set_down += Vector2(0, center.y * -0.2 * w)
+	scale = Vector2(z, z)
 	low = lerpf(low, (zoom * 88 if Core.lab and Core.lab.at != "fight" else (zoom * 34 if Core.night and Core.night.at != "fight" else 0.0)) if scene < 0 else 0.0, minf(1, real * 5))
-	position = center + Vector2(-zoom * 14, zoom * 88) * (low / (zoom * 88)) - ActorSprite.iso(Vector2(3.3, -1.7 - way)) * z + (cam + Vector2(sin(wob * 71) + 0.5 * sin(wob * 113 + 1), cos(wob * 83) + 0.5 * sin(wob * 127 + 2)) * shake * 0.55) * float(Core.opts.shake)
+	position = set_down + Vector2(-zoom * 14, zoom * 88) * (low / (zoom * 88)) - mid * z + (cam + Vector2(sin(wob * 71) + 0.5 * sin(wob * 113 + 1), cos(wob * 83) + 0.5 * sin(wob * 127 + 2)) * shake * 0.55) * float(Core.opts.shake)
 
 func step_of(a: ActorSprite, dt: float) -> Vector2:
 	var t: float = a.get_meta("step_t", 0.0) - dt; a.set_meta("step_t", t)

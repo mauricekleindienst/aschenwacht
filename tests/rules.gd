@@ -540,4 +540,7 @@ func _ready() -> void:
 	for w_t in ["hit", "die", "war"]: for v_t in load("res://src/stage.gd").VOICE.values(): ok(Snd.takes.get("%s_%s" % [v_t, w_t], []).size() >= 3, "Stimme %s_%s" % [v_t, w_t])
 	for h_t in 6: for j_t in Core.SKILLS[h_t].size(): ok(Snd.takes.get("skill_%d%d" % [h_t, j_t], []).size() >= 2, "Klang der Faehigkeit %d%d" % [h_t, j_t])
 	for n_t in range(1, 141, 10): var g_t := Core.region(n_t); ok(ResourceLoader.exists("res://assets/music/%s.ogg" % g_t.m) and ResourceLoader.exists("res://assets/amb/%s.ogg" % g_t.air), "Musik und Umgebung auf %d" % n_t)
+	for n_l in DirAccess.get_files_at("res://assets/music"): # the battle layer is exactly as long as its piece, or the two would drift apart
+		if n_l.ends_with("_kampf.ogg"): var w_l: AudioStream = load("res://assets/music/" + n_l); var m_l: AudioStream = load("res://assets/music/" + n_l.replace("_kampf", "")); ok(absf(w_l.get_length() - m_l.get_length()) < 0.0005, "Schichten von %s" % n_l)
+	for n_l in range(1, 141, 10): ok(ResourceLoader.exists("res://assets/music/%s_kampf.ogg" % Core.region(n_l).m), "Kampfschicht auf %d" % n_l)
 	print("REGELN ok" if bad == 0 else "REGELN %d Fehler" % bad); get_tree().quit(bad)

@@ -39,7 +39,10 @@ func untranslated() -> Array:
 func tap(p: Vector2) -> void:
 	for d in [true, false]:
 		var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.pressed = d; e.position = p; get_viewport().push_input(e, true)
+var heats := []
 func _process(dt: float) -> void:
+	if A.has("heat"): Snd.heat = float(A.heat)
+	heats.append(Snd.heat)
 	t += dt; var H: Hud = game.hud
 	if A.monkey == "1" and H.hot.size(): # touches anything that can be touched
 		var at := range(3).map(func(_i): var r: Rect2 = H.hot[randi() % H.hot.size()][0]; return r.position + Vector2(randf(), randf()) * r.size)
@@ -255,4 +258,4 @@ func _process(dt: float) -> void:
 	if t > float(A.time):
 		for m in untranslated(): print("FEHLER ohne Englisch: ", m)
 		if A.state == "new" and A.time.to_float() >= 100 and not ["fight", "level", "goal", "claim", "edda", "tactic", "order", "talent"].all(func(k): return Core.seen.has(k)): print("FEHLER Anleitung haengt: ", Core.seen)
-		print("PLAY ok: %d Beruehrungen," % taps, " Ebene %d, Gold %s, Stufen %s, Anleitung %d, Gruppe %s, Knoten %d, FPS %d, Musik %s" % [Core.stage, Core.short(Core.gold), Core.lvl, Core.seen.size(), Core.party, get_tree().get_node_count(), Engine.get_frames_per_second(), Snd.track]); get_tree().quit(); print("TOENE ", Snd.count)
+		print("PLAY ok: %d Beruehrungen," % taps, " Ebene %d, Gold %s, Stufen %s, Anleitung %d, Gruppe %s, Knoten %d, FPS %d, Musik %s" % [Core.stage, Core.short(Core.gold), Core.lvl, Core.seen.size(), Core.party, get_tree().get_node_count(), Engine.get_frames_per_second(), Snd.track]); get_tree().quit(); print("TOENE ", Snd.count); print("SPANNUNG im Mittel %.2f, ganz ruhig %d%%, hoch %d%%" % [heats.reduce(func(q, w): return q + w, 0.0) / heats.size(), 100 * heats.filter(func(q): return q < 0.05).size() / heats.size(), 100 * heats.filter(func(q): return q > 0.7).size() / heats.size()])

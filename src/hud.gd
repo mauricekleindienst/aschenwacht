@@ -81,17 +81,24 @@ func _ready() -> void:
 var land: Array = ["", "", "", GOLD, 9.0] # name, floor, a line, colour, how long it has been there
 func arrive() -> void: # the party enters another region
 	var b := Core.region(); land = [b.n, Db.t("Ebene %d") % Core.stage, b.tx, b.torch.lerp(Color.WHITE, 0.35), 0.0]
-func draw_land() -> void:
-	var s: float = land[4]; var a := clampf(s * 2.2 - 0.3, 0, 1) * clampf((3.6 - s) * 1.6, 0, 1); var cx := size.x / 2; var y := y0 * 0.47; var c: Color = land[3]; var dark := Color(0, 0, 0, 0.72 * a); var no := Color(0, 0, 0, 0)
+var guest: Array = ["", "", "", GOLD] # the guardian who steps in: name, where, what he says, colour
+func draw_face() -> void: # nothing else on the stage while he does
+	var S = game.stage; var s: float = S.SIGHT - S.look; var a := clampf(s * 3, 0, 1) * clampf(S.look * 3, 0, 1); var no := Color(0, 0, 0, 0); var dark := Color(0, 0, 0, a); var top := inset.y + 70
+	draw_rect(Rect2(0, 0, size.x, top), dark); draw_polygon([Vector2(0, top), Vector2(size.x, top), Vector2(size.x, top + 90), Vector2(0, top + 90)], [dark, dark, no, no])
+	draw_card(guest, s - 1.05, S.SIGHT, y0 - 205)
+func draw_land() -> void: draw_card(land, land[4], 3.6, y0 * 0.47)
+func draw_card(L: Array, s: float, till: float, y: float) -> void: # a name that takes its time
+	var a := clampf(s * 2.2 - 0.3, 0, 1) * clampf(((till - s) if L != guest else game.stage.look) * 1.6, 0, 1); if a <= 0: return
+	var cx := size.x / 2; var c: Color = L[3]; var dark := Color(0, 0, 0, 0.72 * a); var no := Color(0, 0, 0, 0)
 	draw_polygon([Vector2(0, y - 170), Vector2(size.x, y - 170), Vector2(size.x, y - 30), Vector2(0, y - 30)], [no, no, dark, dark]); draw_rect(Rect2(0, y - 30, size.x, 80), dark); draw_polygon([Vector2(0, y + 50), Vector2(size.x, y + 50), Vector2(size.x, y + 190), Vector2(0, y + 190)], [dark, dark, no, no])
 	var w := size.x * 0.42 * (1 - pow(1 - clampf(s / 0.9, 0, 1), 3)); var tight := int(lerpf(14, 3, 1 - pow(1 - clampf(s / 1.4, 0, 1), 3))) # the letters draw together
-	label(Vector2(cx, y - 56), land[1], 24, Color(c, a), Db.font_title, 1)
+	label(Vector2(cx, y - 56), L[1], 24, Color(c, a), Db.font_title, 1)
 	for q in [y - 38, y + 40]: for k in [-1, 1]: draw_polygon([Vector2(cx, q - 1.5), Vector2(cx + k * w, q), Vector2(cx, q + 1.5)], [Color(c, a), Color(c, 0), Color(c, a)])
-	var tx := Db.t(land[0]); var fs := 58; var f: Font = Db.font_title
+	var tx := Db.t(L[0]); var fs := 58; var f: Font = Db.font_title
 	while f.get_string_size(tx, 0, -1, fs).x + tight * tx.length() > size.x - 50: fs -= 1
 	var x := cx - (f.get_string_size(tx, 0, -1, fs).x + tight * (tx.length() - 1)) / 2
 	for i in tx.length(): draw_string_outline(f, Vector2(x, y + 20), tx[i], 0, -1, fs, 10, Color(0, 0, 0, a)); draw_string(f, Vector2(x, y + 20), tx[i], 0, -1, fs, Color(c.lerp(Color.WHITE, 0.4), a)); x += f.get_string_size(tx[i], 0, -1, fs).x + tight
-	draw_multiline_string(Db.font_text, Vector2(cx - size.x * 0.38, y + 78), Db.t(land[2]), HORIZONTAL_ALIGNMENT_CENTER, size.x * 0.76, 24, 3, Color(INK, a * clampf(s * 2 - 1.2, 0, 1)))
+	draw_multiline_string(Db.font_text, Vector2(cx - size.x * 0.38, y + 78), Db.t(L[2]), HORIZONTAL_ALIGNMENT_CENTER, size.x * 0.76, 24, 3, Color(INK, a * clampf(s * 2 - 1.2, 0, 1)))
 func banner(a: String, b: String, c := GOLD) -> void:
 	if ban[3] < 2.2: bans.append([a, b, c, 0.0]); bans = bans.slice(-3) # one after the other
 	else: ban = [a, b, c, 0.0]
@@ -120,6 +127,7 @@ func press(p: Vector2) -> void:
 			if a[2]: held = a[1]; held_t = 0.38
 			return
 	if over: if not over.k in ["story", "gift", "title", "intro", "reborn"]: over = {}
+	elif p.y < y0 - 60 and game.stage.look > 0: game.stage.look = minf(game.stage.look, 0.4) # seen enough
 	elif p.y < y0 - 60 and rise == 1: game.stage.touch(p)
 
 func area(r: Rect2, c: Callable, repeat := false) -> void:
@@ -368,6 +376,7 @@ func split_two(tx: String, w: float, fs: int) -> Array: # one line, or two of ab
 func boss_name() -> String:
 	return "Der Baumeister" if Core.lab else (Trek.LORDS[Core.trek.lord].n if Core.trek and Core.trek.lord >= 0 else Core.BIOMES[Core.biome()].bn)
 func draw_top() -> void:
+	if game.stage.look > 0: draw_face(); return
 	var y := inset.y; var cx := size.x / 2
 	draw_polygon([Vector2(0, 0), Vector2(size.x, 0), Vector2(size.x, y + 150), Vector2(0, y + 150)], [Color(0, 0, 0, 0.75), Color(0, 0, 0, 0.75), Color(0, 0, 0, 0), Color(0, 0, 0, 0)])
 	var gp := 5 * juice.pulse; draw_texture_rect(Db.icon(88), Rect2(14, y + 16, 34, 34).grow(gp), false); label(Vector2(54, y + 43), Core.short(gold_shown), 27 + int(gp * 0.8), GOLD.lerp(Color.WHITE, juice.pulse * 0.6))

@@ -15,6 +15,8 @@ var loud := {} # what each file needs to be as loud as the others, in dB
 var low := 0.0 # how long the music still steps back
 var dip := 0.0
 var now := 0.0
+var danger := 0.0 # what the fight is like, 0 to 1; the drums and the brass of a piece follow it
+var heat := 0.0
 var count := {} # how often each was heard, for the tests
 var hall := AudioEffectReverb.new()
 
@@ -64,7 +66,9 @@ func duck(sec: float) -> void: # the music steps back for a great moment
 func music(n: String, loop := true) -> void:
 	if track == n: return
 	track = n; decks.reverse()
-	var s: AudioStreamOggVorbis = load("res://assets/music/%s.ogg" % n); s.loop = loop
+	var s: AudioStream = load("res://assets/music/%s.ogg" % n); s.loop = loop; var war := "res://assets/music/%s_kampf.ogg" % n
+	if loop and ResourceLoader.exists(war): # both layers run together from the first note on, the second one mostly unheard
+		var both := AudioStreamSynchronized.new(); both.stream_count = 2; both.set_sync_stream(0, s); var w: AudioStreamOggVorbis = load(war); w.loop = true; both.set_sync_stream(1, w); heat = 0.0; both.set_sync_stream_volume(1, -60); s = both
 	decks[0].stream = s; decks[0].volume_db = -80 if loop else -7.0; decks[0].play()
 
 func place(n: String) -> void: # drips, wind, coals: what a region sounds like when nobody fights
@@ -76,6 +80,8 @@ func place(n: String) -> void: # drips, wind, coals: what a region sounds like w
 func _process(dt: float) -> void:
 	dt /= Engine.time_scale; now += dt
 	low -= dt; dip = move_toward(dip, 7.0 if low > 0 else 0.0, dt * (40 if low > 0 else 6))
+	heat = move_toward(heat, danger, dt * (0.7 if danger > heat else 0.16)) # quick to rise, slow to calm down
+	if decks[0].stream is AudioStreamSynchronized: decks[0].stream.set_sync_stream_volume(1, linear_to_db(maxf(0.001, heat)) * 0.8)
 	fade(decks, linear_to_db(maxf(0.0001, Core.opts.music)) - 7 - dip, dt * 14, dt * 18)
 	fade(airs, linear_to_db(maxf(0.0001, Core.opts.amb)) - 4 - dip * 0.5, dt * 10, dt * 14)
 

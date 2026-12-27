@@ -33,6 +33,7 @@ func title() -> void:
 func enter() -> void:
 	if not Core.heard.has(1): hud.guide.begin_prologue(); return
 	hud.over = waiting; waiting = {}; stage.end_act()
+	if not hud.over and Core.foes and Core.foes[0].boss: stage.clear_foes(); stage.place_foes(); announce({k = "wave"}) # the game was left in front of him
 func leave_prologue() -> void:
 	Core.heard[1] = true; hud.over = {}; stage.end_act(); tell(Core.STORY[1]); Core.save()
 
@@ -45,7 +46,7 @@ func buzz(ms: int) -> void:
 
 ## After a save was brought in or everything was deleted.
 func hush() -> void: # forgets what was still to be shown
-	Core.events = []; stage.gone_by(); queue = []; pause = 0; stage.late = []; later = []; hud.bans = []; hud.finds = []; hud.find_t = 0
+	Core.events = []; stage.gone_by(); queue = []; pause = 0; stage.look = 0; stage.late = []; later = []; hud.bans = []; hud.finds = []; hud.find_t = 0
 
 func restart() -> void:
 	hush(); hud.over = {}; hud.sel = 0; stage.goal = stage.way; stage.clear_foes(); stage.last_biome = -1; stage.scenery(); stage.line_up(); stage.place_foes(); comfort(); Core.save()
@@ -58,7 +59,16 @@ func tell(lines: Array) -> void:
 	if hud.over and hud.over.k == "story": hud.over.lines += lines
 	else: hud.over = {k = "story", lines = lines.duplicate(), i = 0}
 
+## How dangerous it looks right now: somebody close to death, a champion, a horde, a thief who gets away.
+func danger() -> float:
+	if stage.scene >= 0 or Core.foes.is_empty(): return 0.0
+	var d := 0.3 if Core.wave == 2 and not Core.aside() else 0.0
+	for h in Core.team: d = maxf(d, 1.0 if h.hp <= 0 else clampf((0.6 - h.hp / h.max) * 4, 0, 1))
+	for f in Core.foes: if f.hp > 0 and not f.boss: d = maxf(d, 1.0 if f.has("rival") else (0.8 if f.elite != "" or f.flee > 0 else 0.0))
+	return maxf(d, 0.9) if Core.crowd() != "" else d
+
 func tune() -> void:
+	Snd.danger = danger()
 	var title: bool = hud.over and hud.over.k == "title"; var deep: bool = Core.deep()
 	if stage.scene >= 0: Snd.place(["ebene", "ebene", "sturm", "sturm", "keller"][mini(stage.scene, 4)]); Snd.music("titel" if title else ("aschefelder" if stage.scene < 2 else ("schneepass" if stage.scene < 4 else "katakomben"))); return
 	Snd.place("nacht" if Core.night else ("uhrwerk" if Core.lab else Core.region().get("air", "hoehle"))); Snd.room(stage.B.t)
@@ -85,6 +95,7 @@ func _process(dt: float) -> void:
 	if hud.over and hud.over.k in ["story", "title", "intro", "reborn"] or hud.over and hud.busy() and idle < PATIENCE or pause > 0: clock = 0 # the world listens
 	while clock >= Core.TICK: clock -= Core.TICK; Core.tick()
 	queue += Core.events; Core.events = []; pause -= dt
+	if stage.look > 0: pause = maxf(pause, 0.05)
 	if pause <= 0: hud.fallen = []
 	while queue and pause <= 0:
 		var e: Dictionary = queue.pop_front(); stage.show_event(e); announce(e)
@@ -114,6 +125,12 @@ func _input(e: InputEvent) -> void:
 		idle = 0.0; left = {stage = Core.stage, gold = Core.gold, kill = Core.done("kill")}
 
 var fell := false # a guardian has beaten them back: show what could help
+var greeted := {}
+## A guardian steps in: the first time the world stands still for it, afterwards a line is enough.
+func entrance(n: String, over_it: String, line: String, hard := 12.0) -> void:
+	stage.shake = hard; buzz(40 if hard < 16 else 90); Snd.play("waechter", 0 if hard < 16 else 1); var k := "%s %d" % [n, Core.stage]
+	if greeted.has(k) or hud.over: hud.banner(n, line, Color("ffb08a")); return
+	greeted[k] = true; stage.look = stage.SIGHT; pause = 0.3; hud.guest = [n, over_it, line, Color("ffb08a")]; hud.ban[3] = 99.0
 func announce(e: Dictionary) -> void:
 	match e.k:
 		"join": hud.banner(Db.t("%s schließt sich an") % Core.HEROES[e.h].n, Core.HEROES[e.h].role, Core.EL[Core.HEROES[e.h].el]); Snd.play("level_up"); hud.note(Db.t("%s wartet unter Gruppe") % Core.HEROES[e.h].n) if not e.h in Core.party else null
@@ -144,7 +161,7 @@ func announce(e: Dictionary) -> void:
 		"mapfound": hud.note(Db.t("Karte gefunden: %s") % Db.t(Trek.PLACES[e.t - 1][0]), Core.RARITY[e.r][1]); Snd.play("page", 2)
 		"mapwon": buzz(90); hud.flash = 0.35; Snd.music("sieg", false); after = 5.0; hud.banner("Karte bezwungen!", (Db.t("Gefunden: %s") % Db.t(Trek.SHARDS[e.frag])) if e.frag >= 0 else ("Der Atlas wächst." if e.fresh else Trek.PLACES[e.t - 1][0]))
 		"lordwon": hud.ban[3] = 99.0; hud.bans.clear(); var L: Dictionary = Trek.LORDS[e.n]; buzz(200); hud.flash = 0.6; Snd.music("sieg", false); after = 7.0; hud.banner(Db.t("%s ist gefallen") % Db.t(L.n), Db.t("Für immer: %s") % (Db.t(L.tx) % roundi(Core.trophy(e.n) * 100)), Color("ffcf80"))
-		"room": if e.n == "boss": stage.shake = 10; Snd.play("waechter"); hud.banner("Der Baumeister", ["„Ihr seid weit gekommen. Zu weit.“", "„Meine Mauern halten. Haltet ihr?“", "„Dann sterbt in meinem Werk.“"][Core.lab.step / 3], Color("ffb08a"))
+		"room": if e.n == "boss": entrance("Der Baumeister", Db.t("Labyrinth %d") % Core.lab.n, ["„Ihr seid weit gekommen. Zu weit.“", "„Meine Mauern halten. Haltet ihr?“", "„Dann sterbt in meinem Werk.“"][Core.lab.step / 3], 10)
 		"blade": buzz(20 if e.ok else 70); stage.shake = 0.0 if e.ok else 9.0; Snd.play("swing" if e.ok else "crit", -2)
 		"pact": buzz(90); hud.maze.tell(Db.t("Gegner schlagen %d%% härter zu. Dafür wartet am Ende ein Stück mehr, oft legendär.") % roundi(Core.PACT * e.n * 100), Color("ff8a6a"))
 		"embers": buzz(50); hud.maze.tell(Db.t("%s ist jetzt auf Stufe %d.") % [Db.item_name(e.it), e.il] if e.n else Db.t("Alles ist auf dem neuesten Stand. Drei Steine für euch."), Color("ffb870"))
@@ -171,12 +188,12 @@ func announce(e: Dictionary) -> void:
 		"wave":
 			if Core.lab: pass
 			elif Core.night:
-				if Core.foes and Core.foes[0].boss: stage.shake = 12; buzz(40); Snd.play("waechter"); hud.banner(Core.BIOMES[Core.night.b].bn, "Er kommt ans Feuer.", Color("ffb08a"))
+				if Core.foes and Core.foes[0].boss: entrance(Core.BIOMES[Core.night.b].bn, Db.t("Stunde %d") % Core.night.h, "Er kommt ans Feuer.")
 			elif Core.trek:
-				if Core.trek.lord >= 0: var L: Dictionary = Trek.LORDS[Core.trek.lord]; stage.shake = 16; buzz(90); Snd.play("waechter", 1); hud.banner(L.n, Db.t("„%s“") % Db.t(L.say), Color("ffb08a"))
-				elif Core.trek.step == 4: stage.shake = 12; buzz(40); Snd.play("waechter"); hud.banner(Core.BIOMES[Core.biome()].bn, "Er bewacht das Ende der Karte.", Color("ffb08a"))
+				if Core.trek.lord >= 0: var L: Dictionary = Trek.LORDS[Core.trek.lord]; entrance(L.n, "Thronsaal", Db.t("„%s“") % Db.t(L.say), 16)
+				elif Core.trek.step == 4: entrance(Core.BIOMES[Core.biome()].bn, Db.t("Karte %d") % Core.trek.m.t, "Er bewacht das Ende der Karte.")
 				elif Core.trek.step == 0: hud.banner(Trek.PLACES[Core.trek.m.t - 1][0], Db.t("Karte %d") % Core.trek.m.t)
-			elif Core.stage % 10 == 0 and Core.wave == 0: stage.shake = 12; buzz(40); Snd.play("waechter"); hud.banner(Core.BIOMES[Core.biome()].bn, Db.t("„%s“") % Db.t(Core.region().say), Color("ffb08a"))
+			elif Core.stage % 10 == 0 and Core.wave == 0: entrance(Core.BIOMES[Core.biome()].bn, Db.t("Ebene %d") % Core.stage, Db.t("„%s“") % Db.t(Core.region().say))
 			elif Core.stage % 10 == 1 and Core.wave == 0 and Core.stage > 1: hud.arrive()
 
 func lament() -> void: # they are carried back

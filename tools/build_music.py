@@ -21,8 +21,9 @@ def mel(txt):
     for w in txt.replace('|', ' ').split(): n, d = w.split(':'); out.append((None if n == 'r' else note(n), float(d)))
     return out
 TRIM = dict(harp=1.1, timp=1.1, taiko=1.1, brass=.9, trumpet=.85, trem=.85, organ=.9)  # by ear of the meters
+WAR = 'katakomben bruthoehlen pestgewoelbe glutminen frostgruft aschefelder schneepass tiefe glas sonne nordlicht labyrinth lange_nacht'.split()  # places where people fight
 class Song:
-    def __init__(s, bpm, beats=4, seed=1): s.bpm, s.bb, s.ev, s.ch, s.pos, s.r = bpm, beats, [], {}, 0.0, random.Random(seed)
+    def __init__(s, bpm, beats=4, seed=1): s.bpm, s.bb, s.ev, s.ch, s.pos, s.r, s.map = bpm, beats, [], {}, 0.0, random.Random(seed), {}
     def inst(s, name, vol, pan):  # one MIDI channel per instrument and seat
         k = (name, pan)
         if k not in s.ch:
@@ -59,7 +60,7 @@ class Song:
     def spans(s, ch):
         x = 0
         for bar in ch:
-            for h in bar.split('/'): d = s.bb / len(bar.split('/')); yield x, d, chord(h); x += d
+            for h in bar.split('/'): d = s.bb / len(bar.split('/')); s.map[round(s.pos + x, 3)] = chord(h); yield x, d, chord(h); x += d
     def pad(s, name, ch, v=58, lo=55, vol=84, pan=64, k=3, a=80, b=108):  # close voicing, every voice moves as little as possible
         c = s.inst(name, vol, pan); last = None
         for x, d, (r, t) in s.spans(ch):
@@ -100,6 +101,27 @@ class Song:
         for b in range(bars):
             for t, l in pat: s.n(9, s.pos + b * s.bb + t, 1.5, key, v * l, .006)
     def go(s, bars): s.pos += bars * s.bb
+    def war(s, name):  # the same piece when it gets dangerous: drums, driving low strings and brass over the very same chords; heard on top of it
+        w = Song(s.bpm, s.bb, 99); bars = int(round(s.pos / s.bb)); K = sorted(s.map); fast = 60 / s.bpm < .3
+        step = .25 if 30 / s.bpm > .36 else (.5 if not fast else 1.0)  # the drive always runs at three to five notes a second
+        n = int(s.bb / step); per = max(1, round(1 / step)); low = w.inst('cello', 112, 74); deep = w.inst('bass', 112, 56); hot = w.inst('bone', 96, 82); cor = w.inst('horn', 100, 46); tk = w.inst('taiko', 110, 64); tb = w.inst('timp', 100, 58)
+        heavy = [0, 2, 4] if s.bb == 7 else ([0] if s.bb == 3 else ([0, 3] if s.bb == 5 else [0, 2]))
+        for b in range(bars):
+            w.pos = b * s.bb; now = lambda x: s.map[max([q for q in K if q <= w.pos + x + 1e-6] or K[:1])]; big = b % 8 >= 4; last = b % 8 == 7
+            for i in range(n):
+                x = i * step; r, t = now(x); on = i % per == 0; gallop = per == 4 and i % 4 == 1
+                if gallop and not big: continue
+                p = 36 + (r - 36) % 12; p += 12 if i == n - per else (7 if i % per and i // per % 2 and 7 in [(q - r) % 12 for q in t] else 0)
+                w.n(low, w.pos + x, step * .6, p, 104 if x in heavy else (88 if on else 70), .006)
+                if on and (x in heavy or big): w.n(deep, w.pos + x, step * .7, 26 + (r - 26) % 12, 92 if x in heavy else 72, .006)
+                if on or big and i % 2: w.n(tk, w.pos + x, .4, 41 if x in heavy else 48, 104 if x in heavy else (60 if on else 40), .006)
+            r, t = now(0); w.n(tb, w.pos, .8, 36 + (r - 36) % 12 + (12 if (r - 36) % 12 < 2 else 0), 92 if b % 2 == 0 else 74, .006); w.perc(((0, 1),), 1, 36, 84 if b % 2 == 0 else 62)
+            for x in ([0] if b % 2 == 0 else [heavy[-1]]) if not big else heavy:  # brass answers in short chords
+                r, t = now(x); d = min(1.0, s.bb / 4) * (1 if x else 1.5)
+                for q in t[:3]: w.n(hot, w.pos + x, d, 46 + (q - 46) % 12, 84 if big else 66, .008); w.n(cor, w.pos + x, d, 53 + (q - 53) % 12, 82 if big else 64, .008)
+            if last: w.roll('timp', s.bb / 2, s.bb / 2, 36 + (now(s.bb / 2)[0] - 36) % 12 + 0, 30, 96); w.perc(((s.bb / 2, 1),), 1, 47, 70)
+            if b % 8 == 0 and b: w.perc(((0, 1),), 1, 49, 74)
+        w.pos = s.pos; w.render(name + '_kampf', gain=-17.5)
     # --- to sound ---------------------------------------------------------------------------------
     def synth(s, E, d, bank, need):
         T = 960; ev = sorted(E, key=lambda e: (e[0], e[1])); trk = bytearray(b'\x00\xff\x51\x03' + int(6e7 / s.bpm).to_bytes(3, 'big')); now = 0
@@ -114,6 +136,8 @@ class Song:
         with wave.open(d + '/a.wav') as w: x = np.frombuffer(w.readframes(w.getnframes()), '<i2').reshape(-1, 2).astype(np.float64) / 32768
         return np.vstack([x[:need], np.zeros((max(0, need - len(x)), 2))])
     def render(s, name, tail=5.0, loop=True, gain=-15.0):
+        if name in WAR: s.war(name)
+        if os.environ.get('ONLY') == 'war' and not name.endswith('_kampf'): return
         d = tempfile.mkdtemp(); sec = 60 / s.bpm; L = int(s.pos * sec * 44100); need = L + int(tail * 44100); dry = np.zeros((need, 2)); send = np.zeros((need, 2))
         for (inst, pan), c in list(s.ch.items()) + [(('drums', 64), 9)]:  # every seat on its own: weighed against the plain bank, so that the balance stays as written
             E = [e for e in s.ev if e[3] == c]
@@ -151,7 +175,7 @@ class Song:
         pk = abs(x).max(); x *= min(1, .93 / pk)
         if '/' in name: x = np.repeat(x.mean(1, keepdims=True), 2, 1); e = np.nonzero(abs(x[:, 0]) > .003)[0][-1] + 1; x = x[:e]; x[-2000:] *= np.linspace(1, 0, 2000)[:, None]
         with wave.open(d + '/b.wav', 'wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(44100); w.writeframes((x * 32767).astype('<i2').tobytes())
-        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', d + '/b.wav', *(['-ac', '1'] if '/' in name else []), '-c:a', 'libvorbis', '-q:a', '3.5', OUT + name + '.ogg'], check=True)
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', d + '/b.wav', *(['-ac', '1'] if '/' in name or name.endswith('_kampf') else []), '-c:a', 'libvorbis', '-q:a', '2' if name.endswith('_kampf') else '3.5', OUT + name + '.ogg'], check=True)
         print('%-12s %5.1f s  %d Stimmen  Spitze %.2f  Naht %.3f' % (name, len(x) / 44100, len(s.ch), abs(x).max(), abs(x[0] - x[-1]).max()))
 
 # === The main theme: a fifth that climbs out of the ashes and falls back ===========================
