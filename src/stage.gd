@@ -166,6 +166,17 @@ func dome(d: Dictionary, c: Color) -> Node2D: # the bulwark: a bell of light tha
 		for i in int((1 - left) * 9.99): if i < cracks.size(): n.draw_polyline(cracks[i], Color(1, 0.97, 0.88, 0.9), 1.6, true))
 	return n
 
+func saw(ok: bool) -> void: # a blade out of the wall: it passes in front of them, or right through
+	var n := Node2D.new(); n.material = Spark.make("text", Vector2.ZERO, 1, Color.WHITE).material; var mid := ActorSprite.iso(Vector2(3.0, 0.2 - goal)) + (Vector2(50, -70) if ok else Vector2.ZERO); var way_s := Vector2(-300, -150) if ok else Vector2(300, -150)
+	n.position = mid + way_s; top.add_child(n); var c := Color("dfe8ff") if ok else Color("ff9a8a"); var tw := n.create_tween(); tw.tween_property(n, "position", mid - way_s, 0.75); tw.parallel().tween_method(func(_v): n.queue_redraw(), 0.0, 1.0, 0.75); tw.tween_callback(n.queue_free)
+	n.draw.connect(func():
+		for t_s in 5: n.draw_set_transform(way_s.normalized() * t_s * 13, 0, Vector2(1, 0.62)); n.draw_circle(Vector2.ZERO, 30 - t_s * 4, Color(c, 0.10), true, -1, true)
+		n.draw_set_transform(Vector2(0, 14), 0, Vector2(1, 0.4)); n.draw_circle(Vector2.ZERO, 26, Color(0, 0, 0, 0.35), true, -1, true); n.draw_set_transform(Vector2(0, -10), 0, Vector2(1, 0.62))
+		var P := PackedVector2Array(); for i in 24: P.append(Vector2.from_angle(tm * 22 + i * TAU / 24) * (32.0 if i % 2 else 22.0))
+		n.draw_colored_polygon(P, Color("8a93a8")); P.append(P[0]); n.draw_polyline(P, c, 2.2, true); n.draw_circle(Vector2.ZERO, 14, Color("4a5066"), true, -1, true); n.draw_circle(Vector2.ZERO, 5, c, true, -1, true))
+	for i in 3: later(0.2 + i * 0.12, func(): spray(n.position if is_instance_valid(n) else mid, Color("ffd080"), 5, 1.3))
+	if not ok: later(0.36, func(): thump(2, Vector2(-0.9, 0.45)); for q in heroes.values(): spray(q.position - Vector2(0, 26), Color("ff6a4a"), 9, 1.5); spark("ring", q.position, 0.35, Color("ff6a4a"), 1.2))
+
 func shackle(d: Dictionary, a: ActorSprite, h: ActorSprite) -> Node2D: # links of light from him to the one he feeds on
 	var n := Node2D.new(); n.material = Spark.make("text", Vector2.ZERO, 1, Color.WHITE).material; var born := tm; var c := OMEN[7]
 	var tw := n.create_tween().set_loops(); tw.tween_interval(0.03); tw.tween_callback(n.queue_redraw)
@@ -277,6 +288,13 @@ func show_now(e: Dictionary) -> void:
 		"hour": clear_foes(); scenery(); line_up(); for q in heroes.values(): spark("ring", q.position, 0.7, Color("ffcf80"), 1.6)
 		"lab": behind = "tuer"; step_on(); clear_foes(); scenery(); line_up()
 		"room": if e.n in ["falle", "altar"]: behind = e.n; step_on(); clear_foes(); scenery(); line_up()
+		"blade": saw(e.ok)
+		"pact":
+			darken(Color(0.9, 0.35, 0.35), 1.6); shake = 9; Snd.play("zorn", -2)
+			for q in heroes.values(): pillar(q.position, Color("ff4a3a")); spray(q.position - Vector2(0, 26), Color("ff3a2a"), 10, 1.4)
+		"embers":
+			Snd.play("schlag", 0); for i in 3: later(i * 0.22, func(): Snd.play("inventory_metal", 0); for q in heroes.values(): spray(q.position - Vector2(0, 22), Color("ffa040"), 8, 1.6))
+			for q in heroes.values(): pillar(q.position, Color("ffa050"))
 		"blessed": for q in heroes.values(): pillar(q.position, Color("ffdf9a"))
 		"fate": answer(e.m, e.i)
 		"way":
@@ -447,7 +465,7 @@ func flame(at: Vector2, sc: float, hot: Color = B.torch) -> CPUParticles2D:
 	return p
 
 func a_tint(d: Dictionary) -> Color:
-	return d.get("tint", B.get("bt", Color.WHITE)) if d.boss else (Core.TRAITS[d.elite][2].lerp(Color.WHITE, 0.45) * 1.15 if d.elite != "" else (Color(1.7, 1.4, 0.5) if d.flee > 0 else Color.WHITE))
+	return d.get("tint", d.get("hue", B.get("bt", Color.WHITE))) if d.boss else (Core.TRAITS[d.elite][2].lerp(Color.WHITE, 0.45) * 1.15 if d.elite != "" else (Color(1.7, 1.4, 0.5) if d.flee > 0 else Color.WHITE))
 
 func foe_at(i: int) -> ActorSprite:
 	return foes[i] if i >= 0 and i < foes.size() and is_instance_valid(foes[i]) and not foes[i].has_meta("dead") else null

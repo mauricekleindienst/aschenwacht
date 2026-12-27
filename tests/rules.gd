@@ -283,7 +283,15 @@ func _ready() -> void:
 		if G_g[0] == G_g[1] or G_g[1] == G_g[2] or G_g[0] == G_g[2]: dup += 1; if dup == 1: print("DOPPELT ", G_g)
 		Core.lab.at = "door"; Core.lab.step = 0; Core.offer(); G_g = Core.lab.doors
 		if G_g[0] == G_g[1] or G_g[1] == G_g[2] or G_g[0] == G_g[2]: dup += 1000
-	ok(dup == 0, "Tueren und Gaben doppelt: %d" % dup); Core.reset_all(); Core.quiet = false
+	ok(dup == 0, "Tueren und Gaben doppelt: %d" % dup); var no_p := true; var had_p := 0
+	for k_g in 200:
+		Core.lab.n = 1 + k_g % 2; Core.lab.step = 0; Core.lab.pact = 0; Core.offer(); if "fluch" in Core.lab.doors: had_p += 1; no_p = no_p and Core.lab.n == 2 and Core.lab.doors[0] != "fluch"
+	ok(no_p and had_p > 10, "Blutpakt erst ab dem zweiten Labyrinth und nie an erster Stelle"); Core.lab.n = 2; Core.lab.room = "kampf"; Core.lab.step = 0; Core.foes = []; Core.rng.seed = 4; Core.lab_foes(Core.region()); var at_p: float = Core.foes[0].atk; Core.lab.at = "door"; Core.lab.doors = ["fluch"]; Core.pick_door(0); ok(Core.lab.pact == 1 and Core.lab.step == 1, "Pakt geschlossen")
+	Core.lab.room = "kampf"; Core.lab.step = 0; Core.foes = []; Core.rng.seed = 4; Core.lab_foes(Core.region()); ok(is_equal_approx(Core.foes[0].atk, at_p * 1.25), "Pakt macht Gegner haerter")
+	Core.worn[0] = [null, null, null]; Core.worn[0][1] = {s = 1, h = 0, il = 30, r = 2, up = 3, af = {}, leg = "", n = "", id = 0, set = ""}; Core.lab.at = "door"; Core.lab.doors = ["esse"]; Core.pick_door(0); ok(Core.worn[0][1].il == Core.best and Core.worn[0][1].up == 3, "Geisteresse")
+	var bl: Array = []; for p_b in 3: Core.lab.step = p_b * 3 + 2; Core.lab.room = "boss"; Core.foes = []; Core.lab_foes(Core.region()); bl.append(Core.move_no())
+	ok(bl == [0, 5, 7], "Der Baumeister schlaegt jedes Mal anders: %s" % [bl])
+	Core.reset_all(); Core.quiet = false
 	for k_q in 200: Core.reset_all(); Core.quiet = true; Core.tasks = []; Core.fill_tasks(); ok(not Core.tasks.any(func(q): return q.k in ["boss", "react", "craft", "brk", "heal"]), "Auftrag zu frueh: %s" % str(Core.tasks.map(func(q): return q.k)))
 	Core.reset_all(); Core.quiet = false
 	Core.reset_all(); Core.quiet = true; Core.record = 70; Core.best = 70; Core.stage = 68; Core.party = [0, 1, 2, 4]; for h_m in 6: Core.lvl[h_m] = 90; Core.spend(h_m)

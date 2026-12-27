@@ -170,7 +170,7 @@ func _process(dt: float) -> void:
 				"nimm": Core.choose(1)
 				"gut": Core.choose(0)
 				"legends": H.over = {k = "legends"}; for k in ["echo", "leech", "beben", "komet", "sturm"]: Core.tally["leg_" + k] = 1 + k.length() % 3
-				"labpage", "doors", "altar", "blades", "labboss", "ascend", "ascended":
+				"labpage", "doors", "altar", "blades", "saw", "pact", "embers", "labboss", "labboss3", "ascend", "ascended":
 					Core.maze = 2 if w.begins_with("asc") or w == "labpage" else maxi(Core.maze, 0); Core.keys = 3; Core.record = maxi(Core.record, 60); Core.best = Core.record
 					if w == "labpage": H.tab = "trips"; H.road = 4
 					elif w.begins_with("asc"):
@@ -180,6 +180,10 @@ func _process(dt: float) -> void:
 						if w == "altar": Core.offer(); Core.lab.doors = ["altar", "rast", "truhe"]; Core.pick_door(0)
 						if w == "blades": Core.offer(); Core.lab.doors = ["falle"]; Core.pick_door(0)
 						if w == "labboss": Core.lab.step = 5; Core.offer(); Core.pick_door(0)
+						if w == "labboss3": Core.lab.step = 8; Core.offer(); Core.pick_door(0); Core.next_move = 1.0
+						if w == "saw": Core.offer(); Core.lab.doors = ["falle"]; Core.pick_door(0); get_tree().create_timer(1.5).timeout.connect(func(): Core.blade(true)); get_tree().create_timer(3.5).timeout.connect(func(): Core.blade(false))
+						if w == "pact": Core.offer(); Core.lab.doors = ["esse", "fluch", "rast"]; get_tree().create_timer(2.5).timeout.connect(func(): Core.pick_door(1))
+						if w == "embers": Core.offer(); Core.worn[0][0].il = 40; Core.lab.doors = ["esse", "fluch", "rast"]; get_tree().create_timer(2.5).timeout.connect(func(): Core.pick_door(0))
 				"maps", "onemap", "atlas", "lord", "trek", "trekboss", "lordfight":
 					Core.record = maxi(Core.record, 72); Core.best = Core.record; H.tab = "trips"; H.road = 5
 					if Core.maps.size() < 9: Core.rng.seed = 7; Core.atlas[0] = 2; Core.atlas[1] = 2; Core.atlas[2] = 1; Core.gifts = {fund = 2}; Core.frags = [5, 2, 1, 1, 0, 0]; for k_z in 14: Core.find_map(1 + k_z % 6)

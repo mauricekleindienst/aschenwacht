@@ -55,7 +55,9 @@ func trader() -> void:
 		h.dip(r); h.box(r, 0.6 if on else 0.4)
 		if g.sold: h.label(r.get_center() + Vector2(0, 8), "Verkauft", 23, Color("6a6674"), Db.font_title, 1); h.lay(h.lay_o, h.lay_z); continue
 		var c2 := Vector2(r.get_center().x, r.position.y + 39); h.pages.shine(c2, Vector2(150, 96), Color(colour(g), 0.5 if on else 0.22)); picture(g, Rect2(c2 - Vector2(32, 32), Vector2(64, 64)))
-		h.label(Vector2(c2.x, r.position.y + 94), title(g), 20, colour(g), Db.font_text, 1, r.size.x - 14)
+		var T: Array = h.split_two(title(g), r.size.x - 14, 18)
+		if T.size() < 2: h.label(Vector2(c2.x, r.position.y + 94), title(g), 20, colour(g), Db.font_text, 1, r.size.x - 14)
+		else: for l in 2: h.draw_string(Db.font_text, Vector2(r.position.x + 5, r.position.y + 82 + 17 * l), T[l], HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 10, 17, colour(g))
 		if g.k == "gear" and Core.wearer(g.it) >= 0: h.draw_colored_polygon([Vector2(r.end.x - 24, r.position.y + 14), Vector2(r.end.x - 11, r.position.y + 32), Vector2(r.end.x - 37, r.position.y + 32)], Hud.GOOD)
 		h.draw_rect(Rect2(r.position.x + 3, r.end.y - 34, r.size.x - 6, 31), Color(0, 0, 0, 0.32)); price(Vector2(r.get_center().x, r.end.y - 11), Core.good_cost(i), on); h.lay(h.lay_o, h.lay_z)
 		h.area(r, func(): Snd.play("inventory_cloth"); h.over = {k = "good", i = i})

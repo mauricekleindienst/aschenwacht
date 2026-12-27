@@ -179,7 +179,10 @@ const BOONS := {kraft = ["Glutkern", "+20% Schaden", 2, 1.32, 999], herz = ["Her
 const LAB_AT := 26
 const LAB_LEN := 9
 const ROOMS := {kampf = ["Grabwache", "Ein Kampf. Bringt Splitter.", "slash"], elite = ["Kerker", "Ein Anführer. Bringt Steine.", "echo"], falle = ["Klingengang", "Im richtigen Moment tippen.", "whirl"], altar = ["Altar", "Eine Gabe fürs Labyrinth.", "t0"],
-	rast = ["Quelle", "Heilt alle um 40%.", "orb"], truhe = ["Schatzkammer", "Ein Fund, gut bewacht.", "bounty"], boss = ["Der Baumeister", "Er wartet auf euch.", "guard"]}
+	rast = ["Quelle", "Heilt alle um 40%.", "orb"], truhe = ["Schatzkammer", "Ein Fund, gut bewacht.", "bounty"], fluch = ["Blutpakt", "Härtere Kämpfe, ein Stück mehr am Ende.", "cry"], esse = ["Geisteresse", "Holt euer ältestes Stück auf eure Tiefe.", "meteor"], boss = ["Der Baumeister", "Er wartet auf euch.", "guard"]}
+const PACT := 0.25 # what every pact adds to the blows of the foes
+## The builder comes three times, as another man each time: blows by number, colour, size.
+const BUILDER := [[[0, 2], Color(1, 1, 1), 1.35], [[5, 3], Color(1.5, 0.7, 0.55), 1.5], [[7, 6, 4], Color(0.95, 0.75, 1.6), 1.7]]
 const BLESS := {atk = ["Zorn", "+25% Schaden", 0.25], hp = ["Lebenskraft", "+25% Leben", 0.25], dr = ["Steinhaut", "12% weniger Schaden", 0.12], cdr = ["Klarheit", "Fähigkeiten laden 20% schneller", 0.2], crit = ["Schärfe", "+10% kritische Chance", 0.1]}
 const KEYS_MAX := 5
 const MAP_AT := 61 # floor from which maps are found
@@ -1020,6 +1023,7 @@ func wrath(k: String) -> bool: # does the guardian of this fight rage in this wa
 
 func move_no() -> int: # with which blow the guardian of this fight strikes next
 	if trek and trek.lord >= 0 and foes: var L: Array = Trek.LORDS[trek.lord].moves; return L[int(foes[0].get("struck", 0)) % L.size()]
+	if lab and lab.get("room", "") == "boss" and foes: var L: Array = BUILDER[lab.step / 3][0]; return L[int(foes[0].get("struck", 0)) % L.size()]
 	if stage >= CHAIN_AT and not lab and foes and int(foes[0].get("struck", 0)) % 3 == 1: return MOVES.size() - 1
 	if stage > 70 and foes and int(foes[0].get("struck", 0)) % 2 == 1: return (biome() + 3) % BIOMES.size() # those who came back have learned from another
 	return biome()
@@ -1138,8 +1142,9 @@ func offer() -> void: # what lies behind the next doors
 	foes = []; focus = -1; windup = -1; lab.at = "door"; lab.t = 20.0
 	if lab_boss(): lab.doors = ["boss"]
 	else:
-		var D: Array = ["kampf", "elite", "falle", "altar", "rast", "truhe"]; lab.doors = []
+		var D: Array = ["kampf", "elite", "falle", "altar", "rast", "truhe", "esse"] + (["fluch"] if lab.n > 1 and lab.get("pact", 0) < 2 else []); lab.doors = []
 		for i in 3: var x: String = D[rng.randi() % D.size()]; D.erase(x); lab.doors.append(x)
+		if lab.doors[0] == "fluch": lab.doors.reverse() # nobody swears by accident
 	say({k = "lab"})
 func pick_door(i: int) -> void:
 	if not lab or lab.at != "door" or i >= lab.doors.size(): return
@@ -1149,6 +1154,12 @@ func pick_door(i: int) -> void:
 		"altar":
 			var D: Array = BLESS.keys(); lab.at = "altar"; lab.t = 20.0; lab.doors = []
 			for j in 3: lab.doors.append(str(D.pop_at(rng.randi() % D.size())))
+		"fluch": lab.pact = lab.get("pact", 0) + 1; say({k = "pact", n = lab.pact}); next_room()
+		"esse":
+			var it = oldest()
+			if it == null: find_stone(3); say({k = "embers", n = ""})
+			else: it.il = best; title(it); refresh(); say({k = "embers", n = it.n, il = it.il, it = it})
+			next_room()
 		"rast":
 			for m in team: m.up = true; m.hp = minf(m.max, m.hp + m.max * 0.4); say({k = "heal", h = m.h, v = m.max * 0.4})
 			next_room()
@@ -1169,11 +1180,16 @@ func lab_idle() -> void:
 		"door": pick_door(0)
 		"altar": take_gift_of(0)
 		"blade": blade(false)
+func oldest() -> Variant: # the piece that lags furthest behind, null = all are up to date
+	var low = null
+	for h in party: for it in worn[h]: if it != null and it.il < best and (low == null or it.il < low.il): low = it
+	return low
 func lab_foes(B: Dictionary) -> void:
 	if lab.room == "boss":
 		var p: int = lab.step / 3; var f := foe("skeleton_mage_high_boss", tune.boss * [0.4, 0.55, 0.85][p], 1.7 + 0.3 * p, 2.0, true); f.elite = ["", "panzer", "raserei"][p]; if p == 2: f.spd /= 1.5
+		f.hue = BUILDER[p][1]; f.size = BUILDER[p][2]; f.atk *= 1 + PACT * lab.get("pact", 0)
 		foes.append(f); return
-	for i in 4 + int(lab.step > 4): foes.append(foe(B.foes[(i + lab.step) % 3], 1.9, 1.15, 1.9, false))
+	for i in 4 + int(lab.step > 4): foes.append(foe(B.foes[(i + lab.step) % 3], 1.9, 1.15 * (1 + PACT * lab.get("pact", 0)), 1.9, false))
 	foes.sort_custom(func(p, q): return int(far(p.id)) < int(far(q.id)))
 	if lab.room != "kampf": crown(foes[0])
 func room_won() -> void:
@@ -1188,7 +1204,8 @@ func next_room() -> void:
 	lab.step += 1
 	if lab.step < LAB_LEN: offer(); return
 	var n: int = lab.n; var first := n > maze; maze = maxi(maze, n); did("maze"); open_haul(); keys -= 1; shards += 15 + 10 * n; find_rune(2); if first and n > 2: ash += 10 * n
-	say({k = "labwon", n = n, first = first}); leave_lab(); take(make_rare(4 if first or rng.randf() < 0.2 else 3)); close_haul(); save()
+	var more: int = lab.get("pact", 0); say({k = "labwon", n = n, first = first}); leave_lab(); for i in more: take(make_rare(3))
+	take(make_rare(4 if first or rng.randf() < 0.2 else 3)); close_haul(); save()
 func leave_lab() -> void:
 	if not lab: return
 	stage = lab.back; lab = {}; begin(); say({k = "labout"})

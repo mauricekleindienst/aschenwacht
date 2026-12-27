@@ -58,7 +58,11 @@ func pips(y: float) -> void: # nine rooms, the builder in every third
 		h.draw_circle(c, r + 2.5, Color(0, 0, 0, 0.75), true, -1, true); h.draw_circle(c, r, Hud.GOLD if past else (Color("ff6a3a") if big else Color("6a6678")), true, -1, true)
 		if now: h.draw_circle(c, r + 5 + sin(h.t * 5), Color("fff0c8"), false, 2.5, true)
 
+var news := ["", Color.WHITE, 9.0] # what the last room has brought
+func tell(tx: String, c: Color) -> void:
+	news = [tx, c, 0.0]
 func inside(y: float) -> void:
+	news[2] += h.step
 	if Core.lab.at == "fight": return
 	var W := h.size.x; var r := Rect2(16, y, W - 32, 236 if Core.lab.at == "blade" else 296); Ui.skin(h, "pop", r.grow(5), Color.WHITE, 0.6); var L: Dictionary = Core.lab
 	if L.at == "blade": blades(r); return
@@ -71,9 +75,12 @@ func inside(y: float) -> void:
 		h.label(Vector2(c.x, q.position.y + 172), D[0], 21, Color("fff4dc"), Db.font_title, 1, w - 16); var T := h.split_two(D[1], w - 20, 17)
 		for l in T.size(): h.draw_string(Db.font_text, Vector2(q.position.x + 6, q.position.y + 192 + 18 * l), T[l], HORIZONTAL_ALIGNMENT_CENTER, w - 12, 17, Hud.INK)
 		h.lay(h.lay_o, h.lay_z); h.area(q, func(): answer(i))
+	if news[2] < 6.0 or L.get("pact", 0) > 0: # it stays in mind while it lasts
+		var fresh: bool = news[2] < 6.0; var tx: String = news[0] if fresh else Db.t("Blutpakt: Gegner schlagen %d%% härter zu.") % roundi(Core.PACT * L.pact * 100); var q := Rect2(W / 2 - 330, r.end.y + 10, 660, 40)
+		h.draw_rect(q, Color(0, 0, 0, 0.6 * minf(1, news[2] * 4) if fresh else 0.45)); h.draw_string(Db.font_text, Vector2(q.position.x + 8, q.position.y + 27), tx, HORIZONTAL_ALIGNMENT_CENTER, q.size.x - 16, 20, Color(news[1], minf(1, news[2] * 4)) if fresh else Color("ff8a6a"))
 	Ui.meter(h, Rect2(r.position.x + 14, r.end.y - 22, r.size.x - 28, 9), L.t / 20.0, Color("b8893a"))
 
-const GLOW := {kampf = Color("d8a070"), elite = Color("b070ff"), falle = Color("b8c4d8"), altar = Color("6aa8ff"), rast = Color("70e090"), truhe = Color("ffd060"), boss = Color("ff5030"), atk = Color("ff7a4a"), hp = Color("70e090"), crit = Color("ffd060")}
+const GLOW := {kampf = Color("d8a070"), elite = Color("b070ff"), falle = Color("b8c4d8"), altar = Color("6aa8ff"), rast = Color("70e090"), truhe = Color("ffd060"), fluch = Color("e0302a"), esse = Color("ff9a40"), boss = Color("ff5030"), atk = Color("ff7a4a"), hp = Color("70e090"), crit = Color("ffd060")}
 func arch(foot: Vector2, k: float, col: Color, n: int) -> void: # a doorway of stone with light behind it
 	var out := PackedVector2Array([foot + Vector2(-62, 0) * k]); var inn := PackedVector2Array([foot + Vector2(-46, 0) * k]); var flick := 0.85 + 0.15 * sin(h.t * (4 + n) + n * 2)
 	for i in 13: var d := Vector2.from_angle(PI + PI * i / 12); out.append(foot + (Vector2(0, -76) + d * 62) * k); inn.append(foot + (Vector2(0, -76) + d * 46) * k)
