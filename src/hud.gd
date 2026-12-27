@@ -362,7 +362,7 @@ func draw_top() -> void:
 		if Core.stage >= Core.WARD_AT and not b.stood and not Core.lab and not Core.trek: draw_rect(Rect2(cx - 190 + 76, y + 88, 3, 18), Color("9fdcff"))
 		if b.ward > 0:
 			Ui.meter(self, Rect2(cx - 150, y + 114, 300, 14), b.ward / b.ward_max, Color("5ab8ff")); var left := ceili(b.ward_t)
-			label(Vector2(cx, y + 158), Db.t("Bollwerk! Brecht es: %d") % left, 27, Color("9fdcff") if left > 3 else Color("ff6a4a").lerp(Color.WHITE, 0.4 + 0.4 * sin(t * 18)), Db.font_title, 1); label(Vector2(cx, y + 184), "Tippt darauf. Reaktionen zählen dreifach.", 19, INK, Db.font_text, 1)
+			var bx := cx - (75 if size.y < 1400 else 0); label(Vector2(bx, y + 158), Db.t("Bollwerk! Brecht es: %d") % left, 27, Color("9fdcff") if left > 3 else Color("ff6a4a").lerp(Color.WHITE, 0.4 + 0.4 * sin(t * 18)), Db.font_title, 1); label(Vector2(bx, y + 184), "Tippt darauf. Reaktionen zählen dreifach.", 19, INK, Db.font_text, 1)
 		elif b.open > 0 and b.hp > 0: Ui.meter(self, Rect2(cx - 80, y + 124, 160, 10), b.open / 5.0, Color("ffd24a")); label(Vector2(cx, y + 158), "Steht offen!", 24, GOLD, Db.font_title, 1)
 		elif Core.windup >= 0: label(Vector2(cx, y + 144), "%s!" % Db.t(Core.MOVES[Core.move_no()][0]), 28, Color("ff6a4a").lerp(Color.WHITE, 0.4 + 0.4 * sin(t * 18)), Db.font_title, 1)
 	elif fallen: label(Vector2(cx, y + 76), fallen[1], 24, Color("ffb08a", 0.6), Db.font_title, 1)

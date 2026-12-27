@@ -27,6 +27,8 @@ func trade() -> void: # first the camp, then goods that are worth it, and luck w
 
 var nights: Array = []
 var vigil := false
+var stuck := false # only while the way down is blocked
+var spare := true # still within the share of time for places off the way down
 func deep() -> void: # classes, the labyrinth, maps and lords as soon as they are a fair fight
 	if Core.lab:
 		if Core.lab.at == "door":
@@ -49,13 +51,13 @@ func deep() -> void: # classes, the labyrinth, maps and lords as soon as they ar
 		if Core.ascent[h][0] < 0: Core.choose_class(h, klass)
 		for n in 6: Core.ascend(h, n)
 	for k in Trek.GIFTS: Core.learn_gift(k)
-	if Core.stage % 10 == 0: return
+	if Core.stage % 10 == 0 or not spare: return
 	if Core.lab_why(Core.maze + 1) == "" and Core.best >= Core.lab_floor(Core.maze + 1): Core.enter(Core.maze + 1); return
 	for k in 4: if Core.can_call(k) and Core.lord_floor(k) + 8 <= Core.best: Core.call_lord(k); return
-	for i in Core.maps.size(): if Trek.floor_of(Core.maps[i].t) + Core.maps[i].af.size() <= Core.best: Core.open_map(i); return
+	if not Core.opts.treks: for i in Core.maps.size(): if Trek.floor_of(Core.maps[i].t) + Core.maps[i].af.size() <= Core.best: Core.open_map(i); return
 
 func _ready() -> void:
-	var hours := 6.0; var look := 45.0; var lazy := false; var craft := false; var buys := false; var far := false; var vow := ""; var side := 0.0; Core.rng.seed = 5
+	var hours := 6.0; var look := 45.0; var lazy := false; var craft := false; var buys := false; var far := false; var vow := ""; var side := 0.0; var share := 1.0; var own := false; Core.rng.seed = 5
 	for s in OS.get_cmdline_user_args():
 		var v := float(s.get_slice("=", 1))
 		match s.get_slice("=", 0):
@@ -68,15 +70,19 @@ func _ready() -> void:
 			"trade": buys = v > 0
 			"night": vigil = v > 0; Core.torches = {day = Core.today(), n = 3}
 			"class": klass = int(v)
+			"auto": Core.opts.treks = v > 0; own = v > 0 # the game opens the maps itself
+			"stuck": stuck = v > 0
+			"share": share = v # of the time at most goes to labyrinth, maps and lords
 			"rival": Core.tune.wait = int(v); if v < 0: Core.tune.rival = 0.0
 			"oath": vow = s.get_slice("=", 1)
 			"hp", "atk", "boss", "early", "bite": Core.tune[s.get_slice("=", 0)] = v
-	Core.persist = false; Core.quiet = true; Core.reset_all()
+	Core.persist = false; Core.quiet = true; Core.reset_all(); Core.opts.treks = own
 	var t := 0.0; var next := 0.0; var last := 1; var last_t := 0.0; var run_t := 0.0; var mark := {}; var wipes := 0; var was := true; var leg := 0; var walls := {}
 	while t < hours * 3600:
 		Core.tick(); t += Core.TICK
 		if vigil and int(t * 10) % 36000 == 0: Core.torches.n = mini(3, Core.torches.n + 1)
 		if Core.aside(): side += Core.TICK
+		spare = side <= t * share and (not stuck or not Core.opts.push)
 		if far and (int(t * 10) % 50 == 0 or Core.lab and Core.lab.at != "fight" or Core.night and Core.night.at != "fight"): deep()
 		if was and not Core.opts.push: wipes += 1
 		was = Core.opts.push

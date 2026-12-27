@@ -32,7 +32,7 @@ func page() -> void:
 	if Core.record < Core.MAP_AT:
 		h.pages.locked("Der Atlas", Core.MAP_AT, Db.t("Karten führen an Orte jenseits des Abstiegs. Dort liegen die Fragmente, mit denen ihr die alten Herrscher ruft."), "maps"); return
 	var pts := Core.atlas_points(); h.label(Vector2(24, y + 28), Db.t("Karten %d/%d") % [Core.maps.size(), Core.MAPS_MAX], 24, Hud.INK, Db.font_title)
-	h.chip(Rect2(W - 292, y, 156, 42), "Von selbst", Core.opts.treks, func(): Core.opts.treks = not Core.opts.treks; h.note("Nach jedem Sieg öffnet die Gruppe die nächste Karte." if Core.opts.treks else "Karten öffnet nur ihr."))
+	h.chip(Rect2(W - 292, y, 156, 42), "Von selbst", Core.opts.treks, func(): Core.opts.treks = not Core.opts.treks; h.note("Ist der Weg nach unten versperrt, öffnet die Gruppe Karten." if Core.opts.treks else "Karten öffnet nur ihr."))
 	h.chip(Rect2(W - 128, y, 110, 42), "Atlas", pts > 0, func(): h.over = {k = "atlas"}); if pts > 0: h.dot(Vector2(W - 24, y + 5))
 	h.mark("atlas", Rect2(W - 128, y, 110, 42)); y += 52; var w := (W - 36) / 8
 	for i in 24:

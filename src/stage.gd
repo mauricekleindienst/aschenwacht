@@ -136,7 +136,7 @@ func place_foes(from := 0) -> void:
 	for f in range(from, Core.foes.size()):
 		var d: Dictionary = Core.foes[f]
 		var a := ActorSprite.new(); a.set_body(d.id); a.dir = 7; a.set_meta("foe", d)
-		a.pos = (Vector2(3.2, -3.5) if d.boss else ([Vector2(2.1, -3.6), Vector2(4.7, -3.5)][f] if d.has("pair") else SPOTS[f % SPOTS.size()])) + Vector2(0, -goal)
+		a.pos = (Vector2(3.2, -3.5) if d.boss else ([Vector2(2.4, -3.1), Vector2(4.7, -3.0)][f] if d.has("pair") else SPOTS[f % SPOTS.size()])) + Vector2(0, -goal)
 		if d.elite != "" and not d.boss: a.scale = Vector2(1.28, 1.28); a.add_child(crest(d))
 		if not d.boss and d.has("size"): a.scale = Vector2.ONE * float(d.size)
 		if d.boss: # comes down from above
@@ -329,7 +329,7 @@ func show_now(e: Dictionary) -> void:
 		"sighit": menaced(e.b)
 		"mirror": # what they throw comes back
 			var a := foe_at(e.i)
-			if a and heroes.has(e.h): streak(a.position - Vector2(0, 30), heroes[e.h].position - Vector2(0, 26), Color("7af0e0")); spark("ring", a.position - Vector2(0, 24), 0.35, Color("7af0e0"), 1.0); spark("flare", heroes[e.h].position - Vector2(0, 26), 0.3, Color("7af0e0"), 1.2)
+			if a and heroes.has(e.h): streak(a.position - Vector2(0, 30), heroes[e.h].position - Vector2(0, 26), Color("7af0e0")); spark("ring", a.position - Vector2(0, 24), 0.35, Color("7af0e0"), 1.0); spark("flare", heroes[e.h].position - Vector2(0, 26), 0.3, Color("7af0e0"), 1.2); Snd.play("shield", -9)
 		"rage":
 			var a := foe_at(e.i)
 			if a: a.hop(200); spark("ring", a.position, 0.6, Color("ff5a3a"), 2.6); spark("beam", a.position, 0.6, Color("ff5a3a"), 1.4); worn(a, "rays", 1.6, Color("ff5a3a"), 1.3); number(a.position - Vector2(0, 96), "Tobt!", Color("ff8a6a"), true); thump(1); Snd.play("zorn", -4)

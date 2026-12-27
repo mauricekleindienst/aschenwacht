@@ -919,6 +919,7 @@ func tick() -> void:
 	if retry > 0 and not opts.push:
 		retry -= TICK
 		if retry <= 0: opts.push = true
+		elif opts.treks and retry < 86 and not map_lost and not meet and not aside(): go_on() # maps while the way down is blocked
 	rate *= 1 - TICK / 60.0
 	if meet:
 		meet.t -= TICK; if meet.t <= 0: choose(0)
@@ -1326,17 +1327,17 @@ func win_map() -> void:
 	if rng.randf() < (L - 1) * 0.5: n += 1
 	say({k = "mapwon", t = t, fresh = fresh, frag = got}); leave_trek(false); close_haul()
 	for i in n: var x := rng.randf(); var up := 0.35 + atl("karten") * 0.06; find_map(t + 1 if x < up else (t if x < up + 0.5 else t - 1))
-	save(); if opts.treks and not quiet: go_on()
-func go_on() -> void: # the strongest map that they have shown to be a match for, or the lowest one
-	for i in maps.size(): if atlas[maps[i].t - 1] > 0: open_map(i); return
-	open_map(maps.size() - 1)
+	save()
+var map_lost := false # they lost a map since the last fall, so no more of them for now
+func go_on() -> void: # the strongest map that is not deeper than they have come
+	for i in maps.size(): if Trek.floor_of(maps[i].t) + maps[i].af.size() <= best: open_map(i); return
 func win_lord() -> void:
 	var k: int = trek.lord; trophies[k] += 1; did("lord"); open_haul(); shards += 40 + 10 * k; ash += 15 + 10 * k; find_rune(3); find_stone(4); if k < 3: frags[3 + k] += 1
 	var it := make_rare(4); it.leg = CROWNS[k]; title(it); say({k = "lordwon", n = k}); leave_trek(false); say({k = "loot", it = it}); take(it); close_haul(); refresh(); save()
 func lose_trek() -> void: # the map is gone; of the fragments a part comes back
 	var k: int = trek.lord; if k >= 0 and k < 3: frags[k] += Trek.NEED / 2
 	if k == 3: var q := rng.randi() % 3; for i in 3: if i != q: frags[3 + i] += 1
-	opts.treks = false; say({k = "wipe", boss = k >= 0, n = 0, trek = trek.step, lord = k}); leave_trek(false)
+	map_lost = true; say({k = "wipe", boss = k >= 0, n = 0, trek = trek.step, lord = k}); leave_trek(false)
 func leave_trek(back: bool) -> void: # back = nothing is lost
 	if not trek: return
 	if back:
@@ -1534,7 +1535,7 @@ func wiped() -> void:
 	did("wipe")
 	if stage % 10 == 0: grudge += 1
 	say({k = "wipe", boss = stage % 10 == 0, n = roundi(LESSON[int(record <= 10)] * mini(grudge, 5) * 100)}); stage = maxi(1, stage - 1); if stage % 10 == 0: stage -= 1
-	opts.push = false; retry = 90.0; begin()
+	opts.push = false; retry = 90.0; map_lost = false; begin()
 
 # --- party -------------------------------------------------------------------------------------
 func away(h: int) -> bool:

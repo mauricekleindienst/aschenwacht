@@ -72,6 +72,7 @@ func _process(dt: float) -> void:
 		next += float(A.every); var S := (A.show as String).split(",", false)
 		if S.size() and not (S[n % S.size()] == "title"):
 			var w := S[n % S.size()]; H.over = {}
+			if A.has("eco"): Core.opts.eco = true; game.comfort()
 			if A.has("calm"): # nobody explains, no fork in the way
 				for q in H.guide.steps: Core.seen[q[0]] = 1
 				if Core.meet: Core.choose(0)
@@ -83,6 +84,7 @@ func _process(dt: float) -> void:
 				"burn", "reborn": Core.runs = maxi(Core.runs, 0); game.gate(); if w == "reborn": H.reborn.through(); H.reborn.t = 5.0
 				"inside": Core.maze = maxi(Core.maze, 1); Core.keys = 2; H.tab = "trips"; H.road = 4; Core.enter(1); game.stage.show_now({k = "wave"}); Core.lab.gift = {atk = 0.35, dr = 0.12}; Core.lab.step = 4; Core.offer(); Core.team[0].hp *= 0.4; Core.team[1].up = false
 				"horde", "koloss", "paar": H.tab = "group"; Core.stage = {horde = 54, koloss = 52, paar = 73}[w]; Core.wave = 2; Core.new_wave(); Core.walk = 0.5; if A.has("who"): Core.foes[0].elite = "teilung"; Core.foes[1].elite = "spiegel"; Core.foes[0].hp *= 0.12; Core.foes[0].rose = true
+				"blocked": H.tab = "group"; Core.opts.treks = true; Core.maps = [Core.make_map(4), Core.make_map(1)]; Core.wiped(); Core.retry = 88.0
 				"ward": H.tab = "group"; Core.stage = 60; Core.begin(); Core.walk = 0; Core.foes[0].hp = Core.foes[0].max * 0.19; Core.foes[0].wrath = true; Core.foes[0].max *= 4
 				"stuck": H.over = {k = "back", lines = []}; Core.encounter("truhe")
 				"fork": Core.way = {}; Core.begin()

@@ -1193,7 +1193,7 @@
 "Ab Ebene %d findet ihr Karten. Sie führen an Orte jenseits des Abstiegs. Dort liegen die Fragmente, mit denen ihr die alten Herrscher ruft.": "From floor %d you find maps. They lead to places beyond the descent. There lie the fragments that call the old lords.",
 "Karten %d/%d": "Maps %d/%d",
 "Von selbst": "Automatic",
-"Nach jedem Sieg öffnet die Gruppe die nächste Karte.": "After each win the party opens the next map.",
+"Ist der Weg nach unten versperrt, öffnet die Gruppe Karten.": "While the way down is blocked, the party runs maps.",
 "Karten öffnet nur ihr.": "Only you open maps.",
 "Wächter ab Ebene 60 tragen Karten bei sich.": "Guardians from floor 60 on carry maps.",
 "Die Herrscher": "The Lords",
