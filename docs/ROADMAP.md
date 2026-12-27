@@ -51,6 +51,7 @@
 - [x] 0.50.0: Soul Chains, deep maps grow with the record
 - [x] 0.51.0: Labyrinth with two new rooms and three faces of the Builder
 - [x] 0.52.0: Every room has its own light, first visitors from below
+- [x] 0.53.0: Saves that repair themselves, clearer blows
 - [ ] Test on real devices (performance, battery, legibility, installing an update); tune the pace over several days with real players, revise the music after feedback
 - [ ] Play Store (AAB, without the built-in updater) and iOS through TestFlight; settle the CC-BY-SA licence question for the App Store
 - [ ] 1.0 Bug fixes only, texts and pictures for the stores

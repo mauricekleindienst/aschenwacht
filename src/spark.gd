@@ -93,8 +93,8 @@ func _draw() -> void:
 				if f > 0 and f < 1.15: draw_circle(pts[0] * f + n * sin(i * 2.4) * 62 * f * r, (5 + 21 * f) * r, Color(col.lerp(Color.WHITE, maxf(0, 0.35 - f)), 0.24 * (1.15 - f)))
 		"ring":
 			var e := 1 - pow(1 - k, 3)
-			draw_polyline(ellipse(r * e), Color(col, (1 - k) * 0.9), 7 * (1 - k) + 1, true)
-			disc(r * e, Color(col, (1 - k) * 0.2))
+			draw_polyline(ellipse(r * e), Color(col, (1 - k) * 0.9), minf(7 * (1 - k) + 1, 1 + 14 * r * e), true) # thin while it is small, or it would be a blot
+			disc(r * e, Color(col, (1 - k) * 0.2 * minf(1, k * 5)))
 		"bolt":
 			for w in [[7.0, 0.25], [2.5, 1.0]]:
 				draw_polyline(pts, Color(col, w[1] * (1 - k)), w[0], true)
@@ -130,7 +130,7 @@ func _draw() -> void:
 			var head := 1 - pow(1 - minf(1, k * 1.9), 2); var tail := clampf(k * 1.7 - 0.55, 0, 1); var p := PackedVector2Array(); var w := PackedVector2Array(); var cp := PackedColorArray(); var cw := PackedColorArray(); var turn := signf(pts[0].y) if pts[0].y != 0 else 1.0
 			for i in 15:
 				var q := lerpf(tail, head, i / 14.0); var a: float = pts[0].x + turn * (q - 0.5) * 3.2; var d := Vector2.from_angle(a) * Vector2(1, 0.72); var f := i / 14.0; var c := Color(col.lerp(Color.WHITE, 0.7 * f), f * f * 0.85 * (1 - k * k))
-				p.append(d * 33 * r); w.append(d * (33 - 11 * sin(PI * minf(0.98, 0.15 + f * 0.8))) * r); cp.append(c); cw.append(Color(c, c.a * 0.15))
+				p.append(d * 33 * r); w.append(d * (33 - 17 * sin(PI * minf(0.98, 0.15 + f * 0.8))) * r); cp.append(c); cw.append(Color(c, c.a * 0.15))
 			if head - tail > 0.05: for i in 14: draw_primitive([p[i], p[i + 1], w[i + 1], w[i]], [cp[i], cp[i + 1], cw[i + 1], cw[i]], [])
 		"streak": # follows the shot, thin at its tail
 			var q := pts[0].lerp(pts[1], minf(1, k * 2.1)); var p := pts[0].lerp(pts[1], clampf(k * 2.1 - 0.55, 0, 0.96)); var n := (pts[1] - pts[0]).orthogonal().normalized() * 2.6 * (1 - k)

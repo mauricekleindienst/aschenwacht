@@ -253,6 +253,23 @@ func _ready() -> void:
 	DirAccess.remove_absolute(Core.SAVE + ".bak")
 	for junk in ["{kaputt", "[]", "", "{\"v\":1}"]: var F := FileAccess.open(Core.SAVE, FileAccess.WRITE); F.store_string(junk); F.close(); ok(Core.load_save() == -1, "kaputter Spielstand")
 	Core.reset_all(); Core.gold = 5; Core.save(); Core.gold = 6; Core.save(); var W := FileAccess.open(Core.SAVE, FileAccess.WRITE); W.store_string("{halb"); W.close(); ok(Core.load_save() >= 0 and Core.gold == 5 and Core.broken != "", "Sicherung greift")
+	# a damaged save loses only what is damaged
+	setup(33, 21); Core.persist = true; Core.shards = 77; Core.relics = [2, 1, 0, 0, 0, 0, 0]; Core.bag = []; for i in 6: Core.bag.append(Core.make(4.0))
+	for c in [["party", [0.0, 2.0, 2.0]], ["bag", 1], ["worn", 2], ["tree", 3], ["stones", {funke = 4.0, unsinn = 3.0}], ["gold", null], ["maps", "x"], ["opts", {music = [], sfx = 0.3}], ["shop", {t = "x"}]]:
+		var dm: Dictionary = JSON.parse_string(JSON.stringify(Core.pack(), "", false, true)); var clean: Dictionary = dm.duplicate(true); if c[0] in ["bag", "worn", "tree"]: pass
+		match c[1]:
+			1: dm.bag[2].af.unsinn = 0.1; dm.bag[4] = 7.0
+			2: dm.worn[0] = [null, {"s": 99.0}, null]
+			3: dm.tree[2].append(9999.0)
+			_: dm[c[0]] = c[1]
+		var F2 := FileAccess.open(Core.SAVE, FileAccess.WRITE); F2.store_string(JSON.stringify(dm, "", false, true)); F2.close(); DirAccess.remove_absolute(Core.SAVE + ".bak")
+		var re: Dictionary = Core.rescue(JSON.stringify(dm, "", false, true)); ok(Core.read(JSON.stringify(dm, "", false, true)).is_empty() and not re.is_empty(), "Reparatur: %s" % c[0]); if re.is_empty(): continue
+		for k_r in ["stage", "record", "shards", "lvl", "xp", "relics", "tree", "bag", "worn", "opts", "party"]: if k_r != c[0]: ok(JSON.stringify(re[k_r], "", true) == JSON.stringify(clean[k_r], "", true), "Reparatur von %s laesst %s in Ruhe" % [c[0], k_r])
+		if c[0] == "party": ok(re.party == [0.0, 2.0], "doppelter Held: %s" % [re.party])
+		if c[0] == "bag": ok(re.bag.size() == 5, "nur das kaputte Stueck faellt weg: %d" % re.bag.size())
+		if c[0] == "tree": ok(JSON.stringify(re.tree) == JSON.stringify(clean.tree), "Talente bleiben")
+		if c[0] == "opts": ok(re.opts.sfx == 0.3, "Einstellungen bleiben")
+	ok(Core.load_save() >= 0 and Core.shards == 77 and Core.broken == "Der Spielstand war beschädigt und wurde repariert.", "reparierter Stand geladen: %s" % Core.broken); Core.persist = true
 	for x in ["", ".bak", ".kaputt"]: DirAccess.remove_absolute(Core.SAVE + x)
 	Core.persist = false
 	# eight hours in one go must resemble the measured pace, not exceed it wildly
@@ -271,8 +288,8 @@ func _ready() -> void:
 		if not Core.lab: break
 		Core.tick(); if Core.lab and Core.lab.has("room"): seen_rooms[Core.lab.room] = 1
 	var party_k: Array = Core.party.duplicate(); var lvl_k: Array = Core.lvl.duplicate(); Core.join(Core.party[1]); ok(Core.party == party_k, "Niemand ist zweimal in der Gruppe"); Core.lvl = lvl_k
-	for st_g in range(4, 10): # somebody from further down shows himself in the last wave
-		var kept: int = Core.stage; var lab_k: Dictionary = Core.lab; Core.lab = {}; Core.stage = st_g; Core.wave = 2; Core.way = {}; Core.meet = {}; Core.new_wave(); if Core.foes: ok(Core.foes.any(func(f): return f.id in Core.BIOMES[1].foes) and Core.foes.any(func(f): return f.id in Core.BIOMES[0].foes), "Besuch auf Ebene %d" % st_g)
+	for st_g in [4, 5, 6, 7, 8, 9, 14, 15, 36, 49]: # somebody from further down shows himself in the last wave
+		var kept: int = Core.stage; var lab_k: Dictionary = Core.lab; Core.lab = {}; Core.stage = st_g; Core.wave = 2; Core.way = {}; Core.meet = {}; Core.new_wave(); if Core.foes and Core.crowd() == "": ok(Core.foes.any(func(f): return f.id in Core.BIOMES[st_g / 10 + 1].foes) and Core.foes.any(func(f): return f.id in Core.BIOMES[st_g / 10].foes), "Besuch auf Ebene %d" % st_g)
 		Core.stage = kept; Core.lab = lab_k
 	for set_r in Rooms.SETS: for r_r in Rooms.SETS[set_r]: ok(Rooms.TONE.has(r_r.n), "Licht fuer %s" % r_r.n)
 	ok(Core.lab.is_empty() and Core.maze == 1 and Core.keys == 1 and Core.stage == 58 and seen_rooms.has("boss"), "Labyrinth gewonnen: %s %d %s" % [Core.lab, Core.maze, seen_rooms])

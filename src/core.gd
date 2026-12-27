@@ -286,6 +286,7 @@ var trophies: Array = [0, 0, 0, 0]
 var trek := {} # {m, step, back, lord} while the party is on a map; lord = -1 or whose hall it is
 var seen := {} # explanations already given
 var broken := "" # why a save could not be read
+var blank := {} # the save of a game that has not begun
 var heard := {}
 var opts := {sfx = 0.8, music = 0.7, auto = true, scrap = 1, push = true, upd = true, shake = true, numbers = true, buzz = true, eco = false, awake = false, fast = false, treks = false}
 var persist := true
@@ -317,7 +318,7 @@ var rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	Stars.build()
-	rng.randomize(); reset_all()
+	rng.randomize(); reset_all(); blank = JSON.parse_string(JSON.stringify(pack(), "", false, true))
 
 func reset_all() -> void:
 	team = []
@@ -596,7 +597,7 @@ func new_wave() -> void:
 		for i in 2: var f := foe(B.foes[(i + stage / 5) % 3], 0.8, 0.9, 1.9, false); f.pair = true; crown(f, K[(a + i * (1 + rng.randi() % (K.size() - 1))) % K.size()]); foes.append(f)
 		foes.sort_custom(func(p, q): return int(far(p.id)) < int(far(q.id))); say({k = "crowd", n = "paar"})
 	else:
-		var guest: String = BIOMES[1].foes[2 if stage % 2 else 0] if stage > 3 and stage < 10 and wave == 2 else "" # somebody from further down has come up
+		var guest: String = BIOMES[stage / 10 + 1].foes[2 if stage % 2 else 0] if stage < 50 and stage % 10 > 3 and wave == 2 else "" # somebody from further down has come up
 		for i in mini(3 + (stage + wave) % 3, 1 + stage): foes.append(foe(guest if guest and i == 1 else B.foes[(i * i + wave + stage) % 3], rng.randf_range(0.85, 1.15), 1.0, 1.9, false))
 		foes.sort_custom(func(p, q): return int(far(p.id)) < int(far(q.id))) # bows and staffs stand behind
 		var x := rng.randf()
@@ -2202,6 +2203,34 @@ func sound(d: Dictionary) -> bool:
 	for k in d.opts: if opts.has(k) and not (d.opts[k] is String if opts[k] is String else (d.opts[k] is bool or d.opts[k] is float)): return false
 	return true
 
+## A damaged save is taken over piece by piece: whatever is sound stays, only the rest begins anew.
+func rescue(tx: String) -> Dictionary:
+	var j := JSON.new(); if j.parse(tx) != OK or not j.data is Dictionary: return {}
+	var d: Dictionary = j.data; for k in ["stage", "best", "record"]: if not d.get(k) is float or not d[k] >= 1 or d[k] > 1e5: return {}
+	var gear: Array = (d.bag if d.get("bag") is Array else []).duplicate(); if d.get("worn") is Array: for q in d.worn: if q is Array: gear.append_array(q)
+	for it in gear:
+		if not it is Dictionary or not it.get("af") is Dictionary: continue
+		for a in it.af.keys(): if not AFFIX.has(a): it.af.erase(a)
+		for q in [["leg", LEGEND], ["set", SETS], ["bench", AFFIX]]: if it.has(q[0]) and not (it[q[0]] is String and q[1].has(it[q[0]])): it[q[0]] = ""
+	var w: Dictionary = blank.duplicate(true)
+	for k in ["record", "best", "stage"] + w.keys(): if d.has(k): graft(w, w, k, d[k], 3)
+	return w if sound(w) else {}
+func graft(w: Dictionary, into, k, v, deep: int) -> void:
+	var old = into[k]; if old != null and typeof(old) != typeof(v): return
+	into[k] = v; if sound(w): return
+	into[k] = old; if deep == 0: return
+	if v is Dictionary and old is Dictionary:
+		for q in v:
+			if old.has(q): graft(w, old, q, v[q], deep - 1)
+			else:
+				old[q] = v[q]; if not sound(w): old.erase(q)
+	elif v is Array and old is Array:
+		if old.size() == v.size(): for i in v.size(): graft(w, old, i, v[i], deep - 1)
+		if old.size() == v.size() and not str(k) == "party": return
+		var l := []; into[k] = l
+		for q in v: l.append(q); if not sound(w): l.pop_back()
+		if not sound(w): into[k] = old
+
 ## JSON knows only floats: whole numbers become ints again, except where fractions belong.
 func whole(v, keep := false):
 	if v is float and not keep and v == floorf(v) and absf(v) < 1e15: return int(v)
@@ -2215,10 +2244,12 @@ func whole(v, keep := false):
 ## Returns the seconds since the last save, or -1 without a usable save.
 func load_save() -> float:
 	broken = ""
-	for p in [SAVE, SAVE + ".bak"]:
-		if not FileAccess.file_exists(p): continue
-		var d := read(FileAccess.get_file_as_string(p))
+	for p in [SAVE, SAVE + ".bak", SAVE + "+", SAVE + ".bak+"]: # both copies as they are, then both again with what can be repaired
+		var fix: bool = p.ends_with("+"); p = p.trim_suffix("+"); if not FileAccess.file_exists(p): continue
+		var d := rescue(FileAccess.get_file_as_string(p)) if fix else read(FileAccess.get_file_as_string(p))
+		if d: if fix: broken = "Der Spielstand war beschädigt und wurde repariert."
 		if d: return apply(d)
+		if fix: continue
 		broken = "Der Spielstand war beschädigt. Die letzte Sicherung wurde geladen." if p == SAVE else "Der Spielstand war beschädigt."
 		DirAccess.copy_absolute(p, SAVE + ".kaputt") # kept in case it can still be saved by hand
 	return -1

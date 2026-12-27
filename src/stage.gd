@@ -476,13 +476,16 @@ func wound(a: ActorSprite, h: int, part: float) -> void:
 	var by = foe_of.get(h); foe_of.erase(h)
 	if not is_instance_valid(by) or top.get_child_count() > 60: return
 	var id: String = by.layers.body; var great: bool = by.get_meta("foe").boss; var at := a.position - Vector2(0, 24); var size := 1.5 if great else 0.8 + minf(0.4, part)
-	if ["wyvern", "antlion", "zombie", "fire", "ice"].any(func(q): return id.begins_with(q)): var s := Spark.make("claws", at, 0.34, Color("ffb48a")); s.r = size; s.pts = [Vector2(-26, 34).rotated(randf_range(-0.3, 0.3))]; top.add_child(s)
-	elif not ("mage" in id or "archer" in id): var s := Spark.make("slash", at, 0.26, Color("ffb48a")); s.pts = [Vector2(PI - 0.4 + randf_range(-0.4, 0.4), [-1, 1][randi() % 2])]; s.r = size; top.add_child(s)
+	if ["wyvern", "antlion", "zombie", "fire", "ice"].any(func(q): return id.begins_with(q)): var s := Spark.make("claws", at, 0.42, Color("ff3a26")); s.material = Spark.unshaded; s.r = size * 1.2; s.pts = [Vector2(-26, 34).rotated(randf_range(-0.3, 0.3))]; cling(s, a)
+	elif not ("mage" in id or "archer" in id): var s := Spark.make("slash", at, 0.3, Color("ff3a26")); s.material = Spark.unshaded; s.pts = [Vector2(PI - 0.4 + randf_range(-0.4, 0.4), [-1, 1][randi() % 2])]; s.r = size; cling(s, a)
 	else: spark("flare", at, 0.2, Color("ffb48a"), size)
 	chips(at, Color("d9c9a8"), 6 if great else 3, Vector2(-0.9, 0.45), 24)
 	if a.anim == "stance" and (great or part > 0.05): a.play("hit", 0.7, true)
 	if a.get_meta("step_t", 0.0) <= 0: a.set_meta("step", Vector2(0, 0.55 if great else 0.25)); a.set_meta("step_t", 0.26)
 	if great: spark("smoke", a.position, 0.6, Color("d8c8b8"), 1.3); spark("ring", a.position, 0.3, Color("ffd9b0"), 1.1); thump(1, Vector2(-0.9, 0.45)); Snd.play("schlag", -9)
+func cling(s: Node2D, a: ActorSprite) -> void: # the mark stays on whoever bears it
+	var off := s.position - a.position; top.add_child(s)
+	s.create_tween().tween_method(func(_v): if is_instance_valid(a): s.position = a.position + off, 0.0, 1.0, 0.42)
 
 func voice(a: ActorSprite, what: String) -> void:
 	Snd.play("%s_%s" % [VOICE.get(a.layers.body.get_slice("_", 0), "skeleton"), what], -7)
@@ -513,7 +516,7 @@ func lunge(a: ActorSprite, t: ActorSprite) -> void: # fighters step up to their 
 	later(0.11, func(): if is_instance_valid(a) and is_instance_valid(t): cut(a, t))
 
 func cut(a: ActorSprite, t: ActorSprite) -> void:
-	var s := Spark.make("slash", t.position - Vector2(0, 22) + (a.position - t.position).limit_length(14), 0.26, Color("ffe6c0")); s.pts = [Vector2((t.position - a.position).angle() + randf_range(-0.4, 0.4), [-1, 1][randi() % 2])]; s.r = 1.35 if heroes.get(0) == a else 1.05; top.add_child(s)
+	var s := Spark.make("slash", t.position - Vector2(0, 22) + (a.position - t.position).limit_length(14), 0.26, Color("ffe6c0")); s.pts = [Vector2((t.position - a.position).angle() + randf_range(-0.4, 0.4), [-1, 1][randi() % 2])]; s.r = 1.6 if heroes.get(0) == a else 1.25; top.add_child(s)
 
 func mark_of(el: String, p: Vector2, c: Color) -> void: # what an element leaves where it strikes
 	match el:
@@ -897,7 +900,7 @@ func place_at(y: int) -> Array:
 func fire_of(P: Dictionary) -> Color:
 	return B.torch.lerp(Rooms.TONE[P.n][1], 0.6 if last_biome == 0 else 0.3) if scene < 0 and Rooms.TONE.has(P.n) else B.torch
 func dusk(dt: float) -> void: # the light follows the party from place to place
-	var P: Dictionary = place_at(-floori(way) - 2)[0]; var to: Color = Color.WHITE.lerp(Rooms.TONE[P.n][0], 1.0 if last_biome == 0 else 0.5) if Rooms.TONE.has(P.n) else Color.WHITE # later regions keep their own colour
+	var P: Dictionary = place_at(-floori(way) - 2)[0]; var to: Color = Color.WHITE.lerp(Rooms.TONE[P.n][0], [1.0, 0.8].get(last_biome) if last_biome in [0, 1] else 0.5) if Rooms.TONE.has(P.n) else Color.WHITE # later regions keep their own colour
 	tone = to if fade > 0.95 else tone.lerp(to, 1 - exp(-dt * 2.0))
 func ends(P: Dictionary, r: int) -> int: # first column without ground in this row, 99 = none
 	return P.pit if P.has("pit") and (P.n == "arena" or r >= 1 and r <= 8) else 99
